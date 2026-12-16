@@ -210,8 +210,9 @@ function Scene({
       style={{
         width: frame ?? size,
         alignSelf: compact ? "center" : "flex-start",
-        alignItems: "center",
-        paddingVertical: compact ? 0 : 26,
+        alignItems: compact ? "center" : "flex-start",
+        paddingVertical: compact ? 0 : 30,
+        paddingLeft: compact ? 0 : 20,
       }}
     >
       <Float still={still} drift={4} delay={0}>
@@ -227,7 +228,7 @@ function Scene({
         }}
       >
         <Toast
-          initials="Ε"
+          initials="Μ"
           tint={theme.sun}
           text={t.toastOffer}
           time={t.toastNow}
@@ -238,7 +239,7 @@ function Scene({
           still={still}
           delay={1100}
           drift={8}
-          style={{ position: "absolute", top: size * 0.38, right: 0 }}
+          style={{ position: "absolute", top: 44, right: 0 }}
         >
           <Toast
             initials="Ν"
@@ -522,7 +523,7 @@ export function Welcome({
               compact={!roomy}
               size={
                 roomy
-                  ? Math.min(420, half - 280, height * 0.38)
+                  ? Math.min(440, half - 300, height * 0.42)
                   : Math.min(half - 112, 340, height * 0.4)
               }
               frame={roomy ? Math.min(half - 112, 680) : undefined}
