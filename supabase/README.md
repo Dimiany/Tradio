@@ -88,3 +88,27 @@ Open confirmation and recovery links in the same browser profile on the same com
 - Start with a dedicated empty project. The Auth insert trigger requires boolean adult attestation. Review migrations and plan a backfill before using an existing deployment. Expose only the public schema through the Data API. Require email confirmation and 12-character passwords. For code mode, configure eight-digit codes with a ten-minute lifetime and include the token in both email templates. Review the sender, rate limits and allowed redirects before release.
 - Only a public project URL and publishable client key belong in Expo configuration. These values are visible in bundles. Database passwords, secret keys, service-role credentials and SMTP configuration belong outside the client. A client-side validation check cannot protect secrets inlined during a build.
 - To disable account access in a test release, remove the public configuration and rebuild. This leaves backend records intact. For a server shutdown, disable signups and revoke RPC access as well. Preserve data before any rollback and use reviewed forward migrations.
+
+## Backups
+
+[Database backup](../.github/workflows/backup.yml) runs every day at 03:00 UTC and on demand (Actions → Database backup → Run workflow). For each project it dumps roles, schema and data with the Supabase CLI, data including `auth`. It encrypts the archive with AES-256 before upload and keeps it as a workflow artifact for 30 days. The repository is private, but the archive still holds account emails and profiles, so it is never stored unencrypted.
+
+Repository secrets, set with `gh secret set <name>` so the value never passes through a chat or a file:
+
+- `STAGING_DB_URL`: the project's Session pooler URI (port 5432) with the database password. GitHub runners have no IPv6, so the direct connection does not work there. Use a password of letters and digits, or URL-encode it.
+- `BACKUP_PASSPHRASE`: a long random phrase. Keep a copy in a password manager: without it no backup can be opened.
+
+To add production, create its project, set `PRODUCTION_DB_URL` and add a matrix entry.
+
+Restore into a new, empty project, never over a shared database:
+
+```sh
+gh run download <run id> -n tradio-staging-YYYY-MM-DD
+gpg -d tradio-staging-YYYY-MM-DD.tar.gz.gpg | tar -xzf -
+psql --single-transaction --variable ON_ERROR_STOP=1 \
+  --file roles.sql --file schema.sql \
+  --command 'SET session_replication_role = replica' --file data.sql \
+  --dbname "<new project's Session pooler URI>"
+```
+
+Then record the applied migrations with `supabase migration repair --status applied <version>` and run [`checks/rollout_status.sql`](checks/rollout_status.sql) on the new project. Test a restore once a month: a backup that was never restored is untested. The privacy notice must state that backups exist and how long they are kept.
