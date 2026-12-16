@@ -1,3 +1,4 @@
+import { areaNames } from "./areas";
 import type { RatingTag, ReportReason, TradeState } from "./tradeParse";
 
 const en = {
@@ -24,7 +25,7 @@ const en = {
   verified: "Verified email",
   deleted: "Deleted collector",
   bands: ["Same area", "Within 5 km", "Within 15 km", "Within 30 km"],
-  areas: { athens: "Athens", piraeus: "Piraeus" } as Record<string, string>,
+  areas: areaNames("en"),
   states: {
     proposed: "Proposal",
     accepted: "Accepted",
@@ -136,7 +137,7 @@ const el: TradeStrings = {
   verified: "Επιβεβαιωμένο email",
   deleted: "Διαγραμμένος συλλέκτης",
   bands: ["Ίδια περιοχή", "Έως 5 χλμ.", "Έως 15 χλμ.", "Έως 30 χλμ."],
-  areas: { athens: "Αθήνα", piraeus: "Πειραιάς" },
+  areas: areaNames("el"),
   states: {
     proposed: "Πρόταση",
     accepted: "Σε εξέλιξη",

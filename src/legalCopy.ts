@@ -85,7 +85,7 @@ const en: Record<LegalDoc, Page> & { draft: string; back: string } = {
         title: "What we keep for an account",
         body: [
           "Account: email address, password (stored hashed by our authentication provider), the date you confirmed your email and that you declared you are 18 or older.",
-          "Profile: username, chosen avatar, language, accepted terms version and, only if you choose one, a broad swap area (Athens or Piraeus) with a record of when you gave or withdrew consent. We never collect GPS location.",
+          "Profile: username, chosen avatar, language, accepted terms version and, only if you choose one, a broad swap area (a country, or a city from a fixed list) with a record of when you gave or withdrew consent. We never collect GPS location.",
           "Collection: how many copies of each sticker you have, and your matching settings per album.",
           "Trades: proposals, reservations, confirmations, cancellations, ratings and reports.",
           "Chat: messages, friend requests, blocks and message reports. A report keeps a copy of the reported text for moderators.",
@@ -207,7 +207,7 @@ const el: typeof en = {
         title: "Τι κρατάμε για έναν λογαριασμό",
         body: [
           "Λογαριασμός: διεύθυνση email, κωδικός (αποθηκεύεται κρυπτογραφημένος από τον πάροχο σύνδεσης), η ημερομηνία επιβεβαίωσης του email και η δήλωσή σου ότι είσαι 18 ετών ή μεγαλύτερος/η.",
-          "Προφίλ: όνομα χρήστη, avatar, γλώσσα, έκδοση όρων που αποδέχτηκες και, μόνο αν το επιλέξεις, μια ευρεία περιοχή ανταλλαγών (Αθήνα ή Πειραιάς) μαζί με το πότε έδωσες ή ανακάλεσες τη συγκατάθεσή σου. Δεν συλλέγουμε ποτέ τοποθεσία GPS.",
+          "Προφίλ: όνομα χρήστη, avatar, γλώσσα, έκδοση όρων που αποδέχτηκες και, μόνο αν το επιλέξεις, μια ευρεία περιοχή ανταλλαγών (χώρα ή πόλη από σταθερή λίστα) μαζί με το πότε έδωσες ή ανακάλεσες τη συγκατάθεσή σου. Δεν συλλέγουμε ποτέ τοποθεσία GPS.",
           "Συλλογή: πόσα τεμάχια έχεις από κάθε αυτοκόλλητο και τις ρυθμίσεις προτάσεων ανά άλμπουμ.",
           "Ανταλλαγές: προτάσεις, δεσμεύσεις, επιβεβαιώσεις, ακυρώσεις, βαθμολογίες και αναφορές.",
           "Chat: μηνύματα, αιτήματα φιλίας, αποκλεισμοί και αναφορές μηνυμάτων. Μια αναφορά κρατά αντίγραφο του κειμένου για τους συντονιστές.",

@@ -57,6 +57,7 @@ const migrations = [
   "001000_alias_policy",
   "001100_trade_rated",
   "001200_definer_fixes",
+  "001300_more_areas",
 ];
 const user = (index: number) =>
   "10000000-0000-4000-8000-" + String(index).padStart(12, "0");

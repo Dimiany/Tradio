@@ -31,12 +31,41 @@ async function database(t: { after: (close: () => Promise<void>) => void }) {
     "001000_alias_policy",
     "001100_trade_rated",
     "001200_definer_fixes",
+    "001300_more_areas",
   ])
     await db.exec(
       readFileSync(`supabase/migrations/20261216${migration}.sql`, "utf8"),
     );
   return db;
 }
+
+test("collectors can save a city or a country from migration 001300", async (t) => {
+  const db = await database(t);
+  const id = "50000000-0000-4000-8000-000000000005";
+  await db.exec(`insert into auth.users values ('${id}','{"adult":true}')`);
+  await db.exec(`set role authenticated;set request.jwt.claim.sub='${id}'`);
+  const save = async (area: string) =>
+    (
+      await db.query<{ p: { area: string } }>(
+        "select public.save_collector_profile('Nomad','en',$1::text,true) as p",
+        [area],
+      )
+    ).rows[0]?.p.area;
+  assert.equal(await save("thessaloniki"), "thessaloniki");
+  assert.equal(await save("cy"), "cy");
+  assert.equal(await save("limassol"), "limassol");
+  await assert.rejects(save("atlantis"), /foreign key/);
+  await db.exec("reset role");
+  // Cities match themselves; a country alone has no distance band.
+  assert.deepEqual(
+    (
+      await db.query(
+        "select to_area,band from private.area_bands where from_area in ('limassol','cy') order by 1",
+      )
+    ).rows,
+    [{ to_area: "limassol", band: 0 }],
+  );
+});
 
 test("migration isolates identities, limits privileges and records area withdrawal", async (t) => {
   const db = await database(t);

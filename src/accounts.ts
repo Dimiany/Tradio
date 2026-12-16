@@ -86,7 +86,8 @@ export function useAccount() {
   }, []);
   return owner;
 }
-export type Area = "athens" | "piraeus" | null;
+export type { Area } from "./areas";
+import { isArea, type Area } from "./areas";
 export type CloudProfile = {
   alias: string | null;
   language: Language;
@@ -114,7 +115,7 @@ export async function remoteProfile(
     !data ||
     (data.alias !== null && typeof data.alias !== "string") ||
     (data.language !== "el" && data.language !== "en") ||
-    ![null, "athens", "piraeus"].includes(data.area) ||
+    (data.area !== null && !isArea(data.area)) ||
     (data.avatar != null && !/^a(0[1-9]|1[0-2])$/.test(data.avatar))
   )
     throw Error("Invalid profile");

@@ -21,6 +21,12 @@ import { type Library, summarize } from "./domain";
 import { Avatar, AvatarPicker } from "./Avatar";
 import { LegalLinks } from "./Legal";
 import { passwordChecks, passwordOk } from "./password";
+import {
+  AreaPicker,
+  clearPendingArea,
+  keepPendingArea,
+  readPendingArea,
+} from "./AreaPicker";
 import type { LegalDoc } from "./legalCopy";
 
 function Check({
@@ -124,6 +130,7 @@ export function Access({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
+  const [area, setArea] = useState<Area>(null);
   const [adult, attest] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -189,7 +196,10 @@ export function Access({
                   type: mode === "verify" ? "signup" : "recovery",
                 });
       if (result.error) throw result.error;
-      if (mode === "signup") switchTo("verify");
+      if (mode === "signup") {
+        await keepPendingArea(area).catch(() => {});
+        switchTo("verify");
+      }
       if (mode === "send") switchTo("recovery");
     } catch {
       fail(true);
@@ -350,6 +360,18 @@ export function Access({
               {t.mismatch}
             </Text>
           )}
+          <View style={{ gap: 10, paddingTop: 4 }}>
+            <Text style={s.section}>{t.where}</Text>
+            <AreaPicker
+              value={area}
+              onChange={setArea}
+              lang={lang}
+              disabled={busy}
+            />
+            <Text style={[s.muted, { fontSize: 13, lineHeight: 18 }]}>
+              {t.areaNote}
+            </Text>
+          </View>
           <Check
             label={t.adult}
             checked={adult}
@@ -527,7 +549,14 @@ export function Onboarding({
   const t = accountCopy[lang];
   const [alias, setAlias] = useState(profile.alias ?? "");
   const [agreed, agree] = useState(profile.termsAccepted);
+  const [area, setArea] = useState<Area>(profile.area);
   const { busy, run, status } = useTask(lang);
+  useEffect(() => {
+    if (!profile.area)
+      readPendingArea()
+        .then((pending) => pending && setArea(pending))
+        .catch(() => {});
+  }, [profile.area]);
   const valid = alias.trim().length >= 2;
   return (
     <View style={[s.body, { maxWidth: 520 }]}>
@@ -551,6 +580,16 @@ export function Onboarding({
           onChangeText={setAlias}
         />
         <Text style={s.muted}>{t.usernameHelp}</Text>
+        <Text style={s.strong}>{t.where}</Text>
+        <AreaPicker
+          value={area}
+          onChange={setArea}
+          lang={lang}
+          disabled={busy}
+        />
+        <Text style={[s.muted, { fontSize: 13, lineHeight: 18 }]}>
+          {t.areaNote}
+        </Text>
         {!profile.termsAccepted && (
           <>
             <Check
@@ -575,8 +614,9 @@ export function Onboarding({
                 const saved = await remoteProfile({
                   alias: alias.trim(),
                   language: lang,
-                  area: profile.area,
+                  area,
                 });
+                await clearPendingArea().catch(() => {});
                 if (!profile.termsAccepted) await acceptTerms(owner);
                 done({ ...saved, termsAccepted: true });
               })
@@ -691,21 +731,16 @@ export function ProfilePanel({
         />
         <Text style={s.muted}>{valid ? t.usernameHelp : t.name}</Text>
         <Text style={s.strong}>{t.area}</Text>
-        <View style={s.row}>
-          {([null, "athens", "piraeus"] as const).map((a) => (
-            <Button
-              key={a ?? "none"}
-              disabled={busy}
-              active={a === area}
-              label={t[a ?? "none"]}
-              action={() => {
-                if (area !== a) setConsent(false);
-                setArea(a);
-                setMessage("");
-              }}
-            />
-          ))}
-        </View>
+        <AreaPicker
+          value={area}
+          lang={lang}
+          disabled={busy}
+          onChange={(a) => {
+            if (area !== a) setConsent(false);
+            setArea(a);
+            setMessage("");
+          }}
+        />
         <Text style={s.muted}>{t.privacy}</Text>
         {!!area && (
           <Check
