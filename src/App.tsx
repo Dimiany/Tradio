@@ -329,7 +329,9 @@ function Dashboard({ owner }: { owner?: string }) {
             </View>
           </>
         )}
-        {(tab === "albums" || tab === "scan" || tab === "trades") && (
+        {(tab === "albums" ||
+          tab === "scan" ||
+          (tab === "trades" && owner)) && (
           <>
             <View style={s.between}>
               <View style={{ gap: 6, flexShrink: 1 }}>

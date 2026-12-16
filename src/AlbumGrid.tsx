@@ -64,6 +64,7 @@ export function AlbumGrid({
 }) {
   const { width } = useWindowDimensions();
   const [page, setPage] = useState(0);
+  const [measured, measure] = useState<number>();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>(initial);
   const codes = album.codes.filter((code) => {
@@ -168,10 +169,12 @@ export function AlbumGrid({
     );
   };
 
-  // The page has 12 px padding and a 1 px border on each side.
-  const inner = Math.min(width - 36, 1104) - 26;
+  // The page has 12 px padding and a 1 px border on each side. Measure the page
+  // itself: the window width on the web includes the scrollbar, and a few extra
+  // pixels pushed the last tile of every row onto its own line.
+  const inner = (measured ?? Math.min(width - 36, 1104)) - 26;
   const columns = Math.max(1, Math.floor((inner + 10) / 147));
-  const tileWidth = (inner + 10) / columns - 10;
+  const tileWidth = Math.floor((inner + 10) / columns - 10);
 
   return (
     <>
@@ -210,8 +213,12 @@ export function AlbumGrid({
       </View>
       {!codes.length && <Text style={s.muted}>{t.empty}</Text>}
       {codes.length > 0 && (
-        <View style={s.albumPage}>
-          <View style={s.row}>
+        <View
+          style={s.albumPage}
+          onLayout={(e) => measure(e.nativeEvent.layout.width)}
+        >
+          {/* Stretch keeps every tile in a row the same height when text wraps. */}
+          <View style={[s.row, { alignItems: "stretch" }]}>
             {codes
               .slice(current * perPage, (current + 1) * perPage)
               .map((code) => {
@@ -270,7 +277,7 @@ export function AlbumGrid({
                           : " "}
                       </Text>
                     </View>
-                    <View style={s.row}>
+                    <View style={[s.row, { marginTop: "auto" }]}>
                       <Button
                         label="−"
                         hint={t.remove + " " + code}
@@ -294,7 +301,9 @@ export function AlbumGrid({
         </View>
       )}
       {last > 0 && pager}
-      {last > 0 && (
+      {/* Phones have no margin beside the page, so floating arrows would cover
+          tiles. The pager above and below the page turns pages there. */}
+      {last > 0 && !narrow && (
         <Overlay>
           {arrow("left")}
           {arrow("right")}
