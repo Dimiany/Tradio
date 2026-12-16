@@ -87,7 +87,7 @@ Do staging first and production only after the staging smoke test passes. Apply 
 
 1. **Backup.** Check that the project has a recent backup (Database → Backups). If it has none, take a `pg_dump` from a machine where the connection string stays outside this repository.
 2. **Check.** Paste [`checks/rollout_status.sql`](checks/rollout_status.sql) into the SQL editor and run it. It only reads. Before you start:
-   - *migration log*: if it lists versions, the project was set up with the Supabase CLI. Use `supabase db push` for the rest instead of the editor.
+   - *migration log*: if it lists versions, the project was set up with the Supabase CLI. Use `supabase db push` for the rest, or in the editor add `insert into supabase_migrations.schema_migrations(version, name) values ('<version>', '<name>');` before each `commit;` so that a later `db push` does not run the file again.
    - *codes 428–508 unused* must be `true`. Otherwise `000700` stops. Move that data first.
    - *pg_cron available* must be `true`. Otherwise enable pg_cron under Database → Extensions.
    - The rows for migrations that are already applied say `true`. Start with the first one that says `false`.

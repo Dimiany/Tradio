@@ -92,11 +92,13 @@ with
       not exists(select from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname in ('public', 'private')
           and not exists(select from pg_depend d where d.objid = p.oid and d.deptype = 'e')
+          and p.prorettype <> 'event_trigger'::regtype
           and has_function_privilege('anon', p.oid, 'execute')),
       coalesce((select string_agg(n.nspname || '.' || p.proname, ', ' order by p.proname)
         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname in ('public', 'private')
           and not exists(select from pg_depend d where d.objid = p.oid and d.deptype = 'e')
+          and p.prorettype <> 'event_trigger'::regtype
           and has_function_privilege('anon', p.oid, 'execute')), 'none')),
     (19, 'definer roles cannot log in or bypass RLS',
       not exists(select from pg_roles where rolname like 'sticker\_%' and (rolcanlogin or rolbypassrls or rolsuper)),
