@@ -1,0 +1,47 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.npmrc
+.netrc
+.secrets/
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.keystore
+*.jks
+*.mobileprovision
+credentials.json
+service-account*.json
+google-services.json
+GoogleService-Info.plist
+.codex/
+AGENTS.local.md
+
+# Local data and private test captures
+supabase/.temp/
+supabase/.branches/
+*.dump
+*.sqlite*
+backups/
+private/
+scan-captures/
+
+# Dependencies, builds and test artifacts
+node_modules/
+.expo/
+.turbo/
+.cache/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+*.log
+*.apk
+*.aab
+*.ipa
+.DS_Store
+Thumbs.db

@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "Kollato",
+    "slug": "sticker-exchange",
+    "version": "0.1.0",
+    "userInterfaceStyle": "light",
+    "web": {"bundler": "metro"}
+  }
+}
