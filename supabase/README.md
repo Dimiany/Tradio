@@ -114,7 +114,7 @@ Repository secrets, set with `gh secret set <name>` so the value never passes th
 - `STAGING_DB_URL`: the project's Session pooler URI (port 5432) with the database password. GitHub runners have no IPv6, so the direct connection does not work there. Use a password of letters and digits, or URL-encode it.
 - `BACKUP_PASSPHRASE`: a long random phrase. Keep a copy in a password manager: without it no backup can be opened.
 
-To add production, create its project, set `PRODUCTION_DB_URL` and add a matrix entry.
+Production (`tradio-production`, eu-central-1) uses the `PRODUCTION_DB_URL` secret: the Session pooler URI on `aws-0-eu-central-1.pooler.supabase.com:5432`.
 
 Restore into a new, empty project, never over a shared database:
 
