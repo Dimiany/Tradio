@@ -60,6 +60,7 @@ export function Navigation({
   toggle,
   user,
   unread,
+  bare,
 }: {
   tab: Tab;
   go: (tab: Tab) => void;
@@ -69,6 +70,8 @@ export function Navigation({
   /** The user button: avatar and name, or a sign-in prompt for guests. */
   user: React.ReactNode;
   unread: number;
+  /** Logo and language only, for the signed-out welcome page. */
+  bare?: boolean;
 }) {
   const tabs = mainTabs.map((name) => {
     const active = name === tab;
@@ -172,7 +175,7 @@ export function Navigation({
             {expo.name}
           </Text>
         </Pressable>
-        {!compact && <View style={[s.row, { gap: 2 }]}>{tabs}</View>}
+        {!compact && !bare && <View style={[s.row, { gap: 2 }]}>{tabs}</View>}
         <View style={[s.row, { gap: 8, flexWrap: "nowrap" }]}>
           <Pressable
             accessibilityRole="button"
@@ -185,10 +188,13 @@ export function Navigation({
               {t.shortLanguage}
             </Text>
           </Pressable>
-          {user}
+          {!bare && user}
         </View>
       </View>
     </View>
   );
-  return { bar, bottom: compact ? <View style={s.menu}>{tabs}</View> : null };
+  return {
+    bar,
+    bottom: compact && !bare ? <View style={s.menu}>{tabs}</View> : null,
+  };
 }

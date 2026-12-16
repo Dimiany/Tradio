@@ -43,8 +43,7 @@ export const accountCopy = {
     conflict: "That name is taken. Please choose another.",
     session:
       "Your profile and collection sync with your account. You stay signed in on this device until you sign out.",
-    scope:
-      "Signed-in collections sync across devices. The guest collection stays on this device.",
+    scope: "Your collection syncs across all your devices.",
     idle: "Signed in",
     import: "Copy guest collection",
     confirm: "Confirm copy",
@@ -130,8 +129,7 @@ export const accountCopy = {
     conflict: "Το όνομα χρησιμοποιείται. Διάλεξε άλλο.",
     session:
       "Το προφίλ και η συλλογή συγχρονίζονται με τον λογαριασμό σου. Μένεις συνδεδεμένος σε αυτή τη συσκευή μέχρι να αποσυνδεθείς.",
-    scope:
-      "Η συλλογή σου συγχρονίζεται όταν συνδέεσαι. Η συλλογή επισκέπτη μένει στη συσκευή.",
+    scope: "Η συλλογή σου συγχρονίζεται σε όλες τις συσκευές σου.",
     idle: "Έχεις συνδεθεί",
     import: "Αντιγραφή συλλογής επισκέπτη",
     confirm: "Επιβεβαίωση αντιγραφής",

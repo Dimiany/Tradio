@@ -78,7 +78,7 @@ const en: Record<LegalDoc, Page> & { draft: string; back: string } = {
       {
         title: "Without an account",
         body: [
-          "In guest mode your collection and preferences stay in this browser or on this device. Nothing is sent to us.",
+          "Without an account you can only see the welcome page, these terms and this notice. Your language choice stays in this browser or on this device. Nothing is sent to us.",
         ],
       },
       {
@@ -200,7 +200,7 @@ const el: typeof en = {
       {
         title: "Χωρίς λογαριασμό",
         body: [
-          "Ως επισκέπτης, η συλλογή και οι ρυθμίσεις σου μένουν σε αυτόν τον browser ή σε αυτή τη συσκευή. Δεν μας αποστέλλεται τίποτα.",
+          "Χωρίς λογαριασμό βλέπεις μόνο τη σελίδα καλωσορίσματος, τους όρους και αυτή την πολιτική. Η επιλογή γλώσσας μένει σε αυτόν τον browser ή σε αυτή τη συσκευή. Δεν μας αποστέλλεται τίποτα.",
         ],
       },
       {

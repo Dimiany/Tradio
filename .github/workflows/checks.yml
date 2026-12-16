@@ -27,6 +27,9 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build:web
+        env:
+          # Guest suites exercise the album without accounts; public builds never set this.
+          EXPO_PUBLIC_GUEST_MODE: "1"
       - run: $RUNNER_TEMP/gitleaks dir dist --redact
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

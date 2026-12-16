@@ -99,6 +99,14 @@ export const copy = {
     tradesGuest:
       "Sign in to find collectors, propose trades and track your swaps.",
     previous: "Previous page",
+    welcomeTitle: "Welcome to Tradio",
+    welcomeIntro:
+      "Complete your sticker albums by trading spares with collectors near you.",
+    welcomeAlbums:
+      "Track the stickers you have, the ones you miss and your spares.",
+    welcomeTrades: "Find collectors whose spares fill your gaps.",
+    welcomeChat: "Agree on swaps by chat and meet in public places.",
+    welcomeAccount: "Sign in or create a free account to start.",
   },
   el: {
     cloud: "Δείγματα · Συλλογή λογαριασμού",
@@ -200,6 +208,14 @@ export const copy = {
     tradesGuest:
       "Συνδέσου για να βρίσκεις συλλέκτες, να κάνεις προτάσεις και να παρακολουθείς τις ανταλλαγές σου.",
     previous: "Προηγούμενη σελίδα",
+    welcomeTitle: "Καλώς ήρθες στο Tradio",
+    welcomeIntro:
+      "Συμπλήρωσε τα άλμπουμ σου ανταλλάσσοντας διπλά με συλλέκτες κοντά σου.",
+    welcomeAlbums: "Κατάγραψε όσα έχεις, όσα σου λείπουν και τα διπλά σου.",
+    welcomeTrades: "Βρες συλλέκτες που τα διπλά τους καλύπτουν τα κενά σου.",
+    welcomeChat:
+      "Συμφώνησε ανταλλαγές μέσω chat και συναντηθείτε σε δημόσιο χώρο.",
+    welcomeAccount: "Συνδέσου ή φτιάξε δωρεάν λογαριασμό για να ξεκινήσεις.",
   },
 };
 export type Strings = typeof copy.en;

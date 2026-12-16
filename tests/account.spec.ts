@@ -41,7 +41,7 @@ test.afterEach(async ({}, info) => {
   if (info.status !== info.expectedStatus) console.log(trace.join("\n"));
 });
 
-test("verified account, profile, withdrawal, guest copy and sign-out isolation", async ({
+test("welcome gate, verified account, profile, withdrawal and sign-out isolation", async ({
   page,
   browser,
   request,
@@ -62,8 +62,12 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
     page.getByRole("button", { name, exact: true }).first();
   const field = (name: string) =>
     page.getByLabel(name, { exact: true }).first();
-  const signIn = () =>
-    page.getByRole("button", { name: "Sign in or create an account" }).click();
+  // Signed-out visitors only see the welcome page: no tabs, no collection.
+  const welcome = async () => {
+    await expect(page.getByText("Welcome to Tradio")).toBeVisible();
+    await expect(btn("Albums")).toHaveCount(0);
+    await expect(page.getByText(/ \/ 427/)).toHaveCount(0);
+  };
   const menu = async (item: string) => {
     await btn("Account menu").click();
     await page.getByRole("menuitem", { name: item }).click();
@@ -114,8 +118,7 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
     ).toBeVisible();
   }
   await page.goto("/#albums");
-  await btn("Add 1").click();
-  await signIn();
+  await welcome();
   await btn("Create account").click();
   await field("Email").fill(email);
   await field("Password").fill(password);
@@ -127,15 +130,14 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
   await page.getByRole("checkbox").click();
   await btn("Continue").click();
   await expect(btn("Account menu")).toBeVisible();
+  await menu("My profile");
   await expect(field("Username")).toHaveValue(alias);
   await btn("Athens").click();
   await expect(btn("Save profile")).toBeDisabled();
   await page.getByRole("checkbox").click();
   await btn("Save profile").click();
   await expect(page.getByText("Profile saved")).toBeVisible();
-  await btn("Copy guest collection").click();
-  await btn("Confirm copy").click();
-  await expect(page.getByText("Guest collection copied.")).toBeVisible();
+  await expect(btn("Copy guest collection")).toHaveCount(0);
   await btn("Trades").click();
   await expect(page.getByText("My trades")).toBeVisible();
   await expect(page.getByText("Find collectors")).toBeVisible();
@@ -146,6 +148,8 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
   ).toBeVisible();
   await expect(page.getByText("Demo", { exact: true })).toHaveCount(0);
   await btn("Albums").click();
+  await expect(page.getByText("0 / 427")).toBeVisible();
+  await btn("Add 1").click();
   await expect(page.getByText("1 / 427")).toBeVisible();
   const second = await browser.newPage({ locale: "en-US" });
   record("second", second);
@@ -176,15 +180,12 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
   await expect(page.getByText("2 / 427")).toBeVisible({ timeout: 10000 });
   await second.close();
   await menu("Sign out");
-  await signIn();
-  await expect(btn("Sign in")).toBeVisible();
-  await btn("Albums").click();
-  await expect(page.getByText("1 / 427")).toBeVisible();
-  await signIn();
+  await welcome();
   await field("Email").fill(email);
   await field("Password").fill(password);
   await btn("Sign in").click();
   await expect(btn("Account menu")).toBeVisible();
+  await menu("My profile");
   await expect(field("Username")).toHaveValue(alias);
   await btn("No area").click();
   await btn("Save profile").click();
@@ -197,12 +198,11 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
   ).toBeVisible();
   await btn("Albums").click();
   await expect(page.getByText("2 / 427")).toBeVisible();
-  // The session survives a reload. Signing out returns to the guest collection.
+  // The session survives a reload. Signing out returns to the welcome page.
   await page.reload();
   await expect(page.getByText("2 / 427")).toBeVisible();
   await menu("Sign out");
-  await expect(page.getByText("1 / 427")).toBeVisible();
-  await signIn();
+  await welcome();
   await btn("Forgot password?").click();
   await field("Email").fill(email);
   await btn(links ? "Send reset link" : "Send reset code").click();
