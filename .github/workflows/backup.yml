@@ -16,9 +16,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Add production here once its project exists, with its own secret.
           - target: staging
             secret: STAGING_DB_URL
+          - target: production
+            secret: PRODUCTION_DB_URL
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
