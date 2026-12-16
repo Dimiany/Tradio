@@ -25,7 +25,6 @@ export const copy = {
     tip: "Add sticker numbers to track your progress and find duplicates.",
     matches: "Trade matches",
     see: "View trades",
-    example: "Demo",
     device: "On this device",
     local: "Local profile",
     manual: "Manual entry",
@@ -41,11 +40,6 @@ export const copy = {
     disclaimer:
       "These albums use sample checklists. Your inventory and preferences stay on this device. Clearing app data removes them.",
     guest: "Collector",
-    sample: "Sample collectors",
-    sampleNote:
-      "Practice with fictional inventories. These suggestions use your selected album. No requests are sent.",
-    noSpare: "No duplicates yet",
-    need: "Add an extra copy to see which numbers you could swap.",
     noMatch: "No reciprocal trades for this album yet.",
     give: "You give",
     receive: "You get",
@@ -105,6 +99,8 @@ export const copy = {
       "Unofficial fan app for collectors. Not affiliated with, endorsed or sponsored by any league, club or sticker publisher.",
     chatGuest:
       "Sign in to message collectors you trade with or add as friends.",
+    tradesGuest:
+      "Sign in to find collectors, propose trades and track your swaps.",
     previous: "Previous page",
   },
   el: {
@@ -133,7 +129,6 @@ export const copy = {
     tip: "Πρόσθεσε αριθμούς για να δεις την πρόοδό σου και τα διπλά σου.",
     matches: "Προτεινόμενες ανταλλαγές",
     see: "Δες ανταλλαγές",
-    example: "Δείγμα",
     device: "Σε αυτή τη συσκευή",
     local: "Τοπικό προφίλ",
     manual: "Χειροκίνητη εισαγωγή",
@@ -149,11 +144,6 @@ export const copy = {
     disclaimer:
       "Οι κατάλογοι είναι ενδεικτικοί. Η συλλογή και οι ρυθμίσεις μένουν μόνο στη συσκευή σου. Αν διαγράψεις τα δεδομένα της εφαρμογής, θα χαθούν.",
     guest: "Συλλέκτης",
-    sample: "Εικονικοί συλλέκτες",
-    sampleNote:
-      "Δοκιμή με φανταστικές συλλογές για το ενεργό άλμπουμ. Δεν αποστέλλονται αιτήματα.",
-    noSpare: "Δεν έχεις διπλά ακόμα",
-    need: "Πρόσθεσε ένα διπλό για να δεις πιθανές ανταλλαγές.",
     noMatch: "Δεν βρέθηκαν αμοιβαίες ανταλλαγές για αυτό το άλμπουμ.",
     give: "Δίνεις",
     receive: "Παίρνεις",
@@ -213,6 +203,8 @@ export const copy = {
       "Ανεπίσημη εφαρμογή συλλεκτών. Δεν σχετίζεται με καμία λίγκα, ομάδα ή εκδότη αυτοκόλλητων και δεν έχει την έγκρισή τους.",
     chatGuest:
       "Συνδέσου για να στέλνεις μηνύματα σε συλλέκτες με τους οποίους ανταλλάσσεις ή είστε φίλοι.",
+    tradesGuest:
+      "Συνδέσου για να βρίσκεις συλλέκτες, να κάνεις προτάσεις και να παρακολουθείς τις ανταλλαγές σου.",
     previous: "Προηγούμενη σελίδα",
   },
 };

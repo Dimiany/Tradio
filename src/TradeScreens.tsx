@@ -1,0 +1,766 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Text, View } from "react-native";
+import { clientId } from "./chat";
+import { errorCode } from "./accounts";
+import type { Album, Stock } from "./domain";
+import {
+  chosenLines,
+  fetchCard,
+  fetchTrades,
+  isOpen,
+  maxLines,
+  offer,
+  proposeTrade,
+  rateTrade,
+  ratingTags,
+  reportReasons,
+  reportTrade,
+  searchCollectors,
+  tradeActions,
+  tradeCommand,
+  unavailableCodes,
+  units,
+  type Band,
+  type CollectorCard,
+  type Line,
+  type RatingTag,
+  type ReportReason,
+  type Reputation,
+  type SearchResult,
+  type Trade,
+  type TradeAction,
+} from "./trades";
+import { tradeCopy, type TradeStrings } from "./tradeCopy";
+import { Avatar } from "./Avatar";
+import { Button } from "./ui";
+import { styles as s, theme } from "./styles";
+import type { Language } from "./copy";
+
+const locale = (lang: Language) => (lang === "el" ? "el-GR" : "en-GB");
+const date = (iso: string, lang: Language) =>
+  new Intl.DateTimeFormat(locale(lang), {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(iso));
+const codes = (list: Line[], t: TradeStrings) =>
+  list
+    .map((l) => "#" + l.code + (l.units > 1 ? " ×" + l.units : ""))
+    .join(", ") + ` (${t.copies(units(list))})`;
+
+/** Maps a failed trade call to a message. True when the list should be refetched. */
+function problem(e: unknown, t: TradeStrings): [string, boolean] {
+  const code = errorCode(e);
+  const message = (e as { message?: unknown } | null)?.message;
+  const text = typeof message === "string" ? message : "";
+  if (code === "PT409") {
+    const gone = unavailableCodes(e);
+    if (gone.length)
+      return [t.unavailable(gone.map((c) => "#" + c).join(", ")), true];
+    if (text.includes("Already rated")) return [t.alreadyRated, true];
+    if (text.includes("Collector unavailable")) return [t.gone, true];
+    return [t.changed, true];
+  }
+  if (code === "PT410") return [t.expired, true];
+  if (code === "PT429")
+    return [
+      text.includes("Daily")
+        ? t.dailyLimit
+        : text.includes("pending")
+          ? t.pendingLimit
+          : t.limited,
+      false,
+    ];
+  if (code === "PT404") return [t.gone, true];
+  return [t.failed, false];
+}
+
+function Notice({ text }: { text: string }) {
+  if (!text) return null;
+  return (
+    <Text accessibilityLiveRegion="polite" style={s.strong}>
+      {text}
+    </Text>
+  );
+}
+
+function ReputationLine({
+  reputation: r,
+  t,
+}: {
+  reputation: Reputation;
+  t: TradeStrings;
+}) {
+  const parts = [
+    r.rating !== null ? t.rating(r.rating, r.ratings) : null,
+    t.completedCount(r.completed),
+    r.newCollector ? t.newCollector : null,
+  ].filter(Boolean);
+  return <Text style={s.muted}>{parts.join(" · ")}</Text>;
+}
+
+function place(
+  area: string | null,
+  band: Band | null,
+  t: TradeStrings,
+): string {
+  return [
+    area ? (t.areas[area] ?? area) : null,
+    band === null ? null : t.bands[band],
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/**
+ * The Trades tab for signed-in collectors: my trades, collector search and
+ * proposals. hint changes whenever the chat counter does, which trade events bump.
+ */
+export function TradesScreen({
+  owner,
+  lang,
+  album,
+  stock,
+  hint,
+  changed,
+  message,
+}: {
+  owner: string;
+  lang: Language;
+  album: Album;
+  stock: Stock;
+  hint: unknown;
+  changed: () => void;
+  message: (partner: string) => void;
+}) {
+  const t = tradeCopy[lang];
+  const [trades, setTrades] = useState<Trade[]>();
+  const [failed, setFailed] = useState(false);
+  const [view, setView] = useState<"open" | "history">("open");
+  const [collector, setCollector] = useState<string>();
+  const [notice, setNotice] = useState("");
+  const load = useCallback(() => {
+    fetchTrades(owner).then(
+      (list) => {
+        setTrades(list);
+        setFailed(false);
+      },
+      () => setFailed(true),
+    );
+  }, [owner]);
+  useEffect(load, [load, hint]);
+  function updated(next: Trade) {
+    setTrades((list) => list?.map((x) => (x.id === next.id ? next : x)));
+    changed();
+  }
+  const shown = trades?.filter((x) => (view === "open") === isOpen(x)) ?? [];
+  const openCount = trades?.filter(isOpen).length ?? 0;
+
+  return (
+    <>
+      <View style={s.card}>
+        <View style={[s.between, { flexWrap: "wrap" }]}>
+          <Text style={s.section}>{t.myTrades}</Text>
+          <View style={[s.row, { flexWrap: "wrap" }]}>
+            <Button
+              label={`${t.active} (${openCount})`}
+              active={view === "open"}
+              action={() => setView("open")}
+            />
+            <Button
+              label={t.history}
+              active={view === "history"}
+              action={() => setView("history")}
+            />
+          </View>
+        </View>
+        <Notice text={notice} />
+        {!trades ? (
+          <>
+            <Text style={s.muted}>{failed ? t.loadFailed : t.loading}</Text>
+            {failed && <Button label={t.retry} action={load} />}
+          </>
+        ) : shown.length ? (
+          shown.map((trade) => (
+            <TradeItem
+              key={trade.id}
+              owner={owner}
+              lang={lang}
+              trade={trade}
+              current={album}
+              updated={updated}
+              reload={load}
+              message={message}
+            />
+          ))
+        ) : (
+          <Text style={s.muted}>
+            {view === "open" ? t.noActive : t.noHistory}
+          </Text>
+        )}
+      </View>
+      {collector ? (
+        <CollectorPanel
+          key={collector + album.id}
+          owner={owner}
+          lang={lang}
+          album={album}
+          stock={stock}
+          id={collector}
+          back={() => setCollector(undefined)}
+          message={message}
+          proposed={(trade) => {
+            setTrades((list) => [trade, ...(list ?? [])]);
+            setView("open");
+            setCollector(undefined);
+            setNotice(t.sent);
+            changed();
+          }}
+        />
+      ) : (
+        <CollectorSearch
+          key={album.id}
+          owner={owner}
+          lang={lang}
+          album={album}
+          open={(id) => {
+            setNotice("");
+            setCollector(id);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function TradeItem({
+  owner,
+  lang,
+  trade,
+  current,
+  updated,
+  reload,
+  message,
+}: {
+  owner: string;
+  lang: Language;
+  trade: Trade;
+  current: Album;
+  updated: (trade: Trade) => void;
+  reload: () => void;
+  message: (partner: string) => void;
+}) {
+  const t = tradeCopy[lang];
+  const [busy, setBusy] = useState(false);
+  const [prompt, setPrompt] = useState<
+    "confirm" | "cancel" | "report" | "rate"
+  >();
+  const [notice, setNotice] = useState("");
+  const [reason, setReason] = useState<ReportReason>();
+  const [stars, setStars] = useState(0);
+  const [tags, setTags] = useState<RatingTag[]>([]);
+  const alias = trade.partner.alias ?? t.deleted;
+  const actions = tradeActions(trade);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setNotice("");
+    try {
+      await action();
+      setPrompt(undefined);
+    } catch (e) {
+      const [text, refetch] = problem(e, t);
+      setNotice(text);
+      if (refetch) reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+  const command = (name: "accept" | "cancel" | "confirm") =>
+    void run(async () => updated(await tradeCommand(owner, name, trade)));
+
+  function press(action: TradeAction) {
+    if (action === "accept") command("accept");
+    else if (action === "reject" || action === "withdraw") command("cancel");
+    else if (action === "confirm") setPrompt("confirm");
+    else if (action === "cancel" || action === "agreeCancel")
+      setPrompt("cancel");
+    else setPrompt(prompt === action ? undefined : action);
+  }
+
+  const status: string[] = [];
+  if (trade.state === "proposed")
+    status.push(
+      trade.role === "proposer" ? t.waiting(alias) : t.incoming(alias),
+      t.expires(date(trade.expiresAt, lang)),
+    );
+  if (trade.state === "accepted") {
+    if (trade.confirmed.me) status.push(t.meConfirmed);
+    if (trade.confirmed.partner) status.push(t.partnerConfirmed);
+    if (trade.cancelRequested.me) status.push(t.meCancel);
+    if (trade.cancelRequested.partner) status.push(t.partnerCancel);
+    status.push(
+      trade.reported ? t.paused : t.autoComplete(date(trade.expiresAt, lang)),
+    );
+  }
+  if (trade.reported && trade.state !== "accepted") status.push(t.reported);
+
+  return (
+    <View
+      style={{
+        gap: 8,
+        paddingTop: 12,
+        borderTopWidth: 1,
+        borderColor: theme.line,
+      }}
+    >
+      <View style={[s.row, { flexWrap: "nowrap" }]}>
+        <Avatar
+          id={trade.partner.avatar}
+          name={trade.partner.alias}
+          size={40}
+        />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={s.strong} numberOfLines={1}>
+            {alias}
+            {trade.partner.verified ? " ✓" : ""}
+          </Text>
+          <Text style={[s.muted, { fontSize: 13 }]}>
+            {t.states[trade.state]}
+            {trade.album.id !== current.id
+              ? " · " + t.otherAlbum(trade.album[lang])
+              : ""}
+          </Text>
+        </View>
+        {trade.partner.alias !== null && (
+          <Button
+            icon="chat"
+            label={t.message}
+            hint={`${t.message} · ${alias}`}
+            action={() => message(trade.partner.id)}
+          />
+        )}
+      </View>
+      <Text style={s.muted}>
+        {t.give} · {codes(trade.give, t)}
+      </Text>
+      <Text style={s.muted}>
+        {t.receive} · {codes(trade.receive, t)}
+      </Text>
+      {status.map((line) => (
+        <Text key={line} style={[s.muted, { color: theme.ink }]}>
+          {line}
+        </Text>
+      ))}
+      <Notice text={notice} />
+      {!!actions.length && (
+        <View style={[s.row, { flexWrap: "wrap" }]}>
+          {actions.map((action) => (
+            <Button
+              key={action}
+              label={t[action]}
+              hint={`${t[action]} · ${alias}`}
+              active={action === "accept" || action === "confirm"}
+              disabled={busy}
+              icon={
+                action === "report"
+                  ? "flag"
+                  : action === "accept" || action === "confirm"
+                    ? "check"
+                    : undefined
+              }
+              action={() => press(action)}
+            />
+          ))}
+        </View>
+      )}
+      {(prompt === "confirm" || prompt === "cancel") && (
+        <View style={{ gap: 8 }}>
+          <Text>{prompt === "confirm" ? t.confirmPrompt : t.cancelPrompt}</Text>
+          <View style={s.row}>
+            <Button
+              active
+              label={t.yes}
+              disabled={busy}
+              action={() => command(prompt)}
+            />
+            <Button label={t.no} action={() => setPrompt(undefined)} />
+          </View>
+        </View>
+      )}
+      {prompt === "report" && (
+        <View style={{ gap: 8 }}>
+          <Text style={s.strong}>{t.reportPrompt}</Text>
+          <View style={[s.row, { flexWrap: "wrap" }]}>
+            {reportReasons.map((r) => (
+              <Button
+                key={r}
+                label={t.reasons[r]}
+                active={reason === r}
+                action={() => setReason(r)}
+              />
+            ))}
+          </View>
+          <Button
+            label={t.sendReport}
+            disabled={busy || !reason}
+            action={() =>
+              void run(async () => {
+                updated(await reportTrade(owner, trade, reason!));
+                setNotice(t.reported);
+              })
+            }
+          />
+        </View>
+      )}
+      {prompt === "rate" && (
+        <View style={{ gap: 8 }}>
+          <View style={[s.row, { flexWrap: "wrap" }]}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <Button
+                key={n}
+                label={"★".repeat(n)}
+                hint={t.stars(n)}
+                active={stars === n}
+                action={() => setStars(n)}
+              />
+            ))}
+          </View>
+          <Text style={s.muted}>{t.tagLimit}</Text>
+          <View style={[s.row, { flexWrap: "wrap" }]}>
+            {ratingTags.map((tag) => {
+              const on = tags.includes(tag);
+              return (
+                <Button
+                  key={tag}
+                  label={t.tags[tag]}
+                  active={on}
+                  disabled={!on && tags.length >= 4}
+                  action={() =>
+                    setTags(on ? tags.filter((x) => x !== tag) : [...tags, tag])
+                  }
+                />
+              );
+            })}
+          </View>
+          <Button
+            label={t.sendRating}
+            disabled={busy || !stars}
+            action={() =>
+              void run(async () => {
+                await rateTrade(owner, trade, stars, tags);
+                updated({ ...trade, rated: true });
+                setNotice(t.thanks);
+              })
+            }
+          />
+        </View>
+      )}
+    </View>
+  );
+}
+
+function CollectorSearch({
+  owner,
+  lang,
+  album,
+  open,
+}: {
+  owner: string;
+  lang: Language;
+  album: Album;
+  open: (id: string) => void;
+}) {
+  const t = tradeCopy[lang];
+  const [results, setResults] = useState<SearchResult[]>();
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  async function load(next: number) {
+    setBusy(true);
+    setNotice("");
+    try {
+      const found = await searchCollectors(owner, album, next);
+      setResults((list) => [...(next ? (list ?? []) : []), ...found.results]);
+      setPage(next);
+      setHasMore(found.hasMore);
+    } catch (e) {
+      setNotice(problem(e, t)[0]);
+    } finally {
+      setBusy(false);
+    }
+  }
+  useEffect(() => {
+    void load(0);
+  }, []);
+  return (
+    <View style={s.card}>
+      <Text style={s.section}>{t.find}</Text>
+      <Text style={s.muted}>{t.findIntro(album[lang])}</Text>
+      <Notice text={notice} />
+      {!results && busy && <Text style={s.muted}>{t.loading}</Text>}
+      {results && !results.length && <Text style={s.muted}>{t.noResults}</Text>}
+      {results?.map((r) => (
+        <View
+          key={r.id}
+          style={[
+            s.row,
+            {
+              flexWrap: "nowrap",
+              paddingTop: 12,
+              borderTopWidth: 1,
+              borderColor: theme.line,
+            },
+          ]}
+        >
+          <Avatar id={r.avatar} name={r.alias} size={44} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={s.strong} numberOfLines={1}>
+              {r.alias}
+              {r.reputation.verified ? " ✓" : ""}
+            </Text>
+            <Text style={[s.muted, { color: theme.limeInk }]}>
+              {[
+                r.mutual ? t.mutual(r.mutual) : null,
+                t.canReceive(r.canReceive),
+                t.canGive(r.canGive),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
+            <ReputationLine reputation={r.reputation} t={t} />
+            {!!place(r.area, r.band, t) && (
+              <Text style={s.muted}>{place(r.area, r.band, t)}</Text>
+            )}
+          </View>
+          <Button
+            label={t.view}
+            hint={`${t.view} · ${r.alias}`}
+            action={() => open(r.id)}
+          />
+        </View>
+      ))}
+      {(hasMore || (!results && !busy)) && (
+        <Button
+          label={results ? t.more : t.retry}
+          disabled={busy}
+          action={() => void load(results ? page + 1 : 0)}
+        />
+      )}
+    </View>
+  );
+}
+
+function Stepper({
+  code,
+  value,
+  max,
+  set,
+  t,
+}: {
+  code: string;
+  value: number;
+  max: number;
+  set: (n: number) => void;
+  t: TradeStrings;
+}) {
+  return (
+    <View
+      style={[
+        s.row,
+        {
+          flexWrap: "nowrap",
+          paddingHorizontal: 10,
+          paddingVertical: 4,
+          borderRadius: 14,
+          borderWidth: 1,
+          borderColor: value ? theme.brand : theme.line,
+          backgroundColor: value ? theme.brandSoft : "white",
+        },
+      ]}
+    >
+      <Text style={[s.strong, { minWidth: 44 }]}>#{code}</Text>
+      <Button
+        label="−"
+        hint={t.remove(code)}
+        disabled={!value}
+        action={() => set(value - 1)}
+      />
+      <Text
+        style={[s.strong, { minWidth: 36, textAlign: "center" }]}
+        accessibilityLabel={`#${code}: ${value} / ${max}`}
+      >
+        {value}/{max}
+      </Text>
+      <Button
+        label="+"
+        hint={t.add(code)}
+        disabled={value >= max}
+        action={() => set(value + 1)}
+      />
+    </View>
+  );
+}
+
+function CollectorPanel({
+  owner,
+  lang,
+  album,
+  stock,
+  id,
+  back,
+  message,
+  proposed,
+}: {
+  owner: string;
+  lang: Language;
+  album: Album;
+  stock: Stock;
+  id: string;
+  back: () => void;
+  message: (partner: string) => void;
+  proposed: (trade: Trade) => void;
+}) {
+  const t = tradeCopy[lang];
+  const [card, setCard] = useState<CollectorCard>();
+  const [give, setGive] = useState<Record<string, number>>({});
+  const [receive, setReceive] = useState<Record<string, number>>({});
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  // One request ID per proposal content, so a retry after a timeout cannot duplicate it.
+  const request = useRef(clientId());
+  const load = useCallback(() => {
+    setNotice("");
+    fetchCard(owner, album, id).then(setCard, (e) =>
+      setNotice(problem(e, t)[0]),
+    );
+  }, [owner, album, id]);
+  useEffect(load, [load]);
+
+  if (!card)
+    return (
+      <View style={s.card}>
+        <Button link icon="left" label={t.backToResults} action={back} />
+        <Notice text={notice} />
+        {!notice && <Text style={s.muted}>{t.loading}</Text>}
+      </View>
+    );
+  const options = offer(album, stock, card);
+  const giveLines = chosenLines(album, give);
+  const receiveLines = chosenLines(album, receive);
+  const ready =
+    giveLines.length > 0 &&
+    receiveLines.length > 0 &&
+    giveLines.length <= maxLines &&
+    receiveLines.length <= maxLines;
+  function choose(side: "give" | "receive", code: string, n: number) {
+    request.current = clientId();
+    if (side === "give") setGive({ ...give, [code]: n });
+    else setReceive({ ...receive, [code]: n });
+  }
+  async function send() {
+    setBusy(true);
+    setNotice("");
+    try {
+      proposed(
+        await proposeTrade(
+          owner,
+          request.current,
+          album,
+          card!.id,
+          giveLines,
+          receiveLines,
+        ),
+      );
+    } catch (e) {
+      const [text, refetch] = problem(e, t);
+      setNotice(text);
+      if (refetch) {
+        request.current = clientId();
+        load();
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View style={s.card}>
+      <Button link icon="left" label={t.backToResults} action={back} />
+      <View style={[s.row, { flexWrap: "nowrap" }]}>
+        <Avatar id={card.avatar} name={card.alias} size={56} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text accessibilityRole="header" style={s.section}>
+            {card.alias}
+          </Text>
+          {card.reputation.verified && (
+            <Text style={[s.muted, { color: theme.limeInk }]}>
+              ✓ {t.verified}
+            </Text>
+          )}
+          <ReputationLine reputation={card.reputation} t={t} />
+          {!!place(card.area, card.band, t) && (
+            <Text style={s.muted}>{place(card.area, card.band, t)}</Text>
+          )}
+        </View>
+        <Button
+          icon="chat"
+          label={t.message}
+          hint={`${t.message} · ${card.alias}`}
+          action={() => message(card.id)}
+        />
+      </View>
+      <Text style={s.section}>{t.propose}</Text>
+      <Text style={s.muted}>{t.proposeHint}</Text>
+      <Text style={s.strong}>{t.give}</Text>
+      {options.give.length ? (
+        <View style={[s.row, { flexWrap: "wrap" }]}>
+          {options.give.map(({ code, max }) => (
+            <Stepper
+              key={code}
+              code={code}
+              max={max}
+              value={give[code] ?? 0}
+              set={(n) => choose("give", code, n)}
+              t={t}
+            />
+          ))}
+        </View>
+      ) : (
+        <Text style={s.muted}>{t.nothingToGive}</Text>
+      )}
+      <Text style={s.strong}>{t.receive}</Text>
+      {options.receive.length ? (
+        <View style={[s.row, { flexWrap: "wrap" }]}>
+          {options.receive.map(({ code, max }) => (
+            <Stepper
+              key={code}
+              code={code}
+              max={max}
+              value={receive[code] ?? 0}
+              set={(n) => choose("receive", code, n)}
+              t={t}
+            />
+          ))}
+        </View>
+      ) : (
+        <Text style={s.muted}>{t.nothingToReceive}</Text>
+      )}
+      <View style={[s.between, { flexWrap: "wrap" }]}>
+        <Text style={s.strong}>
+          {t.total(units(giveLines), units(receiveLines))}
+        </Text>
+        <Button
+          active
+          icon="trades"
+          label={t.send}
+          disabled={busy || !ready}
+          action={() => void send()}
+        />
+      </View>
+      <Notice text={notice} />
+    </View>
+  );
+}

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import { styles as s, blue, theme } from "./styles";
 import { Button, Badge } from "./ui";
-import { packPreview, suggestions } from "./preview";
+import { packPreview } from "./preview";
 import type { Album, Stock } from "./domain";
 import type { Strings } from "./copy";
 
@@ -71,85 +71,6 @@ export function Pack({
         />
         <Button label={t.close} action={close} />
       </View>
-    </View>
-  );
-}
-export function Matches({
-  stock,
-  album,
-  t,
-  open,
-}: { open?: () => void } & Context) {
-  const [expanded, expand] = useState("");
-  const matches = suggestions(album, stock);
-  const spare = Object.values(stock).some((n) => n > 1);
-  return (
-    <View style={[s.card, { flexGrow: 1, flexBasis: "auto", flexShrink: 1 }]}>
-      <View style={s.between}>
-        <Text style={s.section}>{t.matches}</Text>
-        <Text style={[s.strong, { color: blue, fontSize: 13 }]}>
-          {t.example}
-        </Text>
-      </View>
-      {!open && <Text style={s.muted}>{t.sampleNote}</Text>}
-      {!matches.length && (
-        <View style={s.row}>
-          <Badge name="trades" bg={theme.warnSoft} color={theme.warn} />
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={s.strong}>{spare ? t.noMatch : t.noSpare}</Text>
-            {!spare && <Text style={s.muted}>{t.need}</Text>}
-          </View>
-        </View>
-      )}
-      {matches.slice(0, open ? 2 : 3).map((m) => (
-        <View key={m.name} style={{ gap: 12 }}>
-          <View style={s.between}>
-            <View style={s.row}>
-              <Text
-                style={[
-                  s.strong,
-                  {
-                    color: blue,
-                    backgroundColor: theme.brandSoft,
-                    padding: 12,
-                    borderRadius: 12,
-                  },
-                ]}
-              >
-                {m.name}
-              </Text>
-              <Text style={s.strong}>
-                {t.pairs} · {m.pairs}
-              </Text>
-            </View>
-            {!open && (
-              <Button
-                label={expanded === m.name ? t.hide : t.details}
-                action={() => expand(expanded === m.name ? "" : m.name)}
-              />
-            )}
-          </View>
-          {expanded === m.name && (
-            <>
-              <Text style={s.muted}>
-                {t.give} ·{" "}
-                {m.give
-                  .slice(0, m.pairs)
-                  .map((n) => "#" + n)
-                  .join(", ")}
-              </Text>
-              <Text style={s.muted}>
-                {t.receive} ·{" "}
-                {m.receive
-                  .slice(0, m.pairs)
-                  .map((n) => "#" + n)
-                  .join(", ")}
-              </Text>
-            </>
-          )}
-        </View>
-      ))}
-      {open && <Button link label={t.see} icon="trades" action={open} />}
     </View>
   );
 }

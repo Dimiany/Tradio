@@ -96,6 +96,8 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
   await btn("Confirm copy").click();
   await expect(page.getByText("Guest collection copied.")).toBeVisible();
   await btn("Trades").click();
+  await expect(page.getByText("My trades")).toBeVisible();
+  await expect(page.getByText("Find collectors")).toBeVisible();
   await btn("Match in my area").click();
   await expect(btn("Turn off matching")).toBeVisible();
   await expect(

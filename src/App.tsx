@@ -10,12 +10,13 @@ import {
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { albums, change, summarize, type Album } from "./domain";
 import { useInventory } from "./useInventory";
-import { copy } from "./copy";
+import { copy, type Strings } from "./copy";
 import { styles as s, theme } from "./styles";
 import { Navigation, useNavigation, type Tab } from "./Navigation";
 import { AlbumGrid, type Filter } from "./AlbumGrid";
-import { Matches, Pack, Profile } from "./Screens";
+import { Pack, Profile } from "./Screens";
 import { CollectorMatches } from "./CollectorMatches";
+import { TradesScreen } from "./TradeScreens";
 import { Overview, Selector } from "./Overview";
 import { Badge, Button, Icon } from "./ui";
 import {
@@ -261,8 +262,8 @@ function Dashboard({ owner }: { owner?: string }) {
               <View style={compact ? undefined : { flex: 1 }}>
                 <Selector {...props} />
               </View>
-              <View style={compact ? undefined : { flex: 1 }}>
-                {owner ? (
+              {owner && (
+                <View style={compact ? undefined : { flex: 1 }}>
                   <CollectorMatches
                     owner={owner}
                     album={album}
@@ -270,15 +271,8 @@ function Dashboard({ owner }: { owner?: string }) {
                     open={() => navigate("trades")}
                     profile={() => navigate("profile")}
                   />
-                ) : (
-                  <Matches
-                    album={album}
-                    stock={stock}
-                    t={t}
-                    open={() => navigate("trades")}
-                  />
-                )}
-              </View>
+                </View>
+              )}
             </View>
             <View style={s.card}>
               <View style={s.between}>
@@ -392,14 +386,30 @@ function Dashboard({ owner }: { owner?: string }) {
         )}
         {tab === "trades" &&
           (owner ? (
-            <CollectorMatches
-              owner={owner}
-              album={album}
-              lang={lang}
-              profile={() => navigate("profile")}
-            />
+            <>
+              <TradesScreen
+                owner={owner}
+                lang={lang}
+                album={album}
+                stock={stock}
+                hint={chat.inbox}
+                changed={chat.refresh}
+                message={(partner) => navigate("chat", partner)}
+              />
+              <CollectorMatches
+                owner={owner}
+                album={album}
+                lang={lang}
+                profile={() => navigate("profile")}
+              />
+            </>
           ) : (
-            <Matches album={album} stock={stock} t={t} />
+            <SignInPrompt
+              icon="trades"
+              text={t.tradesGuest}
+              t={t}
+              go={() => navigate("profile")}
+            />
           ))}
         {tab === "chat" &&
           (owner ? (
@@ -421,18 +431,12 @@ function Dashboard({ owner }: { owner?: string }) {
               />
             )
           ) : (
-            <View style={[s.card, { alignItems: "center" }]}>
-              <Icon name="chat" size={40} color={theme.brandLine} />
-              <Text style={[s.muted, { textAlign: "center", maxWidth: 420 }]}>
-                {t.chatGuest}
-              </Text>
-              <Button
-                active
-                label={t.account}
-                hint={t.accountHint}
-                action={() => navigate("profile")}
-              />
-            </View>
+            <SignInPrompt
+              icon="chat"
+              text={t.chatGuest}
+              t={t}
+              go={() => navigate("profile")}
+            />
           ))}
         {tab === "profile" &&
           (owner && cloud ? (
@@ -490,5 +494,27 @@ function Dashboard({ owner }: { owner?: string }) {
       </ScrollView>
       {bottom}
     </>
+  );
+}
+
+function SignInPrompt({
+  icon,
+  text,
+  t,
+  go,
+}: {
+  icon: "chat" | "trades";
+  text: string;
+  t: Strings;
+  go: () => void;
+}) {
+  return (
+    <View style={[s.card, { alignItems: "center" }]}>
+      <Icon name={icon} size={40} color={theme.brandLine} />
+      <Text style={[s.muted, { textAlign: "center", maxWidth: 420 }]}>
+        {text}
+      </Text>
+      <Button active label={t.account} hint={t.accountHint} action={go} />
+    </View>
   );
 }

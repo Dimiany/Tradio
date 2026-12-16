@@ -14,7 +14,7 @@ test("damaged preferences leave the inventory accessible", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("legacy stock, filters, demo matches, profile and local language", async ({
+test("legacy stock, filters, guest trades prompt, profile and local language", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -32,11 +32,10 @@ test("legacy stock, filters, demo matches, profile and local language", async ({
   await expect(page.getByText("Sticker #1", { exact: true })).toBeVisible();
   await expect(page.getByText("Sticker #7", { exact: true })).toHaveCount(0);
   await button("Trades").click();
-  await expect(page.getByText(/fictional inventories/)).toBeVisible();
-  await button("Show numbers").click();
-  await expect(page.getByText("You give · #1")).toBeVisible();
+  await expect(page.getByText(/Sign in to find collectors/)).toBeVisible();
   await page
     .getByRole("button", { name: "Sign in or create an account" })
+    .first()
     .click();
   await page.getByLabel("Display name").fill("Athena");
   await button("Save profile").click();
