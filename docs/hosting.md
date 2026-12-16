@@ -12,6 +12,7 @@ The web app is a static export (`npm run build:web` → `dist/`). It uses hash r
    - `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: the publishable key only. Never a secret or service-role key.
    - `EXPO_PUBLIC_AUTH_EMAIL_MODE=link`
 4. Use a separate Supabase project for Preview deployments (staging). Previews must never point at production data.
+5. Apply all migrations to the Supabase project before the first deployment that points at it. See [Applying migrations to a hosted project](../supabase/README.md#applying-migrations-to-a-hosted-project).
 
 `public/_headers` is copied into `dist/` and sets the Content Security Policy and other security headers, plus long caching for hashed bundles. Once the production project is fixed, narrow `connect-src` from `*.supabase.co` to that project's host.
 
