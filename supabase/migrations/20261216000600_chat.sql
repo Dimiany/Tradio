@@ -531,7 +531,6 @@ alter function private.post_trade_event() owner to sticker_messenger;
 alter function private.resolve_message_report(uuid,text) owner to sticker_messenger;
 alter function private.purge_messages() owner to sticker_messenger;
 revoke create on schema public,private from sticker_messenger;
-revoke sticker_messenger from current_user;
 revoke all on function public.send_message(uuid,uuid,uuid,text),
   public.chat_messages(uuid,uuid,bigint,integer),public.chat_conversations(uuid),
   public.mark_chat_read(uuid,uuid,bigint),public.report_message(uuid,bigint,text),
@@ -547,3 +546,6 @@ grant execute on function public.send_message(uuid,uuid,uuid,text),
   to authenticated;
 -- The migration role runs moderation and the scheduled purge.
 grant execute on function private.resolve_message_report(uuid,text),private.purge_messages() to current_user;
+-- Drop the temporary membership last: on hosted Postgres the migration role is not a
+-- superuser and can grant or revoke on these functions only while it is a member.
+revoke sticker_messenger from current_user;

@@ -441,7 +441,6 @@ alter function public.cancel_trade(uuid,uuid,uuid,integer) owner to sticker_trad
 alter function private.expire_trades() owner to sticker_trader;
 alter function private.cancel_blocked_trades() owner to sticker_trader;
 revoke create on schema public,private from sticker_trader;
-revoke sticker_trader from current_user;
 -- The migration role schedules the expiry job.
 grant execute on function private.expire_trades() to current_user;
 revoke all on function public.trade_slots(uuid),public.my_trades(uuid),
@@ -452,3 +451,6 @@ grant execute on function public.trade_slots(uuid),public.my_trades(uuid),
   public.propose_trade(uuid,uuid,text,uuid,bigint,text[],text[]),
   public.accept_trade(uuid,uuid,uuid,integer),public.cancel_trade(uuid,uuid,uuid,integer)
   to authenticated;
+-- Drop the temporary membership last: on hosted Postgres the migration role is not a
+-- superuser and can grant or revoke on these functions only while it is a member.
+revoke sticker_trader from current_user;

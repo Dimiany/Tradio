@@ -781,5 +781,7 @@ grant execute on function public.collector_card(uuid,uuid,text),public.search_co
   public.report_trade(uuid,uuid,text),public.rate_trade(uuid,uuid,integer,text[]),
   public.accept_terms(uuid,integer),public.save_avatar(uuid,text)
   to authenticated;
-revoke sticker_trader from current_user;
 grant execute on function private.resolve_report(uuid,text) to current_user;
+-- Drop the temporary membership last: on hosted Postgres the migration role is not a
+-- superuser and can grant or revoke on these functions only while it is a member.
+revoke sticker_trader from current_user;

@@ -203,10 +203,12 @@ alter function public.collector_matches(uuid,text,uuid) owner to sticker_matcher
 alter function public.save_match_settings(uuid,text,smallint) owner to sticker_matcher;
 alter function public.block_collector_match(uuid,text,uuid) owner to sticker_matcher;
 revoke create on schema public from sticker_matcher;
-revoke sticker_matcher from current_user;
 revoke all on function public.collector_matches(uuid,text,uuid),
   public.save_match_settings(uuid,text,smallint),public.block_collector_match(uuid,text,uuid)
   from public,anon,authenticated;
 grant execute on function public.collector_matches(uuid,text,uuid),
   public.save_match_settings(uuid,text,smallint),public.block_collector_match(uuid,text,uuid)
   to authenticated;
+-- Drop the temporary membership last: on hosted Postgres the migration role is not a
+-- superuser and can grant or revoke on these functions only while it is a member.
+revoke sticker_matcher from current_user;
