@@ -37,6 +37,33 @@ export const accounts =
     : null;
 export const misconfigured = !!(url || key) && !accounts;
 
+/**
+ * Calls refresh when the owner's row in a version table changes, and once
+ * changes are actually flowing. Without `wait`, SUBSCRIBED arrives when the
+ * channel joins, which can be seconds before the server streams the table,
+ * and a change in that gap is lost until the next timer refresh. Callers
+ * still refresh on resume and on a timer for dropped events.
+ */
+export function watchVersions(
+  table: "inventory_versions" | "chat_versions",
+  owner: string,
+  refresh: () => void,
+) {
+  const client = accounts;
+  if (!client) return () => {};
+  const filter = { schema: "public", table, filter: "user_id=eq." + owner };
+  const channel = client
+    .channel(table + ":" + owner, {
+      config: { postgres_changes_options: { wait: true } },
+    })
+    .on("postgres_changes", { ...filter, event: "INSERT" }, refresh)
+    .on("postgres_changes", { ...filter, event: "UPDATE" }, refresh)
+    .subscribe((status) => {
+      if (status === "SUBSCRIBED") refresh();
+    });
+  return () => void client.removeChannel(channel);
+}
+
 export function useAccount() {
   const [owner, setOwner] = useState<string>();
   useEffect(() => {

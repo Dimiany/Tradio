@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
-import { accounts } from "./accounts";
+import { accounts, watchVersions } from "./accounts";
 import { readLibrary, saveLibrary } from "./storage";
 import { inventoryPatch, snapshot } from "./inventoryPatch";
 import type { Library } from "./domain";
@@ -68,26 +68,11 @@ export function useInventory(owner: string | undefined) {
       return () => {
         live.current = false;
       };
-    const filter = {
-      schema: "public",
-      table: "inventory_versions",
-      filter: "user_id=eq." + owner,
-    };
-    const channel = client
-      .channel("stock:" + owner)
-      .on(
-        "postgres_changes",
-        { ...filter, event: "INSERT" },
-        () => void refresh(),
-      )
-      .on(
-        "postgres_changes",
-        { ...filter, event: "UPDATE" },
-        () => void refresh(),
-      )
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED") void refresh();
-      });
+    const stop = watchVersions(
+      "inventory_versions",
+      owner,
+      () => void refresh(),
+    );
     const resume = AppState.addEventListener("change", (status) => {
       if (status === "active") void refresh();
     });
@@ -99,7 +84,7 @@ export function useInventory(owner: string | undefined) {
       live.current = false;
       clearInterval(timer);
       resume.remove();
-      void client.removeChannel(channel);
+      stop();
     };
   }, [owner]);
 
