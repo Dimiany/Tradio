@@ -6,7 +6,7 @@ The app always offers guest mode. With an account backend configured, Profile al
 
 The server keeps email in Auth. The profile functions `collector_profile` and `save_collector_profile` run with the caller’s limited permissions. Identity comes from the authenticated session. Aliases are unique ignoring case. Saving Athens or Piraeus requires explicit consent, and saving **No area** deletes that location. Consent history retains the decision and time without the former area. Discovery starts off for every album. There is no GPS collection.
 
-App sessions live in memory on both mobile and web. Reload or restart to return to guest mode. Select **Sign out** to request session revocation. No access or refresh tokens are written to AsyncStorage. On account changes the app discards editing state, drafts, undo and activity. Guest and legacy inventory data remain unencrypted on the device. Encrypted native persistence and shared-device cleanup are future work.
+Sessions persist on the device (localStorage on the web, AsyncStorage on phones), so collectors stay signed in across reloads and restarts. **Sign out** removes the stored session. See [the decision record](../docs/decisions/2026-12-16-persistent-sessions.md). On account changes the app discards editing state, drafts, undo and activity. Guest and legacy inventory data remain unencrypted on the device. Encrypted native persistence and shared-device cleanup are future work.
 
 ## Inventory sync
 
@@ -79,7 +79,7 @@ Use the staging URL and publishable client key from the dashboard in the ignored
 
 Set the staging Site URL to `http://localhost:8081`. Run `npm run web` on port 8081 and open [Profile](http://localhost:8081/#profile). Create a separate collector account with a Supabase team member email and a unique password of at least 12 characters. The [default sender](https://supabase.com/docs/guides/auth/auth-smtp) restricts recipients and delivery volume. Configure custom SMTP before inviting external testers.
 
-Open confirmation and recovery links in the same browser profile on the same computer. The web client stores a PKCE verifier in local storage to complete the redirect. Sessions remain in memory. Continue in the tab that opens. In link mode, use the website for registration and recovery. Confirmed users can sign in on mobile.
+Open confirmation and recovery links in the same browser profile on the same computer. The web client stores a PKCE verifier in local storage to complete the redirect. Continue in the tab that opens. In link mode, use the website for registration and recovery. Confirmed users can sign in on mobile.
 
 ## Verification and release
 

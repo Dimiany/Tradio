@@ -1,6 +1,6 @@
 # Sticker trading platform
 
-**Sticker Exchange** is the temporary brand for a Greece-first mobile and web app with Greek and English interfaces. Guest collections stay on the device. Signed-in accounts sync their quantities through Supabase and can opt into reciprocal matching.
+**Tradio** (tradio.gr) is a Greece-first mobile and web app with Greek and English interfaces. Guest collections stay on the device. Signed-in accounts sync their quantities through Supabase and can opt into reciprocal matching.
 
 ## Run the app
 
@@ -32,7 +32,7 @@ The initial npm audit reported six moderate findings through `@expo/fingerprint`
 
 ## Branding
 
-Keep the repository slug `sticker-exchange` stable. The display name comes from `app.json`. Check the eventual name in Greek and Latin scripts through [EUIPO and TMview](https://www.euipo.europa.eu/en/trade-marks/before-applying/availability), app stores and domain registries before publication. No name or domain has been reserved.
+Keep the repository slug `sticker-exchange` stable. The display name comes from `app.json`. The product owner chose the name Tradio and the domain tradio.gr on 16 December 2026. Before publication, check the name in Greek and Latin scripts through [EUIPO and TMview](https://www.euipo.europa.eu/en/trade-marks/before-applying/availability) and the app stores, and confirm the domain registration.
 
 ## Album presentation
 

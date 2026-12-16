@@ -42,7 +42,7 @@ export const accountCopy = {
     name: "Use 2–30 characters. A display name is required.",
     conflict: "That name is taken. Please choose another.",
     session:
-      "Your profile and collection sync with your account. Reloading signs you out.",
+      "Your profile and collection sync with your account. You stay signed in on this device until you sign out.",
     scope:
       "Signed-in collections sync across devices. The guest collection stays on this device.",
     idle: "Signed in",
@@ -129,7 +129,7 @@ export const accountCopy = {
     name: "Γράψε 2–30 χαρακτήρες. Το όνομα είναι υποχρεωτικό.",
     conflict: "Το όνομα χρησιμοποιείται. Διάλεξε άλλο.",
     session:
-      "Το προφίλ και η συλλογή συγχρονίζονται με τον λογαριασμό σου. Η επαναφόρτωση σε αποσυνδέει.",
+      "Το προφίλ και η συλλογή συγχρονίζονται με τον λογαριασμό σου. Μένεις συνδεδεμένος σε αυτή τη συσκευή μέχρι να αποσυνδεθείς.",
     scope:
       "Η συλλογή σου συγχρονίζεται όταν συνδέεσαι. Η συλλογή επισκέπτη μένει στη συσκευή.",
     idle: "Έχεις συνδεθεί",

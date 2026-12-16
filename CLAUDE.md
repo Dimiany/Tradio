@@ -20,7 +20,7 @@ CI (`.github/workflows/`) runs gitleaks, `npm audit --audit-level=high`, format,
 - `src/domain.ts` pure rules: synthetic album catalogue (`hoops-demo` 1–427, `special-demo` with `001`/`1`/`A1`…), `decode` (runtime validation), `change`, `summarize`, `reciprocal` (TS reference for matching).
 - `src/inventoryPatch.ts` absolute-quantity diff and snapshot validation. `src/preview.ts` pack parser and fictional guest suggestions.
 - `src/storage.ts`, `src/preferences.ts` AsyncStorage, keyed per owner (`inventory-v1[:uid]`).
-- `src/accounts.ts` Supabase client (publishable key only, sessions in memory, PKCE verifier in localStorage for web link mode), `useAccount`, profile RPCs.
+- `src/accounts.ts` Supabase client (publishable key only, sessions persisted in localStorage / AsyncStorage, PKCE for web link mode), `useAccount`, profile RPCs.
 - `src/useInventory.ts` guest vs signed-in inventory: revision compare-and-swap via `commit_inventory`, `PT409` = stale, refetch on Realtime hint / resume / 60 s. Never replays an uncertain write.
 - `src/chat.ts` chat and friend RPCs plus the `chat_versions` Realtime hint. `src/chatParse.ts` validates responses (pure, unit tested). `src/ChatScreens.tsx` inbox, friend requests and thread; strings in `src/chatCopy.ts`.
 - `src/paging.ts` album page links. `src/Overlay.web.tsx` portals the album page-turn arrows to `document.body`.

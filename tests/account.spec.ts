@@ -148,7 +148,10 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
   ).toBeVisible();
   await btn("Albums").click();
   await expect(page.getByText("2 / 427")).toBeVisible();
+  // The session survives a reload. Signing out returns to the guest collection.
   await page.reload();
+  await expect(page.getByText("2 / 427")).toBeVisible();
+  await menu("Sign out");
   await expect(page.getByText("1 / 427")).toBeVisible();
   await signIn();
   await btn("Forgot password?").click();
