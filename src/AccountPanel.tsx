@@ -20,6 +20,7 @@ import { readLibrary } from "./storage";
 import { type Library, summarize } from "./domain";
 import { Avatar, AvatarPicker } from "./Avatar";
 import { LegalLinks } from "./Legal";
+import { passwordChecks, passwordOk } from "./password";
 import type { LegalDoc } from "./legalCopy";
 
 function Check({
@@ -60,8 +61,8 @@ function Check({
 type Mode = "login" | "signup" | "verify" | "send" | "recovery";
 
 /**
- * Live password guidance. Only the length is required (the Auth server
- * enforces 12); the rest are recommendations, marked by icon and text.
+ * Live password guidance: the rules Auth enforces (see password.ts) and an
+ * optional symbol, each marked by icon and text, not colour alone.
  */
 function PasswordTips({
   password,
@@ -71,11 +72,13 @@ function PasswordTips({
   lang: Language;
 }) {
   const t = accountCopy[lang];
+  const c = passwordChecks(password);
   const tips: [string, boolean][] = [
-    [t.tipLength, password.length >= 12],
-    [t.tipCase, /\p{Lu}/u.test(password) && /\p{Ll}/u.test(password)],
-    [t.tipDigit, /\p{N}/u.test(password)],
-    [t.tipSymbol, /[^\p{L}\p{N}\s]/u.test(password)],
+    [t.tipLength, c.length],
+    [t.tipLower, c.lower],
+    [t.tipUpper, c.upper],
+    [t.tipDigit, c.digit],
+    [t.tipSymbol, c.symbol],
   ];
   return (
     <View style={{ gap: 6 }}>
@@ -137,7 +140,7 @@ export function Access({
     !/^\S+@\S+\.\S+$/.test(mail) ||
     (secret && !password) ||
     (mode === "signup" &&
-      (!adult || password.length < 12 || repeat !== password)) ||
+      (!adult || !passwordOk(password) || repeat !== password)) ||
     (verify && !/^\d{8}$/.test(code));
   function switchTo(next: Mode) {
     setMode(next);
@@ -853,7 +856,7 @@ export function SettingsPanel({
                 icon="key"
                 label={t.change}
                 disabled={
-                  pass.busy || password.length < 12 || repeat !== password
+                  pass.busy || !passwordOk(password) || repeat !== password
                 }
                 action={() =>
                   pass.run(async () => {

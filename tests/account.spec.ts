@@ -55,7 +55,8 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   if (process.env.EXPO_PUBLIC_SUPABASE_URL !== "http://127.0.0.1:54321")
     throw Error("Local Supabase only");
   const email = randomUUID() + "@example.com";
-  const password = randomUUID();
+  // Auth requires lower and upper case letters and a digit.
+  const password = randomUUID() + "Aa1";
   const links = process.env.EXPO_PUBLIC_AUTH_EMAIL_MODE === "link";
   const alias = links ? "AthenaLinks" : "Athena";
   const btn = (name: string) =>
@@ -213,7 +214,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await btn(links ? "Send reset link" : "Send reset code").click();
   await getCode("Reset");
   await menu("Settings");
-  const next = randomUUID();
+  const next = randomUUID() + "Aa1";
   await field("New password").fill(next);
   await expect(btn("Change password")).toBeDisabled();
   await field("Confirm password").fill(next);
