@@ -95,8 +95,10 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
   await other("Albums").click();
   await expect(second.getByText("1 / 508")).toBeVisible();
   await btn("Add 2").click();
+  await expect(page.getByText("2 / 508")).toBeVisible();
   await expect(second.getByText("2 / 508")).toBeVisible({ timeout: 10000 });
   await other("Add 3").click();
+  await expect(second.getByText("3 / 508")).toBeVisible();
   await expect(page.getByText("3 / 508")).toBeVisible({ timeout: 10000 });
   await expect(btn("↶ Undo")).toHaveCount(0);
   await other("↶ Undo").click();
@@ -123,7 +125,7 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
   await btn("Profile").click();
   await btn("Forgot password?").click();
   await field("Email").fill(email);
-  await btn("Send reset code").click();
+  await btn(links ? "Send reset link" : "Send reset code").click();
   await getCode("Reset");
   await field("New password").fill(randomUUID());
   await btn("Change password").click();

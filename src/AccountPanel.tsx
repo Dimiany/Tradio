@@ -176,7 +176,13 @@ export function Access({ lang }: { lang: Language }) {
           <Button
             active
             disabled={disabled}
-            label={verify ? t.verify : t[mode]}
+            label={
+              verify
+                ? t.verify
+                : mode === "send" && emailLinks
+                  ? t.sendLink
+                  : t[mode]
+            }
             action={submit}
           />
         )}

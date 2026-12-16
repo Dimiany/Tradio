@@ -23,10 +23,18 @@ App sessions live in memory on both mobile and web. Reload or restart to return 
 4. Set an alias, language and optional swap area. Save, sign out and sign back in to verify. To recover access select **Forgot password?**, verify the recovery code, then set **New password** on the profile screen.
 5. For an empty signed-in inventory choose **Copy guest collection** only if it belongs to you. Confirm the upload. If the device has an older collection for this account, you may upload that instead. The app never merges these sources automatically or deletes the originals.
 
+## Hosted staging with default email links
+
+Use the staging URL and publishable client key from the dashboard in the ignored `.env.local` file. Set `EXPO_PUBLIC_AUTH_EMAIL_MODE=link` and restart Expo. Keep the local Docker configuration separate. Never push the entire local Auth configuration to staging.
+
+Set the staging Site URL to `http://localhost:8081`. Run `npm run web` on port 8081 and open [Profile](http://localhost:8081/#profile). Create a separate collector account with a Supabase team member email and a unique password of at least 12 characters. The [default sender](https://supabase.com/docs/guides/auth/auth-smtp) restricts recipients and delivery volume. Configure custom SMTP before inviting external testers.
+
+Open confirmation and recovery links in the same browser profile on the same computer. The web client stores a PKCE verifier in local storage to complete the redirect. Sessions remain in memory. Continue in the tab that opens. In link mode, use the website for registration and recovery. Confirmed users can sign in on mobile.
+
 ## Verification and release
 
 - `npm run test:db` runs the migration with PGlite and simulated Auth roles entirely in memory. It checks grants, inactive users, cross-user access, duplicate aliases, invalid location rollback and withdrawal.
 - [Account integration](../.github/workflows/accounts.yml) starts a separate Supabase stack on a disposable Linux runner. It exercises Supabase Auth, PostgREST and local email on loopback with two synthetic identities. The browser test requires `LOCAL_ACCOUNTS_TEST=1` and its own build against that stack. Guest CI uses a separate build.
-- For staging use a dedicated empty project in the intended region. The migration adds an Auth insert trigger that rejects registrations without the boolean adult attestation. Do not apply to a shared Auth deployment or existing accounts without a migration review and backfill plan. Expose only the public schema through the Data API. Require email confirmation and 12-character passwords. Configure eight-digit email codes with a ten-minute lifetime and use [the code template](templates/code.html) for confirmation and recovery. Configure a verified sender, rate limits and allowed redirect origins. Review the migration in staging before any production rollout.
+- Start with a dedicated empty project. The Auth insert trigger requires boolean adult attestation. Review migrations and plan a backfill before using an existing deployment. Expose only the public schema through the Data API. Require email confirmation and 12-character passwords. For code mode, configure eight-digit codes with a ten-minute lifetime and include the token in both email templates. Review the sender, rate limits and allowed redirects before release.
 - Only a public project URL and publishable client key belong in Expo configuration. These values are visible in bundles. Database passwords, secret keys, service-role credentials and SMTP configuration belong outside the client. A client-side validation check cannot protect secrets inlined during a build.
 - To disable account access in a test release, remove the public configuration and rebuild. This leaves backend records intact. For a server shutdown, disable signups and revoke RPC access as well. Preserve data before any rollback and use reviewed forward migrations.
