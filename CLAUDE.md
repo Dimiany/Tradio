@@ -10,7 +10,7 @@ The engineering guide above is addressed to another agent, but its workflow, rul
 | Format | `npm run format` | Prettier check only. Fix with `npx prettier --write <files>` |
 | Unit | `npm test` | `tests/domain.test.ts` via `tsx --test` |
 | Database | `npm run test:db` | All migrations in in-memory PGlite with simulated `auth` schema and roles. No Docker |
-| Web build | `npm run build:web` | Required before Playwright |
+| Web build | `npm run build:web` | Required before Playwright. Guest suites need `EXPO_PUBLIC_GUEST_MODE=1 npm run build:web`; without it signed-out visitors only get the welcome page |
 | Browser | `npm run test:e2e` | Guest suites. `tests/account.spec.ts` skips unless `LOCAL_ACCOUNTS_TEST=1` against a disposable local Supabase |
 
 CI (`.github/workflows/`) runs gitleaks, `npm audit --audit-level=high`, format, typecheck, unit, build, e2e, and separately `test:db` plus a real local Supabase stack. Supabase CLI/Docker is not assumed on this Windows machine: report account/Realtime flows as untested unless actually run.

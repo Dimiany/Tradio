@@ -16,9 +16,9 @@ Open **Add a pack**, enter `1, 2, 2` and save. The album should show two collect
 | Trades | Enable matching per album after saving an alias and swap area. Preview both sides of a reciprocal swap, widen your travel band or block a collector. Guests can try a fictional preview |
 | Profile | Set local preferences or, with Supabase connected, register, verify email, sign in, reset a password and save a private alias, language and optional swap area |
 
-Web navigation uses hash routes such as `/#albums`. Both catalogues are synthetic. Guest inventory remains at its original storage key. An empty account can import either a previous device-only account collection or a guest collection. This uploads quantities and keeps the original on the device. Anyone using guest mode can see the guest original. Clearing local app data removes device-only inventories. Signed-in edits require a connection. Camera recognition, trade reservations and handovers are pending.
+Web navigation uses hash routes such as `/#albums`. Both catalogues are synthetic. Public builds show signed-out visitors a welcome page with sign-in and sign-up only. Device-only guest inventory is enabled only in test builds made with `EXPO_PUBLIC_GUEST_MODE=1`, which also allow an empty account to import a guest or previous device-only collection. Signed-in edits require a connection. Camera recognition, trade reservations and handovers are pending.
 
-Run `npm run typecheck`, `npm run format`, `npm test` and `npm run test:db`. For guest browser tests run `npm run build:web`, `npx playwright install chromium` and `npm run test:e2e` with no Supabase environment. The account workflow runs its own browser suite against a disposable stack.
+Run `npm run typecheck`, `npm run format`, `npm test` and `npm run test:db`. For guest browser tests run `EXPO_PUBLIC_GUEST_MODE=1 npm run build:web`, `npx playwright install chromium` and `npm run test:e2e` with no Supabase environment. The account workflow runs its own browser suite against a disposable stack.
 
 ## Dependency review
 

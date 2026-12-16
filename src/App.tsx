@@ -29,6 +29,7 @@ import {
 } from "./AccountPanel";
 import { accountCopy } from "./accountCopy";
 import { UserMenu } from "./UserMenu";
+import { Welcome } from "./Welcome";
 import { ChatInbox, ChatThread, useChat } from "./ChatScreens";
 import {
   accounts,
@@ -45,6 +46,11 @@ import {
 } from "./preferences";
 
 type Activity = { album: Album; items: string[]; delta: 1 | -1 };
+/**
+ * Device-only guest collections exist for automated browser tests only.
+ * Public builds show the welcome page until the visitor signs in.
+ */
+const guestMode = process.env.EXPO_PUBLIC_GUEST_MODE === "1";
 export default function App() {
   const owner = useAccount();
   return (
@@ -160,7 +166,14 @@ function Dashboard({ owner }: { owner?: string }) {
     compact: width < 960,
     user,
     unread: chat.inbox?.unread ?? 0,
+    bare: !owner && !guestMode,
   });
+  if (!owner && !guestMode)
+    return ready ? (
+      <Welcome lang={lang} t={t} bar={bar} tab={tab} go={navigate} />
+    ) : (
+      <ActivityIndicator style={{ marginTop: 80 }} color={theme.brand} />
+    );
   if (!library || !ready)
     return problem ? (
       <View style={s.card}>
@@ -464,6 +477,7 @@ function Dashboard({ owner }: { owner?: string }) {
               profile={cloud}
               saved={setCloud}
               importStock={
+                !guestMode ||
                 Object.values(library).some((stock) => summarize(stock).owned)
                   ? undefined
                   : async (book) => {
