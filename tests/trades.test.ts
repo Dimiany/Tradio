@@ -16,6 +16,7 @@ type Trade = {
   confirmed: { me: boolean; partner: boolean };
   cancelRequested: { me: boolean; partner: boolean };
   reported: boolean;
+  rated: boolean;
 };
 type Reputation = {
   rating: number | null;
@@ -54,6 +55,7 @@ const migrations = [
   "000800_account_erasure",
   "000900_schedules",
   "001000_alias_policy",
+  "001100_trade_rated",
 ];
 const user = (index: number) =>
   "10000000-0000-4000-8000-" + String(index).padStart(12, "0");
@@ -434,8 +436,17 @@ test("flexible trades reserve, cancel only mutually and settle by confirmation",
   await assert.rejects(cancel(ana, done), /Trade changed/);
 
   await assert.rejects(rate(dan, done, 5), /Completed trade not found/);
+  assert.equal(done.rated, false);
   await rate(bea, done, 5, ["punctual"]);
   await assert.rejects(rate(bea, done, 4), /Already rated/);
+  const rated = async (viewer: string) => {
+    await as(viewer);
+    const list = await query<Trade[]>("select public.my_trades($1) as data", [
+      viewer,
+    ]);
+    return list.find((x) => x.id === done.id)?.rated;
+  };
+  assert.deepEqual([await rated(bea), await rated(ana)], [true, false]);
   await assert.rejects(rate(ana, done, 4, ["spam"]), /check constraint/);
   assert.equal(
     (await card(bea, anaId)).reputation.ratings,
@@ -468,6 +479,7 @@ test("automatic completion, reports, blocks, limits and deletion guard", async (
     run,
     query,
     admin,
+    as,
     idOf,
     propose,
     accept,
@@ -514,6 +526,11 @@ test("automatic completion, reports, blocks, limits and deletion guard", async (
     [beaRep.rating, beaRep.ratings, beaRep.automaticRatings],
     [5, 1, 1],
   );
+  await as(ana);
+  const autoDone = (
+    await query<Trade[]>("select public.my_trades($1) as data", [ana])
+  ).find((x) => x.id === t1.id);
+  assert.equal(autoDone?.rated, false, "automatic ratings can be replaced");
 
   await admin();
   await assert.rejects(

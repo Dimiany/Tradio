@@ -29,6 +29,7 @@ async function database(t: { after: (close: () => Promise<void>) => void }) {
     "000800_account_erasure",
     "000900_schedules",
     "001000_alias_policy",
+    "001100_trade_rated",
   ])
     await db.exec(
       readFileSync(`supabase/migrations/20261216${migration}.sql`, "utf8"),
