@@ -1,5 +1,45 @@
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import type { Page } from "@playwright/test";
+
+// Sync trace for the cross-device steps, printed only when the test fails.
+// Tokens are stripped; the stack is disposable and the account is random.
+const trace: string[] = [];
+const started = Date.now();
+function record(tab: string, page: Page) {
+  const note = (line: string) =>
+    trace.push(
+      `${((Date.now() - started) / 1000).toFixed(2)} ${tab} ${line
+        .replace(/"access_token":"[^"]+"/g, '"access_token":"…"')
+        .slice(0, 300)}`,
+    );
+  page.on("websocket", (socket) => {
+    note("ws open");
+    socket.on("framesent", (f) => {
+      const text = String(f.payload);
+      if (!text.includes("phoenix")) note("ws > " + text);
+    });
+    socket.on("framereceived", (f) => {
+      const text = String(f.payload);
+      if (!text.includes('"heartbeat"') && !text.includes("phoenix"))
+        note("ws < " + text);
+    });
+    socket.on("close", () => note("ws closed"));
+  });
+  page.on("response", async (r) => {
+    if (/inventory_snapshot|commit_inventory/.test(r.url()))
+      note(
+        `${r.status()} ${r.url().split("/").pop()} ${await r.text().then(
+          (t) => t.slice(0, 120),
+          () => "",
+        )}`,
+      );
+  });
+  page.on("console", (m) => note("console " + m.type() + " " + m.text()));
+}
+test.afterEach(async ({}, info) => {
+  if (info.status !== info.expectedStatus) console.log(trace.join("\n"));
+});
 
 test("verified account, profile, withdrawal, guest copy and sign-out isolation", async ({
   page,
@@ -11,6 +51,7 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
     "Requires a disposable Supabase stack",
   );
   test.setTimeout(60000);
+  record("first", page);
   if (process.env.EXPO_PUBLIC_SUPABASE_URL !== "http://127.0.0.1:54321")
     throw Error("Local Supabase only");
   const email = randomUUID() + "@example.com";
@@ -107,6 +148,7 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
   await btn("Albums").click();
   await expect(page.getByText("1 / 427")).toBeVisible();
   const second = await browser.newPage({ locale: "en-US" });
+  record("second", second);
   await second.goto("http://127.0.0.1:4173/#profile");
   await second.getByLabel("Email", { exact: true }).fill(email);
   await second.getByLabel("Password", { exact: true }).fill(password);
