@@ -1,5 +1,5 @@
 // Chat between collectors: network calls. Screens live in ChatScreens.tsx.
-import { accounts } from "./accounts";
+import { accounts, watchVersions } from "./accounts";
 import {
   count,
   isFriend,
@@ -125,19 +125,5 @@ export async function blockCollector(owner: string, partner: string) {
  * no message content. Callers should also refresh on resume and every 60 s.
  */
 export function watchChat(owner: string, refresh: () => void) {
-  const client = accounts;
-  if (!client) return () => {};
-  const filter = {
-    schema: "public",
-    table: "chat_versions",
-    filter: "user_id=eq." + owner,
-  };
-  const channel = client
-    .channel("chat:" + owner)
-    .on("postgres_changes", { ...filter, event: "INSERT" }, () => refresh())
-    .on("postgres_changes", { ...filter, event: "UPDATE" }, () => refresh())
-    .subscribe((status) => {
-      if (status === "SUBSCRIBED") refresh();
-    });
-  return () => void client.removeChannel(channel);
+  return watchVersions("chat_versions", owner, () => refresh());
 }

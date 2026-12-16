@@ -37,6 +37,43 @@ export const accounts =
     : null;
 export const misconfigured = !!(url || key) && !accounts;
 
+/**
+ * Calls refresh when the owner's row in a version table changes, and once the
+ * channel is subscribed. The channel joins only after Realtime holds the
+ * owner's session token: a join sent without it is accepted as anon, and RLS
+ * then hides every change from that channel. Callers still refresh on resume
+ * and on a timer, which covers a failed or missing subscription.
+ */
+export function watchVersions(
+  table: "inventory_versions" | "chat_versions",
+  owner: string,
+  refresh: () => void,
+) {
+  const client = accounts;
+  if (!client) return () => {};
+  let channel: ReturnType<typeof client.channel> | undefined;
+  let stopped = false;
+  void (async () => {
+    const { data } = await client.auth.getSession();
+    const session = data.session;
+    if (stopped || session?.user.id !== owner) return;
+    await client.realtime.setAuth(session.access_token);
+    if (stopped) return;
+    const filter = { schema: "public", table, filter: "user_id=eq." + owner };
+    channel = client
+      .channel(table + ":" + owner)
+      .on("postgres_changes", { ...filter, event: "INSERT" }, refresh)
+      .on("postgres_changes", { ...filter, event: "UPDATE" }, refresh)
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") refresh();
+      });
+  })().catch(() => undefined);
+  return () => {
+    stopped = true;
+    if (channel) void client.removeChannel(channel);
+  };
+}
+
 export function useAccount() {
   const [owner, setOwner] = useState<string>();
   useEffect(() => {
