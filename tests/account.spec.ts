@@ -1,0 +1,95 @@
+import { test, expect } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+
+test("verified account, profile, withdrawal, guest copy and sign-out isolation", async ({
+  page,
+  request,
+}) => {
+  test.skip(
+    process.env.LOCAL_ACCOUNTS_TEST !== "1",
+    "Requires a disposable Supabase stack",
+  );
+  test.setTimeout(60000);
+  if (process.env.EXPO_PUBLIC_SUPABASE_URL !== "http://127.0.0.1:54321")
+    throw Error("Local Supabase only");
+  const email = randomUUID() + "@example.com";
+  const password = randomUUID();
+  const btn = (name: string) =>
+    page.getByRole("button", { name, exact: true }).first();
+  const field = (name: string) =>
+    page.getByLabel(name, { exact: true }).first();
+  async function getCode(subject: string) {
+    let code = "";
+    await expect
+      .poll(
+        async () => {
+          const inbox = await (
+            await request.get("http://127.0.0.1:54324/api/v1/messages")
+          ).json();
+          for (const m of inbox.messages) {
+            if (
+              !m.To.some((x: { Address: string }) => x.Address === email) ||
+              !m.Subject.includes(subject)
+            )
+              continue;
+            const message = await (
+              await request.get("http://127.0.0.1:54324/api/v1/message/" + m.ID)
+            ).json();
+            code = message.HTML.match(/\b[0-9]{8}\b/)?.[0] ?? "";
+            return !!code;
+          }
+          return false;
+        },
+        { timeout: 10000 },
+      )
+      .toBeTruthy();
+    await field("Email code").fill(code);
+    await btn("Verify email").click();
+  }
+  await page.goto("/#albums");
+  await btn("Add 1").click();
+  await btn("Profile").click();
+  await btn("Create account").click();
+  await field("Email").fill(email);
+  await field("Password").fill(password);
+  await expect(btn("Create account")).toBeDisabled();
+  await page.getByRole("checkbox").click();
+  await btn("Create account").click();
+  await getCode("Confirm");
+  await field("Display name").fill("Athena");
+  await btn("Athens").click();
+  await expect(btn("Save profile")).toBeDisabled();
+  await page.getByRole("checkbox").click();
+  await btn("Save profile").click();
+  await expect(page.getByText("Profile saved")).toBeVisible();
+  await btn("Copy guest collection").click();
+  await btn("Confirm copy").click();
+  await expect(page.getByText("Guest collection copied.")).toBeVisible();
+  await btn("Albums").click();
+  await expect(page.getByText("1 / 508")).toBeVisible();
+  await btn("Add 2").click();
+  await btn("Profile").click();
+  await btn("Sign out").click();
+  await btn("Albums").click();
+  await expect(page.getByText("1 / 508")).toBeVisible();
+  await btn("Profile").click();
+  await field("Email").fill(email);
+  await field("Password").fill(password);
+  await btn("Sign in").click();
+  await expect(field("Display name")).toHaveValue("Athena");
+  await btn("No area").click();
+  await btn("Save profile").click();
+  await expect(page.getByText("Profile saved")).toBeVisible();
+  await btn("Albums").click();
+  await expect(page.getByText("2 / 508")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("1 / 508")).toBeVisible();
+  await btn("Profile").click();
+  await btn("Forgot password?").click();
+  await field("Email").fill(email);
+  await btn("Send reset code").click();
+  await getCode("Reset");
+  await field("New password").fill(randomUUID());
+  await btn("Change password").click();
+  await expect(page.getByText("Password updated")).toBeVisible();
+});

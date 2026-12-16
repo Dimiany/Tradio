@@ -7,9 +7,10 @@ export interface Preferences {
   lang: Language;
   album: Album["id"];
 }
-const key = "preferences-v1";
-export async function readPreferences(): Promise<Preferences> {
-  const raw = await AsyncStorage.getItem(key);
+const key = (owner?: string) =>
+  owner ? "preferences-v1:" + owner : "preferences-v1";
+export async function readPreferences(owner?: string): Promise<Preferences> {
+  const raw = await AsyncStorage.getItem(key(owner));
   // Damaged preferences must not lock collectors out of a valid library.
   let value;
   try {
@@ -32,9 +33,9 @@ export function deviceLanguage(): Language {
     : "en";
 }
 let queue = Promise.resolve();
-export function savePreferences(value: Preferences) {
+export function savePreferences(value: Preferences, owner?: string) {
   const write = queue.then(() =>
-    AsyncStorage.setItem(key, JSON.stringify(value)),
+    AsyncStorage.setItem(key(owner), JSON.stringify(value)),
   );
   queue = write.catch(() => {});
   return write;

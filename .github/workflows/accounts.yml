@@ -31,3 +31,8 @@ jobs:
           docker restart supabase_auth_sticker-exchange
           curl --retry 10 --retry-delay 2 --retry-all-errors -fsS -H "apikey: $key" http://127.0.0.1:54321/auth/v1/health >/dev/null
       - run: node tests/supabase-local.mjs
+      - run: npm run build:web
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- tests/account.spec.ts
+        env:
+          LOCAL_ACCOUNTS_TEST: "1"

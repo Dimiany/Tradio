@@ -16,6 +16,8 @@ import { AlbumGrid, type Filter } from "./AlbumGrid";
 import { Matches, Pack, Profile } from "./Screens";
 import { Overview, Selector } from "./Overview";
 import { Badge, Button } from "./ui";
+import { Access, AccountPanel } from "./AccountPanel";
+import { accounts, useAccount, remoteProfile } from "./accounts";
 import {
   readPreferences,
   savePreferences,
@@ -25,16 +27,17 @@ import {
 
 type Activity = { album: Album; items: string[]; delta: 1 | -1 };
 export default function App() {
+  const owner = useAccount();
   return (
     <SafeAreaProvider>
       <SafeAreaView style={s.root}>
-        <Dashboard />
+        <Dashboard key={owner ?? "guest"} owner={owner} />
       </SafeAreaView>
     </SafeAreaProvider>
   );
 }
 
-function Dashboard() {
+function Dashboard({ owner }: { owner?: string }) {
   const { width } = useWindowDimensions();
   const { tab, go } = useNavigation();
   const [prefs, setPrefs] = useState<Preferences>({
@@ -57,9 +60,15 @@ function Dashboard() {
   const album = albums.find((a) => a.id === prefs.album) ?? albums[0];
   function load() {
     setFailed(false);
-    Promise.all([readLibrary(), readPreferences()])
-      .then(([book, preferences]) => {
-        setPrefs(preferences);
+    Promise.all([
+      readLibrary(owner),
+      readPreferences(owner),
+      owner ? remoteProfile().catch(() => null) : null,
+    ])
+      .then(([book, preferences, profile]) => {
+        setPrefs(
+          profile ? { ...preferences, lang: profile.language } : preferences,
+        );
         setLibrary(book);
       })
       .catch(() => setFailed(true));
@@ -67,14 +76,14 @@ function Dashboard() {
   useEffect(load, []);
   function persist(next: Library) {
     setLibrary(next);
-    saveLibrary(next).then(
+    saveLibrary(next, owner).then(
       () => setFailed(false),
       () => setFailed(true),
     );
   }
   function update(next: Preferences) {
     setPrefs(next);
-    const write = savePreferences(next);
+    const write = savePreferences(next, owner);
     write.then(
       () => setPrefsError(false),
       () => setPrefsError(true),
@@ -101,6 +110,12 @@ function Dashboard() {
       <View style={s.card}>
         <Text>{t.storage}</Text>
         <Button label={t.reload} action={load} />
+        {owner && (
+          <Button
+            label={lang === "el" ? "Αποσύνδεση" : "Sign out"}
+            action={() => void accounts?.auth.signOut({ scope: "local" })}
+          />
+        )}
       </View>
     ) : (
       <ActivityIndicator />
@@ -296,14 +311,34 @@ function Dashboard() {
             <Matches key={album.id} album={album} stock={stock} t={t} />
           </View>
         )}
-        {tab === "profile" && (
-          <Profile
-            alias={prefs.alias}
-            t={t}
-            toggle={toggle}
-            save={(alias) => update({ ...prefs, alias })}
-          />
-        )}
+        {tab === "profile" &&
+          (owner ? (
+            <AccountPanel
+              lang={lang}
+              setLanguage={(language) =>
+                void update({ ...prefs, lang: language })
+              }
+              importStock={
+                Object.values(library).some((stock) => summarize(stock).owned)
+                  ? undefined
+                  : async (book) => {
+                      await saveLibrary(book, owner);
+                      setUndo(undefined);
+                      setLibrary(book);
+                    }
+              }
+            />
+          ) : (
+            <>
+              <Access lang={lang} />
+              <Profile
+                alias={prefs.alias}
+                t={t}
+                toggle={toggle}
+                save={(alias) => update({ ...prefs, alias })}
+              />
+            </>
+          ))}
         <Text style={[s.muted, { textAlign: "center", fontSize: 13 }]}>
           {t.localOnly}
         </Text>
