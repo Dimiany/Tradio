@@ -323,3 +323,15 @@ test("search and cards validate codes, and offers respect both inventories", () 
   assert.deepEqual(unavailableCodes({ details: "oops" }), []);
   assert.deepEqual(unavailableCodes(null), []);
 });
+import { passwordChecks, passwordOk } from "../src/password";
+test("passwords need 8 characters with ASCII lower, upper and a digit", () => {
+  assert.equal(passwordOk("Swaps2026"), true);
+  assert.equal(passwordOk("Swap202"), false); // 7 characters
+  assert.equal(passwordOk("swaps2026"), false); // no uppercase
+  assert.equal(passwordOk("SWAPS2026"), false); // no lowercase
+  assert.equal(passwordOk("SwapsSwaps"), false); // no digit
+  // Supabase counts only Latin letters.
+  assert.equal(passwordOk("Ανταλλαγή2026"), false);
+  assert.equal(passwordChecks("Swaps2026").symbol, false);
+  assert.equal(passwordChecks("Swaps!2026").symbol, true);
+});

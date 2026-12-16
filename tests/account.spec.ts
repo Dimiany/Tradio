@@ -55,7 +55,8 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   if (process.env.EXPO_PUBLIC_SUPABASE_URL !== "http://127.0.0.1:54321")
     throw Error("Local Supabase only");
   const email = randomUUID() + "@example.com";
-  const password = randomUUID();
+  // Auth requires lower and upper case letters and a digit.
+  const password = randomUUID() + "Aa1";
   const links = process.env.EXPO_PUBLIC_AUTH_EMAIL_MODE === "link";
   const alias = links ? "AthenaLinks" : "Athena";
   const btn = (name: string) =>
@@ -122,8 +123,13 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await page.getByRole("tab", { name: "Create account" }).click();
   await field("Email").fill(email);
   await field("Password").fill(password);
-  await expect(btn("Create account")).toBeDisabled();
   await page.getByRole("checkbox").click();
+  // Sign-up waits for a matching confirmation.
+  await field("Confirm password").fill(password + "x");
+  await expect(page.getByText("The passwords do not match.")).toBeVisible();
+  await expect(btn("Create account")).toBeDisabled();
+  await field("Confirm password").fill(password);
+  await expect(btn("Create account")).toBeEnabled();
   await btn("Create account").click();
   await getCode("Confirm");
   await field("Username").fill(alias);
@@ -208,7 +214,10 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await btn(links ? "Send reset link" : "Send reset code").click();
   await getCode("Reset");
   await menu("Settings");
-  await field("New password").fill(randomUUID());
+  const next = randomUUID() + "Aa1";
+  await field("New password").fill(next);
+  await expect(btn("Change password")).toBeDisabled();
+  await field("Confirm password").fill(next);
   await btn("Change password").click();
   await expect(page.getByText("Password updated")).toBeVisible();
 });

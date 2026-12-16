@@ -20,6 +20,7 @@ import { readLibrary } from "./storage";
 import { type Library, summarize } from "./domain";
 import { Avatar, AvatarPicker } from "./Avatar";
 import { LegalLinks } from "./Legal";
+import { passwordChecks, passwordOk } from "./password";
 import type { LegalDoc } from "./legalCopy";
 
 function Check({
@@ -58,6 +59,58 @@ function Check({
   );
 }
 type Mode = "login" | "signup" | "verify" | "send" | "recovery";
+
+/**
+ * Live password guidance: the rules Auth enforces (see password.ts) and an
+ * optional symbol, each marked by icon and text, not colour alone.
+ */
+function PasswordTips({
+  password,
+  lang,
+}: {
+  password: string;
+  lang: Language;
+}) {
+  const t = accountCopy[lang];
+  const c = passwordChecks(password);
+  const tips: [string, boolean][] = [
+    [t.tipLength, c.length],
+    [t.tipLower, c.lower],
+    [t.tipUpper, c.upper],
+    [t.tipDigit, c.digit],
+    [t.tipSymbol, c.symbol],
+  ];
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={[s.strong, { fontSize: 13 }]}>{t.tips}</Text>
+      {tips.map(([text, met]) => (
+        <View
+          key={text}
+          accessibilityState={{ checked: met }}
+          style={[s.row, { gap: 8, flexWrap: "nowrap" }]}
+        >
+          <Icon
+            name={met ? "owned" : "missing"}
+            color={met ? theme.limeInk : theme.muted}
+            size={16}
+          />
+          <Text
+            style={[
+              s.muted,
+              { flex: 1, fontSize: 13, lineHeight: 18 },
+              met && { color: theme.limeInk, fontWeight: "600" },
+            ]}
+          >
+            {text}
+          </Text>
+        </View>
+      ))}
+      <Text style={[s.muted, { fontSize: 13, lineHeight: 18 }]}>
+        {t.tipUnique}
+      </Text>
+    </View>
+  );
+}
 export function Access({
   lang,
   plain = false,
@@ -70,6 +123,7 @@ export function Access({
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [repeat, setRepeat] = useState("");
   const [adult, attest] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -85,12 +139,14 @@ export function Access({
     busy ||
     !/^\S+@\S+\.\S+$/.test(mail) ||
     (secret && !password) ||
-    (mode === "signup" && (!adult || password.length < 12)) ||
+    (mode === "signup" &&
+      (!adult || !passwordOk(password) || repeat !== password)) ||
     (verify && !/^\d{8}$/.test(code));
   function switchTo(next: Mode) {
     setMode(next);
     fail(false);
     setPassword("");
+    setRepeat("");
     setCode("");
     attest(false);
   }
@@ -274,7 +330,26 @@ export function Access({
       )}
       {mode === "signup" && (
         <>
-          <Text style={s.muted}>{t.rule}</Text>
+          <PasswordTips password={password} lang={lang} />
+          <View style={s.input}>
+            {label(t.repeat)}
+            <TextInput
+              accessibilityLabel={t.repeat}
+              placeholder={plain ? "••••••••••••" : t.repeat}
+              placeholderTextColor="#8a8fa3"
+              value={repeat}
+              editable={!busy}
+              secureTextEntry={!reveal}
+              autoComplete="new-password"
+              onChangeText={setRepeat}
+              style={[s.field, plain && { minHeight: 52 }]}
+            />
+          </View>
+          {!!repeat && repeat !== password && (
+            <Text accessibilityLiveRegion="polite" style={s.error}>
+              {t.mismatch}
+            </Text>
+          )}
           <Check
             label={t.adult}
             checked={adult}
@@ -729,6 +804,7 @@ export function SettingsPanel({
   const t = accountCopy[lang],
     labels = copy[lang];
   const [password, setPassword] = useState("");
+  const [repeat, setRepeat] = useState("");
   const [word, setWord] = useState("");
   const pass = useTask(lang);
   const out = useTask(lang);
@@ -760,13 +836,28 @@ export function SettingsPanel({
               value={password}
               onChangeText={setPassword}
             />
-            <Text style={s.muted}>{t.rule}</Text>
+            <PasswordTips password={password} lang={lang} />
+            <Field
+              label={t.repeat}
+              secureTextEntry
+              editable={!pass.busy}
+              autoComplete="new-password"
+              value={repeat}
+              onChangeText={setRepeat}
+            />
+            {!!repeat && repeat !== password && (
+              <Text accessibilityLiveRegion="polite" style={s.error}>
+                {t.mismatch}
+              </Text>
+            )}
             {pass.status}
             <View style={s.row}>
               <Button
                 icon="key"
                 label={t.change}
-                disabled={pass.busy || password.length < 12}
+                disabled={
+                  pass.busy || !passwordOk(password) || repeat !== password
+                }
                 action={() =>
                   pass.run(async () => {
                     const { error } = await accounts!.auth.updateUser({
@@ -774,6 +865,7 @@ export function SettingsPanel({
                     });
                     if (error) throw error;
                     setPassword("");
+                    setRepeat("");
                     pass.setMessage(t.changed);
                   })
                 }

@@ -15,7 +15,8 @@ const client = () =>
   });
 const a = client(),
   b = client();
-const password = randomUUID();
+// Auth requires lower and upper case letters and a digit.
+const password = randomUUID() + "Aa1";
 async function signup(c) {
   const email = randomUUID() + "@example.com";
   const result = await c.auth.signUp({
