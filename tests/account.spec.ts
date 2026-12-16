@@ -123,9 +123,14 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
   await expect(second.getByText("2 / 427")).toBeVisible({ timeout: 10000 });
   await other("Add 3").click();
   await expect(second.getByText("3 / 427")).toBeVisible();
+  // Chromium throttles background pages, so Realtime delivery there can take
+  // longer than the timeout. Coming back to the page refetches, as on a phone.
+  await page.bringToFront();
   await expect(page.getByText("3 / 427")).toBeVisible({ timeout: 10000 });
   await expect(btn("↶ Undo")).toHaveCount(0);
+  await second.bringToFront();
   await other("↶ Undo").click();
+  await page.bringToFront();
   await expect(page.getByText("2 / 427")).toBeVisible({ timeout: 10000 });
   await second.close();
   await menu("Sign out");
