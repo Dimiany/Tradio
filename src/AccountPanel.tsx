@@ -59,6 +59,23 @@ export function Access({ lang }: { lang: Language }) {
     setCode("");
     attest(false);
   }
+  async function resend() {
+    if (!auth || busy) return;
+    setBusy(true);
+    setCode("");
+    fail(false);
+    try {
+      const { error } =
+        mode === "verify"
+          ? await auth.resend({ type: "signup", email: mail })
+          : await auth.resetPasswordForEmail(mail);
+      if (error) fail(true);
+    } catch {
+      fail(true);
+    } finally {
+      setBusy(false);
+    }
+  }
   async function submit() {
     if (!auth || disabled) return;
     setBusy(true);
@@ -150,6 +167,7 @@ export function Access({ lang }: { lang: Language }) {
           label={verify ? t.verify : t[mode]}
           action={submit}
         />
+        {verify && <Button disabled={busy} label={t.resend} action={resend} />}
         {mode === "login" ? (
           <>
             <Button

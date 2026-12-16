@@ -4,7 +4,7 @@
 
 ## Run the app
 
-Use Node 24 and npm. Run `npm ci`, then `npm run web` for the browser or `npm start` for Expo. No keys or backend setup are required.
+Use Node 24 and npm. Run `npm ci`, then `npm run web` for the browser or `npm start` for Expo. Guest mode runs without credentials. For verified accounts see [Supabase setup and testing](supabase/README.md).
 
 Open **Add a pack**, enter `1, 2, 2` and save. The album should show two collected numbers and one spare. Filter to duplicates, remove one copy and undo. Switch to the sample special edition to try distinct codes such as `001` and `1`.
 
@@ -14,11 +14,11 @@ Open **Add a pack**, enter `1, 2, 2` and save. The album should show two collect
 | Albums | Search, page through numbers and adjust quantities. Undo the latest edit before switching albums or reloading |
 | Scan | Enter a pack manually, check new numbers and duplicates, then confirm. Drafts are separate for each album during this session |
 | Trades | Preview equal-sized swaps calculated from your own counts and fictional stock. Expand a suggestion to see both sides |
-| Profile | Set a local display name and language. This does not create an account |
+| Profile | Set local preferences or, with Supabase connected, register, verify email, sign in, reset a password and save a private alias, language and optional swap area |
 
-Web navigation uses hash routes such as `/#albums`. The app uses the same inventory storage key as the first iteration. Both catalogues are synthetic. Counts, selected album, display name and language stay in this browser profile or app installation. Use one tab at a time. Clearing app data removes these records. Accounts, Supabase sync, camera recognition, partner discovery and live trading are pending.
+Web navigation uses hash routes such as `/#albums`. Both catalogues are synthetic. Guest inventory remains at its original storage key. Each signed-in account gets a separate local collection and may explicitly copy a guest collection into an empty one. The guest original remains visible to anyone using that device. Use one tab at a time. Clearing app data removes all device inventories. Inventory sync, camera recognition, partner discovery and live trading are pending.
 
-Run `npm run typecheck`, `npm run format` and `npm test`. For browser tests run `npm run build:web`, `npx playwright install chromium` and `npm run test:e2e`.
+Run `npm run typecheck`, `npm run format`, `npm test` and `npm run test:db`. For guest browser tests run `npm run build:web`, `npx playwright install chromium` and `npm run test:e2e` with no Supabase environment. The account workflow runs its own browser suite against a disposable stack.
 
 ## Dependency review
 

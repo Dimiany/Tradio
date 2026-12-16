@@ -45,6 +45,7 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
       .toBeTruthy();
     await field("Email code").fill(code);
     await btn("Verify email").click();
+    await expect(btn("Sign out")).toBeVisible();
   }
   await page.goto("/#albums");
   await btn("Add 1").click();
@@ -70,12 +71,14 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
   await btn("Add 2").click();
   await btn("Profile").click();
   await btn("Sign out").click();
+  await expect(btn("Sign in")).toBeVisible();
   await btn("Albums").click();
   await expect(page.getByText("1 / 508")).toBeVisible();
   await btn("Profile").click();
   await field("Email").fill(email);
   await field("Password").fill(password);
   await btn("Sign in").click();
+  await expect(btn("Sign out")).toBeVisible();
   await expect(field("Display name")).toHaveValue("Athena");
   await btn("No area").click();
   await btn("Save profile").click();

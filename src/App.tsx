@@ -333,7 +333,17 @@ function Dashboard({ owner }: { owner?: string }) {
               <Access lang={lang} />
               <Profile
                 alias={prefs.alias}
-                t={t}
+                t={
+                  accounts
+                    ? {
+                        ...t,
+                        alias:
+                          lang === "el"
+                            ? "Όνομα επισκέπτη"
+                            : "Guest display name",
+                      }
+                    : t
+                }
                 toggle={toggle}
                 save={(alias) => update({ ...prefs, alias })}
               />
