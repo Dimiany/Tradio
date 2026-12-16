@@ -228,7 +228,7 @@ function Scene({
         }}
       >
         <Toast
-          initials="Μ"
+          initials={t.toastOfferInitial}
           tint={theme.sun}
           text={t.toastOffer}
           time={t.toastNow}
@@ -242,7 +242,7 @@ function Scene({
           style={{ position: "absolute", top: 44, right: 0 }}
         >
           <Toast
-            initials="Ν"
+            initials={t.toastMatchInitial}
             tint={theme.coral}
             text={t.toastMatch}
             time={t.toastAgo}

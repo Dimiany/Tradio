@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
-import { Text, TextInput, View, Pressable, Platform } from "react-native";
+import {
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { Button, Icon } from "./ui";
 import { styles as s, blue, theme } from "./styles";
 import { copy, type Language } from "./copy";
@@ -12,6 +20,7 @@ import {
   errorCode,
   misconfigured,
   remoteProfile,
+  termsVersion,
   saveAvatar,
   type Area,
   type CloudProfile,
@@ -19,7 +28,7 @@ import {
 import { readLibrary } from "./storage";
 import { type Library, summarize } from "./domain";
 import { Avatar, AvatarPicker } from "./Avatar";
-import { LegalLinks } from "./Legal";
+import { LegalLinks, LegalPage } from "./Legal";
 import { passwordChecks, passwordOk } from "./password";
 import { AreaPicker } from "./AreaPicker";
 import { areaName } from "./areas";
@@ -63,8 +72,8 @@ function Check({
 type Mode = "login" | "signup" | "verify" | "send" | "recovery";
 
 /**
- * Live password guidance: the rules Auth enforces (see password.ts) and an
- * optional symbol, each marked by icon and text, not colour alone.
+ * Live password guidance: the rules Auth enforces (see password.ts), each
+ * marked by icon and text, not colour alone.
  */
 function PasswordTips({
   password,
@@ -80,7 +89,6 @@ function PasswordTips({
     [t.tipLower, c.lower],
     [t.tipUpper, c.upper],
     [t.tipDigit, c.digit],
-    [t.tipSymbol, c.symbol],
   ];
   return (
     <View style={{ gap: 6 }}>
@@ -107,9 +115,6 @@ function PasswordTips({
           </Text>
         </View>
       ))}
-      <Text style={[s.muted, { fontSize: 13, lineHeight: 18 }]}>
-        {t.tipUnique}
-      </Text>
     </View>
   );
 }
@@ -127,6 +132,8 @@ export function Access({
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
   const [adult, attest] = useState(false);
+  const [terms, acceptTermsBox] = useState(false);
+  const [reading, read] = useState<LegalDoc | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [failed, fail] = useState(false);
@@ -142,7 +149,7 @@ export function Access({
     !/^\S+@\S+\.\S+$/.test(mail) ||
     (secret && !password) ||
     (mode === "signup" &&
-      (!adult || !passwordOk(password) || repeat !== password)) ||
+      (!adult || !terms || !passwordOk(password) || repeat !== password)) ||
     (verify && !/^\d{8}$/.test(code));
   function switchTo(next: Mode) {
     setMode(next);
@@ -151,6 +158,7 @@ export function Access({
     setRepeat("");
     setCode("");
     attest(false);
+    acceptTermsBox(false);
   }
   async function resend() {
     if (!auth || busy) return;
@@ -181,7 +189,10 @@ export function Access({
             ? await auth.signUp({
                 email: mail,
                 password,
-                options: { data: { adult, language: lang } },
+                // Recorded by the server as acceptance of this terms version.
+                options: {
+                  data: { adult, language: lang, terms: termsVersion },
+                },
               })
             : mode === "send"
               ? await auth.resetPasswordForEmail(mail)
@@ -357,6 +368,45 @@ export function Access({
             checked={adult}
             toggle={() => attest(!adult)}
           />
+          <Check
+            label={t.terms}
+            checked={terms}
+            toggle={() => acceptTermsBox(!terms)}
+          />
+          {/* The texts open over the form, so nothing typed is lost. */}
+          <LegalLinks lang={lang} open={read} />
+          <Modal
+            visible={!!reading}
+            animationType="slide"
+            transparent
+            onRequestClose={() => read(null)}
+          >
+            <View
+              style={{
+                flex: 1,
+                backgroundColor: "rgba(15,27,61,0.55)",
+                justifyContent: "center",
+                padding: 16,
+              }}
+            >
+              <ScrollView
+                style={{
+                  maxWidth: 760,
+                  width: "100%",
+                  alignSelf: "center",
+                  maxHeight: "90%",
+                }}
+              >
+                {reading && (
+                  <LegalPage
+                    doc={reading}
+                    lang={lang}
+                    back={() => read(null)}
+                  />
+                )}
+              </ScrollView>
+            </View>
+          </Modal>
         </>
       )}
       {verify && emailLinks && (

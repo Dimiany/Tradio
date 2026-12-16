@@ -123,17 +123,28 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await page.getByRole("tab", { name: "Create account" }).click();
   await field("Email").fill(email);
   await field("Password").fill(password);
-  await page.getByRole("checkbox").click();
-  // Sign-up waits for a matching confirmation.
+  await page
+    .getByRole("checkbox", { name: "I confirm I am 18 or older" })
+    .click();
+  // The terms open over the form without losing what was typed.
+  await btn("Terms of use").click();
+  await btn("Back").click();
+  await expect(field("Email")).toHaveValue(email);
+  // Sign-up waits for a matching confirmation and accepted terms.
   await field("Confirm password").fill(password + "x");
   await expect(page.getByText("The passwords do not match.")).toBeVisible();
   await expect(btn("Create account")).toBeDisabled();
   await field("Confirm password").fill(password);
+  await expect(btn("Create account")).toBeDisabled();
+  await page
+    .getByRole("checkbox", { name: /I accept the terms of use/ })
+    .click();
   await expect(btn("Create account")).toBeEnabled();
   await btn("Create account").click();
   await getCode("Confirm");
-  // First sign-in wizard: username, optional area, terms, welcome.
-  await expect(page.getByText("Step 1 of 3")).toBeVisible();
+  // First sign-in wizard: username, optional area, welcome. Terms were
+  // accepted at sign-up, so there is no terms step.
+  await expect(page.getByText("Step 1 of 2")).toBeVisible();
   await expect(btn("Next")).toBeDisabled();
   await field("Username").fill(alias);
   await btn("Next").click();
@@ -146,9 +157,6 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await expect(field("Username")).toHaveValue(alias);
   await btn("Next").click();
   await btn("Next").click();
-  await expect(btn("Accept and finish")).toBeDisabled();
-  await page.getByRole("checkbox").click();
-  await btn("Accept and finish").click();
   await expect(
     page.getByText("Welcome to the biggest and most modern swap community!"),
   ).toBeVisible();
