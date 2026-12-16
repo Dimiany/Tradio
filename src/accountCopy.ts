@@ -27,9 +27,6 @@ export const accountCopy = {
     tipLower: "A lowercase letter (a–z)",
     tipUpper: "An uppercase letter (A–Z)",
     tipDigit: "A number (0–9)",
-    tipSymbol: "Optional: a symbol such as ! ? # @ makes it stronger",
-    tipUnique:
-      "Don't reuse a password from another site. A short phrase is easy to remember.",
     mismatch: "The passwords do not match.",
     adult: "I confirm I am 18 or older",
     verify: "Verify email",
@@ -144,9 +141,6 @@ export const accountCopy = {
     tipLower: "Ένα πεζό λατινικό γράμμα (a–z)",
     tipUpper: "Ένα κεφαλαίο λατινικό γράμμα (A–Z)",
     tipDigit: "Έναν αριθμό (0–9)",
-    tipSymbol: "Προαιρετικά: ένα σύμβολο, π.χ. ! ? # @, τον κάνει πιο ισχυρό",
-    tipUnique:
-      "Μη χρησιμοποιείς κωδικό από άλλη σελίδα. Μια μικρή φράση θυμάται εύκολα.",
     mismatch: "Οι κωδικοί δεν ταιριάζουν.",
     adult: "Επιβεβαιώνω ότι είμαι 18 ετών ή άνω",
     verify: "Επαλήθευση email",

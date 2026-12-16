@@ -63,8 +63,8 @@ function Check({
 type Mode = "login" | "signup" | "verify" | "send" | "recovery";
 
 /**
- * Live password guidance: the rules Auth enforces (see password.ts) and an
- * optional symbol, each marked by icon and text, not colour alone.
+ * Live password guidance: the rules Auth enforces (see password.ts), each
+ * marked by icon and text, not colour alone.
  */
 function PasswordTips({
   password,
@@ -80,7 +80,6 @@ function PasswordTips({
     [t.tipLower, c.lower],
     [t.tipUpper, c.upper],
     [t.tipDigit, c.digit],
-    [t.tipSymbol, c.symbol],
   ];
   return (
     <View style={{ gap: 6 }}>
@@ -107,9 +106,6 @@ function PasswordTips({
           </Text>
         </View>
       ))}
-      <Text style={[s.muted, { fontSize: 13, lineHeight: 18 }]}>
-        {t.tipUnique}
-      </Text>
     </View>
   );
 }
