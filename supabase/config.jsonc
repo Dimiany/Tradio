@@ -1,0 +1,18 @@
+{
+ "project_id":"sticker-exchange",
+ "api":{"enabled":true,"port":54321,"schemas":["public"],"extra_search_path":["public","extensions"]},
+ "db":{"port":54322,"major_version":17,"seed":{"enabled":false}},
+ "local_smtp":{"enabled":true,"port":54324},
+ "auth":{
+  "enabled":true,"site_url":"http://127.0.0.1:4173",
+  "enable_signup":true,"enable_anonymous_sign_ins":false,
+  "minimum_password_length":12,
+  "email":{
+   "enabled":true,"enable_confirmations":true,"max_frequency":"1s","otp_expiry":600,"otp_length":8,
+   "template":{
+    "confirmation":{"subject":"Confirm your email / Επιβεβαίωση email","content_path":"./supabase/templates/code.html"},
+    "recovery":{"subject":"Reset your password / Νέος κωδικός","content_path":"./supabase/templates/code.html"}
+   }
+  }
+ }
+}
