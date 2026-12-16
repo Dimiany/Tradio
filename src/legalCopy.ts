@@ -1,0 +1,257 @@
+// Terms of use and privacy notice. DRAFT for legal review: the bracketed values must
+// be filled in and the text reviewed before external testers are invited. Describe
+// only processing the code actually performs; update this file with every change.
+import type { Language } from "./copy";
+
+export type LegalDoc = "terms" | "privacy";
+type Section = { title: string; body: string[] };
+type Page = { title: string; updated: string; sections: Section[] };
+
+const controller = "[Controller legal name and address]";
+const contact = "[privacy@tradio.gr]";
+
+const en: Record<LegalDoc, Page> & { draft: string; back: string } = {
+  draft:
+    "Draft for legal review. Bracketed details are placeholders and the text may change before launch.",
+  back: "Back",
+  terms: {
+    title: "Terms of use",
+    updated: "Version 1 · 16 December 2026",
+    sections: [
+      {
+        title: "About Tradio",
+        body: [
+          `Tradio is operated by ${controller}. Contact: ${contact}.`,
+          "Tradio is an unofficial fan app for sticker collectors. It is not affiliated with, endorsed or sponsored by any league, club or sticker publisher. Album checklists are samples and may differ from printed albums.",
+        ],
+      },
+      {
+        title: "Who can use it",
+        body: [
+          "You must be at least 18 to create an account. Keep one account per person and keep your password private.",
+          "Choose a username that does not insult anyone or pretend to be another person or organization. Offensive and reserved names are rejected.",
+        ],
+      },
+      {
+        title: "Trading",
+        body: [
+          "Trades are agreements between collectors. Tradio does not take part in them, does not handle money and does not check stickers. Do not use Tradio to sell stickers.",
+          "Meet in busy public places and bring only the stickers in the trade.",
+          "A proposal expires after 24 hours. When it is accepted, the stickers in it are reserved for that trade. An accepted trade can be cancelled only if both collectors ask.",
+          "Confirm a trade only after you have received your stickers. When both collectors confirm, the collections update. An accepted trade completes automatically after ten days unless a report is open.",
+          "You may rate a completed trade within 30 days. Ratings must be honest.",
+        ],
+      },
+      {
+        title: "Behaviour",
+        body: [
+          "Do not harass, threaten, scam or spam other collectors, and do not share other people's personal details.",
+          "You can block a collector and report a trade or a message at any time. Moderators may hide messages, cancel or complete disputed trades and suspend accounts that break these terms.",
+        ],
+      },
+      {
+        title: "Service and liability",
+        body: [
+          "Tradio is a pilot service and may change, pause or lose availability. We are not responsible for what happens during meetings between collectors, as far as the law allows. Your statutory consumer rights are not affected.",
+        ],
+      },
+      {
+        title: "Ending and changes",
+        body: [
+          "You can delete your account at any time in Settings. We may suspend an account that breaks these terms.",
+          "When these terms change, the app asks you to accept the new version before you continue trading.",
+          "Greek law applies. You can contact us at the address above.",
+        ],
+      },
+    ],
+  },
+  privacy: {
+    title: "Privacy notice",
+    updated: "Version 1 · 16 December 2026",
+    sections: [
+      {
+        title: "Who is responsible",
+        body: [
+          `The controller is ${controller}. Contact for privacy questions: ${contact}.`,
+        ],
+      },
+      {
+        title: "Without an account",
+        body: [
+          "In guest mode your collection and preferences stay in this browser or on this device. Nothing is sent to us.",
+        ],
+      },
+      {
+        title: "What we keep for an account",
+        body: [
+          "Account: email address, password (stored hashed by our authentication provider), the date you confirmed your email and that you declared you are 18 or older.",
+          "Profile: username, chosen avatar, language, accepted terms version and, only if you choose one, a broad swap area (Athens or Piraeus) with a record of when you gave or withdrew consent. We never collect GPS location.",
+          "Collection: how many copies of each sticker you have, and your matching settings per album.",
+          "Trades: proposals, reservations, confirmations, cancellations, ratings and reports.",
+          "Chat: messages, friend requests, blocks and message reports. A report keeps a copy of the reported text for moderators.",
+          "Security: timestamps of recent requests to enforce rate limits, and request IDs that prevent duplicate actions.",
+        ],
+      },
+      {
+        title: "Why we use it",
+        body: [
+          "To provide your account, collection sync, search, trades and chat (performance of our agreement with you).",
+          "To show your area and approximate distance for matching, only with your consent. You can remove the area at any time in Profile.",
+          "To keep collectors safe and prevent abuse through rate limits, blocks, reports and moderation (our legitimate interest).",
+        ],
+      },
+      {
+        title: "Who can see it",
+        body: [
+          "Other signed-in collectors can see your username, avatar, area if you saved one, an approximate distance band, your spare and missing stickers for an album, your rating summary and whether your email is verified. They never see your email address.",
+          "Your trade partners see the trade details. Collectors you trade with or are friends with can chat with you. Moderators see reports and the content reported.",
+          "Service providers that process data for us: Supabase (database, sign-in and live updates), Cloudflare (website hosting) and [email provider] (account emails). [Hosting region and transfer safeguards to be confirmed.]",
+        ],
+      },
+      {
+        title: "How long we keep it",
+        body: [
+          "Chat messages are deleted after 90 days unless the two collectors have an open trade or report. Request IDs are deleted after seven days.",
+          "When you delete your account, we erase your email, username, avatar, area, collection, friends, blocks and conversations. Completed trades, ratings and reports stay so the other collector keeps their history. They show you as “Deleted collector”.",
+        ],
+      },
+      {
+        title: "On your device",
+        body: [
+          "The app stores your sign-in session and preferences in the browser's local storage or the phone's app storage, so you stay signed in until you sign out. We use no advertising or analytics trackers.",
+        ],
+      },
+      {
+        title: "Your rights",
+        body: [
+          "You can access, correct, export and delete your data, object to processing based on legitimate interest and withdraw consent at any time. Delete your account in Settings, or write to us for the rest.",
+          "You may complain to the Hellenic Data Protection Authority (www.dpa.gr).",
+        ],
+      },
+    ],
+  },
+};
+
+const el: typeof en = {
+  draft:
+    "Προσχέδιο προς νομικό έλεγχο. Τα στοιχεία σε αγκύλες είναι προσωρινά και το κείμενο μπορεί να αλλάξει πριν από την κυκλοφορία.",
+  back: "Πίσω",
+  terms: {
+    title: "Όροι χρήσης",
+    updated: "Έκδοση 1 · 16 Δεκεμβρίου 2026",
+    sections: [
+      {
+        title: "Σχετικά με το Tradio",
+        body: [
+          `Το Tradio το λειτουργεί ${controller}. Επικοινωνία: ${contact}.`,
+          "Το Tradio είναι ανεπίσημη εφαρμογή για συλλέκτες αυτοκόλλητων. Δεν σχετίζεται με καμία λίγκα, ομάδα ή εκδότη αυτοκόλλητων και δεν έχει την έγκρισή τους. Οι κατάλογοι των άλμπουμ είναι ενδεικτικοί και μπορεί να διαφέρουν από τα έντυπα άλμπουμ.",
+        ],
+      },
+      {
+        title: "Ποιος μπορεί να τη χρησιμοποιεί",
+        body: [
+          "Για να δημιουργήσεις λογαριασμό πρέπει να είσαι τουλάχιστον 18 ετών. Ένας λογαριασμός ανά άτομο. Κράτα τον κωδικό σου μυστικό.",
+          "Διάλεξε όνομα χρήστη που δεν προσβάλλει κανέναν και δεν παριστάνει άλλο πρόσωπο ή οργανισμό. Τα προσβλητικά και τα δεσμευμένα ονόματα απορρίπτονται.",
+        ],
+      },
+      {
+        title: "Ανταλλαγές",
+        body: [
+          "Οι ανταλλαγές είναι συμφωνίες μεταξύ συλλεκτών. Το Tradio δεν συμμετέχει, δεν διαχειρίζεται χρήματα και δεν ελέγχει τα αυτοκόλλητα. Μη χρησιμοποιείς το Tradio για πωλήσεις.",
+          "Συναντηθείτε σε πολυσύχναστους δημόσιους χώρους και φέρε μόνο τα αυτοκόλλητα της ανταλλαγής.",
+          "Μια πρόταση λήγει σε 24 ώρες. Όταν γίνει δεκτή, τα αυτοκόλλητα δεσμεύονται για την ανταλλαγή. Μια αποδεκτή ανταλλαγή ακυρώνεται μόνο αν το ζητήσουν και οι δύο.",
+          "Επιβεβαίωσε την ανταλλαγή μόνο αφού πάρεις τα αυτοκόλλητά σου. Όταν επιβεβαιώσετε και οι δύο, οι συλλογές ενημερώνονται. Μια αποδεκτή ανταλλαγή ολοκληρώνεται αυτόματα μετά από δέκα ημέρες, εκτός αν υπάρχει ανοιχτή αναφορά.",
+          "Μπορείς να βαθμολογήσεις μια ολοκληρωμένη ανταλλαγή μέσα σε 30 ημέρες. Οι βαθμολογίες πρέπει να είναι ειλικρινείς.",
+        ],
+      },
+      {
+        title: "Συμπεριφορά",
+        body: [
+          "Μην παρενοχλείς, απειλείς, εξαπατάς ή στέλνεις ανεπιθύμητα μηνύματα σε άλλους συλλέκτες και μη δημοσιοποιείς προσωπικά στοιχεία άλλων.",
+          "Μπορείς να αποκλείσεις έναν συλλέκτη και να αναφέρεις μια ανταλλαγή ή ένα μήνυμα οποτεδήποτε. Οι συντονιστές μπορούν να αποκρύψουν μηνύματα, να ακυρώσουν ή να ολοκληρώσουν αμφισβητούμενες ανταλλαγές και να αναστείλουν λογαριασμούς που παραβιάζουν τους όρους.",
+        ],
+      },
+      {
+        title: "Υπηρεσία και ευθύνη",
+        body: [
+          "Το Tradio είναι πιλοτική υπηρεσία και μπορεί να αλλάξει, να διακοπεί ή να μην είναι διαθέσιμο. Δεν ευθυνόμαστε για ό,τι συμβαίνει στις συναντήσεις μεταξύ συλλεκτών, στον βαθμό που επιτρέπει ο νόμος. Τα δικαιώματά σου ως καταναλωτή δεν επηρεάζονται.",
+        ],
+      },
+      {
+        title: "Λήξη και αλλαγές",
+        body: [
+          "Μπορείς να διαγράψεις τον λογαριασμό σου οποτεδήποτε από τις Ρυθμίσεις. Μπορούμε να αναστείλουμε λογαριασμό που παραβιάζει τους όρους.",
+          "Όταν αλλάζουν οι όροι, η εφαρμογή σού ζητά να αποδεχτείς τη νέα έκδοση πριν συνεχίσεις τις ανταλλαγές.",
+          "Ισχύει το ελληνικό δίκαιο. Μπορείς να επικοινωνήσεις μαζί μας στη διεύθυνση παραπάνω.",
+        ],
+      },
+    ],
+  },
+  privacy: {
+    title: "Πολιτική απορρήτου",
+    updated: "Έκδοση 1 · 16 Δεκεμβρίου 2026",
+    sections: [
+      {
+        title: "Υπεύθυνος επεξεργασίας",
+        body: [
+          `Υπεύθυνος επεξεργασίας είναι ${controller}. Επικοινωνία για θέματα απορρήτου: ${contact}.`,
+        ],
+      },
+      {
+        title: "Χωρίς λογαριασμό",
+        body: [
+          "Ως επισκέπτης, η συλλογή και οι ρυθμίσεις σου μένουν σε αυτόν τον browser ή σε αυτή τη συσκευή. Δεν μας αποστέλλεται τίποτα.",
+        ],
+      },
+      {
+        title: "Τι κρατάμε για έναν λογαριασμό",
+        body: [
+          "Λογαριασμός: διεύθυνση email, κωδικός (αποθηκεύεται κρυπτογραφημένος από τον πάροχο σύνδεσης), η ημερομηνία επιβεβαίωσης του email και η δήλωσή σου ότι είσαι 18 ετών ή μεγαλύτερος/η.",
+          "Προφίλ: όνομα χρήστη, avatar, γλώσσα, έκδοση όρων που αποδέχτηκες και, μόνο αν το επιλέξεις, μια ευρεία περιοχή ανταλλαγών (Αθήνα ή Πειραιάς) μαζί με το πότε έδωσες ή ανακάλεσες τη συγκατάθεσή σου. Δεν συλλέγουμε ποτέ τοποθεσία GPS.",
+          "Συλλογή: πόσα τεμάχια έχεις από κάθε αυτοκόλλητο και τις ρυθμίσεις προτάσεων ανά άλμπουμ.",
+          "Ανταλλαγές: προτάσεις, δεσμεύσεις, επιβεβαιώσεις, ακυρώσεις, βαθμολογίες και αναφορές.",
+          "Chat: μηνύματα, αιτήματα φιλίας, αποκλεισμοί και αναφορές μηνυμάτων. Μια αναφορά κρατά αντίγραφο του κειμένου για τους συντονιστές.",
+          "Ασφάλεια: χρόνοι πρόσφατων αιτημάτων για τα όρια χρήσης και αναγνωριστικά αιτημάτων που αποτρέπουν διπλές ενέργειες.",
+        ],
+      },
+      {
+        title: "Γιατί τα χρησιμοποιούμε",
+        body: [
+          "Για τον λογαριασμό, τον συγχρονισμό της συλλογής, την αναζήτηση, τις ανταλλαγές και το chat (εκτέλεση της συμφωνίας μας μαζί σου).",
+          "Για να εμφανίζουμε την περιοχή και την κατά προσέγγιση απόσταση στις προτάσεις, μόνο με τη συγκατάθεσή σου. Μπορείς να αφαιρέσεις την περιοχή οποτεδήποτε από το Προφίλ.",
+          "Για την ασφάλεια των συλλεκτών και την αποτροπή καταχρήσεων, με όρια χρήσης, αποκλεισμούς, αναφορές και συντονισμό (έννομο συμφέρον).",
+        ],
+      },
+      {
+        title: "Ποιος τα βλέπει",
+        body: [
+          "Οι άλλοι συνδεδεμένοι συλλέκτες βλέπουν το όνομα χρήστη, το avatar, την περιοχή αν την έχεις αποθηκεύσει, μια κατά προσέγγιση απόσταση, τα διπλά και τα αυτοκόλλητα που σου λείπουν σε ένα άλμπουμ, τη βαθμολογία σου και αν το email σου είναι επιβεβαιωμένο. Δεν βλέπουν ποτέ τη διεύθυνση email σου.",
+          "Όσοι ανταλλάσσουν μαζί σου βλέπουν τα στοιχεία της ανταλλαγής. Όσοι έχουν ανταλλαγή ή φιλία μαζί σου μπορούν να σου στείλουν μήνυμα. Οι συντονιστές βλέπουν τις αναφορές και το περιεχόμενο που αναφέρθηκε.",
+          "Πάροχοι που επεξεργάζονται δεδομένα για λογαριασμό μας: Supabase (βάση δεδομένων, σύνδεση και άμεσες ενημερώσεις), Cloudflare (φιλοξενία ιστότοπου) και [πάροχος email] (email λογαριασμού). [Η περιοχή φιλοξενίας και οι εγγυήσεις διαβίβασης θα επιβεβαιωθούν.]",
+        ],
+      },
+      {
+        title: "Πόσο τα κρατάμε",
+        body: [
+          "Τα μηνύματα διαγράφονται μετά από 90 ημέρες, εκτός αν οι δύο συλλέκτες έχουν ανοιχτή ανταλλαγή ή αναφορά. Τα αναγνωριστικά αιτημάτων διαγράφονται μετά από επτά ημέρες.",
+          "Όταν διαγράφεις τον λογαριασμό σου, σβήνουμε το email, το όνομα χρήστη, το avatar, την περιοχή, τη συλλογή, τους φίλους, τους αποκλεισμούς και τις συνομιλίες σου. Οι ολοκληρωμένες ανταλλαγές, οι βαθμολογίες και οι αναφορές μένουν, ώστε ο άλλος συλλέκτης να κρατά το ιστορικό του. Εμφανίζεσαι ως «Διαγραμμένος συλλέκτης».",
+        ],
+      },
+      {
+        title: "Στη συσκευή σου",
+        body: [
+          "Η εφαρμογή αποθηκεύει τη σύνδεση και τις ρυθμίσεις σου στον τοπικό χώρο του browser ή της εφαρμογής στο κινητό, ώστε να μένεις συνδεδεμένος/η μέχρι να αποσυνδεθείς. Δεν χρησιμοποιούμε διαφημιστικά εργαλεία ή εργαλεία ανάλυσης επισκεψιμότητας.",
+        ],
+      },
+      {
+        title: "Τα δικαιώματά σου",
+        body: [
+          "Μπορείς να ζητήσεις πρόσβαση, διόρθωση, εξαγωγή και διαγραφή των δεδομένων σου, να αντιταχθείς σε επεξεργασία που βασίζεται σε έννομο συμφέρον και να ανακαλέσεις τη συγκατάθεσή σου οποτεδήποτε. Διέγραψε τον λογαριασμό σου από τις Ρυθμίσεις ή γράψε μας για τα υπόλοιπα.",
+          "Μπορείς να υποβάλεις καταγγελία στην Αρχή Προστασίας Δεδομένων Προσωπικού Χαρακτήρα (www.dpa.gr).",
+        ],
+      },
+    ],
+  },
+};
+
+export const legalCopy: Record<Language, typeof en> = { en, el };

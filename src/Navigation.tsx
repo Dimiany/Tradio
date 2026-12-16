@@ -7,8 +7,14 @@ import type { Strings } from "./copy";
 
 /** Tabs in the bottom bar (phones) and the header (desktop). */
 export const mainTabs = ["home", "albums", "scan", "trades", "chat"] as const;
-/** Every route. Profile and settings open from the user menu. */
-const routes = [...mainTabs, "profile", "settings"] as const;
+/** Every route. Profile and settings open from the user menu, terms and privacy from the footer. */
+const routes = [
+  ...mainTabs,
+  "profile",
+  "settings",
+  "terms",
+  "privacy",
+] as const;
 export type Tab = (typeof routes)[number];
 export type Route = { tab: Tab; param?: string };
 

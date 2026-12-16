@@ -74,3 +74,15 @@ test("scan drafts stay with their album, pack commit is explicit, undo restores 
   await page.goBack();
   await expect(button("Duplicates 0")).toBeVisible();
 });
+test("terms and privacy are readable without an account", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Privacy notice" }).click();
+  await expect(page).toHaveURL(/#privacy$/);
+  await expect(
+    page.getByText(/Hellenic Data Protection Authority/),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Terms of use" }).click();
+  await expect(page.getByText(/at least 18/)).toBeVisible();
+  await page.getByRole("button", { name: "Ελληνικά" }).first().click();
+  await expect(page.getByText(/τουλάχιστον 18 ετών/)).toBeVisible();
+});

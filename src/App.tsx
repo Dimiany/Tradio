@@ -17,6 +17,8 @@ import { AlbumGrid, type Filter } from "./AlbumGrid";
 import { Pack } from "./Screens";
 import { CollectorMatches } from "./CollectorMatches";
 import { TradesScreen } from "./TradeScreens";
+import { LegalLinks, LegalPage } from "./Legal";
+import { legalCopy } from "./legalCopy";
 import { Overview, Selector } from "./Overview";
 import { Badge, Button, Icon } from "./ui";
 import {
@@ -178,7 +180,19 @@ function Dashboard({ owner }: { owner?: string }) {
     return (
       <ScrollView keyboardShouldPersistTaps="handled">
         {bar}
-        <Onboarding owner={owner} lang={lang} profile={cloud} done={setCloud} />
+        {tab === "terms" || tab === "privacy" ? (
+          <View style={s.body}>
+            <LegalPage doc={tab} lang={lang} back={() => navigate("home")} />
+          </View>
+        ) : (
+          <Onboarding
+            owner={owner}
+            lang={lang}
+            profile={cloud}
+            done={setCloud}
+            read={navigate}
+          />
+        )}
       </ScrollView>
     );
   const stock = library[album.id] ?? {};
@@ -207,6 +221,8 @@ function Dashboard({ owner }: { owner?: string }) {
     chat: t.chat,
     profile: owner ? t.myProfile : t.account,
     settings: t.settings,
+    terms: legalCopy[lang].terms.title,
+    privacy: legalCopy[lang].privacy.title,
   };
   const compact = width < 780;
   const add = () => navigate("scan");
@@ -465,10 +481,14 @@ function Dashboard({ owner }: { owner?: string }) {
         {tab === "settings" && (
           <SettingsPanel owner={owner} lang={lang} setLanguage={setLanguage} />
         )}
+        {(tab === "terms" || tab === "privacy") && (
+          <LegalPage doc={tab} lang={lang} />
+        )}
         <View style={{ gap: 6, paddingTop: 8 }}>
           <Text style={[s.muted, { textAlign: "center", fontSize: 12 }]}>
             {t.unofficial}
           </Text>
+          <LegalLinks lang={lang} open={navigate} />
           <Text style={[s.muted, { textAlign: "center", fontSize: 12 }]}>
             {owner ? t.cloud : t.localOnly}
           </Text>

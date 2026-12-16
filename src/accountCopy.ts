@@ -60,7 +60,7 @@ export const accountCopy = {
     welcomeText:
       "Choose the username other collectors will see. You can change it later in your profile.",
     terms:
-      "I accept the terms of use and understand this is an unofficial fan app.",
+      "I accept the terms of use, have read the privacy notice and understand this is an unofficial fan app.",
     continue: "Continue",
     notAllowed: "This name is not allowed. Please choose another.",
     outdated: "The terms have changed. Reload the app and try again.",
@@ -147,7 +147,7 @@ export const accountCopy = {
     welcomeText:
       "Διάλεξε το όνομα που θα βλέπουν οι άλλοι συλλέκτες. Μπορείς να το αλλάξεις αργότερα στο προφίλ σου.",
     terms:
-      "Αποδέχομαι τους όρους χρήσης και καταλαβαίνω ότι η εφαρμογή είναι ανεπίσημη.",
+      "Αποδέχομαι τους όρους χρήσης, διάβασα την πολιτική απορρήτου και καταλαβαίνω ότι η εφαρμογή είναι ανεπίσημη.",
     continue: "Συνέχεια",
     notAllowed: "Αυτό το όνομα δεν επιτρέπεται. Διάλεξε άλλο.",
     outdated: "Οι όροι άλλαξαν. Φόρτωσε ξανά την εφαρμογή και δοκίμασε πάλι.",

@@ -19,6 +19,8 @@ import {
 import { readLibrary } from "./storage";
 import { type Library, summarize } from "./domain";
 import { Avatar, AvatarPicker } from "./Avatar";
+import { LegalLinks } from "./Legal";
+import type { LegalDoc } from "./legalCopy";
 
 function Check({
   label,
@@ -317,11 +319,13 @@ export function Onboarding({
   lang,
   profile,
   done,
+  read,
 }: {
   owner: string;
   lang: Language;
   profile: CloudProfile;
   done: (profile: CloudProfile) => void;
+  read: (doc: LegalDoc) => void;
 }) {
   const t = accountCopy[lang];
   const [alias, setAlias] = useState(profile.alias ?? "");
@@ -357,6 +361,7 @@ export function Onboarding({
               checked={agreed}
               toggle={() => agree(!agreed)}
             />
+            <LegalLinks lang={lang} open={read} />
             <Text style={[s.muted, { fontSize: 13 }]}>
               {copy[lang].unofficial}
             </Text>
