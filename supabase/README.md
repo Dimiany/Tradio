@@ -4,9 +4,16 @@
 
 The app always offers guest mode. With an account backend configured, Profile also supports password sign-up, email confirmation, sign-in, recovery and local-session sign-out. The pilot requires self-attestation of age 18+. This is not proof of age. Use test identities while safety and legal reviews are pending.
 
-The server keeps email in Auth. The only application RPCs are `collector_profile` and `save_collector_profile`. Both run with the caller’s limited permissions. Identity comes from the authenticated session. Aliases are unique ignoring case. Saving Athens or Piraeus requires explicit consent, and saving **No area** deletes that location. Consent history retains the decision and time without the former area. Discovery is off. There is no GPS collection.
+The server keeps email in Auth. The profile functions `collector_profile` and `save_collector_profile` run with the caller’s limited permissions. Identity comes from the authenticated session. Aliases are unique ignoring case. Saving Athens or Piraeus requires explicit consent, and saving **No area** deletes that location. Consent history retains the decision and time without the former area. Discovery is off. There is no GPS collection.
 
-App sessions live in memory on both mobile and web. Reload or restart to return to guest mode. Select **Sign out** to request session revocation. No access or refresh tokens are written to AsyncStorage. On account changes the app discards editing state, drafts, undo and activity. Device storage still holds separate unencrypted inventories by account ID. Use a private device. Account deletion, encrypted native persistence, shared-device cleanup and cloud inventory are future work.
+App sessions live in memory on both mobile and web. Reload or restart to return to guest mode. Select **Sign out** to request session revocation. No access or refresh tokens are written to AsyncStorage. On account changes the app discards editing state, drafts, undo and activity. Guest and legacy inventory data remain unencrypted on the device. Account deletion, encrypted native persistence and shared-device cleanup are future work.
+
+## Inventory sync
+
+- Apply both migrations in order. The second seeds codes for the two demo editions. Keep these aligned with the app until a catalogue importer replaces the fixtures.
+- `inventory_snapshot` reads only the caller's quantities. `commit_inventory` applies a bounded batch of absolute counts under a profile lock. The private function checks the session against the expected user and verifies the revision before changing any rows. Zero deletes an unreserved entry. A stale write returns HTTP 409. Refresh and review quantities before reapplying an edit.
+- The [Realtime publication](https://supabase.com/docs/guides/realtime/postgres-changes) exposes only owner-filtered version hints. Clients fetch the authenticated snapshot after changes, subscription, resume and every minute while active. Newer snapshots invalidate undo. A failed or uncertain save requires reconciliation. There is no offline queue.
+- One revision covers all albums in the account. This keeps import atomic and can cause a conflict if two devices edit different albums simultaneously. Measure snapshot traffic and conflict rates during the pilot before expanding to per-album versions.
 
 ## Disposable local development
 
@@ -14,7 +21,7 @@ App sessions live in memory on both mobile and web. Reload or restart to return 
 2. Copy `.env.example` to the ignored `.env.local`. Set the URL to `http://127.0.0.1:54321` on the local web client or `http://10.0.2.2:54321` on the Android emulator. Copy only the publishable value from local CLI status. Never paste status output into chat, logs or source control. The local stack must not be exposed publicly.
 3. Restart Expo with `npm run web`. Choose **Profile → Create account**, enter a test email and a password of at least 12 characters, then attest age. Use the eight-digit code in the local Mailpit inbox at `http://127.0.0.1:54324`. Messages stay in that disposable stack. If Mailpit shows a link instead of a code, restart its Auth container after the template gateway is healthy. See [local templates](https://supabase.com/docs/guides/local-development/customizing-email-templates).
 4. Set an alias, language and optional swap area. Save, sign out and sign back in to verify. To recover access select **Forgot password?**, verify the recovery code, then set **New password** on the profile screen.
-5. For a guest inventory, use **Copy guest collection** only if it belongs to you. Confirm the copy. This creates a separate local snapshot, leaves the guest copy intact and never uploads counts. It is offered only for an empty account inventory.
+5. For an empty signed-in inventory choose **Copy guest collection** only if it belongs to you. Confirm the upload. If the device has an older collection for this account, you may upload that instead. The app never merges these sources automatically or deletes the originals.
 
 ## Verification and release
 

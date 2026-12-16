@@ -1,6 +1,6 @@
 # Sticker trading platform
 
-**Sticker Exchange** is the temporary brand for a Greece-first mobile and web app with Greek and English interfaces. The current build tracks a collection locally and previews swaps with fictional collectors.
+**Sticker Exchange** is the temporary brand for a Greece-first mobile and web app with Greek and English interfaces. Guest collections stay on the device. Signed-in accounts sync their quantities through Supabase. Trade previews use fictional collectors.
 
 ## Run the app
 
@@ -16,7 +16,7 @@ Open **Add a pack**, enter `1, 2, 2` and save. The album should show two collect
 | Trades | Preview equal-sized swaps calculated from your own counts and fictional stock. Expand a suggestion to see both sides |
 | Profile | Set local preferences or, with Supabase connected, register, verify email, sign in, reset a password and save a private alias, language and optional swap area |
 
-Web navigation uses hash routes such as `/#albums`. Both catalogues are synthetic. Guest inventory remains at its original storage key. Each signed-in account gets a separate local collection and may explicitly copy a guest collection into an empty one. The guest original remains visible to anyone using that device. Use one tab at a time. Clearing app data removes all device inventories. Inventory sync, camera recognition, partner discovery and live trading are pending.
+Web navigation uses hash routes such as `/#albums`. Both catalogues are synthetic. Guest inventory remains at its original storage key. An empty account can import either a previous device-only account collection or a guest collection. This uploads quantities and keeps the original on the device. Anyone using guest mode can see the guest original. Clearing local app data removes device-only inventories. Signed-in edits require a connection. Camera recognition, partner discovery and live trading are pending.
 
 Run `npm run typecheck`, `npm run format`, `npm test` and `npm run test:db`. For guest browser tests run `npm run build:web`, `npx playwright install chromium` and `npm run test:e2e` with no Supabase environment. The account workflow runs its own browser suite against a disposable stack.
 
