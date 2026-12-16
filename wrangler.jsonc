@@ -1,0 +1,12 @@
+// Cloudflare Worker "tradio": static assets only, no Worker script.
+// The production deploy command passes the same values as flags. Branch
+// builds run `wrangler versions upload`, which reads them from here.
+// A second Worker (tradio-staging) will need its own name here or a
+// --name flag in its deploy commands.
+{
+  "name": "tradio",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+  },
+}
