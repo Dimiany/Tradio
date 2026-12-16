@@ -32,6 +32,7 @@ async function database(t: { after: (close: () => Promise<void>) => void }) {
     "001100_trade_rated",
     "001200_definer_fixes",
     "001300_more_areas",
+    "001400_no_age_limit",
   ])
     await db.exec(
       readFileSync(`supabase/migrations/20261216${migration}.sql`, "utf8"),
@@ -67,6 +68,45 @@ test("collectors can save a city or a country from migration 001300", async (t) 
   );
 });
 
+test("sign-up needs no age declaration from migration 001400", async (t) => {
+  const db = await database(t);
+  const plain = "60000000-0000-4000-8000-000000000006",
+    empty = "70000000-0000-4000-8000-000000000007",
+    legacy = "80000000-0000-4000-8000-000000000008";
+  // Google sends no metadata; email sign-ups send language and terms; older
+  // clients still send adult=true, which is ignored.
+  await db.exec(`insert into auth.users values ('${plain}',null)`);
+  await db.exec(
+    `insert into auth.users values ('${empty}','{"language":"el","terms":1}')`,
+  );
+  await db.exec(`insert into auth.users values ('${legacy}','{"adult":true}')`);
+  const rows = (
+    await db.query<{
+      user_id: string;
+      language: string;
+      adult: boolean;
+      joined: boolean;
+      terms: number | null;
+    }>(
+      `select user_id,language,adult_attested_at is not null adult,
+        (private.reputation(user_id)->>'joinedAt') is not null joined,terms_version terms
+       from private.profiles where user_id in ('${plain}','${empty}','${legacy}')
+       order by user_id`,
+    )
+  ).rows;
+  assert.deepEqual(rows, [
+    { user_id: plain, language: "en", adult: false, joined: true, terms: null },
+    { user_id: empty, language: "el", adult: false, joined: true, terms: 1 },
+    {
+      user_id: legacy,
+      language: "en",
+      adult: false,
+      joined: true,
+      terms: null,
+    },
+  ]);
+});
+
 test("migration isolates identities, limits privileges and records area withdrawal", async (t) => {
   const db = await database(t);
   const run = (s: string) => db.exec(s);
@@ -74,10 +114,6 @@ test("migration isolates identities, limits privileges and records area withdraw
   const one = "10000000-0000-4000-8000-000000000001",
     two = "20000000-0000-4000-8000-000000000002",
     three = "30000000-0000-4000-8000-000000000003";
-  await assert.rejects(
-    run(`insert into auth.users values ('${one}',null)`),
-    /Adult/,
-  );
   for (const id of [one, two, three])
     await run(`insert into auth.users values ('${id}','{"adult":true}')`);
   const asUser = async (id: string) =>

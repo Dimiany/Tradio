@@ -44,6 +44,7 @@ const migrations = [
   "001100_trade_rated",
   "001200_definer_fixes",
   "001300_more_areas",
+  "001400_no_age_limit",
 ];
 const user = (index: number) =>
   "20000000-0000-4000-8000-" + String(index).padStart(12, "0");

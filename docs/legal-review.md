@@ -21,7 +21,7 @@ Tradio is a free web app for sticker collectors in Athens and Piraeus, run as a 
 
 These are checked against the code and the database migrations as of 16 December 2026.
 
-- **Account data.** Email, hashed password (held by the authentication provider), email confirmation time, and a yes/no self-declaration of being 18 or older. Age is not verified.
+- **Account data.** Email, hashed password (held by the authentication provider), account creation time and email confirmation time. There is no age limit and no age declaration since 17 December 2026. Accounts created before then keep the time they declared being 18 or older.
 - **Profile.** Username (filtered for offensive and reserved names), one of twelve preset avatars, language, accepted terms version. An optional area (Athens or Piraeus), stored only with consent, with a log of when consent was given or withdrawn. No GPS.
 - **Visible to other signed-in collectors.** Username, avatar, area if saved, a distance band, spare and missing stickers per album, rating summary, whether the email is confirmed. Never the email address.
 - **Trades.** Proposals expire after 24 hours. Accepted trades reserve the stickers. Cancelling an accepted trade needs both collectors. A trade completes when both confirm, or automatically after ten days unless a report is open. **An automatic completion also gives each side an automatic five-star rating**, which the collector may replace within 30 days. The server counts automatic ratings separately, but the app does not show that count yet. The terms disclose automatic ratings.
@@ -38,7 +38,7 @@ These are checked against the code and the database migrations as of 16 December
 3. **Legal bases.** The draft uses contract for the service, consent for the area, and legitimate interest for safety and moderation. Are these right? Is a written legitimate interest assessment needed?
 4. **Automatic ratings.** Are automatic five-star ratings acceptable under consumer protection rules on reviews, given the server counts them separately but profiles do not show that yet? Is the disclosure in the terms enough, should profiles show the count, or should automatic ratings be dropped?
 5. **Digital Services Act.** As a service that stores user content (usernames, messages, reports), which obligations apply to a small pilot: point of contact, notice and action, statement of reasons when content is hidden or an account suspended, and the description of moderation in the terms?
-6. **Age.** Is self-declaration of 18+ enough for the pilot?
+6. **Minors.** The operator chose no age limit. Under Greek law (Law 4624/2019) children under 15 need parental consent for consent-based processing (here, the optional area). What must the terms and the sign-up say for minors, which Digital Services Act duties for minors apply (chat, in-person meetings), and should the old 18+ declarations of early accounts be kept or erased?
 7. **Liability and meetings.** Is the liability wording in "Service and liability" valid towards consumers under Greek law? Is the safety advice for in-person meetings adequate?
 8. **Local storage.** Session and preference storage is strictly necessary. Please confirm that no consent banner is required.
 9. **Unofficial status.** Is the "unofficial fan app, not affiliated" wording adequate for album and team names? Album checklists are synthetic samples today.

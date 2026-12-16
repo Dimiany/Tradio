@@ -16,7 +16,7 @@ const en: Record<LegalDoc, Page> & { draft: string; back: string } = {
   back: "Back",
   terms: {
     title: "Terms of use",
-    updated: "Version 1 · 16 December 2026",
+    updated: "Version 1 · 17 December 2026",
     sections: [
       {
         title: "About Tradio",
@@ -28,7 +28,7 @@ const en: Record<LegalDoc, Page> & { draft: string; back: string } = {
       {
         title: "Who can use it",
         body: [
-          "You must be at least 18 to create an account. Keep one account per person and keep your password private.",
+          "Keep one account per person and keep your password private.",
           "Choose a username that does not insult anyone or pretend to be another person or organization. Offensive and reserved names are rejected.",
         ],
       },
@@ -67,7 +67,7 @@ const en: Record<LegalDoc, Page> & { draft: string; back: string } = {
   },
   privacy: {
     title: "Privacy notice",
-    updated: "Version 1 · 16 December 2026",
+    updated: "Version 1 · 17 December 2026",
     sections: [
       {
         title: "Who is responsible",
@@ -84,7 +84,7 @@ const en: Record<LegalDoc, Page> & { draft: string; back: string } = {
       {
         title: "What we keep for an account",
         body: [
-          "Account: email address, password (stored hashed by our authentication provider), the date you confirmed your email and that you declared you are 18 or older.",
+          "Account: email address, password (stored hashed by our authentication provider), the date you created the account and the date you confirmed your email.",
           "Profile: username, chosen avatar, language, accepted terms version and, only if you choose one, a broad swap area (a country, or a city from a fixed list) with a record of when you gave or withdrew consent. We never collect GPS location.",
           "Collection: how many copies of each sticker you have, and your matching settings per album.",
           "Trades: proposals, reservations, confirmations, cancellations, ratings and reports.",
@@ -138,7 +138,7 @@ const el: typeof en = {
   back: "Πίσω",
   terms: {
     title: "Όροι χρήσης",
-    updated: "Έκδοση 1 · 16 Δεκεμβρίου 2026",
+    updated: "Έκδοση 1 · 17 Δεκεμβρίου 2026",
     sections: [
       {
         title: "Σχετικά με το Tradio",
@@ -150,7 +150,7 @@ const el: typeof en = {
       {
         title: "Ποιος μπορεί να τη χρησιμοποιεί",
         body: [
-          "Για να δημιουργήσεις λογαριασμό πρέπει να είσαι τουλάχιστον 18 ετών. Ένας λογαριασμός ανά άτομο. Κράτα τον κωδικό σου μυστικό.",
+          "Ένας λογαριασμός ανά άτομο. Κράτα τον κωδικό σου μυστικό.",
           "Διάλεξε όνομα χρήστη που δεν προσβάλλει κανέναν και δεν παριστάνει άλλο πρόσωπο ή οργανισμό. Τα προσβλητικά και τα δεσμευμένα ονόματα απορρίπτονται.",
         ],
       },
@@ -189,7 +189,7 @@ const el: typeof en = {
   },
   privacy: {
     title: "Πολιτική απορρήτου",
-    updated: "Έκδοση 1 · 16 Δεκεμβρίου 2026",
+    updated: "Έκδοση 1 · 17 Δεκεμβρίου 2026",
     sections: [
       {
         title: "Υπεύθυνος επεξεργασίας",
@@ -206,7 +206,7 @@ const el: typeof en = {
       {
         title: "Τι κρατάμε για έναν λογαριασμό",
         body: [
-          "Λογαριασμός: διεύθυνση email, κωδικός (αποθηκεύεται κρυπτογραφημένος από τον πάροχο σύνδεσης), η ημερομηνία επιβεβαίωσης του email και η δήλωσή σου ότι είσαι 18 ετών ή μεγαλύτερος/η.",
+          "Λογαριασμός: διεύθυνση email, κωδικός (αποθηκεύεται κρυπτογραφημένος από τον πάροχο σύνδεσης), η ημερομηνία δημιουργίας του λογαριασμού και η ημερομηνία επιβεβαίωσης του email.",
           "Προφίλ: όνομα χρήστη, avatar, γλώσσα, έκδοση όρων που αποδέχτηκες και, μόνο αν το επιλέξεις, μια ευρεία περιοχή ανταλλαγών (χώρα ή πόλη από σταθερή λίστα) μαζί με το πότε έδωσες ή ανακάλεσες τη συγκατάθεσή σου. Δεν συλλέγουμε ποτέ τοποθεσία GPS.",
           "Συλλογή: πόσα τεμάχια έχεις από κάθε αυτοκόλλητο και τις ρυθμίσεις προτάσεων ανά άλμπουμ.",
           "Ανταλλαγές: προτάσεις, δεσμεύσεις, επιβεβαιώσεις, ακυρώσεις, βαθμολογίες και αναφορές.",

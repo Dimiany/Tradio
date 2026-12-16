@@ -131,7 +131,6 @@ export function Access({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
-  const [adult, attest] = useState(false);
   const [terms, acceptTermsBox] = useState(false);
   const [reading, read] = useState<LegalDoc | null>(null);
   const [code, setCode] = useState("");
@@ -149,7 +148,7 @@ export function Access({
     !/^\S+@\S+\.\S+$/.test(mail) ||
     (secret && !password) ||
     (mode === "signup" &&
-      (!adult || !terms || !passwordOk(password) || repeat !== password)) ||
+      (!terms || !passwordOk(password) || repeat !== password)) ||
     (verify && !/^\d{8}$/.test(code));
   function switchTo(next: Mode) {
     setMode(next);
@@ -157,7 +156,6 @@ export function Access({
     setPassword("");
     setRepeat("");
     setCode("");
-    attest(false);
     acceptTermsBox(false);
   }
   async function resend() {
@@ -191,7 +189,7 @@ export function Access({
                 password,
                 // Recorded by the server as acceptance of this terms version.
                 options: {
-                  data: { adult, language: lang, terms: termsVersion },
+                  data: { language: lang, terms: termsVersion },
                 },
               })
             : mode === "send"
@@ -363,11 +361,6 @@ export function Access({
               {t.mismatch}
             </Text>
           )}
-          <Check
-            label={t.adult}
-            checked={adult}
-            toggle={() => attest(!adult)}
-          />
           <Check
             label={t.terms}
             checked={terms}
