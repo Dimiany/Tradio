@@ -148,7 +148,7 @@ function Dashboard({ owner }: { owner?: string }) {
         onPress={() => navigate("profile")}
         style={({ pressed }) => [
           s.pill,
-          { backgroundColor: theme.lime, borderColor: theme.lime },
+          { backgroundColor: theme.sun, borderColor: theme.sun },
           pressed && { opacity: 0.7 },
         ]}
       >
@@ -170,7 +170,14 @@ function Dashboard({ owner }: { owner?: string }) {
   });
   if (!owner && !guestMode)
     return ready ? (
-      <Welcome lang={lang} t={t} bar={bar} tab={tab} go={navigate} />
+      <Welcome
+        lang={lang}
+        t={t}
+        bar={bar}
+        tab={tab}
+        go={navigate}
+        toggle={toggle}
+      />
     ) : (
       <ActivityIndicator style={{ marginTop: 80 }} color={theme.brand} />
     );

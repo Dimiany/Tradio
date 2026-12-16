@@ -107,6 +107,14 @@ export const copy = {
     welcomeTrades: "Find collectors whose spares fill your gaps.",
     welcomeChat: "Agree on swaps by chat and meet in public places.",
     welcomeAccount: "Sign in or create a free account to start.",
+    welcomeEyebrow: "Sticker & card swaps",
+    welcomeHeadline: "Every gap in your album has a collector with a spare.",
+    welcomeFeatures: "What you can do",
+    toastOffer: "Elena proposed a 3 for 3 swap",
+    toastMatch: "Nikos has 5 stickers you are missing",
+    toastDone: "Swap complete. Album at 87%",
+    toastNow: "now",
+    toastAgo: "2 min",
   },
   el: {
     cloud: "Δείγματα · Συλλογή λογαριασμού",
@@ -216,6 +224,14 @@ export const copy = {
     welcomeChat:
       "Συμφώνησε ανταλλαγές μέσω chat και συναντηθείτε σε δημόσιο χώρο.",
     welcomeAccount: "Συνδέσου ή φτιάξε δωρεάν λογαριασμό για να ξεκινήσεις.",
+    welcomeEyebrow: "Ανταλλαγές αυτοκόλλητων & καρτών",
+    welcomeHeadline: "Για κάθε κενό στο άλμπουμ σου, κάποιος έχει το διπλό.",
+    welcomeFeatures: "Τι μπορείς να κάνεις",
+    toastOffer: "Η Ελένη πρότεινε ανταλλαγή 3 με 3",
+    toastMatch: "Ο Νίκος έχει 5 που σου λείπουν",
+    toastDone: "Η ανταλλαγή ολοκληρώθηκε. Άλμπουμ 87%",
+    toastNow: "τώρα",
+    toastAgo: "2 λεπτά",
   },
 };
 export type Strings = typeof copy.en;

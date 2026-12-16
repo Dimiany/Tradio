@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Text, TextInput, View, Pressable, Platform } from "react-native";
-import { Button } from "./ui";
+import { Button, Icon } from "./ui";
 import { styles as s, blue, theme } from "./styles";
 import { copy, type Language } from "./copy";
 import { accountCopy } from "./accountCopy";
@@ -39,13 +39,33 @@ function Check({
       onPress={toggle}
       style={[s.row, { minHeight: 44 }]}
     >
-      <Text style={{ color: blue, fontSize: 24 }}>{checked ? "☑" : "☐"}</Text>
+      <View
+        style={{
+          width: 24,
+          height: 24,
+          borderRadius: 7,
+          borderWidth: 2,
+          borderColor: checked ? blue : theme.muted,
+          backgroundColor: checked ? blue : "white",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {checked && <Icon name="check" color="white" size={16} />}
+      </View>
       <Text style={[s.strong, { flex: 1 }]}>{label}</Text>
     </Pressable>
   );
 }
 type Mode = "login" | "signup" | "verify" | "send" | "recovery";
-export function Access({ lang }: { lang: Language }) {
+export function Access({
+  lang,
+  plain = false,
+}: {
+  lang: Language;
+  /** Borderless form with visible labels, for the welcome page. */
+  plain?: boolean;
+}) {
   const t = accountCopy[lang];
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
@@ -54,6 +74,7 @@ export function Access({ lang }: { lang: Language }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [failed, fail] = useState(false);
+  const [reveal, setReveal] = useState(false);
   const auth = accounts?.auth;
   if (!auth)
     return <Text style={s.muted}>{misconfigured ? t.invalid : t.offline}</Text>;
@@ -120,33 +141,136 @@ export function Access({ lang }: { lang: Language }) {
       setBusy(false);
     }
   }
+  // Sign in and sign up share one form; the tabs switch between them. Native
+  // apps in link mode send people to the web app to register instead.
+  const tabs =
+    (mode === "login" || mode === "signup") &&
+    !(emailLinks && Platform.OS !== "web");
+  const label = (text: string) =>
+    plain ? <Text style={[s.strong, { fontSize: 14 }]}>{text}</Text> : null;
   return (
-    <View style={s.card}>
-      <Text style={s.section}>{t.account}</Text>
-      <Text style={s.muted}>{t.scope}</Text>
-      <TextInput
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="email-address"
-        autoComplete="email"
-        editable={!busy && !verify}
-        accessibilityLabel={t.email}
-        placeholder={t.email}
-        value={email}
-        onChangeText={setEmail}
-        style={s.field}
-      />
-      {secret && (
+    <View style={plain ? { gap: 14 } : s.card}>
+      {!plain && (
+        <>
+          <Text style={s.section}>{t.account}</Text>
+          <Text style={s.muted}>{t.scope}</Text>
+        </>
+      )}
+      {tabs && (
+        <View
+          accessibilityRole="tablist"
+          accessibilityLabel={t.modes}
+          style={{
+            flexDirection: "row",
+            backgroundColor: theme.brandSoft,
+            borderRadius: 14,
+            padding: 4,
+            gap: 4,
+          }}
+        >
+          {(["login", "signup"] as const).map((m) => {
+            const on = mode === m;
+            return (
+              <Pressable
+                key={m}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on, disabled: busy }}
+                disabled={busy}
+                onPress={() => on || switchTo(m)}
+                style={({ pressed }) => [
+                  {
+                    flex: 1,
+                    minHeight: 44,
+                    borderRadius: 11,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    paddingHorizontal: 8,
+                  },
+                  on && {
+                    backgroundColor: "white",
+                    shadowColor: theme.brandDark,
+                    shadowOpacity: 0.1,
+                    shadowRadius: 6,
+                    shadowOffset: { width: 0, height: 2 },
+                  },
+                  pressed && { opacity: 0.7 },
+                ]}
+              >
+                <Text
+                  style={{
+                    fontSize: 15,
+                    fontWeight: on ? "800" : "600",
+                    color: on ? theme.ink : theme.muted,
+                    textAlign: "center",
+                  }}
+                >
+                  {t[m]}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+      <View style={s.input}>
+        {label(t.email)}
         <TextInput
-          accessibilityLabel={t.password}
-          placeholder={t.password}
-          value={password}
-          editable={!busy}
-          secureTextEntry
-          autoComplete={mode === "signup" ? "new-password" : "current-password"}
-          onChangeText={setPassword}
-          style={s.field}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+          autoComplete="email"
+          editable={!busy && !verify}
+          accessibilityLabel={t.email}
+          placeholder={plain ? "name@example.com" : t.email}
+          placeholderTextColor="#8a8fa3"
+          value={email}
+          onChangeText={setEmail}
+          style={[s.field, plain && { minHeight: 52 }]}
         />
+      </View>
+      {secret && (
+        <View style={s.input}>
+          {label(t.password)}
+          <View style={{ justifyContent: "center" }}>
+            <TextInput
+              accessibilityLabel={t.password}
+              placeholder={plain ? "••••••••••••" : t.password}
+              placeholderTextColor="#8a8fa3"
+              value={password}
+              editable={!busy}
+              secureTextEntry={!reveal}
+              autoComplete={
+                mode === "signup" ? "new-password" : "current-password"
+              }
+              onChangeText={setPassword}
+              style={[
+                s.field,
+                { paddingRight: 52 },
+                plain && { minHeight: 52 },
+              ]}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={reveal ? t.hide : t.show}
+              accessibilityState={{ checked: reveal }}
+              onPress={() => setReveal(!reveal)}
+              style={({ pressed }) => ({
+                position: "absolute",
+                right: 4,
+                width: 44,
+                height: 44,
+                alignItems: "center",
+                justifyContent: "center",
+                opacity: pressed ? 0.6 : 1,
+              })}
+            >
+              <Icon
+                name={reveal ? "hide" : "eye"}
+                color={theme.muted}
+                size={20}
+              />
+            </Pressable>
+          </View>
+        </View>
       )}
       {mode === "signup" && (
         <>
@@ -178,22 +302,27 @@ export function Access({ lang }: { lang: Language }) {
           />
         </>
       )}
-      {failed && <Text accessibilityRole="alert">{t.failure}</Text>}
-      <View style={s.row}>
-        {(!verify || !emailLinks) && (
-          <Button
-            active
-            disabled={disabled}
-            label={
-              verify
-                ? t.verify
-                : mode === "send" && emailLinks
-                  ? t.sendLink
-                  : t[mode]
-            }
-            action={submit}
-          />
-        )}
+      {failed && (
+        <Text accessibilityRole="alert" style={s.error}>
+          {t.failure}
+        </Text>
+      )}
+      {(!verify || !emailLinks) && (
+        <Button
+          active
+          wide={plain}
+          disabled={disabled}
+          label={
+            verify
+              ? t.verify
+              : mode === "send" && emailLinks
+                ? t.sendLink
+                : t[mode]
+          }
+          action={submit}
+        />
+      )}
+      <View style={[s.row, plain && { justifyContent: "center" }]}>
         {verify && (
           <Button
             disabled={busy}
@@ -202,24 +331,17 @@ export function Access({ lang }: { lang: Language }) {
           />
         )}
         {mode === "login" ? (
-          emailLinks && Platform.OS !== "web" ? (
-            <Text style={s.muted}>{t.browserOnly}</Text>
+          tabs ? (
+            <Button
+              link
+              disabled={busy}
+              label={t.reset}
+              action={() => switchTo("send")}
+            />
           ) : (
-            <>
-              <Button
-                disabled={busy}
-                label={t.signup}
-                action={() => switchTo("signup")}
-              />
-              <Button
-                link
-                disabled={busy}
-                label={t.reset}
-                action={() => switchTo("send")}
-              />
-            </>
+            <Text style={s.muted}>{t.browserOnly}</Text>
           )
-        ) : (
+        ) : mode === "signup" ? null : (
           <Button
             disabled={busy}
             label={copy[lang].back}

@@ -31,6 +31,8 @@ const paths = {
     "M10 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM2 20a5 5 0 0 1 10 0M18 8v6m-3-3h6",
   close: "M6 6l12 12M18 6 6 18",
   down: "m6 9 6 6 6-6",
+  eye: "M2 12q4-7 10-7t10 7q-4 7-10 7T2 12Zm7 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
+  hide: "M2 12q4-7 10-7t10 7q-4 7-10 7T2 12Zm7 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0M4 4l16 16",
 };
 export type Glyph = keyof typeof paths;
 export function Icon({
@@ -98,6 +100,7 @@ export function Button({
   icon,
   link = false,
   colors,
+  wide = false,
 }: {
   label: string;
   action: () => void;
@@ -108,6 +111,8 @@ export function Button({
   link?: boolean;
   /** Overrides the background, text and border colours. */
   colors?: { bg: string; fg: string; border?: string };
+  /** Full-width call to action, taller with larger text. */
+  wide?: boolean;
 }) {
   const fg = colors?.fg ?? (active ? "white" : link ? blue : ink);
   return (
@@ -125,11 +130,14 @@ export function Button({
           backgroundColor: colors.bg,
           borderColor: colors.border ?? colors.bg,
         },
+        wide && { alignSelf: "stretch", minHeight: 52, borderRadius: 14 },
         (pressed || disabled) && { opacity: 0.55 },
       ]}
     >
       {icon && <Icon name={icon} color={fg} size={18} />}
-      <Text style={[s.strong, { color: fg }]}>{label}</Text>
+      <Text style={[s.strong, { color: fg }, wide && { fontSize: 16 }]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }

@@ -119,7 +119,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   }
   await page.goto("/#albums");
   await welcome();
-  await btn("Create account").click();
+  await page.getByRole("tab", { name: "Create account" }).click();
   await field("Email").fill(email);
   await field("Password").fill(password);
   await expect(btn("Create account")).toBeDisabled();

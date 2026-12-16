@@ -15,14 +15,14 @@ export function Artwork({
           width="157"
           height="203"
           rx="12"
-          fill="#06178a"
+          fill="#0b1430"
           opacity={0.45}
         />
         <Rect x="55" y="38" width="157" height="203" rx="12" fill="#f3f5ff" />
-        <Rect x="63" y="46" width="141" height="187" rx="6" fill="#adf595" />
+        <Rect x="63" y="46" width="141" height="187" rx="6" fill="#7ae6c3" />
         <Path
           d="M75 58h116v163H75zM75 140h116M104 58v45h59V58M104 221v-45h59v45"
-          stroke="#156052"
+          stroke="#0f1b3d"
           fill="none"
           strokeWidth="2"
         />
@@ -31,7 +31,7 @@ export function Artwork({
           cy={140}
           r={25}
           fill="none"
-          stroke="#156052"
+          stroke="#0f1b3d"
           strokeWidth="2"
         />
       </G>
@@ -42,14 +42,14 @@ export function Artwork({
           width="170"
           height="222"
           rx="14"
-          fill="#04136e"
+          fill="#0b1430"
           opacity={0.38}
         />
         <Rect x="128" y="25" width="170" height="222" rx="14" fill="#fffdf5" />
-        <Rect x="136" y="33" width="154" height="181" rx="7" fill="#ffb33f" />
+        <Rect x="136" y="33" width="154" height="181" rx="7" fill="#ffc53d" />
         <Path
           d="M136 136 277 33h6q7 0 7 7v25L136 183zM136 198 290 80v38L165 214h-22q-7 0-7-7zM187 214l103-80v73q0 7-7 7z"
-          fill="#ff792f"
+          fill="#ff8a5c"
         />
         {special ? (
           <Path
@@ -60,8 +60,8 @@ export function Artwork({
           <G>
             <Path
               d="M195 52q18 33 36 0l19 8q-8 39 15 46l-6 87q-46 13-92 0l-6-87q23-7 15-46z"
-              fill="#18339a"
-              stroke="#142454"
+              fill="#14224d"
+              stroke="#0b1430"
               strokeWidth="4"
             />
             <Path
@@ -85,7 +85,7 @@ export function Artwork({
         )}
         <Path
           d="M145 230h63m6 0h8m38 0h21"
-          stroke="#223681"
+          stroke="#14224d"
           strokeWidth={5}
           strokeLinecap="round"
         />
@@ -117,7 +117,7 @@ export function Artwork({
       )}
       <Path
         d="M44 97l6 19 19 6-19 6-6 19-6-19-19-6 19-6zM309 170l6 23 23 6-23 6-6 23-6-23-23-6 23-6zM103 8l4 14 14 4-14 4-4 14-4-14-14-4 14-4z"
-        fill="#eaff86"
+        fill="#ffd76a"
       />
     </Svg>
   );
