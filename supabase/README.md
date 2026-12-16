@@ -57,6 +57,10 @@ Decision record: [account deletion](../docs/decisions/2026-12-16-account-deletio
 - Issued access tokens stay valid until they expire. Every RPC rejects the inactive or missing profile.
 - Rollback: drop the trigger and the function. Do not restore the old `auth.users` foreign key while anonymized profiles exist.
 
+## Usernames
+
+Migration `001000_alias_policy`. Collectors sign in with email only and choose a username at first sign-in, together with the current terms. A trigger rejects profanity and reserved names in Greek, Greeklish and English with `PT422`. Matching ignores case, accents, separators, repeated letters and common digit or symbol substitutions. Short words match only the whole name, to avoid rejecting innocent names. Moderators edit `private.blocked_aliases` from SQL. Existing aliases are checked only when they change. The list is a first filter: reports remain the backstop.
+
 ## Catalogue
 
 Migration `000700_catalogue_427` reduces the basketball album to 427 codes. It stops without changing anything if a collector holds, trades or awaits one of codes 428–508. In that case, move that data first. Clients built for 508 stickers get `Invalid sticker` for those codes.

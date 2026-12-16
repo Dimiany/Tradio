@@ -28,6 +28,7 @@ async function database(t: { after: (close: () => Promise<void>) => void }) {
     "000700_catalogue_427",
     "000800_account_erasure",
     "000900_schedules",
+    "001000_alias_policy",
   ])
     await db.exec(
       readFileSync(`supabase/migrations/20261216${migration}.sql`, "utf8"),
@@ -407,4 +408,36 @@ test("matching keeps reciprocal offers private and agrees with the TypeScript re
   );
   await asUser(viewer);
   assert.equal((await find(viewer)).maxBand, 2);
+});
+
+test("usernames reject profanity and reserved names in Greek, Greeklish and English", async (t) => {
+  const db = await database(t);
+  const id = "40000000-0000-4000-8000-000000000004";
+  await db.exec(`insert into auth.users values ('${id}','{"adult":true}')`);
+  await db.exec(`set role authenticated; set request.jwt.claim.sub='${id}'`);
+  const save = (alias: string) =>
+    db.query("select public.save_collector_profile($1,'el',null::text,false)", [
+      alias,
+    ]);
+  for (const alias of [
+    "Fuck_you",
+    "sh1tty",
+    "ΜΑΛΆΚΑΣ",
+    "μ α λ α κ α ς",
+    "Malakas13",
+    "gamwto",
+    "Admin",
+    "Moderator Nikos",
+    "Διαγραμμένος συλλέκτης",
+    "Ass",
+    "!!",
+  ])
+    await assert.rejects(save(alias), /Alias not allowed/, alias);
+  for (const alias of ["Nikos", "Γιώργος_7", "Classic Cards", "Grapes"])
+    await save(alias);
+  assert.equal(
+    (await db.query<{ alias: string }>("select alias from private.profiles"))
+      .rows[0]?.alias,
+    "Grapes",
+  );
 });
