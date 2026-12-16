@@ -23,6 +23,12 @@ test("sync preserves edition codes and sends only absolute changes", () => {
 });
 import { packPreview, suggestions } from "../src/preview";
 import { pageLinks } from "../src/paging";
+import {
+  parseInbox,
+  parseMessage,
+  parsePartner,
+  parseThread,
+} from "../src/chatParse";
 
 const [basket, special] = albums;
 test("pack preview counts new gaps once, including mixed-case and prefixed codes", () => {
@@ -89,4 +95,56 @@ test("album page links keep the ends, a window around the current page and gaps"
   // A single skipped page is shown as a number, not a gap.
   assert.deepEqual(pageLinks(3, 16), [0, 1, 2, 3, 4, "gap", 16]);
   assert.deepEqual(pageLinks(16, 16), [0, "gap", 15, 16]);
+});
+test("chat responses are validated before use", () => {
+  const partner = {
+    id: "10000000-0000-4000-8000-000000000001",
+    alias: "Bea",
+    avatar: null,
+    verified: true,
+  };
+  const text = {
+    id: 7,
+    kind: "text",
+    from: "partner",
+    body: "Hi",
+    hidden: false,
+    tradeId: null,
+    createdAt: "2026-12-16T10:00:00Z",
+    clientId: null,
+  };
+  const event = {
+    ...text,
+    id: 6,
+    kind: "system",
+    from: "me",
+    body: "proposed",
+  };
+  const thread = parseThread({
+    partner,
+    friend: "none",
+    canSend: true,
+    messages: [text, event],
+    hasMore: false,
+  });
+  assert.equal(thread.messages[1]?.body, "proposed");
+  assert.deepEqual(
+    parseMessage({ ...text, hidden: true, body: null }).body,
+    null,
+  );
+  assert.throws(() => parseMessage({ ...text, body: "x".repeat(1001) }));
+  assert.throws(() => parseMessage({ ...text, hidden: true }));
+  assert.throws(() => parseMessage({ ...event, body: "hacked" }));
+  assert.throws(() => parseMessage({ ...text, from: "system" }));
+  assert.throws(() => parsePartner({ ...partner, id: "not-an-id" }));
+  assert.throws(() => parseInbox({ unread: -1, conversations: [] }));
+  assert.equal(
+    parseInbox({
+      unread: 1,
+      conversations: [
+        { partner, friend: "friends", canSend: true, unread: 1, last: text },
+      ],
+    }).conversations[0]?.last?.id,
+    7,
+  );
 });

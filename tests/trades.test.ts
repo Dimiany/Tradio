@@ -49,6 +49,7 @@ const migrations = [
   "000300_matching",
   "000400_trades",
   "000500_community",
+  "000600_chat",
   "000700_catalogue_427",
 ];
 const user = (index: number) =>

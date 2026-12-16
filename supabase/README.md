@@ -36,6 +36,17 @@ Product decisions of 16 December 2026 are recorded in [the decision record](../d
 - **Account deletion.** Deletion fails while the account has proposed or accepted trades or open reports. Closed trades still reference profiles, so full deletion and anonymization remain future work.
 - **Testing.** `npm run test:db` checks these rules sequentially in PGlite. Simultaneous requests and Realtime still need a local Supabase stack.
 
+## Chat and friends
+
+Product decisions are recorded in [the chat decision record](../docs/decisions/2026-12-16-chat.md). Migration `000600_chat` adds a `sticker_messenger` definer role.
+
+- **Access.** `send_message`, `chat_messages`, `chat_conversations` and `mark_chat_read` work between collectors who have a trade, past or present, or are friends. A block in either direction closes the chat. Collectors identify each other by the opaque discovery ID, never a user ID.
+- **Messages.** Text of 1–1,000 characters. A retry with the same `client_id` returns the stored message. Limits: 20 a minute and 300 a day (`PT429`). Trade events and trade reports are posted as system messages by triggers.
+- **Friends.** `request_friend` sends or accepts a request, `remove_friend` declines, withdraws or ends one, `my_friends` lists friends and requests, and `block_collector` blocks from any screen.
+- **Realtime.** `public.chat_versions` holds one counter per user, readable only by its owner. Clients subscribe to it and refetch.
+- **Moderation and retention.** `report_message` keeps a copy of the text. Moderators run `private.resolve_message_report(report, 'dismissed'|'hidden')`. `private.purge_messages()` deletes messages older than 90 days unless the pair has an open trade or report. Schedule it with `private.expire_trades()`. No scheduler is configured yet.
+- **Account deletion.** Open message reports also block deletion.
+
 ## Catalogue
 
 Migration `000700_catalogue_427` reduces the basketball album to 427 codes. It stops without changing anything if a collector holds, trades or awaits one of codes 428–508. In that case, move that data first. Clients built for 508 stickers get `Invalid sticker` for those codes.
