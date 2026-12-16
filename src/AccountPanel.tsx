@@ -417,6 +417,9 @@ export function ProfilePanel({
   const [area, setArea] = useState<Area>(profile.area);
   const [consent, setConsent] = useState(!!profile.area);
   const [confirm, setConfirm] = useState(false);
+  // A successful copy fills the account, so the parent stops passing importStock.
+  // Keep the section until then so the confirmation stays visible.
+  const [copied, setCopied] = useState(false);
   const [legacy, setLegacy] = useState<Library>();
   const { busy, run, setMessage, status } = useTask(lang);
   const avatar = useTask(lang);
@@ -537,9 +540,9 @@ export function ProfilePanel({
           />
         </View>
       </Section>
-      {importStock && (
+      {(importStock || copied) && (
         <Section title={t.collection}>
-          {legacy && (
+          {importStock && legacy && (
             <>
               <Text style={s.muted}>{t.previous}</Text>
               <Button
@@ -548,34 +551,42 @@ export function ProfilePanel({
                 action={() =>
                   copyTask.run(async () => {
                     await importStock(legacy);
+                    setCopied(true);
                     copyTask.setMessage(t.uploaded);
                   })
                 }
               />
             </>
           )}
-          <Text style={s.muted}>{t.importInfo}</Text>
-          <Button
-            disabled={copyTask.busy}
-            label={confirm ? t.confirm : t.import}
-            action={() => {
-              if (!confirm) {
-                setConfirm(true);
-                return;
-              }
-              void copyTask.run(async () => {
-                const guest = await readLibrary();
-                if (
-                  !Object.values(guest).some((stock) => summarize(stock).owned)
-                ) {
-                  copyTask.setMessage(t.empty);
-                  return;
-                }
-                await importStock(guest);
-                copyTask.setMessage(t.copied);
-              });
-            }}
-          />
+          {importStock && (
+            <>
+              <Text style={s.muted}>{t.importInfo}</Text>
+              <Button
+                disabled={copyTask.busy}
+                label={confirm ? t.confirm : t.import}
+                action={() => {
+                  if (!confirm) {
+                    setConfirm(true);
+                    return;
+                  }
+                  void copyTask.run(async () => {
+                    const guest = await readLibrary();
+                    if (
+                      !Object.values(guest).some(
+                        (stock) => summarize(stock).owned,
+                      )
+                    ) {
+                      copyTask.setMessage(t.empty);
+                      return;
+                    }
+                    await importStock(guest);
+                    setCopied(true);
+                    copyTask.setMessage(t.copied);
+                  });
+                }}
+              />
+            </>
+          )}
           {copyTask.status}
         </Section>
       )}
