@@ -81,6 +81,22 @@ Set the staging Site URL to `http://localhost:8081`. Run `npm run web` on port 8
 
 Open confirmation and recovery links in the same browser profile on the same computer. The web client stores a PKCE verifier in local storage to complete the redirect. Continue in the tab that opens. In link mode, use the website for registration and recovery. Confirmed users can sign in on mobile.
 
+## Applying migrations to a hosted project
+
+Do staging first and production only after the staging smoke test passes. Apply migrations before deploying a web build that uses them: the current client calls the chat RPCs from `000600`.
+
+1. **Backup.** Check that the project has a recent backup (Database → Backups). If it has none, take a `pg_dump` from a machine where the connection string stays outside this repository.
+2. **Check.** Paste [`checks/rollout_status.sql`](checks/rollout_status.sql) into the SQL editor and run it. It only reads. Before you start:
+   - *migration log*: if it lists versions, the project was set up with the Supabase CLI. Use `supabase db push` for the rest instead of the editor.
+   - *codes 428–508 unused* must be `true`. Otherwise `000700` stops. Move that data first.
+   - *pg_cron available* must be `true`. Otherwise enable pg_cron under Database → Extensions.
+   - The rows for migrations that are already applied say `true`. Start with the first one that says `false`.
+3. **Apply.** For each remaining file in `migrations/`, in order, paste the whole file into a new query between `begin;` and `commit;` and run it. One file per run. If a run fails, the transaction rolls back and nothing from that file remains. Stop and investigate. Do not edit the file to make it pass. `001200` is safe to run on a database that ran older copies of `000300`–`000600`. It reapplies their grants.
+4. **Check again.** Run `rollout_status.sql` again. Every row must say `true`. The definer and anon rows list the functions involved if not.
+5. **Smoke test.** Use a build that points at this project and two test accounts. Sign in, set a username, propose and accept a trade, send a chat message in both directions, then delete a third, unused test account in Settings.
+
+On a new, empty project apply every migration from `000100` in the same way, then run the check.
+
 ## Verification and release
 
 - `npm run test:db` runs the migration with PGlite and simulated Auth roles entirely in memory. It checks grants, inactive users, cross-user access, duplicate aliases, invalid location rollback and withdrawal.
