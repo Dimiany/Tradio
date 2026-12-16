@@ -1,0 +1,291 @@
+import { useEffect, useState } from "react";
+import { Text, View } from "react-native";
+import {
+  blockMatch,
+  fetchMatches,
+  saveMatching,
+  type CollectorMatch,
+  type MatchList,
+} from "./matching";
+import type { Album } from "./domain";
+import { copy, type Language } from "./copy";
+import { styles as s } from "./styles";
+import { Button } from "./ui";
+
+const labels = {
+  en: {
+    intro:
+      "Join matching for this album to share your alias, approximate distance and possible sticker swaps with eligible collectors.",
+    profile: "Save an alias and a swap area in Profile to enable matching.",
+    settings: "Matching for this album",
+    bands: ["Same area", "Within 5 km", "Within 15 km", "Within 30 km"],
+    distance: "Distances are approximate and based on swap areas.",
+    local: "Match in my area",
+    wider: "Match within 15 km",
+    disable: "Turn off matching",
+    confirm: "Confirm current stock",
+    expired: "Confirm your stock to rejoin matching.",
+    refresh: "Refresh matches",
+    loading: "Loading matches…",
+    failed: "Matching could not be updated. Try again.",
+    limited: "Too many match requests. Try again in a minute.",
+    unavailable: "This match is no longer available.",
+    block: "Block collector",
+    blockPrompt: "Hide matches with this collector in every album?",
+    blocked: "Collector blocked.",
+    cancel: "Cancel",
+  },
+  el: {
+    intro:
+      "Ενεργοποιήστε τις ανταλλαγές για αυτό το άλμπουμ, ώστε άλλοι συλλέκτες να βλέπουν το ψευδώνυμό σας, την κατά προσέγγιση απόσταση και τις πιθανές ανταλλαγές.",
+    profile: "Αποθηκεύστε ψευδώνυμο και περιοχή ανταλλαγών στο προφίλ σας.",
+    settings: "Ανταλλαγές για αυτό το άλμπουμ",
+    bands: ["Ίδια περιοχή", "Έως 5 χλμ.", "Έως 15 χλμ.", "Έως 30 χλμ."],
+    distance:
+      "Οι αποστάσεις είναι κατά προσέγγιση και βασίζονται στις περιοχές ανταλλαγών.",
+    local: "Ανταλλαγές στην περιοχή μου",
+    wider: "Ανταλλαγές έως 15 χλμ.",
+    disable: "Απενεργοποίηση ανταλλαγών",
+    confirm: "Επιβεβαίωση συλλογής",
+    expired:
+      "Επιβεβαιώστε τη συλλογή σας για να εμφανίζεστε ξανά στις προτάσεις.",
+    refresh: "Ανανέωση προτάσεων",
+    loading: "Φόρτωση προτάσεων…",
+    failed: "Η ενημέρωση απέτυχε. Δοκιμάστε ξανά.",
+    limited: "Πάρα πολλά αιτήματα. Δοκιμάστε ξανά σε ένα λεπτό.",
+    unavailable: "Αυτή η πρόταση δεν είναι πλέον διαθέσιμη.",
+    block: "Αποκλεισμός συλλέκτη",
+    blockPrompt:
+      "Να αποκρύπτονται οι προτάσεις με αυτόν τον συλλέκτη σε όλα τα άλμπουμ;",
+    blocked: "Ο συλλέκτης αποκλείστηκε.",
+    cancel: "Ακύρωση",
+  },
+};
+
+export function CollectorMatches({
+  owner,
+  album,
+  lang,
+  open,
+  profile,
+}: {
+  owner: string;
+  album: Album;
+  lang: Language;
+  open?: () => void;
+  profile: () => void;
+}) {
+  const t = copy[lang];
+  const m = labels[lang];
+  const [list, setList] = useState<MatchList>();
+  const [details, setDetails] = useState<CollectorMatch>();
+  const [blocking, setBlocking] = useState(false);
+  const [busy, setBusy] = useState(!open);
+  const [notice, setNotice] = useState<"unavailable" | "blocked">();
+  const [error, setError] = useState<"failed" | "limited">();
+
+  async function load() {
+    setDetails(undefined);
+    setBlocking(false);
+    setList(await fetchMatches(owner, album));
+  }
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(undefined);
+    setNotice(undefined);
+    try {
+      await action();
+    } catch (problem) {
+      setList(undefined);
+      setDetails(undefined);
+      setBlocking(false);
+      setError(
+        problem &&
+          typeof problem === "object" &&
+          "code" in problem &&
+          problem.code === "PT429"
+          ? "limited"
+          : "failed",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!open) void run(load);
+  }, [owner, album]);
+
+  function configure(band: MatchList["maxBand"]) {
+    void run(async () => {
+      setList(undefined);
+      setDetails(undefined);
+      await saveMatching(owner, album, band);
+      await load();
+    });
+  }
+
+  function show(match: CollectorMatch) {
+    setDetails(undefined);
+    setBlocking(false);
+    if (details?.id === match.id) return;
+    void run(async () => {
+      const fresh = await fetchMatches(owner, album, match.id);
+      if (fresh.matches[0]) setDetails(fresh.matches[0]);
+      else {
+        await load();
+        setNotice("unavailable");
+      }
+    });
+  }
+
+  function block(match: CollectorMatch) {
+    void run(async () => {
+      const blocked = await blockMatch(owner, album, match.id);
+      await load();
+      setNotice(blocked ? "blocked" : "unavailable");
+    });
+  }
+
+  return (
+    <View style={s.card}>
+      <Text style={s.section}>{t.matches}</Text>
+      {open ? (
+        <Button link label={t.see} icon="trades" action={open} />
+      ) : (
+        <>
+          {error && <Text accessibilityRole="alert">{m[error]}</Text>}
+          {notice && <Text accessibilityLiveRegion="polite">{m[notice]}</Text>}
+          {busy && (
+            <Text style={s.muted} accessibilityLiveRegion="polite">
+              {m.loading}
+            </Text>
+          )}
+          {list && (
+            <>
+              {list.canEnable ? (
+                <>
+                  <Text style={s.strong}>{m.settings}</Text>
+                  {list.maxBand === null ? (
+                    <Text style={s.muted}>{m.intro}</Text>
+                  ) : (
+                    <Text>{m.bands[list.maxBand]}</Text>
+                  )}
+                  {list.maxBand !== null && !list.fresh && (
+                    <Text>{m.expired}</Text>
+                  )}
+                  <View style={[s.row, { flexWrap: "wrap" }]}>
+                    {list.maxBand !== 0 && (
+                      <Button
+                        disabled={busy}
+                        label={m.local}
+                        action={() => configure(0)}
+                      />
+                    )}
+                    {list.maxBand !== null && list.maxBand !== 2 && (
+                      <Button
+                        disabled={busy}
+                        label={m.wider}
+                        action={() => configure(2)}
+                      />
+                    )}
+                    {list.maxBand !== null && (
+                      <>
+                        <Button
+                          disabled={busy}
+                          label={m.confirm}
+                          action={() => configure(list.maxBand)}
+                        />
+                        <Button
+                          disabled={busy}
+                          label={m.disable}
+                          action={() => configure(null)}
+                        />
+                      </>
+                    )}
+                  </View>
+                </>
+              ) : (
+                <>
+                  <Text style={s.muted}>{m.profile}</Text>
+                  <Button disabled={busy} label={t.profile} action={profile} />
+                  {list.maxBand !== null && (
+                    <Button
+                      disabled={busy}
+                      label={m.disable}
+                      action={() => configure(null)}
+                    />
+                  )}
+                </>
+              )}
+              {list.canEnable && list.fresh && (
+                <Text style={s.muted}>
+                  {list.matches.length ? m.distance : t.noMatch}
+                </Text>
+              )}
+              {!busy &&
+                list.matches.map((match) => {
+                  const current = details?.id === match.id ? details : match;
+                  const expanded = current === details;
+                  return (
+                    <View key={match.id} style={{ gap: 6 }}>
+                      <View style={[s.between, { flexWrap: "wrap" }]}>
+                        <Text style={s.strong}>
+                          {current.alias} · {t.pairs} {current.pairs} ·{" "}
+                          {m.bands[current.band]}
+                        </Text>
+                        <Button
+                          label={expanded ? t.hide : t.details}
+                          hint={`${expanded ? t.hide : t.details} · ${current.alias}`}
+                          action={() => show(match)}
+                        />
+                      </View>
+                      <Text style={s.muted}>
+                        {t.give} ·{" "}
+                        {current.give
+                          .slice(0, current.pairs)
+                          .map((code) => "#" + code)
+                          .join(", ")}
+                      </Text>
+                      <Text style={s.muted}>
+                        {t.receive} ·{" "}
+                        {current.receive
+                          .slice(0, current.pairs)
+                          .map((code) => "#" + code)
+                          .join(", ")}
+                      </Text>
+                      {expanded && (
+                        <>
+                          {blocking && <Text>{m.blockPrompt}</Text>}
+                          <View style={[s.row, { flexWrap: "wrap" }]}>
+                            <Button
+                              label={m.block}
+                              action={() =>
+                                blocking ? block(current) : setBlocking(true)
+                              }
+                            />
+                            {blocking && (
+                              <Button
+                                label={m.cancel}
+                                action={() => setBlocking(false)}
+                              />
+                            )}
+                          </View>
+                        </>
+                      )}
+                    </View>
+                  );
+                })}
+            </>
+          )}
+          <Button
+            disabled={busy}
+            label={m.refresh}
+            action={() => void run(load)}
+          />
+        </>
+      )}
+    </View>
+  );
+}

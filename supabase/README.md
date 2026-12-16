@@ -4,16 +4,22 @@
 
 The app always offers guest mode. With an account backend configured, Profile also supports password sign-up, email confirmation, sign-in, recovery and local-session sign-out. The pilot requires self-attestation of age 18+. This is not proof of age. Use test identities while safety and legal reviews are pending.
 
-The server keeps email in Auth. The profile functions `collector_profile` and `save_collector_profile` run with the caller’s limited permissions. Identity comes from the authenticated session. Aliases are unique ignoring case. Saving Athens or Piraeus requires explicit consent, and saving **No area** deletes that location. Consent history retains the decision and time without the former area. Discovery is off. There is no GPS collection.
+The server keeps email in Auth. The profile functions `collector_profile` and `save_collector_profile` run with the caller’s limited permissions. Identity comes from the authenticated session. Aliases are unique ignoring case. Saving Athens or Piraeus requires explicit consent, and saving **No area** deletes that location. Consent history retains the decision and time without the former area. Discovery starts off for every album. There is no GPS collection.
 
 App sessions live in memory on both mobile and web. Reload or restart to return to guest mode. Select **Sign out** to request session revocation. No access or refresh tokens are written to AsyncStorage. On account changes the app discards editing state, drafts, undo and activity. Guest and legacy inventory data remain unencrypted on the device. Account deletion, encrypted native persistence and shared-device cleanup are future work.
 
 ## Inventory sync
 
-- Apply both migrations in order. The second seeds codes for the two demo editions. Keep these aligned with the app until a catalogue importer replaces the fixtures.
+- Apply the migrations in order. The second seeds codes for the two demo editions. Keep these aligned with the app until a catalogue importer replaces the fixtures.
 - `inventory_snapshot` reads only the caller's quantities. `commit_inventory` applies a bounded batch of absolute counts under a profile lock. The private function checks the session against the expected user and verifies the revision before changing any rows. Zero deletes an unreserved entry. A stale write returns HTTP 409. Refresh and review quantities before reapplying an edit.
 - The [Realtime publication](https://supabase.com/docs/guides/realtime/postgres-changes) exposes only owner-filtered version hints. Clients fetch the authenticated snapshot after changes, subscription, resume and every minute while active. Newer snapshots invalidate undo. A failed or uncertain save requires reconciliation. There is no offline queue.
 - One revision covers all albums in the account. This keeps import atomic and can cause a conflict if two devices edit different albums simultaneously. Measure snapshot traffic and conflict rates during the pilot before expanding to per-album versions.
+
+## Collector matching
+
+- Save an alias and swap area in Profile, then enable matching in Trades for the chosen edition. The default is the same area. Both collectors must explicitly choose the wider band to match across Athens and Piraeus. Changing or removing an area clears all enrollments.
+- Inventory edits and explicit stock confirmation keep an opted-in edition eligible for 30 days. Matches exclude blocked accounts, outgoing holds and incoming claims in either direction. A match response exposes an opaque discovery ID, alias, band and relevant codes. Opening details rechecks availability. Lists refresh when entering Trades or selecting **Refresh matches**. Automatic discovery refresh belongs to the later sync sprint.
+- The matching RPCs use a dedicated database role. Apply this migration before distributing the matching client. Older clients can continue using their existing inventory and profile RPCs. To roll back the feature, roll back the client and revoke authenticated execution on the three matching RPCs while retaining opt-ins and blocks for a forward fix.
 
 ## Disposable local development
 

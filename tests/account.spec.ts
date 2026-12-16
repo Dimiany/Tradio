@@ -82,6 +82,13 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
   await btn("Copy guest collection").click();
   await btn("Confirm copy").click();
   await expect(page.getByText("Guest collection copied.")).toBeVisible();
+  await btn("Trades").click();
+  await btn("Match in my area").click();
+  await expect(btn("Turn off matching")).toBeVisible();
+  await expect(
+    page.getByText("No reciprocal trades for this album yet."),
+  ).toBeVisible();
+  await expect(page.getByText("Demo", { exact: true })).toHaveCount(0);
   await btn("Albums").click();
   await expect(page.getByText("1 / 508")).toBeVisible();
   const second = await browser.newPage({ locale: "en-US" });
@@ -118,6 +125,12 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
   await btn("No area").click();
   await btn("Save profile").click();
   await expect(page.getByText("Profile saved")).toBeVisible();
+  await btn("Trades").click();
+  await expect(
+    page.getByText(
+      "Save an alias and a swap area in Profile to enable matching.",
+    ),
+  ).toBeVisible();
   await btn("Albums").click();
   await expect(page.getByText("2 / 508")).toBeVisible();
   await page.reload();

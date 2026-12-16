@@ -1,6 +1,6 @@
 # Sticker trading platform
 
-**Sticker Exchange** is the temporary brand for a Greece-first mobile and web app with Greek and English interfaces. Guest collections stay on the device. Signed-in accounts sync their quantities through Supabase. Trade previews use fictional collectors.
+**Sticker Exchange** is the temporary brand for a Greece-first mobile and web app with Greek and English interfaces. Guest collections stay on the device. Signed-in accounts sync their quantities through Supabase and can opt into reciprocal matching.
 
 ## Run the app
 
@@ -13,10 +13,10 @@ Open **Add a pack**, enter `1, 2, 2` and save. The album should show two collect
 | Home | Check progress, filter by collection status, switch albums and see your last five edits this session |
 | Albums | Search, page through numbers and adjust quantities. Undo the latest edit before switching albums or reloading |
 | Scan | Enter a pack manually, check new numbers and duplicates, then confirm. Drafts are separate for each album during this session |
-| Trades | Preview equal-sized swaps calculated from your own counts and fictional stock. Expand a suggestion to see both sides |
+| Trades | Enable matching per album after saving an alias and swap area. Preview both sides of a reciprocal swap, widen your travel band or block a collector. Guests can try a fictional preview |
 | Profile | Set local preferences or, with Supabase connected, register, verify email, sign in, reset a password and save a private alias, language and optional swap area |
 
-Web navigation uses hash routes such as `/#albums`. Both catalogues are synthetic. Guest inventory remains at its original storage key. An empty account can import either a previous device-only account collection or a guest collection. This uploads quantities and keeps the original on the device. Anyone using guest mode can see the guest original. Clearing local app data removes device-only inventories. Signed-in edits require a connection. Camera recognition, partner discovery and live trading are pending.
+Web navigation uses hash routes such as `/#albums`. Both catalogues are synthetic. Guest inventory remains at its original storage key. An empty account can import either a previous device-only account collection or a guest collection. This uploads quantities and keeps the original on the device. Anyone using guest mode can see the guest original. Clearing local app data removes device-only inventories. Signed-in edits require a connection. Camera recognition, trade reservations and handovers are pending.
 
 Run `npm run typecheck`, `npm run format`, `npm test` and `npm run test:db`. For guest browser tests run `npm run build:web`, `npx playwright install chromium` and `npm run test:e2e` with no Supabase environment. The account workflow runs its own browser suite against a disposable stack.
 

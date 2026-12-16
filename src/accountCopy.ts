@@ -36,9 +36,9 @@ export const accountCopy = {
     none: "No area",
     athens: "Athens",
     piraeus: "Piraeus",
-    consent: "Save this area for future local matching",
+    consent: "Save this area for local matching",
     privacy:
-      "Optional. No GPS is used. Select No area and save to remove this preference. Discovery is off.",
+      "Optional. Enable matching separately in Trades for each album. Changing or removing your area turns off matching for all albums. No GPS is used.",
     name: "Use 2–30 characters or leave blank.",
     conflict: "That name is taken. Please choose another.",
     session:
@@ -92,9 +92,9 @@ export const accountCopy = {
     none: "Χωρίς περιοχή",
     athens: "Αθήνα",
     piraeus: "Πειραιάς",
-    consent: "Αποθήκευση περιοχής για μελλοντικές ανταλλαγές",
+    consent: "Αποθήκευση περιοχής για τοπικές ανταλλαγές",
     privacy:
-      "Προαιρετικό, χωρίς GPS. Επίλεξε Χωρίς περιοχή και αποθήκευσε για διαγραφή. Η αναζήτηση συλλεκτών είναι ανενεργή.",
+      "Προαιρετικό. Ενεργοποίησε τις προτάσεις για κάθε άλμπουμ στις Ανταλλαγές. Η αλλαγή ή η αφαίρεση περιοχής απενεργοποιεί τις προτάσεις για όλα τα άλμπουμ. Δεν χρησιμοποιείται GPS.",
     name: "Γράψε 2–30 χαρακτήρες ή άφησε το πεδίο κενό.",
     conflict: "Το όνομα χρησιμοποιείται. Διάλεξε άλλο.",
     session:

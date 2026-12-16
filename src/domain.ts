@@ -67,10 +67,17 @@ export function summarize(stock: Stock) {
   };
 }
 
-export function reciprocal(a: Stock, b: Stock) {
-  const offer = (from: Stock, to: Stock) =>
-    Object.keys(from).filter((k) => (from[k] ?? 0) > 1 && !to[k]);
-  const give = offer(a, b),
-    receive = offer(b, a);
+type Holds = { reserved?: Stock; incoming?: ReadonlySet<string> };
+
+export function reciprocal(a: Stock, b: Stock, aHolds?: Holds, bHolds?: Holds) {
+  const offer = (from: Stock, to: Stock, giver?: Holds, receiver?: Holds) =>
+    Object.keys(from).filter(
+      (code) =>
+        (from[code] ?? 0) - (giver?.reserved?.[code] ?? 0) > 1 &&
+        !to[code] &&
+        !receiver?.incoming?.has(code),
+    );
+  const give = offer(a, b, aHolds, bHolds),
+    receive = offer(b, a, bHolds, aHolds);
   return { give, receive, pairs: Math.min(give.length, receive.length) };
 }

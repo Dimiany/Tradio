@@ -76,10 +76,10 @@ assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
 assert.equal((await a.rpc("inventory_snapshot")).data.revision, 1);
 assert.equal((await b.rpc("inventory_snapshot")).data.revision, 0);
 assert.deepEqual((await b.from("inventory_versions").select("*")).data, []);
-const write = (c, p_area) =>
+const write = (c, p_area, p_alias = "Demo") =>
   c.rpc("save_collector_profile", {
     p_area,
-    p_alias: "Demo",
+    p_alias,
     p_language: "el",
     p_consent: !!p_area,
   });
@@ -91,8 +91,43 @@ assert.deepEqual((await b.rpc("collector_profile")).data, {
   language: "en",
 });
 assert.ok((await write(b, "piraeus")).error);
+assert.ifError((await write(b, "athens", "Partner")).error);
+const partner = (await b.auth.getUser()).data.user.id;
+const edition = "special-demo";
+const find = (c, p_owner, p_match = null) =>
+  c.rpc("collector_matches", { p_owner, p_edition: edition, p_match });
+const configure = (c, p_owner) =>
+  c.rpc("save_match_settings", { p_owner, p_edition: edition, p_band: 0 });
+assert.ok((await find(client(), owner)).error);
+assert.equal((await find(b, owner)).error.code, "42501");
+for (const [c, p_owner, p_revision, code] of [
+  [a, owner, 1, "001"],
+  [b, partner, 0, "1"],
+]) {
+  const saved = await c.rpc("commit_inventory", {
+    p_owner,
+    p_revision,
+    p_changes: [{ edition, code, quantity: 2 }],
+  });
+  assert.ifError(saved.error);
+}
+assert.ifError((await configure(a, owner)).error);
+assert.deepEqual((await find(a, owner)).data.matches, []);
+assert.ifError((await configure(b, partner)).error);
+const [offer] = (await find(a, owner)).data.matches;
+assert.notEqual(offer.id, partner);
+assert.deepEqual(offer, {
+  id: offer.id,
+  alias: "Partner",
+  band: 0,
+  pairs: 1,
+  give: ["001"],
+  receive: ["1"],
+});
+assert.deepEqual((await find(a, owner, offer.id)).data.matches, [offer]);
 assert.ifError((await write(a, null)).error);
 assert.equal((await a.rpc("collector_profile")).data.area, null);
+assert.deepEqual((await find(b, partner)).data.matches, []);
 console.log(
-  "Verified signup, confirmation, login, owner-only profile and location withdrawal.",
+  "Verified signup, owner-only inventory, reciprocal discovery and location withdrawal.",
 );

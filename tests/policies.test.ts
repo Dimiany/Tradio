@@ -2,17 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
+import { reciprocal, albums, type Stock } from "../src/domain";
+import type { MatchList } from "../src/matching";
 
-test("migration isolates identities, limits privileges and records area withdrawal", async (t) => {
+async function database(t: { after: (close: () => Promise<void>) => void }) {
   const db = new PGlite();
   t.after(() => db.close());
-  const run = (s: string) => db.exec(s);
-  const rows = async (s: string) => (await db.query(s)).rows;
-  const one = "10000000-0000-4000-8000-000000000001",
-    two = "20000000-0000-4000-8000-000000000002",
-    three = "30000000-0000-4000-8000-000000000003";
   // Simulate only the auth schema and database roles in an ephemeral database.
-  await run(`
+  await db.exec(`
  create publication supabase_realtime;
  create role authenticated;
  create role anon;
@@ -21,12 +18,24 @@ test("migration isolates identities, limits privileges and records area withdraw
  create function auth.uid() returns uuid language sql stable as $$
  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema auth to authenticated;`);
-  await run(
-    readFileSync("supabase/migrations/20261216000100_accounts.sql", "utf8"),
-  );
-  await run(
-    readFileSync("supabase/migrations/20261216000200_inventory.sql", "utf8"),
-  );
+  for (const migration of [
+    "000100_accounts",
+    "000200_inventory",
+    "000300_matching",
+  ])
+    await db.exec(
+      readFileSync(`supabase/migrations/20261216${migration}.sql`, "utf8"),
+    );
+  return db;
+}
+
+test("migration isolates identities, limits privileges and records area withdrawal", async (t) => {
+  const db = await database(t);
+  const run = (s: string) => db.exec(s);
+  const rows = async (s: string) => (await db.query(s)).rows;
+  const one = "10000000-0000-4000-8000-000000000001",
+    two = "20000000-0000-4000-8000-000000000002",
+    three = "30000000-0000-4000-8000-000000000003";
   await assert.rejects(
     run(`insert into auth.users values ('${one}',null)`),
     /Adult/,
@@ -148,4 +157,239 @@ test("migration isolates identities, limits privileges and records area withdraw
     run("select public.save_collector_profile('Aster','el',null,false)"),
     /Inactive/,
   );
+});
+
+test("matching keeps reciprocal offers private and agrees with the TypeScript reference", async (t) => {
+  const db = await database(t);
+  const run = (sql: string) => db.exec(sql);
+  const query = <T = unknown>(sql: string, args: unknown[] = []) =>
+    db.query<{ data: T }>(sql, args);
+  const user = (index: number) =>
+    "10000000-0000-4000-8000-" + String(index).padStart(12, "0");
+  const [viewer, neighbor, outsider] = [user(1), user(2), user(3)];
+  const asUser = (id: string) =>
+    run(
+      `reset role; set role authenticated; set request.jwt.claim.sub='${id}'`,
+    );
+  const find = async (
+    id: string,
+    edition = "special-demo",
+    match: string | null = null,
+  ) =>
+    (
+      await query<MatchList>(
+        "select public.collector_matches($1,$2,$3) as data",
+        [id, edition, match],
+      )
+    ).rows[0]!.data;
+  const configure = (id: string, band: number | null) =>
+    query("select public.save_match_settings($1,'special-demo',$2)", [
+      id,
+      band,
+    ]);
+  const profile = (alias: string, area: string | null) =>
+    query(
+      "select public.save_collector_profile($1,'en',$2::text,$2 is not null)",
+      [alias, area],
+    );
+  await run("set role anon");
+  await assert.rejects(find(viewer), /permission denied/);
+  await run("reset role");
+  for (const id of [viewer, neighbor, outsider])
+    await query("insert into auth.users values ($1,'{\"adult\":true}')", [id]);
+  await asUser(viewer);
+  await assert.rejects(find(neighbor), /Wrong or inactive session/);
+  await assert.rejects(configure(viewer, 0), /alias and a swap area/);
+  await profile("Aster", "athens");
+  assert.equal((await find(viewer)).maxBand, null);
+  await configure(viewer, 0);
+  const edit = (id: string, revision: number, stock: Stock) =>
+    query("select public.commit_inventory($1,$2,$3::jsonb)", [
+      id,
+      revision,
+      JSON.stringify(
+        Object.entries(stock).map(([code, quantity]) => ({
+          edition: "special-demo",
+          code,
+          quantity,
+        })),
+      ),
+    ]);
+  await edit(viewer, 0, { "001": 2, A1: 9, A2: 2 });
+  await asUser(neighbor);
+  await profile("Bee", "piraeus");
+  await edit(neighbor, 0, { "1": 2, B1: 2, B2: 2 });
+  await configure(neighbor, 0);
+  assert.deepEqual((await find(neighbor)).matches, []);
+  await configure(neighbor, 2);
+  assert.deepEqual((await find(neighbor)).matches, []);
+  await asUser(viewer);
+  await configure(viewer, 2);
+  await run(`
+    reset role;
+    update private.inventory set reserved=1 where user_id='${viewer}' and code='A2';
+    insert into private.incoming_claims values ('${viewer}','special-demo','B2'),('${neighbor}','special-demo','A1');
+  `);
+  await asUser(viewer);
+  const [card] = (await find(viewer)).matches;
+  assert.ok(card);
+  assert.ok(card.id !== neighbor);
+  assert.deepEqual(card, {
+    id: card.id,
+    alias: "Bee",
+    band: 2,
+    pairs: 1,
+    give: ["001"],
+    receive: ["1"],
+  });
+  assert.deepEqual(
+    (await find(viewer, "special-demo", card.id)).matches[0]?.receive,
+    ["1", "B1"],
+  );
+  assert.deepEqual((await find(viewer, "hoops-demo")).matches, []);
+  await asUser(outsider);
+  assert.deepEqual((await find(outsider, "special-demo", card.id)).matches, []);
+  await assert.rejects(
+    run("select * from private.match_settings"),
+    /permission denied/,
+  );
+  await assert.rejects(
+    run("select * from private.incoming_claims"),
+    /permission denied/,
+  );
+  await assert.rejects(
+    run("select * from private.collector_blocks"),
+    /permission denied/,
+  );
+  await assert.rejects(
+    run("select private.reciprocal_matches(null,null,null)"),
+    /permission denied/,
+  );
+  await asUser(neighbor);
+  await profile("Bee", null);
+  await asUser(viewer);
+  assert.deepEqual((await find(viewer, "special-demo", card.id)).matches, []);
+  await asUser(neighbor);
+  await profile("Bee", "piraeus");
+  assert.equal((await find(neighbor)).maxBand, null);
+  await configure(neighbor, 2);
+  await run(
+    `reset role; update private.match_settings set confirmed_at=now()-interval '31 days' where user_id='${neighbor}'`,
+  );
+  await asUser(viewer);
+  assert.deepEqual((await find(viewer)).matches, []);
+  await asUser(neighbor);
+  await edit(neighbor, 1, { "1": 3 });
+  const [reverse] = (await find(neighbor)).matches;
+  assert.ok(reverse);
+  const block = async (actor: string, match: string) =>
+    (
+      await query<boolean>(
+        "select public.block_collector_match($1,'special-demo',$2) as data",
+        [actor, match],
+      )
+    ).rows[0]!.data;
+  assert.equal(await block(neighbor, reverse.id), true);
+  assert.deepEqual((await find(neighbor)).matches, []);
+  await asUser(viewer);
+  assert.deepEqual((await find(viewer)).matches, []);
+
+  await run("reset role");
+  const edition = albums[0].id;
+  let seed = 1261;
+  const random = (bound: number) => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return Math.floor((seed / 2 ** 32) * bound);
+  };
+  const stockRows: object[] = [];
+  const claims: object[] = [];
+  const candidates = Array.from({ length: 31 }, (_, i) => {
+    const id = i === 0 ? viewer : user(i + 10);
+    const alias = "Collector " + i;
+    const band = i % 2 === 0 ? 0 : 2;
+    const age = i % 3;
+    const stock: Record<string, number> = {};
+    const reserved: Record<string, number> = {};
+    const incoming = new Set<string>();
+    for (const code of albums[0].codes) {
+      const quantity = random(5);
+      if (quantity > 1) {
+        stock[code] = quantity - 1;
+        const hold = random(quantity - 1);
+        reserved[code] = hold;
+        stockRows.push({ id, code, quantity: quantity - 1, reserved: hold });
+      } else if (quantity === 0 && random(3) === 0) {
+        incoming.add(code);
+        claims.push({ id, code });
+      }
+    }
+    return { id, alias, band, age, stock, reserved, incoming };
+  });
+  for (const c of candidates) {
+    await query(
+      "insert into auth.users values ($1,'{\"adult\":true}') on conflict do nothing",
+      [c.id],
+    );
+    await query("update private.profiles set alias=$2 where user_id=$1", [
+      c.id,
+      c.alias,
+    ]);
+    await query(
+      "insert into private.profile_locations(user_id,area) values ($1,$2) on conflict do nothing",
+      [c.id, c.band === 0 ? "athens" : "piraeus"],
+    );
+  }
+  await query(
+    `insert into private.inventory(user_id,edition,code,quantity,reserved)
+    select id,$1,code,quantity,reserved from jsonb_to_recordset($2::jsonb) as x(id uuid,code text,quantity int,reserved int)`,
+    [edition, JSON.stringify(stockRows)],
+  );
+  await query(
+    `insert into private.incoming_claims select id,$1,code
+    from jsonb_to_recordset($2::jsonb) as x(id uuid,code text)`,
+    [edition, JSON.stringify(claims)],
+  );
+  for (const c of candidates) {
+    await query(
+      `insert into private.match_settings
+      values ($1,$2,2,date_trunc('day',now())-$3::int*interval '1 day')`,
+      [c.id, edition, c.age],
+    );
+  }
+  const [a, ...others] = candidates;
+  assert.ok(a);
+  const ranked = others
+    .map((b) => ({ ...b, ...reciprocal(a.stock, b.stock, a, b) }))
+    .filter((b) => b.pairs > 0)
+    .sort(
+      (a, b) =>
+        b.pairs - a.pairs ||
+        a.band - b.band ||
+        a.age - b.age ||
+        a.id.localeCompare(b.id),
+    )
+    .slice(0, 20)
+    .map(({ alias, band, pairs, give, receive }) => ({
+      alias,
+      band,
+      pairs,
+      give: give.sort().slice(0, Math.min(3, pairs)),
+      receive: receive.sort().slice(0, Math.min(3, pairs)),
+    }));
+  await asUser(viewer);
+  const result = await find(viewer, edition);
+  assert.equal(result.matches.length, 20);
+  assert.deepEqual(
+    result.matches.map(({ id: _id, ...match }) => match),
+    ranked,
+  );
+  await run("reset role; delete from private.match_requests");
+  await asUser(viewer);
+  for (let i = 0; i < 30; i++) await find(viewer, "special-demo");
+  await assert.rejects(find(viewer), /Match request limit/);
+  await run(
+    `reset role; update private.match_requests set requested_at=array[now()-interval '61 seconds']`,
+  );
+  await asUser(viewer);
+  assert.equal((await find(viewer)).maxBand, 2);
 });

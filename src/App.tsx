@@ -14,6 +14,7 @@ import { styles as s } from "./styles";
 import { Navigation, useNavigation, type Tab } from "./Navigation";
 import { AlbumGrid, type Filter } from "./AlbumGrid";
 import { Matches, Pack, Profile } from "./Screens";
+import { CollectorMatches } from "./CollectorMatches";
 import { Overview, Selector } from "./Overview";
 import { Badge, Button } from "./ui";
 import { Access, AccountPanel } from "./AccountPanel";
@@ -191,12 +192,22 @@ function Dashboard({ owner }: { owner?: string }) {
                 <Selector {...props} />
               </View>
               <View style={compact ? undefined : { flex: 1 }}>
-                <Matches
-                  album={album}
-                  stock={stock}
-                  t={t}
-                  open={() => navigate("trades")}
-                />
+                {owner ? (
+                  <CollectorMatches
+                    owner={owner}
+                    album={album}
+                    lang={lang}
+                    open={() => navigate("trades")}
+                    profile={() => navigate("profile")}
+                  />
+                ) : (
+                  <Matches
+                    album={album}
+                    stock={stock}
+                    t={t}
+                    open={() => navigate("trades")}
+                  />
+                )}
               </View>
             </View>
             <View style={s.card}>
@@ -309,11 +320,17 @@ function Dashboard({ owner }: { owner?: string }) {
             close={() => navigate("albums")}
           />
         )}
-        {tab === "trades" && (
-          <View>
-            <Matches key={album.id} album={album} stock={stock} t={t} />
-          </View>
-        )}
+        {tab === "trades" &&
+          (owner ? (
+            <CollectorMatches
+              owner={owner}
+              album={album}
+              lang={lang}
+              profile={() => navigate("profile")}
+            />
+          ) : (
+            <Matches album={album} stock={stock} t={t} />
+          ))}
         {tab === "profile" &&
           (owner ? (
             <AccountPanel
