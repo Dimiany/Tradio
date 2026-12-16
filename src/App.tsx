@@ -508,9 +508,6 @@ function Dashboard({ owner }: { owner?: string }) {
           <LegalPage doc={tab} lang={lang} />
         )}
         <View style={{ gap: 6, paddingTop: 8 }}>
-          <Text style={[s.muted, { textAlign: "center", fontSize: 12 }]}>
-            {t.unofficial}
-          </Text>
           <LegalLinks lang={lang} open={navigate} />
           <Text style={[s.muted, { textAlign: "center", fontSize: 12 }]}>
             {owner ? t.cloud : t.localOnly}

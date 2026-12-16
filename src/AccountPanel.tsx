@@ -705,9 +705,6 @@ export function Onboarding({
               toggle={() => agree(!agreed)}
             />
             <LegalLinks lang={lang} open={read} />
-            <Text style={[s.muted, { fontSize: 13 }]}>
-              {copy[lang].unofficial}
-            </Text>
           </>
         )}
         {step === 3 && (

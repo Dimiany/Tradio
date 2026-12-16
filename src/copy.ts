@@ -92,8 +92,6 @@ export const copy = {
     menu: "Account menu",
     account: "Sign in",
     accountHint: "Sign in or create an account",
-    unofficial:
-      "Unofficial fan app for collectors. Not affiliated with, endorsed or sponsored by any league, club or sticker publisher.",
     chatGuest:
       "Sign in to message collectors you trade with or add as friends.",
     tradesGuest:
@@ -111,7 +109,7 @@ export const copy = {
     welcomeEyebrow: "Sticker & card swaps",
     welcomeHeadline: "Every gap in your album has a collector with a spare.",
     welcomeFeatures: "What you can do",
-    toastOffer: "Maria proposed a 3 for 3 swap",
+    toastOffer: "Maria proposed a 10 for 10 swap",
     toastOfferInitial: "M",
     toastMatch: "John has 5 stickers you are missing",
     toastMatchInitial: "J",
@@ -212,8 +210,6 @@ export const copy = {
     menu: "Μενού λογαριασμού",
     account: "Σύνδεση",
     accountHint: "Σύνδεση ή δημιουργία λογαριασμού",
-    unofficial:
-      "Ανεπίσημη εφαρμογή συλλεκτών. Δεν σχετίζεται με καμία λίγκα, ομάδα ή εκδότη αυτοκόλλητων και δεν έχει την έγκρισή τους.",
     chatGuest:
       "Συνδέσου για να στέλνεις μηνύματα σε συλλέκτες με τους οποίους ανταλλάσσεις ή είστε φίλοι.",
     tradesGuest:
@@ -230,7 +226,7 @@ export const copy = {
     welcomeEyebrow: "Ανταλλαγές αυτοκόλλητων & καρτών",
     welcomeHeadline: "Για κάθε κενό στο άλμπουμ σου, κάποιος έχει το διπλό.",
     welcomeFeatures: "Τι μπορείς να κάνεις",
-    toastOffer: "Η Μαρία πρότεινε ανταλλαγή 3 με 3",
+    toastOffer: "Η Μαρία πρότεινε ανταλλαγή 10 με 10",
     toastOfferInitial: "Μ",
     toastMatch: "Ο Γιάννης έχει 5 που σου λείπουν",
     toastMatchInitial: "Γ",
