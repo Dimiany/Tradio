@@ -123,9 +123,6 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await page.getByRole("tab", { name: "Create account" }).click();
   await field("Email").fill(email);
   await field("Password").fill(password);
-  // The area picked at sign-up is offered again at onboarding.
-  await field("Country").selectOption("cy");
-  await field("City").selectOption("limassol");
   await page.getByRole("checkbox").click();
   // Sign-up waits for a matching confirmation.
   await field("Confirm password").fill(password + "x");
@@ -135,10 +132,27 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await expect(btn("Create account")).toBeEnabled();
   await btn("Create account").click();
   await getCode("Confirm");
+  // First sign-in wizard: username, optional area, terms, welcome.
+  await expect(page.getByText("Step 1 of 3")).toBeVisible();
+  await expect(btn("Next")).toBeDisabled();
   await field("Username").fill(alias);
-  await expect(field("City")).toHaveValue("limassol");
+  await btn("Next").click();
+  await field("Country").selectOption("cy");
+  await field("City").selectOption("limassol");
+  await expect(
+    page.getByText("Members near Limassol will find you."),
+  ).toBeVisible();
+  await btn("Back").click();
+  await expect(field("Username")).toHaveValue(alias);
+  await btn("Next").click();
+  await btn("Next").click();
+  await expect(btn("Accept and finish")).toBeDisabled();
   await page.getByRole("checkbox").click();
-  await btn("Continue").click();
+  await btn("Accept and finish").click();
+  await expect(
+    page.getByText("Welcome to the biggest and most modern swap community!"),
+  ).toBeVisible();
+  await btn("Let's go!").click();
   await expect(btn("Account menu")).toBeVisible();
   await menu("My profile");
   await expect(field("Username")).toHaveValue(alias);

@@ -50,9 +50,22 @@ export const accountCopy = {
     city: "City",
     preferNot: "Prefer not to say",
     anyCity: "Another city / not now",
-    where: "Where do you collect? (optional)",
-    areaNote:
-      "Choosing a city helps you find collectors near you. Choosing one counts as consent to save it; change or remove it any time in your profile. No GPS is used.",
+    stepOf: "Step {n} of {total}",
+    next: "Next",
+    back: "Back",
+    finish: "Accept and finish",
+    go: "Let's go!",
+    nameTitle: "What should other members call you?",
+    areaTitle: "Where are you based?",
+    areaOptional:
+      "Optional! Tell us your city so other members can find you more easily :)",
+    areaChosen: "Members near {area} will find you.",
+    areaPrivacy:
+      "Choosing an area means you agree to save it. Change or remove it any time in your profile. No GPS is used.",
+    termsTitle: "One last thing: our terms",
+    joinedTitle: "Welcome to the biggest and most modern swap community!",
+    joinedText:
+      "Start by adding the stickers you have. We will show you who has the ones you are missing.",
     consent: "Save this area for local matching",
     privacy:
       "Optional. Enable matching separately in Trades for each album. Changing or removing your area turns off matching for all albums. No GPS is used.",
@@ -153,9 +166,23 @@ export const accountCopy = {
     city: "Πόλη",
     preferNot: "Δεν θέλω να το πω",
     anyCity: "Άλλη πόλη / όχι τώρα",
-    where: "Πού συλλέγεις; (προαιρετικό)",
-    areaNote:
-      "Η πόλη σε βοηθά να βρεις συλλέκτες κοντά σου. Αν επιλέξεις, συμφωνείς να αποθηκευτεί· μπορείς να την αλλάξεις ή να τη σβήσεις όποτε θες από το προφίλ. Δεν χρησιμοποιούμε GPS.",
+    stepOf: "Βήμα {n} από {total}",
+    next: "Επόμενο",
+    back: "Πίσω",
+    finish: "Αποδοχή και ολοκλήρωση",
+    go: "Πάμε!",
+    nameTitle: "Πώς θέλεις να σε λένε τα υπόλοιπα μέλη;",
+    areaTitle: "Πού βρίσκεσαι;",
+    areaOptional:
+      "Προαιρετικό! Δήλωσέ μας την πόλη σου για να σε βρίσκουν πιο εύκολα τα υπόλοιπα μέλη :)",
+    areaChosen: "Θα σε βρίσκουν μέλη κοντά σε: {area}.",
+    areaPrivacy:
+      "Επιλέγοντας περιοχή συμφωνείς να αποθηκευτεί. Μπορείς να την αλλάξεις ή να τη σβήσεις όποτε θες από το προφίλ σου. Δεν χρησιμοποιούμε GPS.",
+    termsTitle: "Κάτι τελευταίο: οι όροι μας",
+    joinedTitle:
+      "Καλώς ήρθες στο μεγαλύτερο και πιο σύγχρονο community ανταλλαγών!",
+    joinedText:
+      "Ξεκίνα καταγράφοντας τα αυτοκόλλητα που έχεις. Θα σου δείξουμε ποιος έχει αυτά που σου λείπουν.",
     consent: "Αποθήκευση περιοχής για τοπικές ανταλλαγές",
     privacy:
       "Προαιρετικό. Ενεργοποίησε τις προτάσεις για κάθε άλμπουμ στις Ανταλλαγές. Η αλλαγή ή η αφαίρεση περιοχής απενεργοποιεί τις προτάσεις για όλα τα άλμπουμ. Δεν χρησιμοποιείται GPS.",

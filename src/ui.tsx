@@ -101,6 +101,7 @@ export function Button({
   link = false,
   colors,
   wide = false,
+  trailing,
 }: {
   label: string;
   action: () => void;
@@ -113,6 +114,8 @@ export function Button({
   colors?: { bg: string; fg: string; border?: string };
   /** Full-width call to action, taller with larger text. */
   wide?: boolean;
+  /** Icon after the label, e.g. an arrow for "next". */
+  trailing?: Glyph;
 }) {
   const fg = colors?.fg ?? (active ? "white" : link ? blue : ink);
   return (
@@ -138,6 +141,7 @@ export function Button({
       <Text style={[s.strong, { color: fg }, wide && { fontSize: 16 }]}>
         {label}
       </Text>
+      {trailing && <Icon name={trailing} color={fg} size={18} />}
     </Pressable>
   );
 }

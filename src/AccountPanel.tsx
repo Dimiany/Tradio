@@ -21,12 +21,8 @@ import { type Library, summarize } from "./domain";
 import { Avatar, AvatarPicker } from "./Avatar";
 import { LegalLinks } from "./Legal";
 import { passwordChecks, passwordOk } from "./password";
-import {
-  AreaPicker,
-  clearPendingArea,
-  keepPendingArea,
-  readPendingArea,
-} from "./AreaPicker";
+import { AreaPicker } from "./AreaPicker";
+import { areaName } from "./areas";
 import type { LegalDoc } from "./legalCopy";
 
 function Check({
@@ -130,7 +126,6 @@ export function Access({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
-  const [area, setArea] = useState<Area>(null);
   const [adult, attest] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -196,10 +191,7 @@ export function Access({
                   type: mode === "verify" ? "signup" : "recovery",
                 });
       if (result.error) throw result.error;
-      if (mode === "signup") {
-        await keepPendingArea(area).catch(() => {});
-        switchTo("verify");
-      }
+      if (mode === "signup") switchTo("verify");
       if (mode === "send") switchTo("recovery");
     } catch {
       fail(true);
@@ -360,18 +352,6 @@ export function Access({
               {t.mismatch}
             </Text>
           )}
-          <View style={{ gap: 10, paddingTop: 4 }}>
-            <Text style={s.section}>{t.where}</Text>
-            <AreaPicker
-              value={area}
-              onChange={setArea}
-              lang={lang}
-              disabled={busy}
-            />
-            <Text style={[s.muted, { fontSize: 13, lineHeight: 18 }]}>
-              {t.areaNote}
-            </Text>
-          </View>
           <Check
             label={t.adult}
             checked={adult}
@@ -408,6 +388,7 @@ export function Access({
         <Button
           active
           wide={plain}
+          trailing={mode === "signup" ? "arrow" : undefined}
           disabled={disabled}
           label={
             verify
@@ -533,6 +514,10 @@ function useTask(lang: Language) {
 }
 
 /** First sign-in: choose a username and accept the terms before using the app. */
+// Wizard step per account, kept when a legal page briefly replaces the wizard.
+const resumeStep = new Map<string, number>();
+
+/** First sign-in wizard: username, optional area, terms, then a welcome. */
 export function Onboarding({
   owner,
   lang,
@@ -548,49 +533,128 @@ export function Onboarding({
 }) {
   const t = accountCopy[lang];
   const [alias, setAlias] = useState(profile.alias ?? "");
-  const [agreed, agree] = useState(profile.termsAccepted);
   const [area, setArea] = useState<Area>(profile.area);
+  const [agreed, agree] = useState(profile.termsAccepted);
+  const [current, setCurrent] = useState(profile);
+  const [step, setStep] = useState(resumeStep.get(owner) ?? 0);
   const { busy, run, status } = useTask(lang);
-  useEffect(() => {
-    if (!profile.area)
-      readPendingArea()
-        .then((pending) => pending && setArea(pending))
-        .catch(() => {});
-  }, [profile.area]);
-  const valid = alias.trim().length >= 2;
+  const steps = profile.termsAccepted ? 2 : 3;
+  const go = (next: number) => {
+    resumeStep.set(owner, next);
+    setStep(next);
+  };
+  const name = alias.trim();
+  const valid = name.length >= 2 && name.length <= 30;
+  // Each step saves at once, so a taken or refused name shows on its own step.
+  const save = (patch: Partial<CloudProfile>, next: number) =>
+    run(async () => {
+      const saved = await remoteProfile({
+        alias: name,
+        language: lang,
+        area,
+        ...patch,
+      });
+      setCurrent((c) => ({ ...c, ...saved }));
+      go(next);
+    });
+  const finish = () =>
+    run(async () => {
+      if (!profile.termsAccepted) await acceptTerms(owner);
+      setCurrent((c) => ({ ...c, termsAccepted: true }));
+      go(3);
+    });
+  const back = step > 0 && step < 3 && (
+    <Button
+      link
+      icon="left"
+      label={t.back}
+      disabled={busy}
+      action={() => go(step - 1)}
+    />
+  );
+  const title = [t.nameTitle, t.areaTitle, t.termsTitle, t.joinedTitle][step];
   return (
-    <View style={[s.body, { maxWidth: 520 }]}>
-      <View style={[s.card, { gap: 18 }]}>
-        <View style={[s.row, { flexWrap: "nowrap" }]}>
-          <Avatar id={profile.avatar} name={alias} size={56} />
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text accessibilityRole="header" style={s.title}>
-              {t.welcome}
+    <View style={[s.body, { maxWidth: 560 }]}>
+      <View style={[s.card, { gap: 20, padding: 24 }]}>
+        {step < 3 && (
+          <View style={{ gap: 10 }}>
+            <View
+              accessibilityRole="progressbar"
+              accessibilityValue={{ min: 1, max: steps, now: step + 1 }}
+              style={{ flexDirection: "row", gap: 6 }}
+            >
+              {Array.from({ length: steps }, (_, i) => (
+                <View
+                  key={i}
+                  style={{
+                    flex: 1,
+                    height: 6,
+                    borderRadius: 3,
+                    backgroundColor: i <= step ? theme.brand : theme.line,
+                  }}
+                />
+              ))}
+            </View>
+            <Text style={[s.label, { color: theme.muted }]}>
+              {t.stepOf
+                .replace("{n}", String(step + 1))
+                .replace("{total}", String(steps))}
             </Text>
-            <Text style={s.muted}>{t.welcomeText}</Text>
           </View>
-        </View>
-        <Field
-          label={t.username}
-          value={alias}
-          maxLength={30}
-          autoCapitalize="none"
-          autoCorrect={false}
-          editable={!busy}
-          onChangeText={setAlias}
-        />
-        <Text style={s.muted}>{t.usernameHelp}</Text>
-        <Text style={s.strong}>{t.where}</Text>
-        <AreaPicker
-          value={area}
-          onChange={setArea}
-          lang={lang}
-          disabled={busy}
-        />
-        <Text style={[s.muted, { fontSize: 13, lineHeight: 18 }]}>
-          {t.areaNote}
+        )}
+        {step === 3 && (
+          <View style={{ alignItems: "center", paddingTop: 8 }}>
+            <Avatar id={current.avatar} name={name} size={84} />
+          </View>
+        )}
+        <Text
+          accessibilityRole="header"
+          style={[s.title, step === 3 && { textAlign: "center" }]}
+        >
+          {title}
         </Text>
-        {!profile.termsAccepted && (
+        {step === 0 && (
+          <>
+            <Text style={s.muted}>{t.welcomeText}</Text>
+            <Field
+              label={t.username}
+              value={alias}
+              maxLength={30}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoFocus
+              editable={!busy}
+              onChangeText={setAlias}
+              onSubmitEditing={() => valid && !busy && save({}, 1)}
+            />
+            <Text style={s.muted}>{t.usernameHelp}</Text>
+          </>
+        )}
+        {step === 1 && (
+          <>
+            <Text style={[s.strong, { color: theme.brand }]}>
+              {t.areaOptional}
+            </Text>
+            <AreaPicker
+              value={area}
+              onChange={setArea}
+              lang={lang}
+              disabled={busy}
+            />
+            {!!area && (
+              <View style={[s.row, { flexWrap: "nowrap", gap: 8 }]}>
+                <Icon name="owned" color={theme.limeInk} size={18} />
+                <Text style={[s.success, { flex: 1 }]}>
+                  {t.areaChosen.replace("{area}", areaName(area, lang))}
+                </Text>
+              </View>
+            )}
+            <Text style={[s.muted, { fontSize: 13, lineHeight: 18 }]}>
+              {t.areaPrivacy}
+            </Text>
+          </>
+        )}
+        {step === 2 && (
           <>
             <Check
               label={t.terms}
@@ -603,31 +667,75 @@ export function Onboarding({
             </Text>
           </>
         )}
+        {step === 3 && (
+          <Text
+            style={[
+              s.muted,
+              { textAlign: "center", fontSize: 16, lineHeight: 23 },
+            ]}
+          >
+            {t.joinedText}
+          </Text>
+        )}
         {status}
-        <View style={s.row}>
-          <Button
-            active
-            label={t.continue}
-            disabled={busy || !valid || !agreed}
-            action={() =>
-              run(async () => {
-                const saved = await remoteProfile({
-                  alias: alias.trim(),
-                  language: lang,
-                  area,
-                });
-                await clearPendingArea().catch(() => {});
-                if (!profile.termsAccepted) await acceptTerms(owner);
-                done({ ...saved, termsAccepted: true });
-              })
-            }
-          />
-          <Button
-            label={t.signOut}
-            disabled={busy}
-            action={() => void accounts?.auth.signOut({ scope: "local" })}
-          />
+        <View
+          style={[
+            s.between,
+            { flexWrap: "nowrap" },
+            step === 3 && { justifyContent: "center" },
+          ]}
+        >
+          {back || <View />}
+          {step === 0 && (
+            <Button
+              active
+              trailing="arrow"
+              label={t.next}
+              disabled={busy || !valid}
+              action={() => save({}, 1)}
+            />
+          )}
+          {step === 1 && (
+            <Button
+              active
+              trailing="arrow"
+              label={t.next}
+              disabled={busy}
+              action={() => save({ area }, profile.termsAccepted ? 3 : 2)}
+            />
+          )}
+          {step === 2 && (
+            <Button
+              active
+              trailing="arrow"
+              label={t.finish}
+              disabled={busy || !agreed}
+              action={finish}
+            />
+          )}
+          {step === 3 && (
+            <Button
+              active
+              wide
+              trailing="arrow"
+              label={t.go}
+              action={() => {
+                resumeStep.delete(owner);
+                done({ ...current, termsAccepted: true });
+              }}
+            />
+          )}
         </View>
+        {step < 3 && (
+          <View style={{ alignItems: "center" }}>
+            <Button
+              link
+              label={t.signOut}
+              disabled={busy}
+              action={() => void accounts?.auth.signOut({ scope: "local" })}
+            />
+          </View>
+        )}
       </View>
     </View>
   );
