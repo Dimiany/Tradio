@@ -335,3 +335,20 @@ test("passwords need 8 characters with ASCII lower, upper and a digit", () => {
   assert.equal(passwordChecks("Swaps2026").symbol, false);
   assert.equal(passwordChecks("Swaps!2026").symbol, true);
 });
+import { readFileSync } from "node:fs";
+import { areaCodes, areaName, countryOf, isArea } from "../src/areas";
+test("areas: countries own their cities and every code exists in the database", () => {
+  assert.equal(countryOf("piraeus"), "gr");
+  assert.equal(countryOf("limassol"), "cy");
+  assert.equal(countryOf("gr"), "gr");
+  assert.equal(countryOf(null), null);
+  assert.equal(isArea("athens"), true);
+  assert.equal(isArea("atlantis"), false);
+  assert.equal(areaName("heraklion", "el"), "Ηράκλειο");
+  assert.equal(areaName("other", "en"), "Another country");
+  const sql = ["000100_accounts", "001300_more_areas"]
+    .map((f) => readFileSync(`supabase/migrations/20261216${f}.sql`, "utf8"))
+    .join("\n");
+  for (const code of areaCodes)
+    assert.match(sql, new RegExp(`\\('${code}'\\)`));
+});

@@ -46,8 +46,13 @@ export const accountCopy = {
     changed: "Password updated",
     area: "Swap area",
     none: "No area",
-    athens: "Athens",
-    piraeus: "Piraeus",
+    country: "Country",
+    city: "City",
+    preferNot: "Prefer not to say",
+    anyCity: "Another city / not now",
+    where: "Where do you collect? (optional)",
+    areaNote:
+      "Choosing a city helps you find collectors near you. Choosing one counts as consent to save it; change or remove it any time in your profile. No GPS is used.",
     consent: "Save this area for local matching",
     privacy:
       "Optional. Enable matching separately in Trades for each album. Changing or removing your area turns off matching for all albums. No GPS is used.",
@@ -144,8 +149,13 @@ export const accountCopy = {
     changed: "Ο κωδικός άλλαξε",
     area: "Περιοχή ανταλλαγών",
     none: "Χωρίς περιοχή",
-    athens: "Αθήνα",
-    piraeus: "Πειραιάς",
+    country: "Χώρα",
+    city: "Πόλη",
+    preferNot: "Δεν θέλω να το πω",
+    anyCity: "Άλλη πόλη / όχι τώρα",
+    where: "Πού συλλέγεις; (προαιρετικό)",
+    areaNote:
+      "Η πόλη σε βοηθά να βρεις συλλέκτες κοντά σου. Αν επιλέξεις, συμφωνείς να αποθηκευτεί· μπορείς να την αλλάξεις ή να τη σβήσεις όποτε θες από το προφίλ. Δεν χρησιμοποιούμε GPS.",
     consent: "Αποθήκευση περιοχής για τοπικές ανταλλαγές",
     privacy:
       "Προαιρετικό. Ενεργοποίησε τις προτάσεις για κάθε άλμπουμ στις Ανταλλαγές. Η αλλαγή ή η αφαίρεση περιοχής απενεργοποιεί τις προτάσεις για όλα τα άλμπουμ. Δεν χρησιμοποιείται GPS.",

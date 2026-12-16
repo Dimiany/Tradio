@@ -123,6 +123,9 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await page.getByRole("tab", { name: "Create account" }).click();
   await field("Email").fill(email);
   await field("Password").fill(password);
+  // The area picked at sign-up is offered again at onboarding.
+  await field("Country").selectOption("cy");
+  await field("City").selectOption("limassol");
   await page.getByRole("checkbox").click();
   // Sign-up waits for a matching confirmation.
   await field("Confirm password").fill(password + "x");
@@ -133,12 +136,14 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await btn("Create account").click();
   await getCode("Confirm");
   await field("Username").fill(alias);
+  await expect(field("City")).toHaveValue("limassol");
   await page.getByRole("checkbox").click();
   await btn("Continue").click();
   await expect(btn("Account menu")).toBeVisible();
   await menu("My profile");
   await expect(field("Username")).toHaveValue(alias);
-  await btn("Athens").click();
+  await field("Country").selectOption("gr");
+  await field("City").selectOption("athens");
   await expect(btn("Save profile")).toBeDisabled();
   await page.getByRole("checkbox").click();
   await btn("Save profile").click();
@@ -193,7 +198,8 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await expect(btn("Account menu")).toBeVisible();
   await menu("My profile");
   await expect(field("Username")).toHaveValue(alias);
-  await btn("No area").click();
+  await field("Country").selectOption("");
+  await expect(field("City")).toHaveCount(0);
   await btn("Save profile").click();
   await expect(page.getByText("Profile saved")).toBeVisible();
   await btn("Trades").click();
