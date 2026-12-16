@@ -7,7 +7,7 @@
     "start": "expo start",
     "web": "expo start --web",
     "test": "tsx --test tests/domain.test.ts",
-    "test:db": "tsx --test tests/policies.test.ts",
+    "test:db": "tsx --test tests/policies.test.ts tests/trades.test.ts tests/chat.test.ts",
     "typecheck": "tsc --noEmit",
     "format": "prettier --check src tests index.ts playwright.config.ts",
     "build:web": "expo export --platform web",

@@ -1,6 +1,6 @@
 import { View, Text, Pressable, useWindowDimensions } from "react-native";
 import { albums, summarize, type Album, type Library } from "./domain";
-import { styles as s, blue, line } from "./styles";
+import { styles as s, blue, line, album as palette, theme } from "./styles";
 import type { Strings, Language } from "./copy";
 import { Artwork } from "./Artwork";
 import { Badge, Icon } from "./ui";
@@ -38,7 +38,7 @@ export function Overview({ t, lang, album, library, select }: Props) {
             width: 530,
             height: 530,
             borderRadius: 265,
-            backgroundColor: "#294ae0",
+            backgroundColor: palette.empty,
           }}
         />
         <View
@@ -50,7 +50,7 @@ export function Overview({ t, lang, album, library, select }: Props) {
             height: 425,
             borderWidth: 1,
             borderRadius: 215,
-            borderColor: "#4360e9",
+            borderColor: palette.emptyEdge,
           }}
         />
         <View
@@ -65,7 +65,7 @@ export function Overview({ t, lang, album, library, select }: Props) {
         </View>
         <View style={{ gap: small ? 14 : 20, padding: small ? 20 : 30 }}>
           <View style={{ marginRight: size * 0.88, gap: 10 }}>
-            <Text style={[s.label, { color: "#d4ff96" }]}>
+            <Text style={[s.label, { color: palette.lime }]}>
               {t.active.toLocaleUpperCase(lang)}
             </Text>
             <Text style={[s.title, s.white, { fontSize: small ? 23 : 33 }]}>
@@ -86,7 +86,7 @@ export function Overview({ t, lang, album, library, select }: Props) {
                 style={{
                   height: 8,
                   width: `${percent}%`,
-                  backgroundColor: "#c1fc86",
+                  backgroundColor: palette.lime,
                 }}
               />
             </View>
@@ -130,8 +130,8 @@ export function Overview({ t, lang, album, library, select }: Props) {
           >
             <Badge
               name={key}
-              bg={["#ddf8ef", "#fff0e1", "#efebff"][i]}
-              color={["#007658", "#ac530c", "#6744cb"][i]}
+              bg={[theme.limeSoft, theme.warnSoft, theme.magentaSoft][i]}
+              color={[theme.limeInk, theme.warn, theme.magenta][i]}
             />
             {compact && <Text style={s.number}>{counts[key]}</Text>}
             <Text style={[s.strong, compact ? { fontSize: 13 } : { flex: 1 }]}>
@@ -140,7 +140,7 @@ export function Overview({ t, lang, album, library, select }: Props) {
             {!compact && (
               <>
                 <Text style={s.number}>{counts[key]}</Text>
-                <Icon name="right" color="#728097" size={16} />
+                <Icon name="right" color={theme.muted} size={16} />
               </>
             )}
           </Pressable>
@@ -172,7 +172,10 @@ export function Selector({ library, select, lang, t }: Props) {
             ]}
           >
             <View
-              style={{ backgroundColor: i ? "#6941bb" : blue, borderRadius: 8 }}
+              style={{
+                backgroundColor: i ? palette.magenta : palette.page,
+                borderRadius: 8,
+              }}
             >
               <Artwork width={67} special={!!i} />
             </View>
@@ -185,7 +188,7 @@ export function Selector({ library, select, lang, t }: Props) {
                 {Math.floor((100 * n) / a.codes.length)}%
               </Text>
             </View>
-            <Icon name="right" color="#728097" size={18} />
+            <Icon name="right" color={theme.muted} size={18} />
           </Pressable>
         );
       })}

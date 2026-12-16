@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
-import { styles as s, blue, ink } from "./styles";
+import { styles as s, blue, ink, theme, album } from "./styles";
 
 const paths = {
   home: "M3 10 12 3l9 7v10H15v-7H9v7H3z",
@@ -16,8 +16,23 @@ const paths = {
   history: "M3 5v6h6M3 11a9 9 0 1 1 2 7M12 7v5l4 2",
   globe: "M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0Zm0 0h18M12 3q-8 9 0 18 8-9 0-18Z",
   right: "m9 6 6 6-6 6",
+  left: "m15 6-6 6 6 6",
+  chat: "M4 5h16v11H9l-5 4z",
+  settings:
+    "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm0-6v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M5.6 18.4l2.1-2.1m8.6-8.6 2.1-2.1",
+  logout: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11",
+  key: "M15 3a6 6 0 1 1-5.2 9L3 18.8V21h3v-2h2v-2h2l1.2-1.2A6 6 0 0 1 15 3Z",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
+  send: "M4 12 20 4l-6 16-3-7z",
+  flag: "M5 21V4h11l-2 4 2 4H5",
+  block: "M5.6 5.6l12.8 12.8M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0Z",
+  check: "m5 12 5 5 9-10",
+  friend:
+    "M10 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM2 20a5 5 0 0 1 10 0M18 8v6m-3-3h6",
+  close: "M6 6l12 12M18 6 6 18",
+  down: "m6 9 6 6 6-6",
 };
-type Glyph = keyof typeof paths;
+export type Glyph = keyof typeof paths;
 export function Icon({
   name,
   color = ink,
@@ -51,7 +66,7 @@ export function Mark() {
         rx="6"
         rotation={-12}
         origin="17,21"
-        fill="#9db5ff"
+        fill={album.lime}
       />
       <Rect
         x="10"
@@ -82,6 +97,7 @@ export function Button({
   hint,
   icon,
   link = false,
+  colors,
 }: {
   label: string;
   action: () => void;
@@ -90,7 +106,10 @@ export function Button({
   hint?: string;
   icon?: Glyph;
   link?: boolean;
+  /** Overrides the background, text and border colours. */
+  colors?: { bg: string; fg: string; border?: string };
 }) {
+  const fg = colors?.fg ?? (active ? "white" : link ? blue : ink);
   return (
     <Pressable
       accessibilityRole="button"
@@ -102,26 +121,22 @@ export function Button({
         s.button,
         active && s.primary,
         link && s.link,
+        colors && {
+          backgroundColor: colors.bg,
+          borderColor: colors.border ?? colors.bg,
+        },
         (pressed || disabled) && { opacity: 0.55 },
       ]}
     >
-      {icon && (
-        <Icon
-          name={icon}
-          color={active ? "white" : link ? blue : ink}
-          size={18}
-        />
-      )}
-      <Text style={[s.strong, active && s.white, link && { color: blue }]}>
-        {label}
-      </Text>
+      {icon && <Icon name={icon} color={fg} size={18} />}
+      <Text style={[s.strong, { color: fg }]}>{label}</Text>
     </Pressable>
   );
 }
 export function Badge({
   name,
   color = blue,
-  bg = "#edf1ff",
+  bg = theme.brandSoft,
 }: {
   name: Glyph;
   color?: string;

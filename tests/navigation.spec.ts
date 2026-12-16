@@ -14,7 +14,7 @@ test("damaged preferences leave the inventory accessible", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("legacy stock, filters, demo matches, profile and local language", async ({
+test("legacy stock, filters, guest trades prompt, no guest name and local language", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -29,20 +29,19 @@ test("legacy stock, filters, demo matches, profile and local language", async ({
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true }).first();
   await button("Duplicates 1").click();
-  await expect(page.getByText("#1", { exact: true })).toBeVisible();
-  await expect(page.getByText("#7", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Sticker #1", { exact: true })).toBeVisible();
+  await expect(page.getByText("Sticker #7", { exact: true })).toHaveCount(0);
   await button("Trades").click();
-  await expect(page.getByText(/fictional inventories/)).toBeVisible();
-  await button("Show numbers").click();
-  await expect(page.getByText("You give · #1")).toBeVisible();
-  await button("Profile").click();
-  await page.getByLabel("Display name").fill("Athena");
-  await button("Save profile").click();
-  await expect(page.getByText("Profile saved")).toBeVisible();
+  await expect(page.getByText(/Sign in to find collectors/)).toBeVisible();
+  await page
+    .getByRole("button", { name: "Sign in or create an account" })
+    .first()
+    .click();
+  await expect(page.getByText("Guest display name")).toHaveCount(0);
   await button("Ελληνικά").click();
-  await expect(page.getByText("Γλώσσα")).toBeVisible();
+  await expect(page.getByText("Ανταλλαγές").first()).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("Ψευδώνυμο")).toHaveValue("Athena");
+  await expect(page.getByText("Ανταλλαγές").first()).toBeVisible();
   await button("Αρχική").click();
   await expect(button("Διπλά 1")).toBeVisible();
   expect(
@@ -64,14 +63,26 @@ test("scan drafts stay with their album, pack commit is explicit, undo restores 
   await button("Special edition 2026").click();
   await expect(codes).toHaveValue("");
   await button("Change album").click();
-  await button("European Basketball 2026–27").click();
+  await button("Euroleague 2026–2027 Collection").click();
   await expect(codes).toHaveValue("1, 1, 2");
   await button("Add stickers (3)").click();
   await button("Home").click();
   await expect(page.getByText(/Added · 3/)).toBeVisible();
   await button("Open album").click();
   await button("↶ Undo").click();
-  await expect(page.getByText("0 / 508")).toBeVisible();
+  await expect(page.getByText("0 / 427")).toBeVisible();
   await page.goBack();
   await expect(button("Duplicates 0")).toBeVisible();
+});
+test("terms and privacy are readable without an account", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Privacy notice" }).click();
+  await expect(page).toHaveURL(/#privacy$/);
+  await expect(
+    page.getByText(/Hellenic Data Protection Authority/),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Terms of use" }).click();
+  await expect(page.getByText(/at least 18/)).toBeVisible();
+  await page.getByRole("button", { name: "Ελληνικά" }).first().click();
+  await expect(page.getByText(/τουλάχιστον 18 ετών/)).toBeVisible();
 });

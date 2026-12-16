@@ -21,7 +21,15 @@ test("sync preserves edition codes and sends only absolute changes", () => {
   assert.throws(() => snapshot("other", value));
   assert.throws(() => snapshot("account", { ...value, revision: -1 }));
 });
-import { packPreview, suggestions } from "../src/preview";
+import { packPreview } from "../src/preview";
+import { pageLinks } from "../src/paging";
+import {
+  parseFriends,
+  parseInbox,
+  parseMessage,
+  parsePartner,
+  parseThread,
+} from "../src/chatParse";
 
 const [basket, special] = albums;
 test("pack preview counts new gaps once, including mixed-case and prefixed codes", () => {
@@ -32,21 +40,10 @@ test("pack preview counts new gaps once, including mixed-case and prefixed codes
     duplicates: 2,
     invalid: [],
   });
-  assert.deepEqual(packPreview(basket, {}, "001 509 509").invalid, [
+  assert.deepEqual(packPreview(basket, {}, "001 428 428").invalid, [
     "001",
-    "509",
+    "428",
   ]);
-});
-test("demo matches use both directions and never change real inventory", () => {
-  const stock = Object.freeze({ "1": 2, "5": 3, "9": 1 });
-  const matches = suggestions(basket, stock);
-  assert.ok(matches.length > 0);
-  for (const [i, m] of matches.entries()) {
-    assert.ok(m.pairs > 0 && m.pairs <= (matches[i - 1]?.pairs ?? Infinity));
-    assert.ok(m.give.every((c) => c === "1" || c === "5"));
-    assert.ok(m.receive.every((c) => !(c in stock)));
-  }
-  assert.deepEqual(suggestions(basket, { "1": 1 }), []);
 });
 test("duplicate copies fill one gap and removing the last makes it missing", () => {
   const stock = change(basket, {}, ["1", "1", "1", "2"], 1);
@@ -79,4 +76,250 @@ test("one pair per distinct gap, both directions required", () => {
     pairs: 1,
   });
   assert.equal(reciprocal({ "1": 3 }, { "1": 1, "3": 4 }).pairs, 0);
+});
+test("album page links keep the ends, a window around the current page and gaps", () => {
+  assert.deepEqual(pageLinks(0, 0), [0]);
+  assert.deepEqual(pageLinks(0, 3), [0, 1, 2, 3]);
+  assert.deepEqual(pageLinks(0, 16), [0, 1, "gap", 16]);
+  assert.deepEqual(pageLinks(8, 16), [0, "gap", 7, 8, 9, "gap", 16]);
+  // A single skipped page is shown as a number, not a gap.
+  assert.deepEqual(pageLinks(3, 16), [0, 1, 2, 3, 4, "gap", 16]);
+  assert.deepEqual(pageLinks(16, 16), [0, "gap", 15, 16]);
+});
+test("chat responses are validated before use", () => {
+  const partner = {
+    id: "10000000-0000-4000-8000-000000000001",
+    alias: "Bea",
+    avatar: null,
+    verified: true,
+  };
+  const text = {
+    id: 7,
+    kind: "text",
+    from: "partner",
+    body: "Hi",
+    hidden: false,
+    tradeId: null,
+    createdAt: "2026-12-16T10:00:00Z",
+    clientId: null,
+  };
+  const event = {
+    ...text,
+    id: 6,
+    kind: "system",
+    from: "me",
+    body: "proposed",
+  };
+  const thread = parseThread({
+    partner,
+    friend: "none",
+    canSend: true,
+    messages: [text, event],
+    hasMore: false,
+  });
+  assert.equal(thread.messages[1]?.body, "proposed");
+  assert.deepEqual(
+    parseMessage({ ...text, hidden: true, body: null }).body,
+    null,
+  );
+  assert.throws(() => parseMessage({ ...text, body: "x".repeat(1001) }));
+  assert.throws(() => parseMessage({ ...text, hidden: true }));
+  assert.throws(() => parseMessage({ ...event, body: "hacked" }));
+  assert.throws(() => parseMessage({ ...text, from: "system" }));
+  assert.throws(() => parsePartner({ ...partner, id: "not-an-id" }));
+  assert.throws(() => parseInbox({ unread: -1, conversations: [] }));
+  assert.equal(
+    parseInbox({
+      unread: 1,
+      conversations: [
+        { partner, friend: "friends", canSend: true, unread: 1, last: text },
+      ],
+    }).conversations[0]?.last?.id,
+    7,
+  );
+});
+test("friend lists validate every entry", () => {
+  const partner = {
+    id: "10000000-0000-4000-8000-000000000001",
+    alias: "Ana",
+    avatar: "a01",
+    verified: true,
+  };
+  const since = "2026-12-16T10:00:00Z";
+  const friends = parseFriends({
+    friends: [{ ...partner, since }],
+    incoming: [],
+    outgoing: [],
+  });
+  assert.equal(friends.friends[0]?.alias, "Ana");
+  assert.throws(() =>
+    parseFriends({ friends: [partner], incoming: [], outgoing: [] }),
+  );
+  assert.throws(() => parseFriends({ friends: [], incoming: [] }));
+});
+
+import {
+  chosenLines,
+  offer,
+  parseCard,
+  parseSearch,
+  parseTrade,
+  tradeActions,
+  unavailableCodes,
+  type Trade,
+} from "../src/tradeParse";
+
+const id = (n: number) =>
+  "30000000-0000-4000-8000-" + String(n).padStart(12, "0");
+const reputation = {
+  rating: 4.5,
+  ratings: 2,
+  automaticRatings: 0,
+  completed: 3,
+  cancelled: 0,
+  newCollector: false,
+  verified: true,
+  joinedAt: "2026-12-01T00:00:00Z",
+};
+const rawTrade = {
+  id: id(1),
+  edition: "special-demo",
+  state: "proposed",
+  version: 1,
+  expiresAt: "2026-12-17T10:00:00Z",
+  acceptedAt: null,
+  completedAt: null,
+  completion: null,
+  role: "recipient",
+  confirmed: { me: false, partner: false },
+  cancelRequested: { me: false, partner: false },
+  reported: false,
+  rated: false,
+  partner: { id: id(2), alias: "Bea", avatar: "a03", verified: true },
+  slot: null,
+  give: [{ code: "001", units: 2 }],
+  receive: [
+    { code: "1", units: 1 },
+    { code: "A1", units: 1 },
+  ],
+};
+
+test("trade responses keep printed codes and reject malformed lines", () => {
+  const trade = parseTrade(rawTrade);
+  assert.equal(trade.album.id, "special-demo");
+  assert.deepEqual(trade.give, [{ code: "001", units: 2 }]);
+  // A deleted partner keeps the trade readable without an alias.
+  const gone = parseTrade({
+    ...rawTrade,
+    partner: { ...rawTrade.partner, alias: null, avatar: null },
+  });
+  assert.equal(gone.partner.alias, null);
+  // Servers without the rated flag are still accepted.
+  const { rated: _rated, ...older } = rawTrade;
+  assert.equal(parseTrade(older).rated, false);
+  for (const bad of [
+    { ...rawTrade, edition: "unknown" },
+    { ...rawTrade, state: "lost" },
+    { ...rawTrade, give: [{ code: "428", units: 1 }] },
+    { ...rawTrade, give: [{ code: "001", units: 0 }] },
+    { ...rawTrade, give: [{ code: "001", units: 100 }] },
+    {
+      ...rawTrade,
+      give: [
+        { code: "001", units: 1 },
+        { code: "001", units: 1 },
+      ],
+    },
+    { ...rawTrade, partner: { ...rawTrade.partner, id: "x" } },
+  ])
+    assert.throws(() => parseTrade(bad));
+});
+
+test("trade actions follow role, state and the 30-day rating window", () => {
+  const now = Date.parse("2026-12-16T12:00:00Z");
+  const base = parseTrade(rawTrade);
+  const at = (patch: Partial<Trade>) =>
+    tradeActions({ ...base, ...patch }, now);
+  assert.deepEqual(at({}), ["accept", "reject"]);
+  assert.deepEqual(at({ role: "proposer" }), ["withdraw"]);
+  assert.deepEqual(at({ expiresAt: "2026-12-16T11:00:00Z" }), []);
+  const accepted = { state: "accepted" as const };
+  assert.deepEqual(at(accepted), ["confirm", "cancel", "report"]);
+  assert.deepEqual(
+    at({
+      ...accepted,
+      confirmed: { me: true, partner: false },
+      cancelRequested: { me: false, partner: true },
+      reported: true,
+    }),
+    ["agreeCancel"],
+  );
+  const done = {
+    state: "completed" as const,
+    completedAt: "2026-12-10T00:00:00Z",
+  };
+  assert.deepEqual(at(done), ["rate", "report"]);
+  assert.deepEqual(at({ ...done, rated: true }), ["report"]);
+  assert.deepEqual(at({ ...done, completedAt: "2026-11-01T00:00:00Z" }), [
+    "report",
+  ]);
+  assert.deepEqual(at({ state: "expired" }), []);
+});
+
+test("search and cards validate codes, and offers respect both inventories", () => {
+  const page = parseSearch(special, {
+    page: 0,
+    hasMore: false,
+    results: [
+      {
+        id: id(3),
+        alias: "Cal",
+        avatar: null,
+        area: null,
+        band: null,
+        mutual: 1,
+        canReceive: 1,
+        canGive: 2,
+        receive: ["B1"],
+        give: ["001", "A1"],
+        reputation,
+      },
+    ],
+  });
+  assert.equal(page.results[0]?.alias, "Cal");
+  assert.throws(() =>
+    parseSearch(special, { page: 0, hasMore: false, results: [{}] }),
+  );
+  const card = parseCard(special, {
+    id: id(3),
+    alias: "Cal",
+    avatar: null,
+    area: "athens",
+    band: 0,
+    reputation,
+    duplicates: [
+      { code: "B1", available: 2 },
+      { code: "001", available: 1 },
+    ],
+    missing: ["1", "A1", "C2"],
+  });
+  assert.throws(() =>
+    parseCard(special, { ...card, reputation, missing: ["Z9"] }),
+  );
+  // I own 001×1, 1×3, A1×1 and miss B1: give only real spares they miss.
+  const options = offer(special, { "001": 1, "1": 3, A1: 1 }, card);
+  assert.deepEqual(options, {
+    give: [{ code: "1", max: 2 }],
+    receive: [{ code: "B1", max: 2 }],
+  });
+  assert.deepEqual(chosenLines(special, { B1: 2, "1": 0, "001": 1 }), [
+    { code: "001", units: 1 },
+    { code: "B1", units: 2 },
+  ]);
+  assert.deepEqual(unavailableCodes({ details: '["001","A1"]' }), [
+    "001",
+    "A1",
+  ]);
+  assert.deepEqual(unavailableCodes({ details: "oops" }), []);
+  assert.deepEqual(unavailableCodes(null), []);
 });

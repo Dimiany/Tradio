@@ -1,18 +1,26 @@
 import { useEffect, useState } from "react";
 import { Text, TextInput, View, Pressable, Platform } from "react-native";
 import { Button } from "./ui";
-import { styles as s, blue } from "./styles";
+import { styles as s, blue, theme } from "./styles";
 import { copy, type Language } from "./copy";
 import { accountCopy } from "./accountCopy";
 import {
   accounts,
+  acceptTerms,
+  deleteAccount,
   emailLinks,
+  errorCode,
   misconfigured,
   remoteProfile,
+  saveAvatar,
   type Area,
+  type CloudProfile,
 } from "./accounts";
 import { readLibrary } from "./storage";
 import { type Library, summarize } from "./domain";
+import { Avatar, AvatarPicker } from "./Avatar";
+import { LegalLinks } from "./Legal";
+import type { LegalDoc } from "./legalCopy";
 
 function Check({
   label,
@@ -222,31 +230,47 @@ export function Access({ lang }: { lang: Language }) {
     </View>
   );
 }
-type Props = {
-  owner: string;
-  lang: Language;
-  setLanguage: (lang: Language) => void;
-  importStock?: (stock: Library) => Promise<void>;
-};
-export function AccountPanel({ owner, lang, setLanguage, importStock }: Props) {
-  const t = accountCopy[lang],
-    labels = copy[lang];
-  const [alias, setAlias] = useState("");
-  const [area, setArea] = useState<Area>(null);
-  const [consent, setConsent] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+
+function Section({
+  title,
+  children,
+  danger,
+}: {
+  title: string;
+  children: React.ReactNode;
+  danger?: boolean;
+}) {
+  return (
+    <View style={[s.card, danger && { borderColor: theme.danger }]}>
+      <Text
+        accessibilityRole="header"
+        style={[s.section, danger && { color: theme.danger }]}
+      >
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
+function Field(
+  props: React.ComponentProps<typeof TextInput> & { label: string },
+) {
+  const { label, ...rest } = props;
+  return (
+    <View style={s.input}>
+      <Text style={s.strong}>{label}</Text>
+      <TextInput
+        accessibilityLabel={label}
+        placeholderTextColor={theme.muted}
+        style={s.field}
+        {...rest}
+      />
+    </View>
+  );
+}
+function useTask(lang: Language) {
+  const t = accountCopy[lang];
   const [busy, setBusy] = useState(false);
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState(false);
-  const [legacy, setLegacy] = useState<Library>();
-  useEffect(() => {
-    readLibrary(owner)
-      .then((book) => {
-        if (Object.values(book).some((stock) => summarize(stock).owned))
-          setLegacy(book);
-      })
-      .catch(() => setError(t.failure));
-  }, [owner]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   async function run(task: () => Promise<void>) {
@@ -256,186 +280,428 @@ export function AccountPanel({ owner, lang, setLanguage, importStock }: Props) {
     try {
       await task();
     } catch (e) {
+      const code = errorCode(e);
       setError(
-        (e as { code?: string })?.code === "23505" ? t.conflict : t.failure,
+        code === "23505"
+          ? t.conflict
+          : code === "PT422"
+            ? t.notAllowed
+            : code === "22023"
+              ? t.outdated
+              : code === "PT409"
+                ? t.deletePending
+                : t.failure,
       );
     } finally {
       setBusy(false);
     }
   }
-  function load() {
-    void run(async () => {
-      const data = await remoteProfile();
-      setAlias(data.alias ?? "");
-      setArea(data.area);
-      setConsent(!!data.area);
-      setLoaded(true);
-    });
-  }
-  useEffect(load, []);
-  const valid = !alias.trim() || alias.trim().length >= 2;
-  return (
+  const status = (
     <>
-      <View style={s.card}>
-        <View style={s.between}>
-          <Text style={s.section}>{t.idle}</Text>
+      {!!message && (
+        <Text accessibilityLiveRegion="polite" style={s.success}>
+          {message}
+        </Text>
+      )}
+      {!!error && (
+        <Text accessibilityRole="alert" style={s.error}>
+          {error}
+        </Text>
+      )}
+    </>
+  );
+  return { busy, run, setMessage, status };
+}
+
+/** First sign-in: choose a username and accept the terms before using the app. */
+export function Onboarding({
+  owner,
+  lang,
+  profile,
+  done,
+  read,
+}: {
+  owner: string;
+  lang: Language;
+  profile: CloudProfile;
+  done: (profile: CloudProfile) => void;
+  read: (doc: LegalDoc) => void;
+}) {
+  const t = accountCopy[lang];
+  const [alias, setAlias] = useState(profile.alias ?? "");
+  const [agreed, agree] = useState(profile.termsAccepted);
+  const { busy, run, status } = useTask(lang);
+  const valid = alias.trim().length >= 2;
+  return (
+    <View style={[s.body, { maxWidth: 520 }]}>
+      <View style={[s.card, { gap: 18 }]}>
+        <View style={[s.row, { flexWrap: "nowrap" }]}>
+          <Avatar id={profile.avatar} name={alias} size={56} />
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text accessibilityRole="header" style={s.title}>
+              {t.welcome}
+            </Text>
+            <Text style={s.muted}>{t.welcomeText}</Text>
+          </View>
+        </View>
+        <Field
+          label={t.username}
+          value={alias}
+          maxLength={30}
+          autoCapitalize="none"
+          autoCorrect={false}
+          editable={!busy}
+          onChangeText={setAlias}
+        />
+        <Text style={s.muted}>{t.usernameHelp}</Text>
+        {!profile.termsAccepted && (
+          <>
+            <Check
+              label={t.terms}
+              checked={agreed}
+              toggle={() => agree(!agreed)}
+            />
+            <LegalLinks lang={lang} open={read} />
+            <Text style={[s.muted, { fontSize: 13 }]}>
+              {copy[lang].unofficial}
+            </Text>
+          </>
+        )}
+        {status}
+        <View style={s.row}>
           <Button
-            label={t.logout}
-            disabled={busy}
+            active
+            label={t.continue}
+            disabled={busy || !valid || !agreed}
             action={() =>
               run(async () => {
-                const result = await accounts!.auth.signOut({ scope: "local" });
-                if (result.error) throw result.error;
+                const saved = await remoteProfile({
+                  alias: alias.trim(),
+                  language: lang,
+                  area: profile.area,
+                });
+                if (!profile.termsAccepted) await acceptTerms(owner);
+                done({ ...saved, termsAccepted: true });
+              })
+            }
+          />
+          <Button
+            label={t.signOut}
+            disabled={busy}
+            action={() => void accounts?.auth.signOut({ scope: "local" })}
+          />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+type ProfileProps = {
+  owner: string;
+  lang: Language;
+  profile: CloudProfile;
+  saved: (profile: CloudProfile) => void;
+  importStock?: (stock: Library) => Promise<void>;
+};
+/** Username, avatar, area and the one-time guest collection copy. */
+export function ProfilePanel({
+  owner,
+  lang,
+  profile,
+  saved,
+  importStock,
+}: ProfileProps) {
+  const t = accountCopy[lang],
+    labels = copy[lang];
+  const [alias, setAlias] = useState(profile.alias ?? "");
+  const [area, setArea] = useState<Area>(profile.area);
+  const [consent, setConsent] = useState(!!profile.area);
+  const [confirm, setConfirm] = useState(false);
+  // A successful copy fills the account, so the parent stops passing importStock.
+  // Keep the section until then so the confirmation stays visible.
+  const [copied, setCopied] = useState(false);
+  const [legacy, setLegacy] = useState<Library>();
+  const { busy, run, setMessage, status } = useTask(lang);
+  const avatar = useTask(lang);
+  const copyTask = useTask(lang);
+  useEffect(() => {
+    readLibrary(owner)
+      .then((book) => {
+        if (Object.values(book).some((stock) => summarize(stock).owned))
+          setLegacy(book);
+      })
+      .catch(() => {});
+  }, [owner]);
+  const valid = alias.trim().length >= 2;
+  return (
+    <>
+      <View style={[s.card, s.row, { flexWrap: "nowrap", gap: 16 }]}>
+        <Avatar id={profile.avatar} name={profile.alias} size={72} />
+        <View style={{ flex: 1, gap: 6 }}>
+          <Text style={s.section} numberOfLines={1}>
+            {profile.alias}
+          </Text>
+          <View style={s.row}>
+            <View
+              style={{
+                paddingHorizontal: 10,
+                paddingVertical: 4,
+                borderRadius: 12,
+                backgroundColor: profile.emailVerified
+                  ? theme.limeSoft
+                  : theme.warnSoft,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 13,
+                  fontWeight: "700",
+                  color: profile.emailVerified ? theme.limeInk : theme.warn,
+                }}
+              >
+                {profile.emailVerified ? "✓ " + t.verified : t.unverified}
+              </Text>
+            </View>
+          </View>
+        </View>
+      </View>
+      <Section title={t.avatar}>
+        <AvatarPicker
+          value={profile.avatar}
+          disabled={avatar.busy}
+          label={(i) => `${t.avatarN} ${i}`}
+          choose={(id) =>
+            avatar.run(async () => {
+              await saveAvatar(owner, id);
+              saved({ ...profile, avatar: id });
+            })
+          }
+        />
+        {avatar.status}
+      </Section>
+      <Section title={t.publicInfo}>
+        <Field
+          label={t.username}
+          editable={!busy}
+          maxLength={30}
+          autoCapitalize="none"
+          autoCorrect={false}
+          value={alias}
+          onChangeText={(v) => {
+            setAlias(v);
+            setMessage("");
+          }}
+        />
+        <Text style={s.muted}>{valid ? t.usernameHelp : t.name}</Text>
+        <Text style={s.strong}>{t.area}</Text>
+        <View style={s.row}>
+          {([null, "athens", "piraeus"] as const).map((a) => (
+            <Button
+              key={a ?? "none"}
+              disabled={busy}
+              active={a === area}
+              label={t[a ?? "none"]}
+              action={() => {
+                if (area !== a) setConsent(false);
+                setArea(a);
+                setMessage("");
+              }}
+            />
+          ))}
+        </View>
+        <Text style={s.muted}>{t.privacy}</Text>
+        {!!area && (
+          <Check
+            label={t.consent}
+            checked={consent}
+            toggle={() => {
+              setConsent(!consent);
+              setMessage("");
+            }}
+          />
+        )}
+        {status}
+        <View style={s.row}>
+          <Button
+            active
+            label={labels.apply}
+            disabled={busy || !valid || (!!area && !consent)}
+            action={() =>
+              run(async () => {
+                const next = await remoteProfile({
+                  alias: alias.trim(),
+                  language: lang,
+                  area,
+                });
+                saved({ ...profile, ...next });
+                setMessage(labels.updated);
               })
             }
           />
         </View>
-        <Text style={s.muted}>{t.session}</Text>
-        {!loaded ? (
-          <Button disabled={busy} label={t.retry} action={load} />
-        ) : (
-          <>
-            <Text style={s.strong}>{labels.alias}</Text>
-            <TextInput
-              style={s.field}
-              editable={!busy}
-              maxLength={30}
-              accessibilityLabel={labels.alias}
-              value={alias}
-              onChangeText={(v) => {
-                setAlias(v);
-                setMessage("");
-              }}
-            />
-            {!valid && <Text style={s.muted}>{t.name}</Text>}
-            <Text style={s.strong}>{labels.language}</Text>
-            <View style={s.row}>
-              {(["el", "en"] as const).map((l) => (
-                <Button
-                  key={l}
-                  active={lang === l}
-                  label={l === "el" ? "Ελληνικά" : "English"}
-                  action={() => {
-                    setLanguage(l);
-                    setMessage("");
-                  }}
-                />
-              ))}
-            </View>
-            <Text style={s.strong}>{t.area}</Text>
-            <View style={s.row}>
-              {([null, "athens", "piraeus"] as const).map((a) => (
-                <Button
-                  key={a ?? "none"}
-                  disabled={busy}
-                  active={a === area}
-                  label={t[a ?? "none"]}
-                  action={() => {
-                    if (area !== a) setConsent(false);
-                    setArea(a);
-                    setMessage("");
-                  }}
-                />
-              ))}
-            </View>
-            <Text style={s.muted}>{t.privacy}</Text>
-            {!!area && (
-              <Check
-                label={t.consent}
-                checked={consent}
-                toggle={() => {
-                  setConsent(!consent);
-                  setMessage("");
-                }}
-              />
-            )}
-            <Button
-              active
-              label={labels.apply}
-              disabled={busy || !valid || (!!area && !consent)}
-              action={() =>
-                run(async () => {
-                  await remoteProfile({
-                    alias: alias.trim() || null,
-                    language: lang,
-                    area,
-                  });
-                  setMessage(labels.updated);
-                })
-              }
-            />
-          </>
-        )}
-        {!!message && <Text accessibilityLiveRegion="polite">{message}</Text>}
-        {!!error && <Text accessibilityRole="alert">{error}</Text>}
-      </View>
-      {importStock && (
-        <View style={s.card}>
-          {legacy && (
+      </Section>
+      {(importStock || copied) && (
+        <Section title={t.collection}>
+          {importStock && legacy && (
             <>
               <Text style={s.muted}>{t.previous}</Text>
               <Button
-                disabled={busy}
+                disabled={copyTask.busy}
                 label={t.upload}
                 action={() =>
-                  run(async () => {
+                  copyTask.run(async () => {
                     await importStock(legacy);
-                    setMessage(t.uploaded);
+                    setCopied(true);
+                    copyTask.setMessage(t.uploaded);
                   })
                 }
               />
             </>
           )}
-          <Text style={s.muted}>{t.importInfo}</Text>
-          <Button
-            disabled={busy}
-            label={confirm ? t.confirm : t.import}
-            action={() => {
-              if (!confirm) {
-                setConfirm(true);
-                return;
-              }
-              void run(async () => {
-                const guest = await readLibrary();
-                if (
-                  !Object.values(guest).some((stock) => summarize(stock).owned)
-                ) {
-                  setMessage(t.empty);
-                  return;
-                }
-                await importStock(guest);
-                setMessage(t.copied);
-              });
-            }}
-          />
-        </View>
+          {importStock && (
+            <>
+              <Text style={s.muted}>{t.importInfo}</Text>
+              <Button
+                disabled={copyTask.busy}
+                label={confirm ? t.confirm : t.import}
+                action={() => {
+                  if (!confirm) {
+                    setConfirm(true);
+                    return;
+                  }
+                  void copyTask.run(async () => {
+                    const guest = await readLibrary();
+                    if (
+                      !Object.values(guest).some(
+                        (stock) => summarize(stock).owned,
+                      )
+                    ) {
+                      copyTask.setMessage(t.empty);
+                      return;
+                    }
+                    await importStock(guest);
+                    setCopied(true);
+                    copyTask.setMessage(t.copied);
+                  });
+                }}
+              />
+            </>
+          )}
+          {copyTask.status}
+        </Section>
       )}
-      <View style={s.card}>
-        <Text style={s.section}>{t.change}</Text>
-        <Text style={s.muted}>{t.rule}</Text>
-        <TextInput
-          secureTextEntry
-          editable={!busy}
-          autoComplete="new-password"
-          value={password}
-          onChangeText={setPassword}
-          style={s.field}
-          placeholder={t.newPassword}
-          accessibilityLabel={t.newPassword}
-        />
-        <Button
-          label={t.change}
-          disabled={busy || password.length < 12}
-          action={() =>
-            run(async () => {
-              const { error } = await accounts!.auth.updateUser({ password });
-              if (error) throw error;
-              setPassword("");
-              setMessage(t.changed);
-            })
-          }
-        />
-      </View>
+    </>
+  );
+}
+
+/** Language, password, sign out and account deletion. Guests see language only. */
+export function SettingsPanel({
+  owner,
+  lang,
+  setLanguage,
+}: {
+  owner?: string;
+  lang: Language;
+  setLanguage: (lang: Language) => void;
+}) {
+  const t = accountCopy[lang],
+    labels = copy[lang];
+  const [password, setPassword] = useState("");
+  const [word, setWord] = useState("");
+  const pass = useTask(lang);
+  const out = useTask(lang);
+  const del = useTask(lang);
+  return (
+    <>
+      <Section title={t.preferences}>
+        <Text style={s.strong}>{labels.language}</Text>
+        <View style={s.row}>
+          {(["el", "en"] as const).map((l) => (
+            <Button
+              key={l}
+              active={lang === l}
+              label={l === "el" ? "Ελληνικά" : "English"}
+              action={() => setLanguage(l)}
+            />
+          ))}
+        </View>
+        {!owner && <Text style={s.muted}>{t.guestSettings}</Text>}
+      </Section>
+      {owner && (
+        <>
+          <Section title={t.security}>
+            <Field
+              label={t.newPassword}
+              secureTextEntry
+              editable={!pass.busy}
+              autoComplete="new-password"
+              value={password}
+              onChangeText={setPassword}
+            />
+            <Text style={s.muted}>{t.rule}</Text>
+            {pass.status}
+            <View style={s.row}>
+              <Button
+                icon="key"
+                label={t.change}
+                disabled={pass.busy || password.length < 12}
+                action={() =>
+                  pass.run(async () => {
+                    const { error } = await accounts!.auth.updateUser({
+                      password,
+                    });
+                    if (error) throw error;
+                    setPassword("");
+                    pass.setMessage(t.changed);
+                  })
+                }
+              />
+            </View>
+          </Section>
+          <Section title={t.signOut}>
+            <Text style={s.muted}>{t.signOutText}</Text>
+            {out.status}
+            <View style={s.row}>
+              <Button
+                icon="logout"
+                label={t.signOut}
+                disabled={out.busy}
+                action={() =>
+                  out.run(async () => {
+                    const result = await accounts!.auth.signOut({
+                      scope: "local",
+                    });
+                    if (result.error) throw result.error;
+                  })
+                }
+              />
+            </View>
+          </Section>
+          <Section title={t.deleteTitle} danger>
+            <Text style={s.muted}>{t.deleteText}</Text>
+            <Field
+              label={t.deleteConfirm}
+              value={word}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              editable={!del.busy}
+              onChangeText={setWord}
+            />
+            {del.status}
+            <View style={s.row}>
+              <Button
+                icon="trash"
+                label={t.deleteButton}
+                disabled={
+                  del.busy || word.trim().toLocaleUpperCase() !== t.deleteWord
+                }
+                colors={{ bg: theme.danger, fg: "white" }}
+                action={() => del.run(() => deleteAccount(owner))}
+              />
+            </View>
+          </Section>
+        </>
+      )}
     </>
   );
 }

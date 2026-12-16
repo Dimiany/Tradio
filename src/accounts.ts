@@ -1,5 +1,6 @@
 import "react-native-url-polyfill/auto";
 import { createClient } from "@supabase/supabase-js";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 import type { Language } from "./copy";
@@ -7,28 +8,11 @@ import type { Language } from "./copy";
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const emailLinks = process.env.EXPO_PUBLIC_AUTH_EMAIL_MODE === "link";
-const linkBrowser =
-  emailLinks && Platform.OS === "web" && typeof window !== "undefined";
-// Email links open in a new tab. Persist only the PKCE verifier across that
-// navigation. Auth sessions and refresh tokens stay in the current tab's memory.
-function linkStorage() {
-  const memory = new Map<string, string>();
-  return {
-    getItem(k: string) {
-      return k.endsWith("-code-verifier")
-        ? window.localStorage.getItem(k)
-        : (memory.get(k) ?? null);
-    },
-    setItem(k: string, v: string) {
-      if (k.endsWith("-code-verifier")) window.localStorage.setItem(k, v);
-      else memory.set(k, v);
-    },
-    removeItem(k: string) {
-      if (k.endsWith("-code-verifier")) window.localStorage.removeItem(k);
-      else memory.delete(k);
-    },
-  };
-}
+const web = Platform.OS === "web" && typeof window !== "undefined";
+const linkBrowser = emailLinks && web;
+// Sessions persist so collectors stay signed in across reloads and restarts:
+// localStorage on the web, AsyncStorage on phones. Signing out clears them.
+// Trade-off recorded in docs/decisions/2026-12-16-persistent-sessions.md.
 if (linkBrowser && new URLSearchParams(window.location.search).has("code")) {
   window.history.replaceState(
     null,
@@ -43,10 +27,9 @@ export const accounts =
   valid && url && key?.startsWith("sb_publishable_")
     ? createClient(url, key, {
         auth: {
-          persistSession: linkBrowser,
-          ...(linkBrowser
-            ? { storage: linkStorage(), flowType: "pkce" as const }
-            : {}),
+          persistSession: true,
+          storage: web ? window.localStorage : AsyncStorage,
+          ...(linkBrowser ? { flowType: "pkce" as const } : {}),
           detectSessionInUrl: linkBrowser,
           autoRefreshToken: true,
         },
@@ -77,9 +60,18 @@ export function useAccount() {
   return owner;
 }
 export type Area = "athens" | "piraeus" | null;
-type CloudProfile = { alias: string | null; language: Language; area: Area };
+export type CloudProfile = {
+  alias: string | null;
+  language: Language;
+  area: Area;
+  avatar: string | null;
+  termsAccepted: boolean;
+  emailVerified: boolean;
+};
+/** The current terms version. The server rejects any other. */
+export const termsVersion = 1;
 export async function remoteProfile(
-  value?: CloudProfile,
+  value?: Pick<CloudProfile, "alias" | "language" | "area">,
 ): Promise<CloudProfile> {
   if (!accounts) throw Error("Missing configuration");
   const { data, error } = value
@@ -95,8 +87,38 @@ export async function remoteProfile(
     !data ||
     (data.alias !== null && typeof data.alias !== "string") ||
     (data.language !== "el" && data.language !== "en") ||
-    ![null, "athens", "piraeus"].includes(data.area)
+    ![null, "athens", "piraeus"].includes(data.area) ||
+    (data.avatar != null && !/^a(0[1-9]|1[0-2])$/.test(data.avatar))
   )
     throw Error("Invalid profile");
-  return data;
+  return {
+    alias: data.alias,
+    language: data.language,
+    area: data.area,
+    avatar: data.avatar ?? null,
+    termsAccepted: data.termsAccepted === true,
+    emailVerified: data.emailVerified === true,
+  };
+}
+async function call(name: string, params: Record<string, unknown>) {
+  if (!accounts) throw Error("Missing configuration");
+  const { error } = await accounts.rpc(name, params);
+  if (error) throw error;
+}
+export const acceptTerms = (owner: string) =>
+  call("accept_terms", { p_owner: owner, p_version: termsVersion });
+export const saveAvatar = (owner: string, avatar: string | null) =>
+  call("save_avatar", { p_owner: owner, p_avatar: avatar });
+/** Erases the account on the server, then drops the local session. */
+export async function deleteAccount(owner: string) {
+  await call("delete_account", { p_owner: owner });
+  await accounts?.auth.signOut({ scope: "local" });
+}
+export async function accountEmail() {
+  const { data } = (await accounts?.auth.getSession()) ?? { data: null };
+  return data?.session?.user.email ?? "";
+}
+/** Maps server error codes the screens explain to the user. */
+export function errorCode(e: unknown) {
+  return (e as { code?: string } | null)?.code ?? "";
 }

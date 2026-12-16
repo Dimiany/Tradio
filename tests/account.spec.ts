@@ -21,6 +21,12 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
     page.getByRole("button", { name, exact: true }).first();
   const field = (name: string) =>
     page.getByLabel(name, { exact: true }).first();
+  const signIn = () =>
+    page.getByRole("button", { name: "Sign in or create an account" }).click();
+  const menu = async (item: string) => {
+    await btn("Account menu").click();
+    await page.getByRole("menuitem", { name: item }).click();
+  };
   async function getCode(subject: string) {
     let code = "";
     await expect
@@ -61,11 +67,14 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
       await field("Email code").fill(code);
       await btn("Verify email").click();
     }
-    await expect(btn("Sign out")).toBeVisible();
+    // New accounts land on the username step, returning ones on the app.
+    await expect(
+      page.getByRole("button", { name: /^(Sign out|Account menu)$/ }).first(),
+    ).toBeVisible();
   }
   await page.goto("/#albums");
   await btn("Add 1").click();
-  await btn("Profile").click();
+  await signIn();
   await btn("Create account").click();
   await field("Email").fill(email);
   await field("Password").fill(password);
@@ -73,7 +82,11 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
   await page.getByRole("checkbox").click();
   await btn("Create account").click();
   await getCode("Confirm");
-  await field("Display name").fill(alias);
+  await field("Username").fill(alias);
+  await page.getByRole("checkbox").click();
+  await btn("Continue").click();
+  await expect(btn("Account menu")).toBeVisible();
+  await expect(field("Username")).toHaveValue(alias);
   await btn("Athens").click();
   await expect(btn("Save profile")).toBeDisabled();
   await page.getByRole("checkbox").click();
@@ -82,51 +95,77 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
   await btn("Copy guest collection").click();
   await btn("Confirm copy").click();
   await expect(page.getByText("Guest collection copied.")).toBeVisible();
+  await btn("Trades").click();
+  await expect(page.getByText("My trades")).toBeVisible();
+  await expect(page.getByText("Find collectors")).toBeVisible();
+  await btn("Match in my area").click();
+  await expect(btn("Turn off matching")).toBeVisible();
+  await expect(
+    page.getByText("No reciprocal trades for this album yet."),
+  ).toBeVisible();
+  await expect(page.getByText("Demo", { exact: true })).toHaveCount(0);
   await btn("Albums").click();
-  await expect(page.getByText("1 / 508")).toBeVisible();
+  await expect(page.getByText("1 / 427")).toBeVisible();
   const second = await browser.newPage({ locale: "en-US" });
   await second.goto("http://127.0.0.1:4173/#profile");
   await second.getByLabel("Email", { exact: true }).fill(email);
   await second.getByLabel("Password", { exact: true }).fill(password);
   await second.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(second.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(
+    second.getByRole("button", { name: "Account menu" }),
+  ).toBeVisible();
   const other = (name: string) =>
     second.getByRole("button", { name, exact: true }).first();
   await other("Albums").click();
-  await expect(second.getByText("1 / 508")).toBeVisible();
+  await expect(second.getByText("1 / 427")).toBeVisible();
   await btn("Add 2").click();
-  await expect(page.getByText("2 / 508")).toBeVisible();
-  await expect(second.getByText("2 / 508")).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText("2 / 427")).toBeVisible();
+  await expect(second.getByText("2 / 427")).toBeVisible({ timeout: 10000 });
   await other("Add 3").click();
-  await expect(second.getByText("3 / 508")).toBeVisible();
-  await expect(page.getByText("3 / 508")).toBeVisible({ timeout: 10000 });
+  await expect(second.getByText("3 / 427")).toBeVisible();
+  // Chromium throttles background pages, so Realtime delivery there can take
+  // longer than the timeout. Coming back to the page refetches, as on a phone.
+  await page.bringToFront();
+  await expect(page.getByText("3 / 427")).toBeVisible({ timeout: 10000 });
   await expect(btn("↶ Undo")).toHaveCount(0);
+  await second.bringToFront();
   await other("↶ Undo").click();
-  await expect(page.getByText("2 / 508")).toBeVisible({ timeout: 10000 });
+  await page.bringToFront();
+  await expect(page.getByText("2 / 427")).toBeVisible({ timeout: 10000 });
   await second.close();
-  await btn("Profile").click();
-  await btn("Sign out").click();
+  await menu("Sign out");
+  await signIn();
   await expect(btn("Sign in")).toBeVisible();
   await btn("Albums").click();
-  await expect(page.getByText("1 / 508")).toBeVisible();
-  await btn("Profile").click();
+  await expect(page.getByText("1 / 427")).toBeVisible();
+  await signIn();
   await field("Email").fill(email);
   await field("Password").fill(password);
   await btn("Sign in").click();
-  await expect(btn("Sign out")).toBeVisible();
-  await expect(field("Display name")).toHaveValue(alias);
+  await expect(btn("Account menu")).toBeVisible();
+  await expect(field("Username")).toHaveValue(alias);
   await btn("No area").click();
   await btn("Save profile").click();
   await expect(page.getByText("Profile saved")).toBeVisible();
+  await btn("Trades").click();
+  await expect(
+    page.getByText(
+      "Save an alias and a swap area in Profile to enable matching.",
+    ),
+  ).toBeVisible();
   await btn("Albums").click();
-  await expect(page.getByText("2 / 508")).toBeVisible();
+  await expect(page.getByText("2 / 427")).toBeVisible();
+  // The session survives a reload. Signing out returns to the guest collection.
   await page.reload();
-  await expect(page.getByText("1 / 508")).toBeVisible();
-  await btn("Profile").click();
+  await expect(page.getByText("2 / 427")).toBeVisible();
+  await menu("Sign out");
+  await expect(page.getByText("1 / 427")).toBeVisible();
+  await signIn();
   await btn("Forgot password?").click();
   await field("Email").fill(email);
   await btn(links ? "Send reset link" : "Send reset code").click();
   await getCode("Reset");
+  await menu("Settings");
   await field("New password").fill(randomUUID());
   await btn("Change password").click();
   await expect(page.getByText("Password updated")).toBeVisible();

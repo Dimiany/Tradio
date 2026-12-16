@@ -1,6 +1,6 @@
 # Sticker trading platform
 
-**Sticker Exchange** is the temporary brand for a Greece-first mobile and web app with Greek and English interfaces. Guest collections stay on the device. Signed-in accounts sync their quantities through Supabase. Trade previews use fictional collectors.
+**Tradio** (tradio.gr) is a Greece-first mobile and web app with Greek and English interfaces. Guest collections stay on the device. Signed-in accounts sync their quantities through Supabase and can opt into reciprocal matching.
 
 ## Run the app
 
@@ -13,10 +13,10 @@ Open **Add a pack**, enter `1, 2, 2` and save. The album should show two collect
 | Home | Check progress, filter by collection status, switch albums and see your last five edits this session |
 | Albums | Search, page through numbers and adjust quantities. Undo the latest edit before switching albums or reloading |
 | Scan | Enter a pack manually, check new numbers and duplicates, then confirm. Drafts are separate for each album during this session |
-| Trades | Preview equal-sized swaps calculated from your own counts and fictional stock. Expand a suggestion to see both sides |
+| Trades | Enable matching per album after saving an alias and swap area. Preview both sides of a reciprocal swap, widen your travel band or block a collector. Guests can try a fictional preview |
 | Profile | Set local preferences or, with Supabase connected, register, verify email, sign in, reset a password and save a private alias, language and optional swap area |
 
-Web navigation uses hash routes such as `/#albums`. Both catalogues are synthetic. Guest inventory remains at its original storage key. An empty account can import either a previous device-only account collection or a guest collection. This uploads quantities and keeps the original on the device. Anyone using guest mode can see the guest original. Clearing local app data removes device-only inventories. Signed-in edits require a connection. Camera recognition, partner discovery and live trading are pending.
+Web navigation uses hash routes such as `/#albums`. Both catalogues are synthetic. Guest inventory remains at its original storage key. An empty account can import either a previous device-only account collection or a guest collection. This uploads quantities and keeps the original on the device. Anyone using guest mode can see the guest original. Clearing local app data removes device-only inventories. Signed-in edits require a connection. Camera recognition, trade reservations and handovers are pending.
 
 Run `npm run typecheck`, `npm run format`, `npm test` and `npm run test:db`. For guest browser tests run `npm run build:web`, `npx playwright install chromium` and `npm run test:e2e` with no Supabase environment. The account workflow runs its own browser suite against a disposable stack.
 
@@ -32,10 +32,10 @@ The initial npm audit reported six moderate findings through `@expo/fingerprint`
 
 ## Branding
 
-Keep the repository slug `sticker-exchange` stable. The display name comes from `app.json`. Check the eventual name in Greek and Latin scripts through [EUIPO and TMview](https://www.euipo.europa.eu/en/trade-marks/before-applying/availability), app stores and domain registries before publication. No name or domain has been reserved.
+Keep the repository slug `sticker-exchange` stable. The display name comes from `app.json`. The product owner chose the name Tradio and the domain tradio.gr on 16 December 2026. Before publication, check the name in Greek and Latin scripts through [EUIPO and TMview](https://www.euipo.europa.eu/en/trade-marks/before-applying/availability) and the app stores, and confirm the domain registration.
 
 ## Album presentation
 
-Use **European Basketball 2026–27 · GR** as a provisional description. Show season, market and a verified edition code so users can distinguish similar printings. Use original numbered tiles. Keep publisher, league and club marks out of the product name, icon, domain, package IDs and repository name. Keep research citations and source attribution intact.
+The product owner chose **Euroleague 2026–2027 Collection** as the album's display name (16 December 2026). It names the album collectors own. It is not app branding, and the app must say it is unofficial and not affiliated with the league or the publisher. Show season, market and a verified edition code so users can distinguish similar printings. Use original numbered tiles. Keep publisher, league and club marks out of the product name, icon, domain, package IDs and repository name. Keep research citations and source attribution intact.
 
 If users cannot identify their edition reliably, review a limited factual catalogue reference under [Article 14 of the EU Trade Mark Regulation](https://eur-lex.europa.eu/eli/reg/2017/1001/oj/eng). A neutral title does not grant permission to reproduce photographs, logos, artwork or third-party checklists.

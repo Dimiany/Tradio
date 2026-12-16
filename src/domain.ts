@@ -1,10 +1,12 @@
 export const albums = [
   {
     id: "hoops-demo",
-    en: "European Basketball",
-    el: "Ευρωπαϊκό Μπάσκετ",
-    season: "2026–27",
-    codes: Array.from({ length: 508 }, (_, i) => String(i + 1)),
+    // Display name only. The ID and the 427 codes stay synthetic until the real
+    // checklist and its provenance are recorded (AGENTS.md).
+    en: "Euroleague",
+    el: "Euroleague",
+    season: "2026–2027 Collection",
+    codes: Array.from({ length: 427 }, (_, i) => String(i + 1)),
   },
   {
     id: "special-demo",
@@ -67,10 +69,17 @@ export function summarize(stock: Stock) {
   };
 }
 
-export function reciprocal(a: Stock, b: Stock) {
-  const offer = (from: Stock, to: Stock) =>
-    Object.keys(from).filter((k) => (from[k] ?? 0) > 1 && !to[k]);
-  const give = offer(a, b),
-    receive = offer(b, a);
+type Holds = { reserved?: Stock; incoming?: ReadonlySet<string> };
+
+export function reciprocal(a: Stock, b: Stock, aHolds?: Holds, bHolds?: Holds) {
+  const offer = (from: Stock, to: Stock, giver?: Holds, receiver?: Holds) =>
+    Object.keys(from).filter(
+      (code) =>
+        (from[code] ?? 0) - (giver?.reserved?.[code] ?? 0) > 1 &&
+        !to[code] &&
+        !receiver?.incoming?.has(code),
+    );
+  const give = offer(a, b, aHolds, bHolds),
+    receive = offer(b, a, bHolds, aHolds);
   return { give, receive, pairs: Math.min(give.length, receive.length) };
 }

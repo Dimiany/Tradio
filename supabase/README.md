@@ -4,16 +4,66 @@
 
 The app always offers guest mode. With an account backend configured, Profile also supports password sign-up, email confirmation, sign-in, recovery and local-session sign-out. The pilot requires self-attestation of age 18+. This is not proof of age. Use test identities while safety and legal reviews are pending.
 
-The server keeps email in Auth. The profile functions `collector_profile` and `save_collector_profile` run with the caller’s limited permissions. Identity comes from the authenticated session. Aliases are unique ignoring case. Saving Athens or Piraeus requires explicit consent, and saving **No area** deletes that location. Consent history retains the decision and time without the former area. Discovery is off. There is no GPS collection.
+The server keeps email in Auth. The profile functions `collector_profile` and `save_collector_profile` run with the caller’s limited permissions. Identity comes from the authenticated session. Aliases are unique ignoring case. Saving Athens or Piraeus requires explicit consent, and saving **No area** deletes that location. Consent history retains the decision and time without the former area. Discovery starts off for every album. There is no GPS collection.
 
-App sessions live in memory on both mobile and web. Reload or restart to return to guest mode. Select **Sign out** to request session revocation. No access or refresh tokens are written to AsyncStorage. On account changes the app discards editing state, drafts, undo and activity. Guest and legacy inventory data remain unencrypted on the device. Account deletion, encrypted native persistence and shared-device cleanup are future work.
+Sessions persist on the device (localStorage on the web, AsyncStorage on phones), so collectors stay signed in across reloads and restarts. **Sign out** removes the stored session. See [the decision record](../docs/decisions/2026-12-16-persistent-sessions.md). On account changes the app discards editing state, drafts, undo and activity. Guest and legacy inventory data remain unencrypted on the device. Encrypted native persistence and shared-device cleanup are future work.
 
 ## Inventory sync
 
-- Apply both migrations in order. The second seeds codes for the two demo editions. Keep these aligned with the app until a catalogue importer replaces the fixtures.
+- Apply the migrations in order. The second seeds codes for the two demo editions. Keep these aligned with the app until a catalogue importer replaces the fixtures.
 - `inventory_snapshot` reads only the caller's quantities. `commit_inventory` applies a bounded batch of absolute counts under a profile lock. The private function checks the session against the expected user and verifies the revision before changing any rows. Zero deletes an unreserved entry. A stale write returns HTTP 409. Refresh and review quantities before reapplying an edit.
 - The [Realtime publication](https://supabase.com/docs/guides/realtime/postgres-changes) exposes only owner-filtered version hints. Clients fetch the authenticated snapshot after changes, subscription, resume and every minute while active. Newer snapshots invalidate undo. A failed or uncertain save requires reconciliation. There is no offline queue.
 - One revision covers all albums in the account. This keeps import atomic and can cause a conflict if two devices edit different albums simultaneously. Measure snapshot traffic and conflict rates during the pilot before expanding to per-album versions.
+
+## Collector matching
+
+- Save an alias and swap area in Profile, then enable matching in Trades for the chosen edition. The default is the same area. Both collectors must explicitly choose the wider band to match across Athens and Piraeus. Changing or removing an area clears all enrollments.
+- Inventory edits and explicit stock confirmation keep an opted-in edition eligible for 30 days. Matches exclude blocked accounts, outgoing holds and incoming claims in either direction. A match response exposes an opaque discovery ID, alias, band and relevant codes. Opening details rechecks availability. Lists refresh when entering Trades or selecting **Refresh matches**. Automatic discovery refresh belongs to the later sync sprint.
+- The matching RPCs use a dedicated database role. Apply this migration before distributing the matching client. Older clients can continue using their existing inventory and profile RPCs. To roll back the feature, roll back the client and revoke authenticated execution on the three matching RPCs while retaining opt-ins and blocks for a forward fix.
+
+## Community and trades
+
+Product decisions of 16 December 2026 are recorded in [the decision record](../docs/decisions/2026-12-16-community-trades.md).
+
+- **Eligibility.** Search, cards and trade proposals require an alias and acceptance of the current terms (`accept_terms`). Sign-up records terms when the metadata carries `terms: <current version>`. The alias can no longer be cleared. `save_avatar` stores one of twelve preset avatars (`a01`–`a12`).
+- **Verification.** Auth owns email confirmation. A trigger copies the confirmation time to the profile. Cards show `verified` once the email is confirmed. There is no phone or SMS verification.
+- **Discovery.** `search_collectors` returns ten results per page with `hasMore`. It ranks by reciprocal count, then how many of the viewer's gaps the candidate fills, then rating, then distance band. One-sided candidates follow. `collector_card` shows alias, avatar, optional area, reputation, available spares and missing codes. Both are visible to signed-in eligible collectors only, never across a block, and share the 30 requests/minute limit. The older opt-in `collector_matches` remains for the current client.
+- **Proposals.** `propose_trade` takes 1–30 lines each way of `{code, units}`, with 1–99 copies per line and unequal totals allowed. The giver must hold enough spare copies beyond the retained one and existing holds. A slot is optional. Proposals reserve nothing and expire after 24 hours. Limits: three proposals per day and ten pending trades per collector (sent proposals plus accepted trades).
+- **Acceptance.** `accept_trade` rechecks blocks, limits and spares under ordered locks, reserves every line, claims missing codes and starts a ten-day window.
+- **Cancellation.** Before acceptance the proposer withdraws or the recipient rejects. After acceptance `cancel_trade` records a request, and holds are released only when both parties have asked. A block cancels open proposals only.
+- **Completion.** `confirm_trade` records each party's confirmation and the second settles the trade. Settlement moves copies, releases holds, clears claims and bumps both inventory revisions. After ten days `private.expire_trades()` completes accepted trades automatically with automatic five-star ratings, unless a report is open. Migration `000900_schedules` runs it every five minutes with pg_cron.
+- **Reports and ratings.** `report_trade` is available to either party at any time and pauses automatic completion. Moderators use `private.resolve_report(report, 'dismissed'|'completed'|'cancelled')` from SQL until an admin interface exists. `rate_trade` accepts 1–5 stars and up to four preset tags within 30 days of completion. Ratings stay hidden until both sides rate or seven days pass. One rating per rater per 30 days counts.
+- **Account deletion.** See [Account deletion](#account-deletion).
+- **Testing.** `npm run test:db` checks these rules sequentially in PGlite. Simultaneous requests and Realtime still need a local Supabase stack.
+
+## Chat and friends
+
+Product decisions are recorded in [the chat decision record](../docs/decisions/2026-12-16-chat.md). Migration `000600_chat` adds a `sticker_messenger` definer role.
+
+- **Access.** `send_message`, `chat_messages`, `chat_conversations` and `mark_chat_read` work between collectors who have a trade, past or present, or are friends. A block in either direction closes the chat. Collectors identify each other by the opaque discovery ID, never a user ID.
+- **Messages.** Text of 1–1,000 characters. A retry with the same `client_id` returns the stored message. Limits: 20 a minute and 300 a day (`PT429`). Trade events and trade reports are posted as system messages by triggers.
+- **Friends.** `request_friend` sends or accepts a request, `remove_friend` declines, withdraws or ends one, `my_friends` lists friends and requests, and `block_collector` blocks from any screen.
+- **Realtime.** `public.chat_versions` holds one counter per user, readable only by its owner. Clients subscribe to it and refetch.
+- **Moderation and retention.** `report_message` keeps a copy of the text. Moderators run `private.resolve_message_report(report, 'dismissed'|'hidden')`. `private.purge_messages()` deletes messages older than 90 days unless the pair has an open trade or report. Migration `000900_schedules` runs it daily at 03:15 UTC.
+- **Account deletion.** Open message reports also block deletion. Deletion removes every conversation of the deleted collector.
+
+## Account deletion
+
+Decision record: [account deletion](../docs/decisions/2026-12-16-account-deletion.md). Migration `000800_account_erasure`.
+
+- `delete_account(p_owner)` deletes the caller's Auth user. Deleting the user from the dashboard or the admin API has the same effect.
+- A trigger runs first. It refuses with `PT409` while a trade is proposed or accepted, or a trade or message report is open. Otherwise it erases the area, consent history, collection, claims, friends, blocks, conversations with all their messages, and the text of resolved reports about the collector.
+- Collectors without trades, ratings or reports are removed entirely. Otherwise the profile stays as an inactive, empty record (`deleted_at`, no alias, no avatar, new discovery ID). Partners see past trades with `alias: null`. Clients show **Deleted collector**.
+- Issued access tokens stay valid until they expire. Every RPC rejects the inactive or missing profile.
+- Rollback: drop the trigger and the function. Do not restore the old `auth.users` foreign key while anonymized profiles exist.
+
+## Usernames
+
+Migration `001000_alias_policy`. Collectors sign in with email only and choose a username at first sign-in, together with the current terms. A trigger rejects profanity and reserved names in Greek, Greeklish and English with `PT422`. Matching ignores case, accents, separators, repeated letters and common digit or symbol substitutions. Short words match only the whole name, to avoid rejecting innocent names. Moderators edit `private.blocked_aliases` from SQL. Existing aliases are checked only when they change. The list is a first filter: reports remain the backstop.
+
+## Catalogue
+
+Migration `000700_catalogue_427` reduces the basketball album to 427 codes. It stops without changing anything if a collector holds, trades or awaits one of codes 428–508. In that case, move that data first. Clients built for 508 stickers get `Invalid sticker` for those codes.
 
 ## Disposable local development
 
@@ -29,7 +79,7 @@ Use the staging URL and publishable client key from the dashboard in the ignored
 
 Set the staging Site URL to `http://localhost:8081`. Run `npm run web` on port 8081 and open [Profile](http://localhost:8081/#profile). Create a separate collector account with a Supabase team member email and a unique password of at least 12 characters. The [default sender](https://supabase.com/docs/guides/auth/auth-smtp) restricts recipients and delivery volume. Configure custom SMTP before inviting external testers.
 
-Open confirmation and recovery links in the same browser profile on the same computer. The web client stores a PKCE verifier in local storage to complete the redirect. Sessions remain in memory. Continue in the tab that opens. In link mode, use the website for registration and recovery. Confirmed users can sign in on mobile.
+Open confirmation and recovery links in the same browser profile on the same computer. The web client stores a PKCE verifier in local storage to complete the redirect. Continue in the tab that opens. In link mode, use the website for registration and recovery. Confirmed users can sign in on mobile.
 
 ## Verification and release
 

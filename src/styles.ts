@@ -1,9 +1,47 @@
 import { StyleSheet } from "react-native";
-export const blue = "#284fe6",
-  ink = "#142142",
-  line = "#e0e5ef";
+// App theme: light surfaces, deep purple for brand and primary actions, lime for
+// success. The album keeps its own palette below.
+export const theme = {
+  brand: "#4b1a86",
+  brandDark: "#2b0d52",
+  brandSoft: "#f1eafb",
+  brandLine: "#dccdf2",
+  bg: "#f7f5fb",
+  ink: "#1f1235",
+  muted: "#5f5675",
+  line: "#e8e1f2",
+  lime: "#c6e03b",
+  // Lime text on white needs the darker shade for 4.5:1 contrast.
+  limeInk: "#4f6a00",
+  limeSoft: "#f2f8d4",
+  danger: "#b00020",
+  dangerSoft: "#fdecee",
+  warn: "#8a4b00",
+  warnSoft: "#fff3e0",
+  magenta: "#a3155c",
+  magentaSoft: "#fbe7f1",
+};
+export const blue = theme.brand,
+  ink = theme.ink,
+  line = theme.line;
+// Album palette: deep purple pages, lime for collected, magenta for duplicates.
+// Colours only. No third-party marks, logos or artwork.
+export const album = {
+  page: "#3b1466",
+  pageEdge: "#2a0d4d",
+  empty: "#4d1f7a",
+  emptyEdge: "#7a4aa6",
+  emptyText: "#e9dcf7",
+  lime: "#c6e03b",
+  limeEdge: "#a5bf22",
+  magenta: "#c8186e",
+  magentaEdge: "#ef5a9c",
+  // Duplicate counts on the lime tile. Contrast with lime is above 4.5:1.
+  red: "#b00020",
+  yellow: "#f5e52a",
+};
 export const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#f6f8fc" },
+  root: { flex: 1, backgroundColor: theme.bg },
   body: {
     width: "100%",
     maxWidth: 1140,
@@ -14,7 +52,7 @@ export const styles = StyleSheet.create({
     gap: 20,
   },
   logo: { fontSize: 20, fontWeight: "800", letterSpacing: -0.8, color: ink },
-  muted: { color: "#52617c", fontSize: 14, lineHeight: 21 },
+  muted: { color: theme.muted, fontSize: 14, lineHeight: 21 },
   title: { fontSize: 28, fontWeight: "800", color: ink, letterSpacing: -0.8 },
   section: {
     fontSize: 19,
@@ -57,15 +95,23 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 0,
     borderWidth: 0,
   },
-  hero: { backgroundColor: "#203ec4", borderRadius: 22, overflow: "hidden" },
-  track: { backgroundColor: "#6479db", borderRadius: 8, overflow: "hidden" },
+  hero: { backgroundColor: album.page, borderRadius: 22, overflow: "hidden" },
+  track: {
+    backgroundColor: album.emptyEdge,
+    borderRadius: 8,
+    overflow: "hidden",
+  },
   card: {
-    borderRadius: 19,
+    borderRadius: 18,
     padding: 20,
     backgroundColor: "white",
     borderWidth: 1,
     borderColor: line,
     gap: 16,
+    shadowColor: theme.brandDark,
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
   },
   badge: {
     width: 44,
@@ -81,7 +127,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 14,
     minHeight: 46,
     paddingVertical: 10,
-    borderColor: "#ccd4e4",
+    borderColor: theme.brandLine,
     borderRadius: 12,
     borderWidth: 1,
   },
@@ -95,13 +141,15 @@ export const styles = StyleSheet.create({
     gap: 7,
   },
   number: { fontWeight: "800", fontSize: 23 },
-  header: { backgroundColor: "white", borderBottomWidth: 1, borderColor: line },
+  tileNumber: { fontWeight: "800", fontSize: 21, textAlign: "center" },
+  numberLabel: { fontWeight: "600", fontSize: 12 },
+  header: { backgroundColor: theme.brandDark },
   menu: {
     backgroundColor: "white",
     borderTopWidth: 1,
     borderColor: line,
     flexDirection: "row",
-    paddingVertical: 6,
+    paddingVertical: 8,
   },
   nav: {
     alignItems: "center",
@@ -112,4 +160,39 @@ export const styles = StyleSheet.create({
     minHeight: 44,
   },
   label: { fontSize: 12, fontWeight: "700", letterSpacing: 1.2 },
+  pill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    minHeight: 36,
+    paddingHorizontal: 10,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.35)",
+  },
+  danger: { backgroundColor: theme.danger, borderColor: theme.danger },
+  input: { gap: 6 },
+  error: { color: theme.danger, fontWeight: "600" },
+  success: { color: theme.limeInk, fontWeight: "600" },
+  albumPage: {
+    backgroundColor: album.page,
+    borderColor: album.pageEdge,
+    borderWidth: 1,
+    borderRadius: 22,
+    padding: 12,
+  },
+  pageTurn: {
+    top: "50%",
+    marginTop: -24,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: album.page,
+    borderWidth: 2,
+    borderColor: album.lime,
+    alignItems: "center",
+    justifyContent: "center",
+    opacity: 0.92,
+    zIndex: 10,
+  },
 });
