@@ -408,9 +408,6 @@ function FormPane({
       <Access lang={lang} plain />
       <View style={{ gap: 6 }}>
         <LegalLinks lang={lang} open={go} />
-        <Text style={[s.muted, { textAlign: "center", fontSize: 12 }]}>
-          {t.unofficial}
-        </Text>
       </View>
     </View>
   );
