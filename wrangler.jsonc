@@ -1,6 +1,7 @@
 // Cloudflare Worker "tradio": static assets only, no Worker script.
 // The production deploy command passes the same values as flags. Branch
-// builds run `wrangler versions upload`, which reads them from here.
+// builds run `wrangler preview`, which reads them from here and needs the
+// previews block, even empty.
 // A second Worker (tradio-staging) will need its own name here or a
 // --name flag in its deploy commands.
 {
@@ -9,4 +10,5 @@
   "assets": {
     "directory": "./dist",
   },
+  "previews": {},
 }
