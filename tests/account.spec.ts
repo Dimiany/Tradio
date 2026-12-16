@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 
 test("verified account, profile, withdrawal, guest copy and sign-out isolation", async ({
   page,
+  browser,
   request,
 }) => {
   test.skip(
@@ -68,7 +69,24 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
   await expect(page.getByText("Guest collection copied.")).toBeVisible();
   await btn("Albums").click();
   await expect(page.getByText("1 / 508")).toBeVisible();
+  const second = await browser.newPage({ locale: "en-US" });
+  await second.goto("http://127.0.0.1:4173/#profile");
+  await second.getByLabel("Email", { exact: true }).fill(email);
+  await second.getByLabel("Password", { exact: true }).fill(password);
+  await second.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(second.getByRole("button", { name: "Sign out" })).toBeVisible();
+  const other = (name: string) =>
+    second.getByRole("button", { name, exact: true }).first();
+  await other("Albums").click();
+  await expect(second.getByText("1 / 508")).toBeVisible();
   await btn("Add 2").click();
+  await expect(second.getByText("2 / 508")).toBeVisible({ timeout: 10000 });
+  await other("Add 3").click();
+  await expect(page.getByText("3 / 508")).toBeVisible({ timeout: 10000 });
+  await expect(btn("↶ Undo")).toHaveCount(0);
+  await other("↶ Undo").click();
+  await expect(page.getByText("2 / 508")).toBeVisible({ timeout: 10000 });
+  await second.close();
   await btn("Profile").click();
   await btn("Sign out").click();
   await expect(btn("Sign in")).toBeVisible();

@@ -1,5 +1,12 @@
 export const copy = {
   en: {
+    cloud: "Demo albums · Account inventory",
+    offline:
+      "Unable to refresh your collection. Check your connection before editing.",
+    uncertain:
+      "Save not confirmed. Reload your collection and check the counts before trying again.",
+    conflict:
+      "Another device changed your collection. Your edit was not saved. Review the latest counts.",
     otherLanguage: "Ελληνικά",
     shortLanguage: "EL",
     idle: "No edits this session",
@@ -84,6 +91,13 @@ export const copy = {
     back: "Back",
   },
   el: {
+    cloud: "Δείγματα · Συλλογή λογαριασμού",
+    offline:
+      "Αδυναμία ενημέρωσης της συλλογής. Έλεγξε τη σύνδεσή σου πριν κάνεις αλλαγές.",
+    uncertain:
+      "Δεν επιβεβαιώθηκε η αποθήκευση. Φόρτωσε ξανά τη συλλογή και έλεγξε τις ποσότητες πριν δοκιμάσεις ξανά.",
+    conflict:
+      "Η συλλογή άλλαξε σε άλλη συσκευή. Η αλλαγή σου δεν αποθηκεύτηκε. Έλεγξε τις νέες ποσότητες.",
     otherLanguage: "English",
     shortLanguage: "EN",
     idle: "Καμία αλλαγή σε αυτή τη συνεδρία",

@@ -194,11 +194,12 @@ export function Access({ lang }: { lang: Language }) {
   );
 }
 type Props = {
+  owner: string;
   lang: Language;
   setLanguage: (lang: Language) => void;
   importStock?: (stock: Library) => Promise<void>;
 };
-export function AccountPanel({ lang, setLanguage, importStock }: Props) {
+export function AccountPanel({ owner, lang, setLanguage, importStock }: Props) {
   const t = accountCopy[lang],
     labels = copy[lang];
   const [alias, setAlias] = useState("");
@@ -208,6 +209,15 @@ export function AccountPanel({ lang, setLanguage, importStock }: Props) {
   const [busy, setBusy] = useState(false);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState(false);
+  const [legacy, setLegacy] = useState<Library>();
+  useEffect(() => {
+    readLibrary(owner)
+      .then((book) => {
+        if (Object.values(book).some((stock) => summarize(stock).owned))
+          setLegacy(book);
+      })
+      .catch(() => setError(t.failure));
+  }, [owner]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   async function run(task: () => Promise<void>) {
@@ -332,6 +342,21 @@ export function AccountPanel({ lang, setLanguage, importStock }: Props) {
       </View>
       {importStock && (
         <View style={s.card}>
+          {legacy && (
+            <>
+              <Text style={s.muted}>{t.previous}</Text>
+              <Button
+                disabled={busy}
+                label={t.upload}
+                action={() =>
+                  run(async () => {
+                    await importStock(legacy);
+                    setMessage(t.uploaded);
+                  })
+                }
+              />
+            </>
+          )}
           <Text style={s.muted}>{t.importInfo}</Text>
           <Button
             disabled={busy}

@@ -8,6 +8,7 @@ import type { Strings } from "./copy";
 
 type Context = { album: Album; stock: Stock; t: Strings };
 export function Pack({
+  busy,
   album,
   stock,
   t,
@@ -17,6 +18,7 @@ export function Pack({
   close,
 }: {
   pack: string;
+  busy: boolean;
   setPack: (value: string) => void;
   add: (input: string[]) => void;
   close: () => void;
@@ -32,6 +34,7 @@ export function Pack({
       <Text style={s.strong}>{t.codes}</Text>
       <TextInput
         multiline
+        editable={!busy}
         accessibilityLabel={t.codes}
         style={[s.field, { minHeight: 108, textAlignVertical: "top" }]}
         value={pack}
@@ -63,7 +66,7 @@ export function Pack({
         <Button
           active
           label={t.save + " (" + input.length + ")"}
-          disabled={!input.length || !!invalid.length}
+          disabled={busy || !input.length || !!invalid.length}
           action={() => add(input)}
         />
         <Button label={t.close} action={close} />

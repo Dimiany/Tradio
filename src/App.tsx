@@ -7,8 +7,8 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { albums, change, summarize, type Album, type Library } from "./domain";
-import { readLibrary, saveLibrary } from "./storage";
+import { albums, change, summarize, type Album } from "./domain";
+import { useInventory } from "./useInventory";
 import { copy } from "./copy";
 import { styles as s } from "./styles";
 import { Navigation, useNavigation, type Tab } from "./Navigation";
@@ -45,42 +45,33 @@ function Dashboard({ owner }: { owner?: string }) {
     lang: deviceLanguage(),
     album: albums[0].id,
   });
-  const [library, setLibrary] = useState<Library>();
-  const [failed, setFailed] = useState(false);
+  const { library, commit, retry, problem, busy, saving, undo, forget } =
+    useInventory(owner);
+  const [ready, setReady] = useState(false);
   const [prefsError, setPrefsError] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [choosing, choose] = useState(false);
   const [packets, setPackets] = useState<Partial<Record<Album["id"], string>>>(
     {},
   );
-  const [undo, setUndo] = useState<Library>();
   const [activity, log] = useState<Activity[]>([]);
   const { lang } = prefs;
   const t = copy[lang];
   const album = albums.find((a) => a.id === prefs.album) ?? albums[0];
   function load() {
-    setFailed(false);
     Promise.all([
-      readLibrary(owner),
       readPreferences(owner),
       owner ? remoteProfile().catch(() => null) : null,
     ])
-      .then(([book, preferences, profile]) => {
+      .then(([preferences, profile]) => {
         setPrefs(
           profile ? { ...preferences, lang: profile.language } : preferences,
         );
-        setLibrary(book);
       })
-      .catch(() => setFailed(true));
+      .catch(() => setPrefsError(true))
+      .finally(() => setReady(true));
   }
   useEffect(load, []);
-  function persist(next: Library) {
-    setLibrary(next);
-    saveLibrary(next, owner).then(
-      () => setFailed(false),
-      () => setFailed(true),
-    );
-  }
   function update(next: Preferences) {
     setPrefs(next);
     const write = savePreferences(next, owner);
@@ -105,11 +96,11 @@ function Dashboard({ owner }: { owner?: string }) {
     toggle,
     compact: width < 960,
   });
-  if (!library)
-    return failed ? (
+  if (!library || !ready)
+    return problem ? (
       <View style={s.card}>
-        <Text>{t.storage}</Text>
-        <Button label={t.reload} action={load} />
+        <Text>{owner ? t.offline : t.storage}</Text>
+        <Button label={t.reload} action={retry} />
         {owner && (
           <Button
             label={lang === "el" ? "Αποσύνδεση" : "Sign out"}
@@ -122,15 +113,15 @@ function Dashboard({ owner }: { owner?: string }) {
     );
   const stock = library[album.id] ?? {};
   const { owned, spares } = summarize(stock);
-  function adjust(items: string[], delta: 1 | -1) {
+  async function adjust(items: string[], delta: 1 | -1) {
     const next = change(album, stock, items, delta);
-    setUndo(library);
+    if (!(await commit({ ...library, [album.id]: next }))) return false;
     log((previous) => [{ album, items, delta }, ...previous].slice(0, 5));
-    persist({ ...library, [album.id]: next });
+    return true;
   }
   function select(a: Album, f: Filter = "all") {
     if (a.id !== album.id) {
-      setUndo(undefined);
+      forget();
       void update({ ...prefs, album: a.id });
     }
     setFilter(f);
@@ -150,6 +141,19 @@ function Dashboard({ owner }: { owner?: string }) {
   return (
     <>
       {bar}
+      {saving && (
+        <Text accessibilityLiveRegion="polite" style={s.muted}>
+          {t.pending}
+        </Text>
+      )}
+      {problem && (
+        <View style={s.card}>
+          <Text accessibilityRole="alert">
+            {problem === "local" ? t.unsaved : t[problem]}
+          </Text>
+          <Button label={t.reload} action={retry} />
+        </View>
+      )}
       <ScrollView
         key={tab + album.id}
         keyboardShouldPersistTaps="handled"
@@ -166,14 +170,13 @@ function Dashboard({ owner }: { owner?: string }) {
             <Button icon="plus" active label={t.pack} action={add} />
           )}
         </View>
-        {(failed || prefsError) && (
+        {prefsError && (
           <View style={s.card}>
             <Text accessibilityRole="alert">{t.unsaved}</Text>
             <Button
               label={t.retry}
               action={() => {
-                if (failed) persist(library);
-                if (prefsError) void update(prefs);
+                void update(prefs);
               }}
             />
           </View>
@@ -263,7 +266,7 @@ function Dashboard({ owner }: { owner?: string }) {
                 select={(a) => {
                   if (tab === "albums") select(a);
                   else {
-                    setUndo(undefined);
+                    forget();
                     void update({ ...prefs, album: a.id });
                     choose(false);
                   }
@@ -279,13 +282,12 @@ function Dashboard({ owner }: { owner?: string }) {
             stock={stock}
             t={t}
             initial={filter}
+            busy={busy}
             adjust={adjust}
             undo={
               undo
-                ? () => {
-                    persist(undo);
-                    setUndo(undefined);
-                    log((prev) => prev.slice(1));
+                ? async () => {
+                    if (await commit(undo, false)) log((prev) => prev.slice(1));
                   }
                 : undefined
             }
@@ -293,13 +295,14 @@ function Dashboard({ owner }: { owner?: string }) {
         )}
         {tab === "scan" && (
           <Pack
+            busy={busy}
             t={t}
             album={album}
             stock={stock}
             pack={packets[album.id] ?? ""}
             setPack={(v) => setPackets({ ...packets, [album.id]: v })}
-            add={(items) => {
-              adjust(items, 1);
+            add={async (items) => {
+              if (!(await adjust(items, 1))) return;
               setPackets({ ...packets, [album.id]: "" });
               navigate("albums");
             }}
@@ -314,6 +317,7 @@ function Dashboard({ owner }: { owner?: string }) {
         {tab === "profile" &&
           (owner ? (
             <AccountPanel
+              owner={owner}
               lang={lang}
               setLanguage={(language) =>
                 void update({ ...prefs, lang: language })
@@ -322,9 +326,8 @@ function Dashboard({ owner }: { owner?: string }) {
                 Object.values(library).some((stock) => summarize(stock).owned)
                   ? undefined
                   : async (book) => {
-                      await saveLibrary(book, owner);
-                      setUndo(undefined);
-                      setLibrary(book);
+                      if (!(await commit(book, false)))
+                        throw Error("Copy failed");
                     }
               }
             />
@@ -350,7 +353,7 @@ function Dashboard({ owner }: { owner?: string }) {
             </>
           ))}
         <Text style={[s.muted, { textAlign: "center", fontSize: 13 }]}>
-          {t.localOnly}
+          {owner ? t.cloud : t.localOnly}
         </Text>
       </ScrollView>
       {bottom}

@@ -1,6 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { albums, change, summarize, decode, reciprocal } from "../src/domain";
+import { inventoryPatch, snapshot } from "../src/inventoryPatch";
+test("sync preserves edition codes and sends only absolute changes", () => {
+  const before = {
+    "hoops-demo": { "1": 1 },
+    "special-demo": { "1": 1, "001": 2 },
+  };
+  const after = { "hoops-demo": { "1": 2 }, "special-demo": { "1": 1 } };
+  assert.deepEqual(inventoryPatch(before, after), [
+    { edition: "hoops-demo", code: "1", quantity: 2 },
+    { edition: "special-demo", code: "001", quantity: 0 },
+  ]);
+  assert.deepEqual(inventoryPatch(before, before), []);
+  const value = { library: before, owner: "account", revision: 2 };
+  assert.deepEqual(snapshot("account", value), {
+    library: before,
+    revision: 2,
+  });
+  assert.throws(() => snapshot("other", value));
+  assert.throws(() => snapshot("account", { ...value, revision: -1 }));
+});
 import { packPreview, suggestions } from "../src/preview";
 
 const [basket, special] = albums;

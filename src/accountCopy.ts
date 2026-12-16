@@ -1,5 +1,9 @@
 export const accountCopy = {
   en: {
+    previous:
+      "An older device-only collection exists for this account. Upload it or copy your guest collection into the empty account. Both originals stay on this device.",
+    upload: "Upload previous account collection",
+    uploaded: "Previous collection uploaded.",
     account: "Collector account",
     guest: "Guest collection",
     offline: "Guest mode. Accounts are available when Supabase is configured.",
@@ -32,19 +36,23 @@ export const accountCopy = {
     name: "Use 2–30 characters or leave blank.",
     conflict: "That name is taken. Please choose another.",
     session:
-      "Your name, preferred language and optional area are stored in your account. Inventory stays on this device. Reloading signs you out.",
+      "Your profile and collection sync with your account. Reloading signs you out.",
     scope:
-      "Accounts use a separate inventory on this device. Your guest collection stays intact.",
+      "Signed-in collections sync across devices. The guest collection stays on this device.",
     idle: "Signed in",
     import: "Copy guest collection",
     confirm: "Confirm copy",
     importInfo:
-      "Only copy the guest collection if it belongs to you. The original stays accessible in guest mode.",
+      "Only upload a guest collection that belongs to you. The original stays accessible in guest mode.",
     empty: "No guest inventory to copy.",
     copied: "Guest collection copied.",
     retry: "Retry",
   },
   el: {
+    previous:
+      "Βρέθηκε προηγούμενη τοπική συλλογή του λογαριασμού. Ανέβασέ την ή αντίγραψε τη συλλογή επισκέπτη. Τα πρωτότυπα μένουν στη συσκευή.",
+    upload: "Μεταφόρτωση προηγούμενης συλλογής",
+    uploaded: "Η προηγούμενη συλλογή μεταφορτώθηκε.",
     account: "Λογαριασμός συλλέκτη",
     guest: "Συλλογή επισκέπτη",
     offline:
@@ -78,9 +86,9 @@ export const accountCopy = {
     name: "Γράψε 2–30 χαρακτήρες ή άφησε το πεδίο κενό.",
     conflict: "Το όνομα χρησιμοποιείται. Διάλεξε άλλο.",
     session:
-      "Το όνομα, η γλώσσα και η προαιρετική περιοχή αποθηκεύονται στον λογαριασμό σου. Η συλλογή μένει στη συσκευή. Η επαναφόρτωση σε αποσυνδέει.",
+      "Το προφίλ και η συλλογή συγχρονίζονται με τον λογαριασμό σου. Η επαναφόρτωση σε αποσυνδέει.",
     scope:
-      "Κάθε λογαριασμός έχει χωριστή συλλογή σε αυτή τη συσκευή. Η συλλογή επισκέπτη παραμένει ως έχει.",
+      "Η συλλογή σου συγχρονίζεται όταν συνδέεσαι. Η συλλογή επισκέπτη μένει στη συσκευή.",
     idle: "Έχεις συνδεθεί",
     import: "Αντιγραφή συλλογής επισκέπτη",
     confirm: "Επιβεβαίωση αντιγραφής",

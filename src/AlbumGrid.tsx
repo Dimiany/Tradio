@@ -12,6 +12,7 @@ export function AlbumGrid({
   initial,
   adjust,
   undo,
+  busy,
 }: {
   album: Album;
   stock: Stock;
@@ -19,6 +20,7 @@ export function AlbumGrid({
   initial: Filter;
   adjust: (items: string[], delta: 1 | -1) => void;
   undo?: (() => void) | undefined;
+  busy: boolean;
 }) {
   const { width } = useWindowDimensions();
   const [page, setPage] = useState(0);
@@ -86,7 +88,9 @@ export function AlbumGrid({
       </View>
       <View style={s.between}>
         {pager}
-        {undo && <Button label={"↶  " + t.undo} action={undo} />}
+        {undo && (
+          <Button disabled={busy} label={"↶  " + t.undo} action={undo} />
+        )}
       </View>
       {!codes.length && <Text style={s.muted}>{t.empty}</Text>}
       <View style={s.row}>
@@ -120,11 +124,12 @@ export function AlbumGrid({
                 <Button
                   label="−"
                   hint={t.remove + " " + code}
-                  disabled={!n}
+                  disabled={busy || !n}
                   action={() => adjust([code], -1)}
                 />
                 <Button
                   label="+"
+                  disabled={busy}
                   hint={t.add + " " + code}
                   active
                   action={() => adjust([code], 1)}
