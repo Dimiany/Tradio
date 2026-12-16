@@ -39,7 +39,7 @@ const en: Record<LegalDoc, Page> & { draft: string; back: string } = {
           "Meet in busy public places and bring only the stickers in the trade.",
           "A proposal expires after 24 hours. When it is accepted, the stickers in it are reserved for that trade. An accepted trade can be cancelled only if both collectors ask.",
           "Confirm a trade only after you have received your stickers. When both collectors confirm, the collections update. An accepted trade completes automatically after ten days unless a report is open.",
-          "You may rate a completed trade within 30 days. Ratings must be honest.",
+          "You may rate a completed trade within 30 days. Ratings must be honest. When a trade completes automatically, each collector's rating of the other is set to five stars. You can replace it with your own within 30 days.",
         ],
       },
       {
@@ -161,7 +161,7 @@ const el: typeof en = {
           "Συναντηθείτε σε πολυσύχναστους δημόσιους χώρους και φέρε μόνο τα αυτοκόλλητα της ανταλλαγής.",
           "Μια πρόταση λήγει σε 24 ώρες. Όταν γίνει δεκτή, τα αυτοκόλλητα δεσμεύονται για την ανταλλαγή. Μια αποδεκτή ανταλλαγή ακυρώνεται μόνο αν το ζητήσουν και οι δύο.",
           "Επιβεβαίωσε την ανταλλαγή μόνο αφού πάρεις τα αυτοκόλλητά σου. Όταν επιβεβαιώσετε και οι δύο, οι συλλογές ενημερώνονται. Μια αποδεκτή ανταλλαγή ολοκληρώνεται αυτόματα μετά από δέκα ημέρες, εκτός αν υπάρχει ανοιχτή αναφορά.",
-          "Μπορείς να βαθμολογήσεις μια ολοκληρωμένη ανταλλαγή μέσα σε 30 ημέρες. Οι βαθμολογίες πρέπει να είναι ειλικρινείς.",
+          "Μπορείς να βαθμολογήσεις μια ολοκληρωμένη ανταλλαγή μέσα σε 30 ημέρες. Οι βαθμολογίες πρέπει να είναι ειλικρινείς. Όταν μια ανταλλαγή ολοκληρώνεται αυτόματα, η βαθμολογία κάθε συλλέκτη για τον άλλο ορίζεται στα πέντε αστέρια. Μπορείς να την αντικαταστήσεις με τη δική σου μέσα σε 30 ημέρες.",
         ],
       },
       {
