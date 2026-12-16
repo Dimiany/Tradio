@@ -1,10 +1,12 @@
 export const albums = [
   {
     id: "hoops-demo",
-    en: "European Basketball",
-    el: "Ευρωπαϊκό Μπάσκετ",
-    season: "2026–27",
-    codes: Array.from({ length: 508 }, (_, i) => String(i + 1)),
+    // Display name only. The ID and the 427 codes stay synthetic until the real
+    // checklist and its provenance are recorded (AGENTS.md).
+    en: "Euroleague",
+    el: "Euroleague",
+    season: "2026–2027 Collection",
+    codes: Array.from({ length: 427 }, (_, i) => String(i + 1)),
   },
   {
     id: "special-demo",

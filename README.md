@@ -36,6 +36,6 @@ Keep the repository slug `sticker-exchange` stable. The display name comes from 
 
 ## Album presentation
 
-Use **European Basketball 2026–27 · GR** as a provisional description. Show season, market and a verified edition code so users can distinguish similar printings. Use original numbered tiles. Keep publisher, league and club marks out of the product name, icon, domain, package IDs and repository name. Keep research citations and source attribution intact.
+The product owner chose **Euroleague 2026–2027 Collection** as the album's display name (16 December 2026). It names the album collectors own. It is not app branding, and the app must say it is unofficial and not affiliated with the league or the publisher. Show season, market and a verified edition code so users can distinguish similar printings. Use original numbered tiles. Keep publisher, league and club marks out of the product name, icon, domain, package IDs and repository name. Keep research citations and source attribution intact.
 
 If users cannot identify their edition reliably, review a limited factual catalogue reference under [Article 14 of the EU Trade Mark Regulation](https://eur-lex.europa.eu/eli/reg/2017/1001/oj/eng). A neutral title does not grant permission to reproduce photographs, logos, artwork or third-party checklists.

@@ -29,8 +29,8 @@ test("legacy stock, filters, demo matches, profile and local language", async ({
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true }).first();
   await button("Duplicates 1").click();
-  await expect(page.getByText("#1", { exact: true })).toBeVisible();
-  await expect(page.getByText("#7", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Sticker #1", { exact: true })).toBeVisible();
+  await expect(page.getByText("Sticker #7", { exact: true })).toHaveCount(0);
   await button("Trades").click();
   await expect(page.getByText(/fictional inventories/)).toBeVisible();
   await button("Show numbers").click();
@@ -64,14 +64,14 @@ test("scan drafts stay with their album, pack commit is explicit, undo restores 
   await button("Special edition 2026").click();
   await expect(codes).toHaveValue("");
   await button("Change album").click();
-  await button("European Basketball 2026–27").click();
+  await button("Euroleague 2026–2027 Collection").click();
   await expect(codes).toHaveValue("1, 1, 2");
   await button("Add stickers (3)").click();
   await button("Home").click();
   await expect(page.getByText(/Added · 3/)).toBeVisible();
   await button("Open album").click();
   await button("↶ Undo").click();
-  await expect(page.getByText("0 / 508")).toBeVisible();
+  await expect(page.getByText("0 / 427")).toBeVisible();
   await page.goBack();
   await expect(button("Duplicates 0")).toBeVisible();
 });

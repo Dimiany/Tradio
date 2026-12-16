@@ -26,7 +26,7 @@ App sessions live in memory on both mobile and web. Reload or restart to return 
 Product decisions of 16 December 2026 are recorded in [the decision record](../docs/decisions/2026-12-16-community-trades.md).
 
 - **Eligibility.** Search, cards and trade proposals require an alias and acceptance of the current terms (`accept_terms`). Sign-up records terms when the metadata carries `terms: <current version>`. The alias can no longer be cleared. `save_avatar` stores one of twelve preset avatars (`a01`–`a12`).
-- **Verification.** Auth owns email and phone confirmation. A trigger copies the confirmation times to the profile. Cards show `verified` when both are confirmed. Phone confirmation requires an SMS provider in the hosted project.
+- **Verification.** Auth owns email confirmation. A trigger copies the confirmation time to the profile. Cards show `verified` once the email is confirmed. There is no phone or SMS verification.
 - **Discovery.** `search_collectors` returns ten results per page with `hasMore`. It ranks by reciprocal count, then how many of the viewer's gaps the candidate fills, then rating, then distance band. One-sided candidates follow. `collector_card` shows alias, avatar, optional area, reputation, available spares and missing codes. Both are visible to signed-in eligible collectors only, never across a block, and share the 30 requests/minute limit. The older opt-in `collector_matches` remains for the current client.
 - **Proposals.** `propose_trade` takes 1–30 lines each way of `{code, units}`, with 1–99 copies per line and unequal totals allowed. The giver must hold enough spare copies beyond the retained one and existing holds. A slot is optional. Proposals reserve nothing and expire after 24 hours. Limits: three proposals per day and ten pending trades per collector (sent proposals plus accepted trades).
 - **Acceptance.** `accept_trade` rechecks blocks, limits and spares under ordered locks, reserves every line, claims missing codes and starts a ten-day window.
@@ -34,7 +34,11 @@ Product decisions of 16 December 2026 are recorded in [the decision record](../d
 - **Completion.** `confirm_trade` records each party's confirmation and the second settles the trade. Settlement moves copies, releases holds, clears claims and bumps both inventory revisions. After ten days `private.expire_trades()` completes accepted trades automatically with automatic five-star ratings, unless a report is open. Schedule it every few minutes. No scheduler is configured yet.
 - **Reports and ratings.** `report_trade` is available to either party at any time and pauses automatic completion. Moderators use `private.resolve_report(report, 'dismissed'|'completed'|'cancelled')` from SQL until an admin interface exists. `rate_trade` accepts 1–5 stars and up to four preset tags within 30 days of completion. Ratings stay hidden until both sides rate or seven days pass. One rating per rater per 30 days counts.
 - **Account deletion.** Deletion fails while the account has proposed or accepted trades or open reports. Closed trades still reference profiles, so full deletion and anonymization remain future work.
-- **Testing.** `npm run test:db` checks these rules sequentially in PGlite. Simultaneous requests, Realtime and the hosted SMS flow still need a local Supabase stack.
+- **Testing.** `npm run test:db` checks these rules sequentially in PGlite. Simultaneous requests and Realtime still need a local Supabase stack.
+
+## Catalogue
+
+Migration `000700_catalogue_427` reduces the basketball album to 427 codes. It stops without changing anything if a collector holds, trades or awaits one of codes 428–508. In that case, move that data first. Clients built for 508 stickers get `Invalid sticker` for those codes.
 
 ## Disposable local development
 

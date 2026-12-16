@@ -90,7 +90,7 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
   ).toBeVisible();
   await expect(page.getByText("Demo", { exact: true })).toHaveCount(0);
   await btn("Albums").click();
-  await expect(page.getByText("1 / 508")).toBeVisible();
+  await expect(page.getByText("1 / 427")).toBeVisible();
   const second = await browser.newPage({ locale: "en-US" });
   await second.goto("http://127.0.0.1:4173/#profile");
   await second.getByLabel("Email", { exact: true }).fill(email);
@@ -100,22 +100,22 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
   const other = (name: string) =>
     second.getByRole("button", { name, exact: true }).first();
   await other("Albums").click();
-  await expect(second.getByText("1 / 508")).toBeVisible();
+  await expect(second.getByText("1 / 427")).toBeVisible();
   await btn("Add 2").click();
-  await expect(page.getByText("2 / 508")).toBeVisible();
-  await expect(second.getByText("2 / 508")).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText("2 / 427")).toBeVisible();
+  await expect(second.getByText("2 / 427")).toBeVisible({ timeout: 10000 });
   await other("Add 3").click();
-  await expect(second.getByText("3 / 508")).toBeVisible();
-  await expect(page.getByText("3 / 508")).toBeVisible({ timeout: 10000 });
+  await expect(second.getByText("3 / 427")).toBeVisible();
+  await expect(page.getByText("3 / 427")).toBeVisible({ timeout: 10000 });
   await expect(btn("↶ Undo")).toHaveCount(0);
   await other("↶ Undo").click();
-  await expect(page.getByText("2 / 508")).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText("2 / 427")).toBeVisible({ timeout: 10000 });
   await second.close();
   await btn("Profile").click();
   await btn("Sign out").click();
   await expect(btn("Sign in")).toBeVisible();
   await btn("Albums").click();
-  await expect(page.getByText("1 / 508")).toBeVisible();
+  await expect(page.getByText("1 / 427")).toBeVisible();
   await btn("Profile").click();
   await field("Email").fill(email);
   await field("Password").fill(password);
@@ -132,9 +132,9 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
     ),
   ).toBeVisible();
   await btn("Albums").click();
-  await expect(page.getByText("2 / 508")).toBeVisible();
+  await expect(page.getByText("2 / 427")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("1 / 508")).toBeVisible();
+  await expect(page.getByText("1 / 427")).toBeVisible();
   await btn("Profile").click();
   await btn("Forgot password?").click();
   await field("Email").fill(email);

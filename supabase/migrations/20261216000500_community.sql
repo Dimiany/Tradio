@@ -14,8 +14,7 @@ alter table private.profiles
   add column avatar text check (avatar ~ '^a(0[1-9]|1[0-2])$'),
   add column terms_version integer references private.terms,
   add column terms_accepted_at timestamptz,
-  add column email_verified_at timestamptz,
-  add column phone_verified_at timestamptz;
+  add column email_verified_at timestamptz;
 alter table private.terms enable row level security;
 revoke all on private.terms from public,anon,authenticated;
 grant select on private.terms to authenticated,sticker_trader;
@@ -31,24 +30,24 @@ begin
   if (new.raw_user_meta_data -> 'adult') is distinct from 'true'::jsonb then
     raise exception 'Adult attestation required';
   end if;
-  insert into private.profiles(user_id,language,terms_version,terms_accepted_at,email_verified_at,phone_verified_at)
+  insert into private.profiles(user_id,language,terms_version,terms_accepted_at,email_verified_at)
     values (new.id, case when new.raw_user_meta_data ->> 'language'='el' then 'el' else 'en' end,
       case when accepted then current_terms end, case when accepted then now() end,
-      new.email_confirmed_at, case when coalesce(new.phone,'')<>'' then new.phone_confirmed_at end);
+      new.email_confirmed_at);
   return new;
 end $$;
 
--- Auth owns email and phone confirmation. Profiles keep only the timestamps.
+-- Auth owns email confirmation. Profiles keep only the timestamp.
+-- No phone/SMS verification: it costs per message and is not needed for the pilot.
 create function private.sync_verification() returns trigger
 language plpgsql security definer set search_path='' as $$
 begin
-  update private.profiles set email_verified_at=new.email_confirmed_at,
-    phone_verified_at=case when coalesce(new.phone,'')<>'' then new.phone_confirmed_at end
+  update private.profiles set email_verified_at=new.email_confirmed_at
   where user_id=new.id;
   return new;
 end $$;
 revoke all on function private.sync_verification() from public,anon,authenticated;
-create trigger sync_verification after update of email_confirmed_at,phone,phone_confirmed_at on auth.users
+create trigger sync_verification after update of email_confirmed_at on auth.users
   for each row execute function private.sync_verification();
 
 create function public.accept_terms(p_owner uuid,p_version integer) returns void
@@ -102,7 +101,7 @@ create or replace function public.collector_profile() returns jsonb
 language sql stable security invoker set search_path='' as $$
   select jsonb_build_object('alias',p.alias,'language',p.language,'area',l.area,'avatar',p.avatar,
     'termsAccepted',p.terms_version is not distinct from (select max(version) from private.terms),
-    'emailVerified',p.email_verified_at is not null,'phoneVerified',p.phone_verified_at is not null)
+    'emailVerified',p.email_verified_at is not null)
   from private.profiles p left join private.profile_locations l using(user_id)
   where p.user_id=(select auth.uid());
 $$;
@@ -153,7 +152,7 @@ alter table private.trade_reports enable row level security;
 alter table private.trade_ratings enable row level security;
 revoke all on private.trade_reports,private.trade_ratings from public,anon,authenticated;
 
-grant select(avatar,adult_attested_at,terms_version,email_verified_at,phone_verified_at)
+grant select(avatar,adult_attested_at,terms_version,email_verified_at)
   on private.profiles to sticker_trader;
 grant select(edition,code) on private.sticker_codes to sticker_trader;
 grant insert(user_id,edition,code,quantity),update(quantity) on private.inventory to sticker_trader;
@@ -237,7 +236,7 @@ language sql stable security invoker set search_path='' as $$
     'ratings',(select count(*) from visible),
     'automaticRatings',(select count(*) filter (where automatic) from visible),
     'completed',c.completed,'cancelled',c.cancelled,'newCollector',c.completed<3,
-    'verified',p.email_verified_at is not null and p.phone_verified_at is not null,
+    'verified',p.email_verified_at is not null,
     'joinedAt',date_trunc('day',p.adult_attested_at))
   from private.profiles p,counts c where p.user_id=p_user;
 $$;
@@ -257,7 +256,7 @@ language sql stable security invoker set search_path='' as $$
     'reported',exists(select from private.trade_reports r
       where r.trade_id=t.id and r.reporter=p_viewer and r.status='open'),
     'partner',jsonb_build_object('id',p.match_id,'alias',p.alias,'avatar',p.avatar,
-      'verified',p.email_verified_at is not null and p.phone_verified_at is not null),
+      'verified',p.email_verified_at is not null),
     'slot',case when s.id is null then null else jsonb_build_object('id',s.id,'venue',v.name,'area',v.area,
       'startsAt',s.starts_at,'endsAt',s.ends_at) end,
     'give',coalesce((select jsonb_agg(jsonb_build_object('code',i.code,'units',i.units) order by i.code collate "C")

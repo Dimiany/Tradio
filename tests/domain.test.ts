@@ -22,6 +22,7 @@ test("sync preserves edition codes and sends only absolute changes", () => {
   assert.throws(() => snapshot("account", { ...value, revision: -1 }));
 });
 import { packPreview, suggestions } from "../src/preview";
+import { pageLinks } from "../src/paging";
 
 const [basket, special] = albums;
 test("pack preview counts new gaps once, including mixed-case and prefixed codes", () => {
@@ -32,9 +33,9 @@ test("pack preview counts new gaps once, including mixed-case and prefixed codes
     duplicates: 2,
     invalid: [],
   });
-  assert.deepEqual(packPreview(basket, {}, "001 509 509").invalid, [
+  assert.deepEqual(packPreview(basket, {}, "001 428 428").invalid, [
     "001",
-    "509",
+    "428",
   ]);
 });
 test("demo matches use both directions and never change real inventory", () => {
@@ -79,4 +80,13 @@ test("one pair per distinct gap, both directions required", () => {
     pairs: 1,
   });
   assert.equal(reciprocal({ "1": 3 }, { "1": 1, "3": 4 }).pairs, 0);
+});
+test("album page links keep the ends, a window around the current page and gaps", () => {
+  assert.deepEqual(pageLinks(0, 0), [0]);
+  assert.deepEqual(pageLinks(0, 3), [0, 1, 2, 3]);
+  assert.deepEqual(pageLinks(0, 16), [0, 1, "gap", 16]);
+  assert.deepEqual(pageLinks(8, 16), [0, "gap", 7, 8, 9, "gap", 16]);
+  // A single skipped page is shown as a number, not a gap.
+  assert.deepEqual(pageLinks(3, 16), [0, 1, 2, 3, 4, "gap", 16]);
+  assert.deepEqual(pageLinks(16, 16), [0, "gap", 15, 16]);
 });

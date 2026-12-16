@@ -17,14 +17,15 @@ CI (`.github/workflows/`) runs gitleaks, `npm audit --audit-level=high`, format,
 
 ## Layout (single Expo package; the `apps/`/`packages/` layout in the plan is not adopted yet)
 
-- `src/domain.ts` pure rules: synthetic album catalogue (`hoops-demo` 1–508, `special-demo` with `001`/`1`/`A1`…), `decode` (runtime validation), `change`, `summarize`, `reciprocal` (TS reference for matching).
+- `src/domain.ts` pure rules: synthetic album catalogue (`hoops-demo` 1–427, `special-demo` with `001`/`1`/`A1`…), `decode` (runtime validation), `change`, `summarize`, `reciprocal` (TS reference for matching).
 - `src/inventoryPatch.ts` absolute-quantity diff and snapshot validation. `src/preview.ts` pack parser and fictional guest suggestions.
 - `src/storage.ts`, `src/preferences.ts` AsyncStorage, keyed per owner (`inventory-v1[:uid]`).
 - `src/accounts.ts` Supabase client (publishable key only, sessions in memory, PKCE verifier in localStorage for web link mode), `useAccount`, profile RPCs.
 - `src/useInventory.ts` guest vs signed-in inventory: revision compare-and-swap via `commit_inventory`, `PT409` = stale, refetch on Realtime hint / resume / 60 s. Never replays an uncertain write.
+- `src/paging.ts` album page links. `src/Overlay.web.tsx` portals the album page-turn arrows to `document.body`.
 - `src/matching.ts` + `src/CollectorMatches.tsx` signed-in matching (sprint 5). Guests still see `Matches` in `src/Screens.tsx` with fictional data.
 - UI: `App.tsx` (Dashboard, keyed by owner so account switches reset state), `Navigation.tsx` (hash routes), `AlbumGrid`, `Overview`, `Screens`, `AccountPanel`, `ui.tsx`, `styles.ts`. Strings in `copy.ts` / `accountCopy.ts` (en + el); `CollectorMatches.tsx` keeps its own `labels`.
-- `supabase/migrations/`: `000100_accounts` (profiles, areas, consent events), `000200_inventory` (`sticker_codes` seed must match `domain.ts`, `inventory` with `reserved < quantity`, `inventory_versions` Realtime table), `000300_matching` (bands, `match_settings`, blocks, `incoming_claims`, rate limit, `sticker_matcher` definer role), `000400_trades` (venues, slots, trades, idempotent commands, holds and claims, `sticker_trader` definer role), `000500_community` (terms, avatars, verification, public cards, search, flexible trades, mutual cancel, confirm/auto-complete, reports, ratings, deletion guard). Decisions in `docs/decisions/`. DB tests: `tests/policies.test.ts`, `tests/trades.test.ts`.
+- `supabase/migrations/`: `000100_accounts` (profiles, areas, consent events), `000200_inventory` (`sticker_codes` seed must match `domain.ts`, `inventory` with `reserved < quantity`, `inventory_versions` Realtime table), `000300_matching` (bands, `match_settings`, blocks, `incoming_claims`, rate limit, `sticker_matcher` definer role), `000400_trades` (venues, slots, trades, idempotent commands, holds and claims, `sticker_trader` definer role), `000500_community` (terms, avatars, verification, public cards, search, flexible trades, mutual cancel, confirm/auto-complete, reports, ratings, deletion guard), `000700_catalogue_427` (basketball album reduced to 427 codes). Decisions in `docs/decisions/`. DB tests: `tests/policies.test.ts`, `tests/trades.test.ts`.
 
 ## Database conventions
 

@@ -24,6 +24,7 @@ async function database(t: { after: (close: () => Promise<void>) => void }) {
     "000300_matching",
     "000400_trades",
     "000500_community",
+    "000700_catalogue_427",
   ])
     await db.exec(
       readFileSync(`supabase/migrations/20261216${migration}.sql`, "utf8"),
@@ -148,7 +149,6 @@ test("migration isolates identities, limits privileges and records area withdraw
         avatar: null,
         termsAccepted: false,
         emailVerified: false,
-        phoneVerified: false,
       },
     },
   ]);

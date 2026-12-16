@@ -16,6 +16,7 @@ const paths = {
   history: "M3 5v6h6M3 11a9 9 0 1 1 2 7M12 7v5l4 2",
   globe: "M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0Zm0 0h18M12 3q-8 9 0 18 8-9 0-18Z",
   right: "m9 6 6 6-6 6",
+  left: "m15 6-6 6 6 6",
 };
 type Glyph = keyof typeof paths;
 export function Icon({
@@ -82,6 +83,7 @@ export function Button({
   hint,
   icon,
   link = false,
+  colors,
 }: {
   label: string;
   action: () => void;
@@ -90,7 +92,10 @@ export function Button({
   hint?: string;
   icon?: Glyph;
   link?: boolean;
+  /** Overrides the background, text and border colours. */
+  colors?: { bg: string; fg: string; border?: string };
 }) {
+  const fg = colors?.fg ?? (active ? "white" : link ? blue : ink);
   return (
     <Pressable
       accessibilityRole="button"
@@ -102,19 +107,15 @@ export function Button({
         s.button,
         active && s.primary,
         link && s.link,
+        colors && {
+          backgroundColor: colors.bg,
+          borderColor: colors.border ?? colors.bg,
+        },
         (pressed || disabled) && { opacity: 0.55 },
       ]}
     >
-      {icon && (
-        <Icon
-          name={icon}
-          color={active ? "white" : link ? blue : ink}
-          size={18}
-        />
-      )}
-      <Text style={[s.strong, active && s.white, link && { color: blue }]}>
-        {label}
-      </Text>
+      {icon && <Icon name={icon} color={fg} size={18} />}
+      <Text style={[s.strong, { color: fg }]}>{label}</Text>
     </Pressable>
   );
 }

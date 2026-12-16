@@ -49,6 +49,7 @@ const migrations = [
   "000300_matching",
   "000400_trades",
   "000500_community",
+  "000700_catalogue_427",
 ];
 const user = (index: number) =>
   "10000000-0000-4000-8000-" + String(index).padStart(12, "0");
@@ -330,11 +331,6 @@ test("signed-in collectors search and see public cards with verification", async
   assert.equal(beaCard.reputation.newCollector, true);
   await admin();
   await run(`update auth.users set email_confirmed_at=now() where id='${bea}'`);
-  assert.equal((await card(ana, beaId)).reputation.verified, false);
-  await admin();
-  await run(
-    `update auth.users set phone='+300000000000', phone_confirmed_at=now() where id='${bea}'`,
-  );
   assert.equal((await card(ana, beaId)).reputation.verified, true);
 
   await assert.rejects(card(ana, randomUUID()), /Collector not found/);

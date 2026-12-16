@@ -2,6 +2,22 @@ import { StyleSheet } from "react-native";
 export const blue = "#284fe6",
   ink = "#142142",
   line = "#e0e5ef";
+// Album palette: deep purple pages, lime for collected, magenta for duplicates.
+// Colours only. No third-party marks, logos or artwork.
+export const album = {
+  page: "#3b1466",
+  pageEdge: "#2a0d4d",
+  empty: "#4d1f7a",
+  emptyEdge: "#7a4aa6",
+  emptyText: "#e9dcf7",
+  lime: "#c6e03b",
+  limeEdge: "#a5bf22",
+  magenta: "#c8186e",
+  magentaEdge: "#ef5a9c",
+  // Duplicate counts on the lime tile. Contrast with lime is above 4.5:1.
+  red: "#b00020",
+  yellow: "#f5e52a",
+};
 export const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: "#f6f8fc" },
   body: {
@@ -95,6 +111,8 @@ export const styles = StyleSheet.create({
     gap: 7,
   },
   number: { fontWeight: "800", fontSize: 23 },
+  tileNumber: { fontWeight: "800", fontSize: 21, textAlign: "center" },
+  numberLabel: { fontWeight: "600", fontSize: 12 },
   header: { backgroundColor: "white", borderBottomWidth: 1, borderColor: line },
   menu: {
     backgroundColor: "white",
@@ -112,4 +130,25 @@ export const styles = StyleSheet.create({
     minHeight: 44,
   },
   label: { fontSize: 12, fontWeight: "700", letterSpacing: 1.2 },
+  albumPage: {
+    backgroundColor: album.page,
+    borderColor: album.pageEdge,
+    borderWidth: 1,
+    borderRadius: 22,
+    padding: 12,
+  },
+  pageTurn: {
+    top: "50%",
+    marginTop: -24,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: album.page,
+    borderWidth: 2,
+    borderColor: album.lime,
+    alignItems: "center",
+    justifyContent: "center",
+    opacity: 0.92,
+    zIndex: 10,
+  },
 });

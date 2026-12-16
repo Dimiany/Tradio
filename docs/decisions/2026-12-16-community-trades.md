@@ -6,7 +6,7 @@
 
 - Signed-in collectors with an alias and current terms can see each other's alias, avatar, optional area, reputation, available spares and missing codes. Visitors and search engines see nothing. This replaces the earlier rule that inventories stay private until a specific trade.
 - The alias is mandatory and unique. Area stays optional. Registration records adult attestation and the terms version.
-- A profile is **verified** when both email and mobile number are confirmed through Auth.
+- A profile is **verified** when its email is confirmed through Auth. There is no SMS check: per-message cost is too high for the pilot.
 - Search shows the ten best partners first, then further pages of ten.
 - A trade may include several copies of one code and unequal totals.
 - A proposal lasts 24 hours. Acceptance reserves the stickers and starts a ten-day window.
