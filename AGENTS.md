@@ -14,7 +14,8 @@ Read [the implementation plan](IMPLEMENTATION_PLAN.md) for the architecture and 
 - Identify a sticker by edition and stable ID. Keep printed codes as strings. Test leading zeros, letter prefixes, variants and identical codes in different albums.
 - Quantities are nonnegative integers. Keep one owned copy. Available spares equal max(0, quantity − 1 − reserved). Reject edits that would consume reserved stock. Derive missing and completion counts.
 - Require a deliberate user action for every scan increment. Discard frames on the device. Offer manual entry and a correction path when permissions or recognition fail.
-- Compute each trade direction independently. Rank by the smaller reciprocal count, then proximity band. Test blocks, withdrawn location consent and incoming reservations.
+- Compute each trade direction independently. Rank search results by reciprocal count, then gaps filled for the viewer, then rating, then proximity band. Test blocks, missing terms or alias, and incoming reservations.
+- Trades may carry several copies per code and unequal totals. Cancel an accepted trade only when both parties ask. Keep reports open at any time and pause automatic completion while one is open. See [the community decision](docs/decisions/2026-12-16-community-trades.md).
 - Use server transactions, ordered locks and idempotency keys. Exercise competing acceptances, retries, expiry and cancellation. Check total copies per code before and after settlement.
 - Test unauthorized calls with a third account, including realtime topics. Reconcile from authoritative state after dropped events. Isolate caches by account and clear them on logout.
 

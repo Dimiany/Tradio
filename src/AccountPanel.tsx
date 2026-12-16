@@ -273,7 +273,7 @@ export function AccountPanel({ owner, lang, setLanguage, importStock }: Props) {
     });
   }
   useEffect(load, []);
-  const valid = !alias.trim() || alias.trim().length >= 2;
+  const valid = alias.trim().length >= 2;
   return (
     <>
       <View style={s.card}>

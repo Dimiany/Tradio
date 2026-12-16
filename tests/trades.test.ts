@@ -4,14 +4,43 @@ import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 
+type Line = { code: string; units: number };
 type Trade = {
   id: string;
   state: string;
   version: number;
-  role: string;
-  partner: { id: string; alias: string };
-  give: string[];
+  completion: string | null;
+  slot: unknown;
+  give: Line[];
+  receive: Line[];
+  confirmed: { me: boolean; partner: boolean };
+  cancelRequested: { me: boolean; partner: boolean };
+  reported: boolean;
+};
+type Reputation = {
+  rating: number | null;
+  ratings: number;
+  automaticRatings: number;
+  completed: number;
+  newCollector: boolean;
+  verified: boolean;
+};
+type Result = {
+  id: string;
+  alias: string;
+  band: number | null;
+  mutual: number;
+  canReceive: number;
+  canGive: number;
   receive: string[];
+  give: string[];
+};
+type Search = { page: number; hasMore: boolean; results: Result[] };
+type Card = {
+  alias: string;
+  duplicates: { code: string; available: number }[];
+  missing: string[];
+  reputation: Reputation;
 };
 
 const migrations = [
@@ -19,10 +48,11 @@ const migrations = [
   "000200_inventory",
   "000300_matching",
   "000400_trades",
+  "000500_community",
 ];
 const user = (index: number) =>
   "10000000-0000-4000-8000-" + String(index).padStart(12, "0");
-const [ana, bea, cal, dan] = [user(1), user(2), user(3), user(4)];
+const [ana, bea, cal, dan, eve] = [user(1), user(2), user(3), user(4), user(5)];
 
 async function setup(t: { after: (close: () => Promise<void>) => void }) {
   const db = new PGlite();
@@ -33,7 +63,8 @@ async function setup(t: { after: (close: () => Promise<void>) => void }) {
  create role authenticated;
  create role anon;
  create schema auth;
- create table auth.users(id uuid primary key, raw_user_meta_data jsonb);
+ create table auth.users(id uuid primary key, raw_user_meta_data jsonb,
+   email_confirmed_at timestamptz, phone text, phone_confirmed_at timestamptz);
  create function auth.uid() returns uuid language sql stable as $$
  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema auth to authenticated;`);
@@ -62,83 +93,125 @@ async function setup(t: { after: (close: () => Promise<void>) => void }) {
         })),
       ),
     ]);
-
-  // Every collector is discoverable in Athens for the special edition.
-  const people: [string, string, Record<string, number>][] = [
-    [ana, "Ana", { "001": 2, A1: 2 }],
-    [bea, "Bea", { "1": 2, B2: 2 }],
-    [cal, "Cal", { B1: 2 }],
-    [dan, "Dan", {}],
-  ];
-  for (const [id] of people)
-    await query("insert into auth.users values ($1,'{\"adult\":true}')", [id]);
-  for (const [id, alias, codes] of people) {
-    await as(id);
-    await query("select public.save_collector_profile($1,'en','athens',true)", [
-      alias,
-    ]);
-    await query(
-      "select public.save_match_settings($1,'special-demo',0::smallint)",
-      [id],
+  const profile = (alias: string, area: string | null) =>
+    query(
+      "select public.save_collector_profile($1,'en',$2::text,$2::text is not null) as data",
+      [alias, area],
     );
+  const signUp = (id: string, terms = true) =>
+    query("insert into auth.users(id,raw_user_meta_data) values ($1,$2)", [
+      id,
+      JSON.stringify(terms ? { adult: true, terms: 1 } : { adult: true }),
+    ]);
+
+  const people: [string, string, string | null, Record<string, number>][] = [
+    [ana, "Ana", "athens", { "001": 4, A1: 2 }],
+    [bea, "Bea", "athens", { "1": 3, B2: 2 }],
+    [cal, "Cal", null, { B1: 2, "001": 1 }],
+    [dan, "Dan", "athens", {}],
+  ];
+  for (const [id, alias, area, codes] of people) {
+    await admin();
+    await signUp(id);
+    await as(id);
+    await profile(alias, area);
     if (Object.keys(codes).length) await stock(id, 0, codes);
   }
   await admin();
-  const slot = await query<number>(`
-    with v as (insert into private.venues(area,name) values ('athens','Synthetic Hall') returning id)
-    insert into private.slots(venue_id,starts_at,ends_at,capacity)
-    select id,now()+interval '24 hours',now()+interval '26 hours',3 from v returning id as data`);
+  await signUp(eve, false);
 
-  const matchId = async (viewer: string, alias: string) => {
+  const search = async (viewer: string, page = 0) => {
     await as(viewer);
-    const list = await query<{ matches: { id: string; alias: string }[] }>(
-      "select public.collector_matches($1,'special-demo') as data",
-      [viewer],
+    return query<Search>(
+      "select public.search_collectors($1,'special-demo',$2) as data",
+      [viewer, page],
     );
-    const found = list.matches.find((m) => m.alias === alias);
-    assert.ok(found, `${alias} should be visible to ${viewer}`);
+  };
+  const card = async (viewer: string, id: string) => {
+    await as(viewer);
+    return query<Card>(
+      "select public.collector_card($1,$2,'special-demo') as data",
+      [viewer, id],
+    );
+  };
+  const idOf = async (viewer: string, alias: string) => {
+    const found = (await search(viewer)).results.find((r) => r.alias === alias);
+    assert.ok(found, `${alias} should be visible`);
     return found.id;
   };
-  const propose = (
+  const propose = async (
     actor: string,
     match: string,
-    give: string[],
-    receive: string[],
+    give: Line[],
+    receive: Line[],
     request = randomUUID(),
-    slotId: number = slot,
-  ) =>
-    query<Trade>(
-      "select public.propose_trade($1,$2,'special-demo',$3,$4,$5::text[],$6::text[]) as data",
-      [actor, request, match, slotId, give, receive],
+  ) => {
+    await as(actor);
+    return query<Trade>(
+      "select public.propose_trade($1,$2,'special-demo',$3,$4::jsonb,$5::jsonb) as data",
+      [actor, request, match, JSON.stringify(give), JSON.stringify(receive)],
     );
-  const accept = (actor: string, trade: Trade, request = randomUUID()) =>
-    query<Trade>("select public.accept_trade($1,$2,$3,$4) as data", [
+  };
+  const command =
+    (name: "accept" | "cancel" | "confirm") =>
+    async (actor: string, trade: Trade, request = randomUUID()) => {
+      await as(actor);
+      return query<Trade>(`select public.${name}_trade($1,$2,$3,$4) as data`, [
+        actor,
+        request,
+        trade.id,
+        trade.version,
+      ]);
+    };
+  const report = async (actor: string, trade: Trade, reason = "no_show") => {
+    await as(actor);
+    return query<Trade>("select public.report_trade($1,$2,$3) as data", [
       actor,
-      request,
       trade.id,
-      trade.version,
+      reason,
     ]);
-  const cancel = (actor: string, trade: Trade, request = randomUUID()) =>
-    query<Trade>("select public.cancel_trade($1,$2,$3,$4) as data", [
+  };
+  const rate = async (
+    actor: string,
+    trade: Trade,
+    stars: number,
+    tags: string[] = [],
+  ) => {
+    await as(actor);
+    return query("select public.rate_trade($1,$2,$3,$4::text[]) as data", [
       actor,
-      request,
       trade.id,
-      trade.version,
+      stars,
+      tags,
     ]);
-  const holds = async () => {
+  };
+  const totals = async () => {
     await admin();
     return (
       await db.query(`
         select (select coalesce(sum(reserved),0)::int from private.inventory) reserved,
           (select count(*)::int from private.incoming_claims) claims,
-          (select booked from private.slots limit 1) booked,
           (select sum(quantity)::int from private.inventory) copies`)
-    ).rows[0] as {
-      reserved: number;
-      claims: number;
-      booked: number;
-      copies: number;
-    };
+    ).rows[0] as { reserved: number; claims: number; copies: number };
+  };
+  const owned = async (id: string) => {
+    await admin();
+    const rows = (
+      await db.query<{ code: string; quantity: number }>(
+        'select code,quantity from private.inventory where user_id=$1 order by code collate "C"',
+        [id],
+      )
+    ).rows;
+    return Object.fromEntries(rows.map((r) => [r.code, r.quantity]));
+  };
+  const state = async (id: string) => {
+    await admin();
+    return (
+      await db.query<{ state: string; completion: string | null }>(
+        "select state,completion from private.trades where id=$1",
+        [id],
+      )
+    ).rows[0];
   };
   return {
     db,
@@ -147,262 +220,356 @@ async function setup(t: { after: (close: () => Promise<void>) => void }) {
     admin,
     as,
     stock,
-    slot,
-    matchId,
+    profile,
+    signUp,
+    search,
+    card,
+    idOf,
     propose,
-    accept,
-    cancel,
-    holds,
+    accept: command("accept"),
+    cancel: command("cancel"),
+    confirm: command("confirm"),
+    report,
+    rate,
+    totals,
+    owned,
+    state,
   };
 }
 
-test("competing acceptances reserve one spare once and retries are idempotent", async (t) => {
-  const { run, query, as, stock, matchId, propose, accept, cancel, holds } =
+test("signed-in collectors search and see public cards with verification", async (t) => {
+  const { run, query, admin, as, profile, signUp, search, card, idOf } =
     await setup(t);
-  const before = await holds();
-  assert.deepEqual(before, { reserved: 0, claims: 0, booked: 0, copies: 10 });
 
-  const beaId = await matchId(ana, "Bea");
-  const calId = await matchId(ana, "Cal");
-  await as(ana);
-  const request = randomUUID();
-  const toBea = await propose(ana, beaId, ["001"], ["1"], request);
-  assert.equal(toBea.state, "proposed");
-  assert.equal(toBea.role, "proposer");
-  assert.deepEqual(
-    [toBea.partner.alias, toBea.give, toBea.receive],
-    ["Bea", ["001"], ["1"]],
-  );
-  assert.ok(!JSON.stringify(toBea).includes(bea), "no partner user ID");
-  assert.deepEqual(
-    await propose(ana, beaId, ["001"], ["1"], request),
-    toBea,
-    "same request replays the stored response",
-  );
+  await assert.rejects(search(eve), /Accept the current terms/);
   await assert.rejects(
-    propose(ana, beaId, ["A1"], ["1"], request),
-    /reused for a different command/,
+    query("select public.accept_terms($1,2)", [eve]),
+    /Outdated terms/,
   );
+  await query("select public.accept_terms($1,1)", [eve]);
+  await assert.rejects(search(eve), /choose an alias/);
+  await assert.rejects(profile("", null), /Alias required/);
   await assert.rejects(
-    propose(ana, beaId, ["001", "A1"], ["1"]),
-    /same number each way/,
+    query("select public.save_avatar($1,'a99')", [eve]),
+    /check constraint/,
   );
+  await query("select public.save_avatar($1,'a07')", [eve]);
+  await run("reset role; set role anon");
   await assert.rejects(
-    propose(ana, beaId, ["001"], ["B1"]),
-    /No longer available: B1/,
-  );
-  await assert.rejects(
-    propose(ana, beaId, ["1"], ["001"]),
-    /No longer available/,
-  );
-  await assert.rejects(
-    propose(ana, beaId, ["001"], ["1"], undefined, 999),
-    /upcoming public slot/,
-  );
-  // Proposals reserve nothing, so the same spare can be offered to Cal too.
-  const toCal = await propose(ana, calId, ["001"], ["B1"]);
-  assert.deepEqual(await holds(), before);
-
-  await as(dan);
-  assert.deepEqual(
-    await query("select public.my_trades($1) as data", [dan]),
-    [],
-  );
-  await assert.rejects(accept(dan, toBea), /Trade not found/);
-  await assert.rejects(cancel(dan, toBea), /Trade not found/);
-  await assert.rejects(
-    query("select public.my_trades($1) as data", [bea]),
-    /Wrong or inactive/,
-  );
-  await assert.rejects(
-    run("select * from private.trades"),
+    query("select public.search_collectors($1,'special-demo',0)", [ana]),
     /permission denied/,
   );
-  await assert.rejects(
-    run("select private.expire_trades()"),
-    /permission denied/,
-  );
-  await assert.rejects(
-    run("select private.release_trade(null)"),
-    /permission denied/,
-  );
-  await as(ana);
-  await assert.rejects(accept(ana, toBea), /Only the recipient/);
 
-  await as(bea);
-  const [incoming] = await query<Trade[]>(
-    "select public.my_trades($1) as data",
-    [bea],
-  );
+  const first = await search(ana);
+  assert.equal(first.hasMore, false);
   assert.deepEqual(
+    first.results.map(
+      ({ alias, band, mutual, canReceive, canGive, receive, give }) => ({
+        alias,
+        band,
+        mutual,
+        canReceive,
+        canGive,
+        receive,
+        give,
+      }),
+    ),
     [
-      incoming?.role,
-      incoming?.give,
-      incoming?.receive,
-      incoming?.partner.alias,
+      {
+        alias: "Bea",
+        band: 0,
+        mutual: 2,
+        canReceive: 2,
+        canGive: 2,
+        receive: ["1", "B2"],
+        give: ["A1", "001"],
+      },
+      {
+        alias: "Cal",
+        band: null,
+        mutual: 1,
+        canReceive: 1,
+        canGive: 1,
+        receive: ["B1"],
+        give: ["A1"],
+      },
     ],
-    ["recipient", ["1"], ["001"], "Ana"],
   );
-  await assert.rejects(accept(bea, { ...toBea, version: 7 }), /Trade changed/);
-  const acceptRequest = randomUUID();
-  const accepted = await accept(bea, toBea, acceptRequest);
-  assert.equal(accepted.state, "accepted");
-  assert.equal(accepted.version, 2);
-  assert.deepEqual(await accept(bea, toBea, acceptRequest), accepted);
-  assert.deepEqual(await holds(), {
-    ...before,
-    reserved: 2,
-    claims: 2,
-    booked: 1,
-  });
+  assert.ok(!JSON.stringify(first).includes(bea), "no user IDs in results");
 
-  // The race loser sees which code went, and nothing changes.
-  await as(cal);
-  await assert.rejects(accept(cal, toCal), /No longer available: 001/);
-  assert.deepEqual(await holds(), {
-    ...before,
-    reserved: 2,
-    claims: 2,
-    booked: 1,
-  });
+  // Ten per page, then the rest.
+  for (let i = 0; i < 12; i++) {
+    const id = user(100 + i);
+    await admin();
+    await signUp(id);
+    await query("update private.profiles set alias=$2 where user_id=$1", [
+      id,
+      "Extra " + i,
+    ]);
+    await query(
+      "insert into private.inventory(user_id,edition,code,quantity) values ($1,'special-demo','C1',2)",
+      [id],
+    );
+  }
+  const page0 = await search(ana);
+  const page1 = await search(ana, 1);
+  assert.equal(page0.results.length, 10);
+  assert.equal(page0.hasMore, true);
+  assert.equal(page0.results[0]?.alias, "Bea");
+  assert.equal(page1.results.length, 4);
+  assert.equal(page1.hasMore, false);
 
-  // Reserved stock and its retained copy cannot be edited away.
-  await as(ana);
-  await assert.rejects(stock(ana, 1, { "001": 1 }), /check constraint/);
-  await assert.rejects(stock(ana, 1, { "001": 0 }), /reserved/);
-  await as(bea);
-  await assert.rejects(stock(bea, 1, { "1": 1 }), /check constraint/);
+  const beaId = await idOf(ana, "Bea");
+  const beaCard = await card(ana, beaId);
+  assert.deepEqual(beaCard.duplicates, [
+    { code: "1", available: 2 },
+    { code: "B2", available: 1 },
+  ]);
+  assert.deepEqual(beaCard.missing, ["A1", "A2", "B1", "C1", "C2", "001"]);
+  assert.equal(beaCard.reputation.verified, false);
+  assert.equal(beaCard.reputation.newCollector, true);
+  await admin();
+  await run(`update auth.users set email_confirmed_at=now() where id='${bea}'`);
+  assert.equal((await card(ana, beaId)).reputation.verified, false);
+  await admin();
+  await run(
+    `update auth.users set phone='+300000000000', phone_confirmed_at=now() where id='${bea}'`,
+  );
+  assert.equal((await card(ana, beaId)).reputation.verified, true);
 
-  await as(ana);
-  const cancelled = await cancel(ana, accepted);
-  assert.equal(cancelled.state, "cancelled");
-  assert.deepEqual(await holds(), before);
-  await assert.rejects(cancel(ana, cancelled), /Trade changed/);
-  assert.deepEqual(await holds(), before);
-
-  // The released spare can now go to Cal.
-  await as(cal);
-  assert.equal((await accept(cal, toCal)).state, "accepted");
-  assert.deepEqual(await holds(), {
-    ...before,
-    reserved: 2,
-    claims: 2,
-    booked: 1,
-  });
+  await assert.rejects(card(ana, randomUUID()), /Collector not found/);
+  await admin();
+  await run(`insert into private.collector_blocks values ('${bea}','${ana}')`);
+  await assert.rejects(card(ana, beaId), /Collector not found/);
+  assert.ok(!(await search(ana)).results.some((r) => r.alias === "Bea"));
+  await as(dan);
+  await assert.rejects(
+    run("select * from private.trade_ratings"),
+    /permission denied/,
+  );
+  await assert.rejects(
+    run("select * from private.trade_reports"),
+    /permission denied/,
+  );
 });
 
-test("expiry, rejection, blocks and limits release holds exactly once", async (t) => {
+test("flexible trades reserve, cancel only mutually and settle by confirmation", async (t) => {
+  const {
+    query,
+    as,
+    stock,
+    card,
+    idOf,
+    propose,
+    accept,
+    cancel,
+    confirm,
+    report,
+    rate,
+    totals,
+    owned,
+  } = await setup(t);
+  const before = await totals();
+  assert.deepEqual(before, { reserved: 0, claims: 0, copies: 14 });
+  const beaId = await idOf(ana, "Bea");
+  const anaId = await idOf(bea, "Ana");
+  const two001 = [{ code: "001", units: 2 }];
+  const one1 = [{ code: "1", units: 1 }];
+
+  const request = randomUUID();
+  const offer = await propose(ana, beaId, two001, one1, request);
+  assert.equal(offer.state, "proposed");
+  assert.equal(offer.slot, null);
+  assert.deepEqual([offer.give, offer.receive], [two001, one1]);
+  assert.deepEqual(await propose(ana, beaId, two001, one1, request), offer);
+  await assert.rejects(
+    propose(ana, beaId, [{ code: "001", units: 0 }], one1),
+    /1 to 99 copies/,
+  );
+  await assert.rejects(
+    propose(ana, beaId, [{ code: "Z9", units: 1 }], one1),
+    /Unknown sticker/,
+  );
+  await assert.rejects(propose(ana, beaId, one1, one1), /appear once/);
+  await assert.rejects(
+    propose(ana, beaId, [{ code: "001", units: 4 }], one1),
+    /No longer available: 001/,
+  );
+  assert.deepEqual(await totals(), before, "proposals reserve nothing");
+
+  const accepted = await accept(bea, offer);
+  assert.equal(accepted.state, "accepted");
+  assert.deepEqual(await totals(), { ...before, reserved: 3, claims: 2 });
+  await as(ana);
+  await assert.rejects(stock(ana, 1, { "001": 2 }), /check constraint/);
+
+  // One side asking to cancel changes nothing until the other side agrees.
+  const asked = await cancel(ana, accepted);
+  assert.deepEqual(
+    [asked.state, asked.cancelRequested],
+    ["accepted", { me: true, partner: false }],
+  );
+  assert.deepEqual(await totals(), { ...before, reserved: 3, claims: 2 });
+  await as(bea);
+  const [seen] = await query<Trade[]>("select public.my_trades($1) as data", [
+    bea,
+  ]);
+  assert.deepEqual(seen?.cancelRequested, { me: false, partner: true });
+  assert.equal((await report(ana, asked)).reported, true);
+
+  const half = await confirm(ana, asked);
+  assert.deepEqual(
+    [half.state, half.confirmed],
+    ["accepted", { me: true, partner: false }],
+  );
+  await assert.rejects(confirm(dan, half), /Trade not found/);
+  await assert.rejects(report(dan, half), /Trade not found/);
+  const done = await confirm(bea, half);
+  assert.deepEqual([done.state, done.completion], ["completed", "confirmed"]);
+  assert.deepEqual(await totals(), before, "copies are conserved");
+  assert.deepEqual(await owned(ana), { "001": 2, "1": 1, A1: 2 });
+  assert.deepEqual(await owned(bea), { "001": 2, "1": 2, B2: 2 });
+  await as(ana);
+  await assert.rejects(stock(ana, 1, { A1: 3 }), /Stale/);
+  await assert.rejects(cancel(ana, done), /Trade changed/);
+
+  await assert.rejects(rate(dan, done, 5), /Completed trade not found/);
+  await rate(bea, done, 5, ["punctual"]);
+  await assert.rejects(rate(bea, done, 4), /Already rated/);
+  await assert.rejects(rate(ana, done, 4, ["spam"]), /check constraint/);
+  assert.equal(
+    (await card(bea, anaId)).reputation.ratings,
+    0,
+    "hidden until both rate",
+  );
+  await rate(ana, done, 4);
+  const anaRep = (await card(bea, anaId)).reputation;
+  assert.deepEqual(
+    [anaRep.rating, anaRep.ratings, anaRep.completed],
+    [5, 1, 1],
+  );
+  assert.equal((await card(ana, beaId)).reputation.rating, 4);
+
+  const a1 = [{ code: "A1", units: 1 }];
+  const b2 = [{ code: "B2", units: 1 }];
+  const second = await accept(bea, await propose(ana, beaId, a1, b2));
+  const beaAsked = await cancel(bea, second);
+  const cancelled = await cancel(ana, beaAsked);
+  assert.equal(cancelled.state, "cancelled");
+  assert.deepEqual(await totals(), before);
+
+  await propose(ana, beaId, a1, b2);
+  await assert.rejects(propose(ana, beaId, a1, b2), /Daily proposal limit/);
+});
+
+test("automatic completion, reports, blocks, limits and deletion guard", async (t) => {
   const {
     db,
     run,
     query,
     admin,
-    as,
-    slot,
-    matchId,
+    idOf,
     propose,
     accept,
-    cancel,
-    holds,
+    report,
+    totals,
+    owned,
+    card,
+    state,
   } = await setup(t);
-  const before = await holds();
-  const beaId = await matchId(ana, "Bea");
-  const calId = await matchId(ana, "Cal");
-  await as(ana);
-  const toBea = await propose(ana, beaId, ["001"], ["1"]);
-  const toCal = await propose(ana, calId, ["001"], ["B1"]);
-  await as(cal);
-  const rejected = await cancel(cal, toCal);
-  assert.equal(rejected.state, "rejected");
-  await as(ana);
-  const late = await propose(ana, calId, ["001"], ["B1"]);
+  const before = await totals();
+  const beaId = await idOf(ana, "Bea");
+  const calId = await idOf(ana, "Cal");
+  const line = (code: string) => [{ code, units: 1 }];
+  const t1 = await accept(
+    bea,
+    await propose(ana, beaId, line("001"), line("1")),
+  );
+  const t2 = await accept(
+    cal,
+    await propose(ana, calId, line("A1"), line("B1")),
+  );
+  await report(cal, t2, "no_show");
+
   await admin();
   await run(
-    `update private.trades set expires_at=now()-interval '1 second' where id='${late.id}'`,
+    `update private.trades set expires_at=now()-interval '1 second' where id in ('${t1.id}','${t2.id}')`,
   );
-  await as(cal);
-  await assert.rejects(accept(cal, late), /Trade expired/);
-
-  await as(bea);
-  await accept(bea, toBea);
-  assert.deepEqual(await holds(), {
-    ...before,
-    reserved: 2,
-    claims: 2,
-    booked: 1,
+  assert.equal(
+    await query<number>("select private.expire_trades() as data"),
+    1,
+  );
+  assert.deepEqual(await state(t1.id), {
+    state: "completed",
+    completion: "automatic",
   });
-  await run(
-    `update private.trades set expires_at=now()-interval '1 second' where id='${toBea.id}'`,
+  assert.deepEqual(
+    await state(t2.id),
+    { state: "accepted", completion: null },
+    "an open report pauses completion",
   );
-  assert.equal(
-    await query<number>("select private.expire_trades() as data"),
-    2,
+  assert.deepEqual(await owned(bea), { "001": 1, "1": 2, B2: 2 });
+  const beaRep = (await card(ana, beaId)).reputation;
+  assert.deepEqual(
+    [beaRep.rating, beaRep.ratings, beaRep.automaticRatings],
+    [5, 1, 1],
   );
+
+  await admin();
+  await assert.rejects(
+    run(`delete from auth.users where id='${ana}'`),
+    /Resolve pending trades/,
+  );
+  const reportId = (
+    await db.query<{ id: string }>(
+      "select id from private.trade_reports where trade_id=$1",
+      [t2.id],
+    )
+  ).rows[0]?.id;
   assert.equal(
-    await query<number>("select private.expire_trades() as data"),
+    await query<string>(
+      "select private.resolve_report($1,'cancelled') as data",
+      [reportId],
+    ),
+    "cancelled",
+  );
+  assert.deepEqual(await state(t2.id), {
+    state: "cancelled",
+    completion: null,
+  });
+  assert.deepEqual(await totals(), before);
+
+  // A block cancels open proposals but not accepted trades.
+  const t3 = await accept(
+    bea,
+    await propose(ana, beaId, line("001"), line("B2")),
+  );
+  const anaId = await idOf(bea, "Ana");
+  const t4 = await propose(bea, anaId, line("1"), line("A1"));
+  await admin();
+  await run(`insert into private.collector_blocks values ('${bea}','${ana}')`);
+  assert.equal((await state(t4.id))?.state, "cancelled");
+  assert.equal((await state(t3.id))?.state, "accepted");
+  await assert.rejects(
+    run(`delete from auth.users where id='${bea}'`),
+    /Resolve pending trades/,
+  );
+  await run(`delete from auth.users where id='${dan}'`);
+  assert.equal(
+    (await db.query("select from private.profiles where user_id=$1", [dan]))
+      .rows.length,
     0,
   );
-  assert.deepEqual(await holds(), before);
-  const states = (
-    await db.query<{ state: string }>(
-      "select state from private.trades order by created_at, id",
-    )
-  ).rows
-    .map((r) => r.state)
-    .sort();
-  assert.deepEqual(states, ["expired", "expired", "rejected"]);
 
-  // A block before handover cancels open trades in both directions.
-  await as(ana);
-  const again = await propose(ana, beaId, ["001"], ["1"]);
-  await as(bea);
-  await accept(bea, again);
-  const pending = await (async () => {
-    await as(ana);
-    return propose(ana, beaId, ["A1"], ["B2"]);
-  })();
-  assert.equal(pending.state, "proposed");
-  const anaId = await matchId(bea, "Ana");
-  await as(bea);
-  assert.equal(
-    await query<boolean>(
-      "select public.block_collector_match($1,'special-demo',$2) as data",
-      [bea, anaId],
-    ),
-    true,
-  );
-  assert.deepEqual(await holds(), before);
-  await as(ana);
-  const mine = await query<Trade[]>("select public.my_trades($1) as data", [
-    ana,
-  ]);
-  assert.deepEqual(
-    mine
-      .filter((x) => [again.id, pending.id].includes(x.id))
-      .map((x) => x.state),
-    ["cancelled", "cancelled"],
-  );
-  await assert.rejects(
-    propose(ana, beaId, ["001"], ["1"]),
-    /Match unavailable/,
-  );
-
-  // At most five open trades per pair.
-  for (let i = 0; i < 5; i++) await propose(ana, calId, ["001"], ["B1"]);
-  await assert.rejects(
-    propose(ana, calId, ["001"], ["B1"]),
-    /Too many open trades/,
-  );
-
-  // A full slot cannot be accepted.
+  // At most ten pending trades. Older proposals do not count against the daily limit.
+  const calSees = await idOf(cal, "Ana");
   await admin();
-  await run(`update private.slots set capacity=1, booked=1 where id=${slot}`);
-  const [open] = (
-    await (async () => {
-      await as(cal);
-      return query<Trade[]>("select public.my_trades($1) as data", [cal]);
-    })()
-  ).filter((x) => x.state === "proposed");
-  assert.ok(open);
-  await assert.rejects(accept(cal, open), /Slot unavailable/);
+  await run(`
+    insert into private.trades(edition,proposer,recipient,expires_at,created_at)
+    select 'special-demo','${cal}','${eve}',now()+interval '1 day',now()-interval '2 days'
+    from generate_series(1,10)`);
+  await assert.rejects(
+    propose(cal, calSees, line("B1"), line("A1")),
+    /Too many pending trades/,
+  );
 });

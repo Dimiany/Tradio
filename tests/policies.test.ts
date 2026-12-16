@@ -14,7 +14,7 @@ async function database(t: { after: (close: () => Promise<void>) => void }) {
  create role authenticated;
  create role anon;
  create schema auth;
- create table auth.users(id uuid primary key, raw_user_meta_data jsonb);
+ create table auth.users(id uuid primary key, raw_user_meta_data jsonb, email_confirmed_at timestamptz, phone text, phone_confirmed_at timestamptz);
  create function auth.uid() returns uuid language sql stable as $$
  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema auth to authenticated;`);
@@ -22,6 +22,8 @@ async function database(t: { after: (close: () => Promise<void>) => void }) {
     "000100_accounts",
     "000200_inventory",
     "000300_matching",
+    "000400_trades",
+    "000500_community",
   ])
     await db.exec(
       readFileSync(`supabase/migrations/20261216${migration}.sql`, "utf8"),
@@ -138,7 +140,17 @@ test("migration isolates identities, limits privileges and records area withdraw
   }
   await asUser(one);
   assert.deepEqual(await rows("select public.collector_profile() as profile"), [
-    { profile: { alias: "Aster", language: "el", area: "athens" } },
+    {
+      profile: {
+        alias: "Aster",
+        language: "el",
+        area: "athens",
+        avatar: null,
+        termsAccepted: false,
+        emailVerified: false,
+        phoneVerified: false,
+      },
+    },
   ]);
   await run("select public.save_collector_profile('Aster','el',null,false)");
   assert.deepEqual(await rows("select * from private.profile_locations"), []);

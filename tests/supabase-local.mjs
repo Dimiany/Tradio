@@ -89,6 +89,10 @@ assert.deepEqual((await b.rpc("collector_profile")).data, {
   area: null,
   alias: null,
   language: "en",
+  avatar: null,
+  termsAccepted: false,
+  emailVerified: true,
+  phoneVerified: false,
 });
 assert.ok((await write(b, "piraeus")).error);
 assert.ifError((await write(b, "athens", "Partner")).error);

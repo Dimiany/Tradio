@@ -39,7 +39,7 @@ export const accountCopy = {
     consent: "Save this area for local matching",
     privacy:
       "Optional. Enable matching separately in Trades for each album. Changing or removing your area turns off matching for all albums. No GPS is used.",
-    name: "Use 2–30 characters or leave blank.",
+    name: "Use 2–30 characters. A display name is required.",
     conflict: "That name is taken. Please choose another.",
     session:
       "Your profile and collection sync with your account. Reloading signs you out.",
@@ -95,7 +95,7 @@ export const accountCopy = {
     consent: "Αποθήκευση περιοχής για τοπικές ανταλλαγές",
     privacy:
       "Προαιρετικό. Ενεργοποίησε τις προτάσεις για κάθε άλμπουμ στις Ανταλλαγές. Η αλλαγή ή η αφαίρεση περιοχής απενεργοποιεί τις προτάσεις για όλα τα άλμπουμ. Δεν χρησιμοποιείται GPS.",
-    name: "Γράψε 2–30 χαρακτήρες ή άφησε το πεδίο κενό.",
+    name: "Γράψε 2–30 χαρακτήρες. Το όνομα είναι υποχρεωτικό.",
     conflict: "Το όνομα χρησιμοποιείται. Διάλεξε άλλο.",
     session:
       "Το προφίλ και η συλλογή συγχρονίζονται με τον λογαριασμό σου. Η επαναφόρτωση σε αποσυνδέει.",
