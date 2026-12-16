@@ -24,6 +24,7 @@ test("sync preserves edition codes and sends only absolute changes", () => {
 import { packPreview, suggestions } from "../src/preview";
 import { pageLinks } from "../src/paging";
 import {
+  parseFriends,
   parseInbox,
   parseMessage,
   parsePartner,
@@ -147,4 +148,23 @@ test("chat responses are validated before use", () => {
     }).conversations[0]?.last?.id,
     7,
   );
+});
+test("friend lists validate every entry", () => {
+  const partner = {
+    id: "10000000-0000-4000-8000-000000000001",
+    alias: "Ana",
+    avatar: "a01",
+    verified: true,
+  };
+  const since = "2026-12-16T10:00:00Z";
+  const friends = parseFriends({
+    friends: [{ ...partner, since }],
+    incoming: [],
+    outgoing: [],
+  });
+  assert.equal(friends.friends[0]?.alias, "Ana");
+  assert.throws(() =>
+    parseFriends({ friends: [partner], incoming: [], outgoing: [] }),
+  );
+  assert.throws(() => parseFriends({ friends: [], incoming: [] }));
 });

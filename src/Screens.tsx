@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
-import { styles as s, blue } from "./styles";
+import { styles as s, blue, theme } from "./styles";
 import { Button, Badge } from "./ui";
 import { packPreview, suggestions } from "./preview";
 import type { Album, Stock } from "./domain";
@@ -43,11 +43,11 @@ export function Pack({
         autoCapitalize="characters"
         autoCorrect={false}
         placeholder={t.enter}
-        placeholderTextColor="#636b83"
+        placeholderTextColor={theme.muted}
       />
       <Text style={s.muted}>{t.help}</Text>
       {invalid.length ? (
-        <Text accessibilityRole="alert" style={{ color: "#a3272a" }}>
+        <Text accessibilityRole="alert" style={{ color: theme.danger }}>
           {t.error} · {invalid.join(", ")}
         </Text>
       ) : (
@@ -94,7 +94,7 @@ export function Matches({
       {!open && <Text style={s.muted}>{t.sampleNote}</Text>}
       {!matches.length && (
         <View style={s.row}>
-          <Badge name="trades" bg="#fff0df" color="#aa5307" />
+          <Badge name="trades" bg={theme.warnSoft} color={theme.warn} />
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={s.strong}>{spare ? t.noMatch : t.noSpare}</Text>
             {!spare && <Text style={s.muted}>{t.need}</Text>}
@@ -110,7 +110,7 @@ export function Matches({
                   s.strong,
                   {
                     color: blue,
-                    backgroundColor: "#edf1ff",
+                    backgroundColor: theme.brandSoft,
                     padding: 12,
                     borderRadius: 12,
                   },

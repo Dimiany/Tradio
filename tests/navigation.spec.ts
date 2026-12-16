@@ -35,7 +35,9 @@ test("legacy stock, filters, demo matches, profile and local language", async ({
   await expect(page.getByText(/fictional inventories/)).toBeVisible();
   await button("Show numbers").click();
   await expect(page.getByText("You give · #1")).toBeVisible();
-  await button("Profile").click();
+  await page
+    .getByRole("button", { name: "Sign in or create an account" })
+    .click();
   await page.getByLabel("Display name").fill("Athena");
   await button("Save profile").click();
   await expect(page.getByText("Profile saved")).toBeVisible();

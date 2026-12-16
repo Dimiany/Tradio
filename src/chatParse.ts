@@ -165,3 +165,29 @@ export function parseInbox(value: unknown): Inbox {
     }),
   };
 }
+
+export type FriendEntry = Partner & { since: string };
+export type Friends = {
+  friends: FriendEntry[];
+  incoming: FriendEntry[];
+  outgoing: FriendEntry[];
+};
+export function parseFriends(value: unknown): Friends {
+  const data = object(value);
+  const list = (key: string) => {
+    const items = data[key];
+    if (!Array.isArray(items) || items.length > 500)
+      throw Error("Invalid friends");
+    return items.map((item) => {
+      const since = object(item).since;
+      if (typeof since !== "string" || Number.isNaN(Date.parse(since)))
+        throw Error("Invalid friends");
+      return { ...parsePartner(item), since };
+    });
+  };
+  return {
+    friends: list("friends"),
+    incoming: list("incoming"),
+    outgoing: list("outgoing"),
+  };
+}

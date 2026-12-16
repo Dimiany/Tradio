@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Pressable,
   ScrollView,
   Text,
   View,
@@ -10,15 +11,29 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { albums, change, summarize, type Album } from "./domain";
 import { useInventory } from "./useInventory";
 import { copy } from "./copy";
-import { styles as s } from "./styles";
+import { styles as s, theme } from "./styles";
 import { Navigation, useNavigation, type Tab } from "./Navigation";
 import { AlbumGrid, type Filter } from "./AlbumGrid";
 import { Matches, Pack, Profile } from "./Screens";
 import { CollectorMatches } from "./CollectorMatches";
 import { Overview, Selector } from "./Overview";
-import { Badge, Button } from "./ui";
-import { Access, AccountPanel } from "./AccountPanel";
-import { accounts, useAccount, remoteProfile } from "./accounts";
+import { Badge, Button, Icon } from "./ui";
+import {
+  Access,
+  Onboarding,
+  ProfilePanel,
+  SettingsPanel,
+} from "./AccountPanel";
+import { accountCopy } from "./accountCopy";
+import { UserMenu } from "./UserMenu";
+import { ChatInbox, ChatThread, useChat } from "./ChatScreens";
+import {
+  accounts,
+  accountEmail,
+  useAccount,
+  remoteProfile,
+  type CloudProfile,
+} from "./accounts";
 import {
   readPreferences,
   savePreferences,
@@ -40,7 +55,10 @@ export default function App() {
 
 function Dashboard({ owner }: { owner?: string }) {
   const { width } = useWindowDimensions();
-  const { tab, go } = useNavigation();
+  const { tab, param, go } = useNavigation();
+  const [cloud, setCloud] = useState<CloudProfile | null>(null);
+  const [email, setEmail] = useState("");
+  const chat = useChat(owner);
   const [prefs, setPrefs] = useState<Preferences>({
     alias: "",
     lang: deviceLanguage(),
@@ -65,6 +83,7 @@ function Dashboard({ owner }: { owner?: string }) {
       owner ? remoteProfile().catch(() => null) : null,
     ])
       .then(([preferences, profile]) => {
+        setCloud(profile);
         setPrefs(
           profile ? { ...preferences, lang: profile.language } : preferences,
         );
@@ -73,6 +92,9 @@ function Dashboard({ owner }: { owner?: string }) {
       .finally(() => setReady(true));
   }
   useEffect(load, []);
+  useEffect(() => {
+    if (owner) void accountEmail().then(setEmail);
+  }, [owner]);
   function update(next: Preferences) {
     setPrefs(next);
     const write = savePreferences(next, owner);
@@ -82,20 +104,59 @@ function Dashboard({ owner }: { owner?: string }) {
     );
     return write;
   }
-  function toggle() {
-    void update({ ...prefs, lang: lang === "el" ? "en" : "el" });
+  function setLanguage(language: typeof lang) {
+    void update({ ...prefs, lang: language });
+    // Signed-in collectors keep their language on the server too.
+    if (owner && cloud?.alias)
+      remoteProfile({ alias: cloud.alias, language, area: cloud.area }).then(
+        (next) => setCloud({ ...cloud, ...next }),
+        () => {},
+      );
   }
-  function navigate(next: Tab) {
+  function toggle() {
+    setLanguage(lang === "el" ? "en" : "el");
+  }
+  function navigate(next: Tab, value?: string) {
     choose(false);
     setFilter("all");
-    go(next);
+    go(next, value);
   }
+  const signOut = () => void accounts?.auth.signOut({ scope: "local" });
+  const user =
+    owner && cloud?.alias ? (
+      <UserMenu
+        t={{ ...t, signOut: accountCopy[lang].signOut }}
+        alias={cloud.alias}
+        avatar={cloud.avatar}
+        email={email}
+        go={navigate}
+        signOut={signOut}
+      />
+    ) : owner ? null : (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t.accountHint}
+        onPress={() => navigate("profile")}
+        style={({ pressed }) => [
+          s.pill,
+          { backgroundColor: theme.lime, borderColor: theme.lime },
+          pressed && { opacity: 0.7 },
+        ]}
+      >
+        <Icon name="profile" size={16} color={theme.brandDark} />
+        <Text style={{ color: theme.brandDark, fontWeight: "800" }}>
+          {t.account}
+        </Text>
+      </Pressable>
+    );
   const { bar, bottom } = Navigation({
     tab,
     go: navigate,
     t,
     toggle,
     compact: width < 960,
+    user,
+    unread: chat.inbox?.unread ?? 0,
   });
   if (!library || !ready)
     return problem ? (
@@ -110,7 +171,14 @@ function Dashboard({ owner }: { owner?: string }) {
         )}
       </View>
     ) : (
-      <ActivityIndicator />
+      <ActivityIndicator style={{ marginTop: 80 }} color={theme.brand} />
+    );
+  if (owner && cloud && (!cloud.alias || !cloud.termsAccepted))
+    return (
+      <ScrollView keyboardShouldPersistTaps="handled">
+        {bar}
+        <Onboarding owner={owner} lang={lang} profile={cloud} done={setCloud} />
+      </ScrollView>
     );
   const stock = library[album.id] ?? {};
   const { owned, spares } = summarize(stock);
@@ -135,7 +203,9 @@ function Dashboard({ owner }: { owner?: string }) {
     albums: t.album,
     scan: t.pack,
     trades: t.trades,
-    profile: t.profile,
+    chat: t.chat,
+    profile: owner ? t.myProfile : t.account,
+    settings: t.settings,
   };
   const compact = width < 780;
   const add = () => navigate("scan");
@@ -249,7 +319,7 @@ function Dashboard({ owner }: { owner?: string }) {
             </View>
           </>
         )}
-        {tab !== "home" && tab !== "profile" && (
+        {(tab === "albums" || tab === "scan" || tab === "trades") && (
           <>
             <View style={s.between}>
               <View style={{ gap: 6, flexShrink: 1 }}>
@@ -331,14 +401,46 @@ function Dashboard({ owner }: { owner?: string }) {
           ) : (
             <Matches album={album} stock={stock} t={t} />
           ))}
-        {tab === "profile" &&
+        {tab === "chat" &&
           (owner ? (
-            <AccountPanel
+            param ? (
+              <ChatThread
+                key={param}
+                owner={owner}
+                lang={lang}
+                partner={param}
+                back={() => navigate("chat")}
+                changed={chat.refresh}
+              />
+            ) : (
+              <ChatInbox
+                owner={owner}
+                lang={lang}
+                chat={chat}
+                open={(partner) => navigate("chat", partner)}
+              />
+            )
+          ) : (
+            <View style={[s.card, { alignItems: "center" }]}>
+              <Icon name="chat" size={40} color={theme.brandLine} />
+              <Text style={[s.muted, { textAlign: "center", maxWidth: 420 }]}>
+                {t.chatGuest}
+              </Text>
+              <Button
+                active
+                label={t.account}
+                hint={t.accountHint}
+                action={() => navigate("profile")}
+              />
+            </View>
+          ))}
+        {tab === "profile" &&
+          (owner && cloud ? (
+            <ProfilePanel
               owner={owner}
               lang={lang}
-              setLanguage={(language) =>
-                void update({ ...prefs, lang: language })
-              }
+              profile={cloud}
+              saved={setCloud}
               importStock={
                 Object.values(library).some((stock) => summarize(stock).owned)
                   ? undefined
@@ -348,6 +450,11 @@ function Dashboard({ owner }: { owner?: string }) {
                     }
               }
             />
+          ) : owner ? (
+            <View style={s.card}>
+              <Text style={s.muted}>{t.offline}</Text>
+              <Button label={t.reload} action={load} />
+            </View>
           ) : (
             <>
               <Access lang={lang} />
@@ -369,9 +476,17 @@ function Dashboard({ owner }: { owner?: string }) {
               />
             </>
           ))}
-        <Text style={[s.muted, { textAlign: "center", fontSize: 13 }]}>
-          {owner ? t.cloud : t.localOnly}
-        </Text>
+        {tab === "settings" && (
+          <SettingsPanel owner={owner} lang={lang} setLanguage={setLanguage} />
+        )}
+        <View style={{ gap: 6, paddingTop: 8 }}>
+          <Text style={[s.muted, { textAlign: "center", fontSize: 12 }]}>
+            {t.unofficial}
+          </Text>
+          <Text style={[s.muted, { textAlign: "center", fontSize: 12 }]}>
+            {owner ? t.cloud : t.localOnly}
+          </Text>
+        </View>
       </ScrollView>
       {bottom}
     </>

@@ -1,8 +1,9 @@
-// Chat between collectors. Screens come in sprint 9; this module holds the calls.
+// Chat between collectors: network calls. Screens live in ChatScreens.tsx.
 import { accounts } from "./accounts";
 import {
   count,
   isFriend,
+  parseFriends,
   parseInbox,
   parseMessage,
   parseThread,
@@ -83,6 +84,23 @@ export async function reportMessage(
     p_message: message,
     p_reason: reason,
   });
+}
+
+export async function fetchFriends(owner: string) {
+  return parseFriends(await chatRequest("my_friends", { p_owner: owner }));
+}
+
+/** A random v4 UUID for idempotent retries, with or without crypto.randomUUID. */
+export function clientId() {
+  const c = (globalThis as { crypto?: Crypto }).crypto;
+  if (c?.randomUUID) return c.randomUUID();
+  const b = new Uint8Array(16);
+  if (c?.getRandomValues) c.getRandomValues(b);
+  else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+  b[6] = (b[6]! & 0x0f) | 0x40;
+  b[8] = (b[8]! & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
 export async function requestFriend(owner: string, partner: string) {

@@ -93,6 +93,18 @@ export const copy = {
     next: "Next page",
     page: "Page",
     back: "Back",
+    chat: "Messages",
+    deletedCollector: "Deleted collector",
+    unread: "unread",
+    settings: "Settings",
+    myProfile: "My profile",
+    menu: "Account menu",
+    account: "Sign in",
+    accountHint: "Sign in or create an account",
+    unofficial:
+      "Unofficial fan app for collectors. Not affiliated with, endorsed or sponsored by any league, club or sticker publisher.",
+    chatGuest:
+      "Sign in to message collectors you trade with or add as friends.",
     previous: "Previous page",
   },
   el: {
@@ -189,6 +201,18 @@ export const copy = {
     next: "Επόμενη σελίδα",
     page: "Σελίδα",
     back: "Πίσω",
+    chat: "Μηνύματα",
+    deletedCollector: "Διαγραμμένος συλλέκτης",
+    unread: "μη αναγνωσμένα",
+    settings: "Ρυθμίσεις",
+    myProfile: "Το προφίλ μου",
+    menu: "Μενού λογαριασμού",
+    account: "Σύνδεση",
+    accountHint: "Σύνδεση ή δημιουργία λογαριασμού",
+    unofficial:
+      "Ανεπίσημη εφαρμογή συλλεκτών. Δεν σχετίζεται με καμία λίγκα, ομάδα ή εκδότη αυτοκόλλητων και δεν έχει την έγκρισή τους.",
+    chatGuest:
+      "Συνδέσου για να στέλνεις μηνύματα σε συλλέκτες με τους οποίους ανταλλάσσεις ή είστε φίλοι.",
     previous: "Προηγούμενη σελίδα",
   },
 };

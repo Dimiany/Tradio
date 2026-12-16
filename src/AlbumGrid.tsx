@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import type { Album, Stock } from "./domain";
 import type { Strings } from "./copy";
-import { styles as s, album as tone } from "./styles";
+import { styles as s, album as tone, theme } from "./styles";
 import { Button, Icon } from "./ui";
 import { pageLinks } from "./paging";
 import { Overlay } from "./Overlay";
@@ -193,7 +193,7 @@ export function AlbumGrid({
         <TextInput
           accessibilityLabel={t.search}
           placeholder={t.search}
-          placeholderTextColor="#636b83"
+          placeholderTextColor={theme.muted}
           style={[s.field, { minWidth: 155 }]}
           value={query}
           onChangeText={(v) => {

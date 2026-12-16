@@ -1,7 +1,7 @@
 export const accountCopy = {
   en: {
     linkSent:
-      "Check your email and open the link in this browser on this device. For recovery, set a new password in Profile.",
+      "Check your email and open the link in this browser on this device. For recovery, set a new password in Settings.",
     browserOnly:
       "Use the web app to register or reset your password, then sign in here.",
     resendLink: "Send a new link",
@@ -52,11 +52,42 @@ export const accountCopy = {
       "Only upload a guest collection that belongs to you. The original stays accessible in guest mode.",
     empty: "No guest inventory to copy.",
     copied: "Guest collection copied.",
+    signOut: "Sign out",
+    username: "Username",
+    usernameHelp:
+      "2–30 characters. Other collectors see this name. Offensive or misleading names are not allowed.",
+    welcome: "Welcome!",
+    welcomeText:
+      "Choose the username other collectors will see. You can change it later in your profile.",
+    terms:
+      "I accept the terms of use and understand this is an unofficial fan app.",
+    continue: "Continue",
+    notAllowed: "This name is not allowed. Please choose another.",
+    outdated: "The terms have changed. Reload the app and try again.",
+    avatar: "Avatar",
+    avatarN: "Avatar",
+    verified: "Email verified",
+    unverified: "Email not verified",
+    publicInfo: "Public profile",
+    preferences: "Preferences",
+    security: "Password and security",
+    signOutText: "Sign out of your account on this device.",
+    deleteTitle: "Delete account",
+    deleteText:
+      "Erases your email, username, avatar, area, collection, friends and messages. Completed trades and ratings stay and show as “Deleted collector”. This cannot be undone.",
+    deleteConfirm: "Type DELETE to confirm",
+    deleteWord: "DELETE",
+    deleteButton: "Delete my account",
+    deletePending:
+      "Finish or cancel your open trades, and wait for open reports to close, before deleting your account.",
+    guestSettings:
+      "As a guest, your collection and settings stay on this device only.",
+    collection: "Collection",
     retry: "Retry",
   },
   el: {
     linkSent:
-      "Άνοιξε τον σύνδεσμο του email στο ίδιο πρόγραμμα περιήγησης και στην ίδια συσκευή. Για ανάκτηση, όρισε νέο κωδικό στο Προφίλ.",
+      "Άνοιξε τον σύνδεσμο του email στο ίδιο πρόγραμμα περιήγησης και στην ίδια συσκευή. Για ανάκτηση, όρισε νέο κωδικό στις Ρυθμίσεις.",
     browserOnly:
       "Κάνε εγγραφή ή ανάκτηση κωδικού στην ιστοσελίδα και μετά συνδέσου εδώ.",
     resendLink: "Νέος σύνδεσμος",
@@ -108,6 +139,37 @@ export const accountCopy = {
       "Αντέγραψε τη συλλογή μόνο αν είναι δική σου. Το πρωτότυπο παραμένει ορατό στους επισκέπτες.",
     empty: "Δεν υπάρχει συλλογή επισκέπτη.",
     copied: "Η συλλογή αντιγράφηκε.",
+    signOut: "Αποσύνδεση",
+    username: "Όνομα χρήστη",
+    usernameHelp:
+      "2–30 χαρακτήρες. Το βλέπουν οι άλλοι συλλέκτες. Δεν επιτρέπονται προσβλητικά ή παραπλανητικά ονόματα.",
+    welcome: "Καλώς ήρθες!",
+    welcomeText:
+      "Διάλεξε το όνομα που θα βλέπουν οι άλλοι συλλέκτες. Μπορείς να το αλλάξεις αργότερα στο προφίλ σου.",
+    terms:
+      "Αποδέχομαι τους όρους χρήσης και καταλαβαίνω ότι η εφαρμογή είναι ανεπίσημη.",
+    continue: "Συνέχεια",
+    notAllowed: "Αυτό το όνομα δεν επιτρέπεται. Διάλεξε άλλο.",
+    outdated: "Οι όροι άλλαξαν. Φόρτωσε ξανά την εφαρμογή και δοκίμασε πάλι.",
+    avatar: "Εικόνα προφίλ",
+    avatarN: "Εικόνα",
+    verified: "Επιβεβαιωμένο email",
+    unverified: "Μη επιβεβαιωμένο email",
+    publicInfo: "Δημόσιο προφίλ",
+    preferences: "Προτιμήσεις",
+    security: "Κωδικός και ασφάλεια",
+    signOutText: "Αποσύνδεση από τον λογαριασμό σε αυτή τη συσκευή.",
+    deleteTitle: "Διαγραφή λογαριασμού",
+    deleteText:
+      "Σβήνει το email, το όνομα χρήστη, την εικόνα, την περιοχή, τη συλλογή, τους φίλους και τα μηνύματά σου. Οι ολοκληρωμένες ανταλλαγές και οι βαθμολογίες μένουν ως «Διαγραμμένος συλλέκτης». Δεν αναιρείται.",
+    deleteConfirm: "Γράψε ΔΙΑΓΡΑΦΗ για επιβεβαίωση",
+    deleteWord: "ΔΙΑΓΡΑΦΗ",
+    deleteButton: "Διαγραφή του λογαριασμού μου",
+    deletePending:
+      "Ολοκλήρωσε ή ακύρωσε τις ανοιχτές ανταλλαγές σου και περίμενε να κλείσουν οι ανοιχτές αναφορές πριν διαγράψεις τον λογαριασμό.",
+    guestSettings:
+      "Ως επισκέπτης, η συλλογή και οι ρυθμίσεις σου μένουν μόνο σε αυτή τη συσκευή.",
+    collection: "Συλλογή",
     retry: "Νέα προσπάθεια",
   },
 };

@@ -77,9 +77,18 @@ export function useAccount() {
   return owner;
 }
 export type Area = "athens" | "piraeus" | null;
-type CloudProfile = { alias: string | null; language: Language; area: Area };
+export type CloudProfile = {
+  alias: string | null;
+  language: Language;
+  area: Area;
+  avatar: string | null;
+  termsAccepted: boolean;
+  emailVerified: boolean;
+};
+/** The current terms version. The server rejects any other. */
+export const termsVersion = 1;
 export async function remoteProfile(
-  value?: CloudProfile,
+  value?: Pick<CloudProfile, "alias" | "language" | "area">,
 ): Promise<CloudProfile> {
   if (!accounts) throw Error("Missing configuration");
   const { data, error } = value
@@ -95,8 +104,38 @@ export async function remoteProfile(
     !data ||
     (data.alias !== null && typeof data.alias !== "string") ||
     (data.language !== "el" && data.language !== "en") ||
-    ![null, "athens", "piraeus"].includes(data.area)
+    ![null, "athens", "piraeus"].includes(data.area) ||
+    (data.avatar != null && !/^a(0[1-9]|1[0-2])$/.test(data.avatar))
   )
     throw Error("Invalid profile");
-  return data;
+  return {
+    alias: data.alias,
+    language: data.language,
+    area: data.area,
+    avatar: data.avatar ?? null,
+    termsAccepted: data.termsAccepted === true,
+    emailVerified: data.emailVerified === true,
+  };
+}
+async function call(name: string, params: Record<string, unknown>) {
+  if (!accounts) throw Error("Missing configuration");
+  const { error } = await accounts.rpc(name, params);
+  if (error) throw error;
+}
+export const acceptTerms = (owner: string) =>
+  call("accept_terms", { p_owner: owner, p_version: termsVersion });
+export const saveAvatar = (owner: string, avatar: string | null) =>
+  call("save_avatar", { p_owner: owner, p_avatar: avatar });
+/** Erases the account on the server, then drops the local session. */
+export async function deleteAccount(owner: string) {
+  await call("delete_account", { p_owner: owner });
+  await accounts?.auth.signOut({ scope: "local" });
+}
+export async function accountEmail() {
+  const { data } = (await accounts?.auth.getSession()) ?? { data: null };
+  return data?.session?.user.email ?? "";
+}
+/** Maps server error codes the screens explain to the user. */
+export function errorCode(e: unknown) {
+  return (e as { code?: string } | null)?.code ?? "";
 }
