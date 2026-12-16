@@ -81,7 +81,7 @@ export function Navigation({
     const color = desktop
       ? active
         ? album.lime
-        : "#e6dcf5"
+        : theme.onDark
       : active
         ? theme.brand
         : theme.muted;

@@ -1,44 +1,49 @@
 import { StyleSheet } from "react-native";
-// App theme: light surfaces, deep purple for brand and primary actions, lime for
-// success. The album keeps its own palette below.
+// App theme: warm cream surfaces, midnight navy for structure and text, coral
+// for primary actions, sunflower for highlights and mint for success. The
+// album keeps its own palette below. Every text pairing is at least 4.5:1.
 export const theme = {
-  brand: "#4b1a86",
-  brandDark: "#2b0d52",
-  brandSoft: "#f1eafb",
-  brandLine: "#dccdf2",
-  bg: "#f7f5fb",
-  ink: "#1f1235",
-  muted: "#5f5675",
-  line: "#e8e1f2",
-  lime: "#c6e03b",
-  // Lime text on white needs the darker shade for 4.5:1 contrast.
-  limeInk: "#4f6a00",
-  limeSoft: "#f2f8d4",
-  danger: "#b00020",
-  dangerSoft: "#fdecee",
+  brand: "#c8371d",
+  // Bright coral for large shapes and illustration only, never body text.
+  coral: "#ff6b4a",
+  brandDark: "#0f1b3d",
+  brandSoft: "#fdece6",
+  brandLine: "#e6dccd",
+  bg: "#fbf7f2",
+  ink: "#0f1b3d",
+  muted: "#5b6178",
+  line: "#ece4d8",
+  sun: "#ffc53d",
+  // Success text on white.
+  limeInk: "#0d7a5c",
+  limeSoft: "#e2f6ee",
+  danger: "#be123c",
+  dangerSoft: "#fdecef",
   warn: "#8a4b00",
   warnSoft: "#fff3e0",
-  magenta: "#a3155c",
-  magentaSoft: "#fbe7f1",
+  magenta: "#c8371d",
+  magentaSoft: "#fdece6",
+  // Light text on the navy header and hero.
+  onDark: "#c3c9e0",
 };
 export const blue = theme.brand,
   ink = theme.ink,
   line = theme.line;
-// Album palette: deep purple pages, lime for collected, magenta for duplicates.
+// Album palette: midnight pages, mint for collected, coral for duplicates.
 // Colours only. No third-party marks, logos or artwork.
 export const album = {
-  page: "#3b1466",
-  pageEdge: "#2a0d4d",
-  empty: "#4d1f7a",
-  emptyEdge: "#7a4aa6",
-  emptyText: "#e9dcf7",
-  lime: "#c6e03b",
-  limeEdge: "#a5bf22",
-  magenta: "#c8186e",
-  magentaEdge: "#ef5a9c",
-  // Duplicate counts on the lime tile. Contrast with lime is above 4.5:1.
-  red: "#b00020",
-  yellow: "#f5e52a",
+  page: "#14224d",
+  pageEdge: "#0b1430",
+  empty: "#22305e",
+  emptyEdge: "#3b4c85",
+  emptyText: "#d5dbf0",
+  lime: "#7ae6c3",
+  limeEdge: "#45c9a0",
+  magenta: "#ff6b4a",
+  magentaEdge: "#ff9478",
+  // Duplicate counts on the mint tile. Contrast with mint is above 4.5:1.
+  red: "#9b1030",
+  yellow: "#ffc53d",
 };
 export const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
