@@ -1,10 +1,16 @@
 import { useEffect, useState } from "react";
-import { Text, TextInput, View, Pressable } from "react-native";
+import { Text, TextInput, View, Pressable, Platform } from "react-native";
 import { Button } from "./ui";
 import { styles as s, blue } from "./styles";
 import { copy, type Language } from "./copy";
 import { accountCopy } from "./accountCopy";
-import { accounts, misconfigured, remoteProfile, type Area } from "./accounts";
+import {
+  accounts,
+  emailLinks,
+  misconfigured,
+  remoteProfile,
+  type Area,
+} from "./accounts";
 import { readLibrary } from "./storage";
 import { type Library, summarize } from "./domain";
 
@@ -144,7 +150,12 @@ export function Access({ lang }: { lang: Language }) {
           />
         </>
       )}
-      {verify && (
+      {verify && emailLinks && (
+        <Text accessibilityLiveRegion="polite" style={s.muted}>
+          {t.linkSent}
+        </Text>
+      )}
+      {verify && !emailLinks && (
         <>
           <Text style={s.muted}>{t.sent}</Text>
           <TextInput
@@ -161,27 +172,39 @@ export function Access({ lang }: { lang: Language }) {
       )}
       {failed && <Text accessibilityRole="alert">{t.failure}</Text>}
       <View style={s.row}>
-        <Button
-          active
-          disabled={disabled}
-          label={verify ? t.verify : t[mode]}
-          action={submit}
-        />
-        {verify && <Button disabled={busy} label={t.resend} action={resend} />}
+        {(!verify || !emailLinks) && (
+          <Button
+            active
+            disabled={disabled}
+            label={verify ? t.verify : t[mode]}
+            action={submit}
+          />
+        )}
+        {verify && (
+          <Button
+            disabled={busy}
+            label={emailLinks ? t.resendLink : t.resend}
+            action={resend}
+          />
+        )}
         {mode === "login" ? (
-          <>
-            <Button
-              disabled={busy}
-              label={t.signup}
-              action={() => switchTo("signup")}
-            />
-            <Button
-              link
-              disabled={busy}
-              label={t.reset}
-              action={() => switchTo("send")}
-            />
-          </>
+          emailLinks && Platform.OS !== "web" ? (
+            <Text style={s.muted}>{t.browserOnly}</Text>
+          ) : (
+            <>
+              <Button
+                disabled={busy}
+                label={t.signup}
+                action={() => switchTo("signup")}
+              />
+              <Button
+                link
+                disabled={busy}
+                label={t.reset}
+                action={() => switchTo("send")}
+              />
+            </>
+          )
         ) : (
           <Button
             disabled={busy}

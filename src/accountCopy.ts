@@ -1,5 +1,10 @@
 export const accountCopy = {
   en: {
+    linkSent:
+      "Check your email and open the link in this browser on this device. For recovery, set a new password in Profile.",
+    browserOnly:
+      "Use the web app to register or reset your password, then sign in here.",
+    resendLink: "Send a new link",
     previous:
       "An older device-only collection exists for this account. Upload it or copy your guest collection into the empty account. Both originals stay on this device.",
     upload: "Upload previous account collection",
@@ -49,6 +54,11 @@ export const accountCopy = {
     retry: "Retry",
   },
   el: {
+    linkSent:
+      "Άνοιξε τον σύνδεσμο του email στο ίδιο πρόγραμμα περιήγησης και στην ίδια συσκευή. Για ανάκτηση, όρισε νέο κωδικό στο Προφίλ.",
+    browserOnly:
+      "Κάνε εγγραφή ή ανάκτηση κωδικού στην ιστοσελίδα και μετά συνδέσου εδώ.",
+    resendLink: "Νέος σύνδεσμος",
     previous:
       "Βρέθηκε προηγούμενη τοπική συλλογή του λογαριασμού. Ανέβασέ την ή αντίγραψε τη συλλογή επισκέπτη. Τα πρωτότυπα μένουν στη συσκευή.",
     upload: "Μεταφόρτωση προηγούμενης συλλογής",

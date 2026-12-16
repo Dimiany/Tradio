@@ -36,3 +36,10 @@ jobs:
       - run: npm run test:e2e -- tests/account.spec.ts
         env:
           LOCAL_ACCOUNTS_TEST: "1"
+      - name: Test hosted-style email links against local Auth
+        env:
+          EXPO_PUBLIC_AUTH_EMAIL_MODE: link
+          LOCAL_ACCOUNTS_TEST: "1"
+        run: |
+          npm run build:web -- --clear
+          npm run test:e2e -- tests/account.spec.ts

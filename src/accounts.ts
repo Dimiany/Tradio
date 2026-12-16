@@ -6,6 +6,36 @@ import type { Language } from "./copy";
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+export const emailLinks = process.env.EXPO_PUBLIC_AUTH_EMAIL_MODE === "link";
+const linkBrowser =
+  emailLinks && Platform.OS === "web" && typeof window !== "undefined";
+// Email links open in a new tab. Persist only the PKCE verifier across that
+// navigation. Auth sessions and refresh tokens stay in the current tab's memory.
+function linkStorage() {
+  const memory = new Map<string, string>();
+  return {
+    getItem(k: string) {
+      return k.endsWith("-code-verifier")
+        ? window.localStorage.getItem(k)
+        : (memory.get(k) ?? null);
+    },
+    setItem(k: string, v: string) {
+      if (k.endsWith("-code-verifier")) window.localStorage.setItem(k, v);
+      else memory.set(k, v);
+    },
+    removeItem(k: string) {
+      if (k.endsWith("-code-verifier")) window.localStorage.removeItem(k);
+      else memory.delete(k);
+    },
+  };
+}
+if (linkBrowser && new URLSearchParams(window.location.search).has("code")) {
+  window.history.replaceState(
+    null,
+    "",
+    window.location.pathname + window.location.search + "#profile",
+  );
+}
 const valid =
   (url && /^https:\/\/[a-z\d.-]+(?::\d+)?\/?$/i.test(url)) ||
   (url && /^http:\/\/(127\.0\.0\.1|localhost|10\.0\.2\.2):\d+$/.test(url));
@@ -13,8 +43,11 @@ export const accounts =
   valid && url && key?.startsWith("sb_publishable_")
     ? createClient(url, key, {
         auth: {
-          persistSession: false,
-          detectSessionInUrl: false,
+          persistSession: linkBrowser,
+          ...(linkBrowser
+            ? { storage: linkStorage(), flowType: "pkce" as const }
+            : {}),
+          detectSessionInUrl: linkBrowser,
           autoRefreshToken: true,
         },
       })

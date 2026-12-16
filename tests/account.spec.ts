@@ -15,6 +15,8 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
     throw Error("Local Supabase only");
   const email = randomUUID() + "@example.com";
   const password = randomUUID();
+  const links = process.env.EXPO_PUBLIC_AUTH_EMAIL_MODE === "link";
+  const alias = links ? "AthenaLinks" : "Athena";
   const btn = (name: string) =>
     page.getByRole("button", { name, exact: true }).first();
   const field = (name: string) =>
@@ -36,7 +38,12 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
             const message = await (
               await request.get("http://127.0.0.1:54324/api/v1/message/" + m.ID)
             ).json();
-            code = message.HTML.match(/\b[0-9]{8}\b/)?.[0] ?? "";
+            code = links
+              ? (message.HTML.match(/href="([^"]+)"/)?.[1]?.replaceAll(
+                  "&amp;",
+                  "&",
+                ) ?? "")
+              : (message.HTML.match(/\b[0-9]{8}\b/)?.[0] ?? "");
             return !!code;
           }
           return false;
@@ -44,8 +51,16 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
         { timeout: 10000 },
       )
       .toBeTruthy();
-    await field("Email code").fill(code);
-    await btn("Verify email").click();
+    if (links) {
+      await expect(page.getByText(/Check your email/)).toBeVisible();
+      const link = new URL(code);
+      if (link.origin !== "http://127.0.0.1:54321")
+        throw Error("Expected local email link");
+      await page.goto(link.href);
+    } else {
+      await field("Email code").fill(code);
+      await btn("Verify email").click();
+    }
     await expect(btn("Sign out")).toBeVisible();
   }
   await page.goto("/#albums");
@@ -58,7 +73,7 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
   await page.getByRole("checkbox").click();
   await btn("Create account").click();
   await getCode("Confirm");
-  await field("Display name").fill("Athena");
+  await field("Display name").fill(alias);
   await btn("Athens").click();
   await expect(btn("Save profile")).toBeDisabled();
   await page.getByRole("checkbox").click();
@@ -97,7 +112,7 @@ test("verified account, profile, withdrawal, guest copy and sign-out isolation",
   await field("Password").fill(password);
   await btn("Sign in").click();
   await expect(btn("Sign out")).toBeVisible();
-  await expect(field("Display name")).toHaveValue("Athena");
+  await expect(field("Display name")).toHaveValue(alias);
   await btn("No area").click();
   await btn("Save profile").click();
   await expect(page.getByText("Profile saved")).toBeVisible();

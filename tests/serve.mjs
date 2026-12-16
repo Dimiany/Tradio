@@ -4,7 +4,8 @@ import { resolve, sep } from "node:path";
 
 const root = resolve("dist") + sep;
 createServer(async (req, res) => {
-  const path = resolve(root, req.url === "/" ? "index.html" : "." + req.url);
+  const pathname = new URL(req.url, "http://127.0.0.1:4173").pathname;
+  const path = resolve(root, pathname === "/" ? "index.html" : "." + pathname);
   if (!path.startsWith(root)) return res.writeHead(403).end();
   try {
     const data = await readFile(path);
