@@ -10,12 +10,12 @@ Tradio is a free web app for sticker collectors in Athens and Piraeus, run as a 
 
 ## Placeholders to fill in
 
-| Placeholder | Where | Needed |
-|---|---|---|
-| `[Controller legal name and address]` | Terms "About Tradio", privacy "Who is responsible" | The person or company responsible for the service |
-| `[privacy@tradio.gr]` | Same places | A working mailbox. Cloudflare Email Routing can forward it |
-| `[email provider]` | Privacy "Who can see it" | The SMTP provider chosen for account emails |
-| `[Hosting region and transfer safeguards to be confirmed.]` | Same section | Supabase project region, and the safeguards for Supabase, Cloudflare and the email provider if data leaves the EEA |
+| Placeholder                                                 | Where                                              | Needed                                                                                                             |
+| ----------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `[Controller legal name and address]`                       | Terms "About Tradio", privacy "Who is responsible" | The person or company responsible for the service                                                                  |
+| `[privacy@tradio.gr]`                                       | Same places                                        | A working mailbox. Cloudflare Email Routing can forward it                                                         |
+| `[email provider]`                                          | Privacy "Who can see it"                           | The SMTP provider chosen for account emails                                                                        |
+| `[Hosting region and transfer safeguards to be confirmed.]` | Same section                                       | Supabase project region, and the safeguards for Supabase, Cloudflare and the email provider if data leaves the EEA |
 
 ## Facts the reviewer can rely on
 
