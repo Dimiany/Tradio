@@ -14,7 +14,7 @@ test("damaged preferences leave the inventory accessible", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("legacy stock, filters, guest trades prompt, profile and local language", async ({
+test("legacy stock, filters, guest trades prompt, no guest name and local language", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -37,16 +37,11 @@ test("legacy stock, filters, guest trades prompt, profile and local language", a
     .getByRole("button", { name: "Sign in or create an account" })
     .first()
     .click();
-  await page.getByLabel("Display name").fill("Athena");
-  await button("Save profile").click();
-  await expect(page.getByText("Profile saved")).toBeVisible();
+  await expect(page.getByText("Guest display name")).toHaveCount(0);
   await button("Ελληνικά").click();
-  await expect(page.getByText("Γλώσσα")).toBeVisible();
+  await expect(page.getByText("Ανταλλαγές").first()).toBeVisible();
   await page.reload();
-  // Builds with an account backend label the guest field "Όνομα επισκέπτη".
-  await expect(page.getByLabel(/^(Ψευδώνυμο|Όνομα επισκέπτη)$/)).toHaveValue(
-    "Athena",
-  );
+  await expect(page.getByText("Ανταλλαγές").first()).toBeVisible();
   await button("Αρχική").click();
   await expect(button("Διπλά 1")).toBeVisible();
   expect(

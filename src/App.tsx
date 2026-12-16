@@ -14,7 +14,7 @@ import { copy, type Strings } from "./copy";
 import { styles as s, theme } from "./styles";
 import { Navigation, useNavigation, type Tab } from "./Navigation";
 import { AlbumGrid, type Filter } from "./AlbumGrid";
-import { Pack, Profile } from "./Screens";
+import { Pack } from "./Screens";
 import { CollectorMatches } from "./CollectorMatches";
 import { TradesScreen } from "./TradeScreens";
 import { Overview, Selector } from "./Overview";
@@ -460,25 +460,7 @@ function Dashboard({ owner }: { owner?: string }) {
               <Button label={t.reload} action={load} />
             </View>
           ) : (
-            <>
-              <Access lang={lang} />
-              <Profile
-                alias={prefs.alias}
-                t={
-                  accounts
-                    ? {
-                        ...t,
-                        alias:
-                          lang === "el"
-                            ? "Όνομα επισκέπτη"
-                            : "Guest display name",
-                      }
-                    : t
-                }
-                toggle={toggle}
-                save={(alias) => update({ ...prefs, alias })}
-              />
-            </>
+            <Access lang={lang} />
           ))}
         {tab === "settings" && (
           <SettingsPanel owner={owner} lang={lang} setLanguage={setLanguage} />

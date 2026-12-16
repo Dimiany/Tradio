@@ -37,9 +37,6 @@ export const copy = {
     language: "Language",
     apply: "Save profile",
     updated: "Profile saved",
-    disclaimer:
-      "These albums use sample checklists. Your inventory and preferences stay on this device. Clearing app data removes them.",
-    guest: "Collector",
     noMatch: "No reciprocal trades for this album yet.",
     give: "You give",
     receive: "You get",
@@ -141,9 +138,6 @@ export const copy = {
     language: "Γλώσσα",
     apply: "Αποθήκευση προφίλ",
     updated: "Το προφίλ αποθηκεύτηκε",
-    disclaimer:
-      "Οι κατάλογοι είναι ενδεικτικοί. Η συλλογή και οι ρυθμίσεις μένουν μόνο στη συσκευή σου. Αν διαγράψεις τα δεδομένα της εφαρμογής, θα χαθούν.",
-    guest: "Συλλέκτης",
     noMatch: "Δεν βρέθηκαν αμοιβαίες ανταλλαγές για αυτό το άλμπουμ.",
     give: "Δίνεις",
     receive: "Παίρνεις",
