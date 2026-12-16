@@ -39,6 +39,7 @@ const migrations = [
   "000600_chat",
   "000700_catalogue_427",
   "000800_account_erasure",
+  "000900_schedules",
 ];
 const user = (index: number) =>
   "20000000-0000-4000-8000-" + String(index).padStart(12, "0");
