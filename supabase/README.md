@@ -21,6 +21,14 @@ App sessions live in memory on both mobile and web. Reload or restart to return 
 - Inventory edits and explicit stock confirmation keep an opted-in edition eligible for 30 days. Matches exclude blocked accounts, outgoing holds and incoming claims in either direction. A match response exposes an opaque discovery ID, alias, band and relevant codes. Opening details rechecks availability. Lists refresh when entering Trades or selecting **Refresh matches**. Automatic discovery refresh belongs to the later sync sprint.
 - The matching RPCs use a dedicated database role. Apply this migration before distributing the matching client. Older clients can continue using their existing inventory and profile RPCs. To roll back the feature, roll back the client and revoke authenticated execution on the three matching RPCs while retaining opt-ins and blocks for a forward fix.
 
+## Trades
+
+- `propose_trade`, `accept_trade`, `cancel_trade`, `my_trades` and `trade_slots` run as the dedicated `sticker_trader` role. Every command takes the session owner and a client request ID. Repeating a request returns the stored response. Reusing an ID for different content fails. Commands that change state also take the trade version and return HTTP 409 if it is stale.
+- A proposal names an opaque discovery ID, 1–30 distinct codes each way in equal numbers and an upcoming public slot within 72 hours. Lines must belong to the current reciprocal match. Proposals reserve nothing and expire after 24 hours or at slot start. Limits: 20 proposals a day and five open trades per pair.
+- Acceptance locks the trade, both accounts in user ID order, the slot and the inventory rows. It then rechecks blocks, stock, claims and capacity. It reserves each giver's copy, claims each receiver's gap and books the slot in one transaction. A losing acceptance reports the codes that are no longer available. Accepted trades expire 12 hours after the slot ends.
+- Rejection, withdrawal, cancellation, expiry and a block release holds and slot capacity exactly once. `private.expire_trades()` is meant for a scheduled job, which is not configured yet. Commands refuse expired trades even if the job runs late. Handover confirmation and settlement are not implemented.
+- Venues and slots are added by an administrator. Profiles referenced by trades cannot be deleted until account deletion resolves them. `npm run test:db` checks the protocol sequentially in PGlite. True concurrent acceptance still needs testing against a local Postgres or Supabase stack.
+
 ## Disposable local development
 
 1. Install Docker and [Supabase CLI](https://supabase.com/docs/guides/local-development) 3.6.0. Run `supabase start` from the repository root. It applies the migrations to a fresh local stack. Avoid running two stacks on the same ports.
