@@ -1,7 +1,6 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Text, View } from "react-native";
 import { accountCopy } from "./accountCopy";
-import { areaName, countries, countryOf, isArea, type Area } from "./areas";
+import { areaName, countries, countryOf, type Area } from "./areas";
 import type { Language } from "./copy";
 import { Select } from "./Select";
 import { styles as s } from "./styles";
@@ -56,16 +55,3 @@ export function AreaPicker({
     </View>
   );
 }
-
-// The area chosen at sign-up waits on this device until the first sign-in,
-// when the account exists and onboarding saves it with the profile.
-const pendingKey = "signup-area";
-export async function keepPendingArea(area: Area) {
-  if (area) await AsyncStorage.setItem(pendingKey, area);
-  else await AsyncStorage.removeItem(pendingKey);
-}
-export async function readPendingArea(): Promise<Area> {
-  const value = await AsyncStorage.getItem(pendingKey);
-  return isArea(value) ? value : null;
-}
-export const clearPendingArea = () => AsyncStorage.removeItem(pendingKey);

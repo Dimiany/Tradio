@@ -105,7 +105,8 @@ export const copy = {
     welcomeAlbums:
       "Track the stickers you have, the ones you miss and your spares.",
     welcomeTrades: "Find collectors whose spares fill your gaps.",
-    welcomeChat: "Agree on swaps by chat and meet in public places.",
+    welcomeChat:
+      "Agree on your swaps by chat and arrange the exchange with other members!",
     welcomeAccount: "Sign in or create a free account to start.",
     welcomeEyebrow: "Sticker & card swaps",
     welcomeHeadline: "Every gap in your album has a collector with a spare.",
@@ -222,7 +223,7 @@ export const copy = {
     welcomeAlbums: "Κατάγραψε όσα έχεις, όσα σου λείπουν και τα διπλά σου.",
     welcomeTrades: "Βρες συλλέκτες που τα διπλά τους καλύπτουν τα κενά σου.",
     welcomeChat:
-      "Συμφώνησε ανταλλαγές μέσω chat και συναντηθείτε σε δημόσιο χώρο.",
+      "Συμφώνησε τις ανταλλαγές σου μέσω chat και συνεννοήσου με τα υπόλοιπα μέλη για την ανταλλαγή τους!",
     welcomeAccount: "Συνδέσου ή φτιάξε δωρεάν λογαριασμό για να ξεκινήσεις.",
     welcomeEyebrow: "Ανταλλαγές αυτοκόλλητων & καρτών",
     welcomeHeadline: "Για κάθε κενό στο άλμπουμ σου, κάποιος έχει το διπλό.",
