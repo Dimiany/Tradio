@@ -42,7 +42,10 @@ test("legacy stock, filters, demo matches, profile and local language", async ({
   await button("Ελληνικά").click();
   await expect(page.getByText("Γλώσσα")).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("Ψευδώνυμο")).toHaveValue("Athena");
+  // Builds with an account backend label the guest field "Όνομα επισκέπτη".
+  await expect(page.getByLabel(/^(Ψευδώνυμο|Όνομα επισκέπτη)$/)).toHaveValue(
+    "Athena",
+  );
   await button("Αρχική").click();
   await expect(button("Διπλά 1")).toBeVisible();
   expect(
