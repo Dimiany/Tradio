@@ -6,8 +6,9 @@ for (const width of [375, 1280]) {
     await page.goto("/");
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true }).first();
+    await button("Open album").click();
     await button("Add 1").click();
-    await button("+ Add a pack").click();
+    await button("Add a pack").click();
     await page.getByLabel("Sticker codes").fill("1, 2, 509");
     await expect(button("Add stickers (3)")).toBeDisabled();
     await page.getByLabel("Sticker codes").fill("1, 2, 2");

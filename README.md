@@ -1,14 +1,22 @@
 # Sticker trading platform
 
-**Kollato · Sticker albums & swaps** is the working title for a Greece-first mobile and web app with Greek and English interfaces. The first increment is a local collection tracker. The roadmap adds nearby partners and trades at public venues.
+**Sticker Exchange** is the temporary brand for a Greece-first mobile and web app with Greek and English interfaces. The current build tracks a collection locally and previews swaps with fictional collectors.
 
-## Run the first increment
+## Run the app
 
 Use Node 24 and npm. Run `npm ci`, then `npm run web` for the browser or `npm start` for Expo. No keys or backend setup are required.
 
 Open **Add a pack**, enter `1, 2, 2` and save. The album should show two collected numbers and one spare. Filter to duplicates, remove one copy and undo. Switch to the sample special edition to try distinct codes such as `001` and `1`.
 
-Both catalogues are synthetic. Counts are stored locally in the current browser profile or app installation. Use one tab at a time. Clearing app data removes this demo inventory. Accounts, Supabase sync, camera input, partner discovery and trade actions are pending.
+| Screen | What you can try |
+|---|---|
+| Home | Check progress, filter by collection status, switch albums and see your last five edits this session |
+| Albums | Search, page through numbers and adjust quantities. Undo the latest edit before switching albums or reloading |
+| Scan | Enter a pack manually, check new numbers and duplicates, then confirm. Drafts are separate for each album during this session |
+| Trades | Preview equal-sized swaps calculated from your own counts and fictional stock. Expand a suggestion to see both sides |
+| Profile | Set a local display name and language. This does not create an account |
+
+Web navigation uses hash routes such as `/#albums`. The app uses the same inventory storage key as the first iteration. Both catalogues are synthetic. Counts, selected album, display name and language stay in this browser profile or app installation. Use one tab at a time. Clearing app data removes these records. Accounts, Supabase sync, camera recognition, partner discovery and live trading are pending.
 
 Run `npm run typecheck`, `npm run format` and `npm test`. For browser tests run `npm run build:web`, `npx playwright install chromium` and `npm run test:e2e`.
 
@@ -22,19 +30,9 @@ The initial npm audit reported six moderate findings through `@expo/fingerprint`
 - [Implementation plan](IMPLEMENTATION_PLAN.md) describes the proposed app, database, security and rollout.
 - [Engineering guide for GPT 6.3 Astra](AGENTS.md) sets expectations for implementation, tests and review.
 
-## Naming decision
+## Branding
 
-The Greek phrase “Κόλλα το” evokes both sticking on a sticker and sealing an agreement with a high five. Test comprehension by showing the name and descriptor to Greek and international collectors for five seconds and asking what the product does. An [existing macOS app](https://appagg.com/macos/productivity/kollato-45637837.html?hl=en) uses the same name. Keep the title provisional until clearance.
-
-Use **`sticker-exchange`** for the repository. It describes the purpose, works across seasons and can stay stable when the public brand changes. Keep the product display name in a single configuration source. Choose permanent mobile identifiers only after confirming the organization and name.
-
-| Candidate | Appeal | Watch point |
-|---|---|---|
-| **Swaplino** | Makes swapping recognizable to English speakers and works across collections | Test pronunciation and spelling with Greek speakers |
-| **Dipliko** | Evokes the Greek word διπλά for duplicate stickers | Check similarity to [Dupliko](https://dupliko.co/), an existing software brand in a different market |
-| **Kollito** | Suggests both stickers and friendship to Greek speakers | Less self-explanatory outside Greece |
-
-These are working ideas. Before committing to a name, check exact and similar spellings in Greek and Latin scripts through [EUIPO and TMview](https://www.euipo.europa.eu/en/trade-marks/before-applying/availability), the Greek market, both app stores, relevant domains and social handles. Record results and obtain a rights review before publishing. No name or domain has been reserved.
+Keep the repository slug `sticker-exchange` stable. The display name comes from `app.json`. Check the eventual name in Greek and Latin scripts through [EUIPO and TMview](https://www.euipo.europa.eu/en/trade-marks/before-applying/availability), app stores and domain registries before publication. No name or domain has been reserved.
 
 ## Album presentation
 
