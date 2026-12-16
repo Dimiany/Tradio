@@ -21,7 +21,7 @@ jobs:
           curl -fsSL https://github.com/supabase/cli/releases/download/v3.6.0/supabase_linux_amd64.tar.gz -o "$RUNNER_TEMP/cli.tar.gz"
           echo "cbba6a39960ff3b4ca8c8052c0ae41dd150d15f0fa50fe1d86e29e2e96890327  $RUNNER_TEMP/cli.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/cli.tar.gz" -C "$RUNNER_TEMP" supabase
-          "$RUNNER_TEMP/supabase" start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /dev/null
+          "$RUNNER_TEMP/supabase" start -x storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /dev/null
           key=$("$RUNNER_TEMP/supabase" status -o env | sed -n 's/^PUBLISHABLE_KEY="\([^"]*\)"/\1/p')
           [[ "$key" == sb_publishable_* ]]
           echo "::add-mask::$key"

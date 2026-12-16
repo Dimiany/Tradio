@@ -63,6 +63,19 @@ async function signup(c) {
 assert.ok((await a.rpc("collector_profile")).error);
 await signup(a);
 await signup(b);
+const owner = (await a.auth.getUser()).data.user.id;
+const edit = (c, n) =>
+  c.rpc("commit_inventory", {
+    p_owner: owner,
+    p_revision: 0,
+    p_changes: [{ edition: "hoops-demo", code: "1", quantity: n }],
+  });
+assert.equal((await edit(b, 1)).error.code, "42501");
+const results = await Promise.all([edit(a, 1), edit(a, 2)]);
+assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+assert.equal((await a.rpc("inventory_snapshot")).data.revision, 1);
+assert.equal((await b.rpc("inventory_snapshot")).data.revision, 0);
+assert.deepEqual((await b.from("inventory_versions").select("*")).data, []);
 const write = (c, p_area) =>
   c.rpc("save_collector_profile", {
     p_area,
