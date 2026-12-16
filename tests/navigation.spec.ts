@@ -82,7 +82,7 @@ test("terms and privacy are readable without an account", async ({ page }) => {
     page.getByText(/Hellenic Data Protection Authority/),
   ).toBeVisible();
   await page.getByRole("button", { name: "Terms of use" }).click();
-  await expect(page.getByText(/at least 18/)).toBeVisible();
+  await expect(page.getByText(/one account per person/)).toBeVisible();
   await page.getByRole("button", { name: "Ελληνικά" }).first().click();
-  await expect(page.getByText(/τουλάχιστον 18 ετών/)).toBeVisible();
+  await expect(page.getByText(/Ένας λογαριασμός ανά άτομο/)).toBeVisible();
 });

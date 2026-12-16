@@ -123,9 +123,6 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await page.getByRole("tab", { name: "Create account" }).click();
   await field("Email").fill(email);
   await field("Password").fill(password);
-  await page
-    .getByRole("checkbox", { name: "I confirm I am 18 or older" })
-    .click();
   // The terms open over the form without losing what was typed.
   await btn("Terms of use").click();
   await btn("Back").click();
