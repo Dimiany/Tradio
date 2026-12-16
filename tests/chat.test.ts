@@ -38,6 +38,7 @@ const migrations = [
   "000500_community",
   "000600_chat",
   "000700_catalogue_427",
+  "000800_account_erasure",
 ];
 const user = (index: number) =>
   "20000000-0000-4000-8000-" + String(index).padStart(12, "0");
@@ -382,7 +383,8 @@ test("friends can chat without a trade; blocks close the chat", async (t) => {
 });
 
 test("reports, moderation, purge after 90 days and the deletion guard", async (t) => {
-  const { db, run, query, admin, as, send, thread, propose } = await setup(t);
+  const { db, run, query, admin, as, send, thread, inbox, propose, idOf } =
+    await setup(t);
   const trade = await propose(ana, bea);
   const rude = await send(bea, ana, "Rude message");
   const mine = await send(ana, bea, "My message");
@@ -470,9 +472,80 @@ test("reports, moderation, purge after 90 days and the deletion guard", async (t
     "Rude message",
     "the report keeps its copy",
   );
-  // The guard passes now. Past trades still keep the profile (known gap, see README).
+  // The guard passes now. Only the collector themselves can delete the account.
+  await as(ana);
   await assert.rejects(
-    run(`delete from auth.users where id='${bea}'`),
-    /trades_recipient_fkey/,
+    query("select public.delete_account($1)", [bea]),
+    /Wrong session/,
+  );
+  await as(bea);
+  await query("select public.delete_account($1)", [bea]);
+  await assert.rejects(
+    query("select public.delete_account($1)", [bea]),
+    /Inactive account/,
+  );
+  await assert.rejects(
+    query("select public.chat_conversations($1)", [bea]),
+    /inactive session/,
+  );
+
+  // The past trade keeps an empty, inactive profile.
+  await admin();
+  assert.deepEqual(
+    (
+      await db.query(
+        `select alias,avatar,active,deleted_at is not null deleted,match_id=$2 same_id,
+          (select count(*)::int from auth.users where id=$1) auth
+         from private.profiles where user_id=$1`,
+        [bea, idOf(bea)],
+      )
+    ).rows,
+    [
+      {
+        alias: null,
+        avatar: null,
+        active: false,
+        deleted: true,
+        same_id: false,
+        auth: 0,
+      },
+    ],
+  );
+  assert.deepEqual(
+    (await db.query(`select body,reported,status from private.message_reports`))
+      .rows,
+    [{ body: null, reported: null, status: "resolved" }],
+    "the report keeps its outcome without the text",
+  );
+  assert.equal(
+    await query<number>(
+      `select count(*)::int as data from private.messages m
+       join private.conversations c on c.id=m.conversation_id where $1 in (c.user_a,c.user_b)`,
+      [bea],
+    ),
+    0,
+  );
+  assert.equal(
+    await query<number>(
+      `select (select count(*) from private.inventory where user_id=$1)
+        + (select count(*) from public.inventory_versions where user_id=$1)
+        + (select count(*) from private.friendships where $1 in (user_a,user_b))
+        + (select count(*) from private.collector_blocks where $1 in (blocker,blocked))
+        + (select count(*) from private.location_events where user_id=$1)
+        + (select count(*) from public.chat_versions where user_id=$1) as data`,
+      [bea],
+    ),
+    0,
+  );
+  assert.deepEqual((await inbox(ana)).conversations, []);
+  await assert.rejects(send(ana, bea, "Still there?"), /Collector not found/);
+  await as(ana);
+  const history = await query<{ state: string; partner: { alias: null } }[]>(
+    "select public.my_trades($1) as data",
+    [ana],
+  );
+  assert.deepEqual(
+    history.map((h) => [h.state, h.partner.alias]),
+    [["withdrawn", null]],
   );
 });

@@ -6,7 +6,7 @@ The app always offers guest mode. With an account backend configured, Profile al
 
 The server keeps email in Auth. The profile functions `collector_profile` and `save_collector_profile` run with the caller’s limited permissions. Identity comes from the authenticated session. Aliases are unique ignoring case. Saving Athens or Piraeus requires explicit consent, and saving **No area** deletes that location. Consent history retains the decision and time without the former area. Discovery starts off for every album. There is no GPS collection.
 
-App sessions live in memory on both mobile and web. Reload or restart to return to guest mode. Select **Sign out** to request session revocation. No access or refresh tokens are written to AsyncStorage. On account changes the app discards editing state, drafts, undo and activity. Guest and legacy inventory data remain unencrypted on the device. Account deletion, encrypted native persistence and shared-device cleanup are future work.
+App sessions live in memory on both mobile and web. Reload or restart to return to guest mode. Select **Sign out** to request session revocation. No access or refresh tokens are written to AsyncStorage. On account changes the app discards editing state, drafts, undo and activity. Guest and legacy inventory data remain unencrypted on the device. Encrypted native persistence and shared-device cleanup are future work.
 
 ## Inventory sync
 
@@ -33,7 +33,7 @@ Product decisions of 16 December 2026 are recorded in [the decision record](../d
 - **Cancellation.** Before acceptance the proposer withdraws or the recipient rejects. After acceptance `cancel_trade` records a request, and holds are released only when both parties have asked. A block cancels open proposals only.
 - **Completion.** `confirm_trade` records each party's confirmation and the second settles the trade. Settlement moves copies, releases holds, clears claims and bumps both inventory revisions. After ten days `private.expire_trades()` completes accepted trades automatically with automatic five-star ratings, unless a report is open. Schedule it every few minutes. No scheduler is configured yet.
 - **Reports and ratings.** `report_trade` is available to either party at any time and pauses automatic completion. Moderators use `private.resolve_report(report, 'dismissed'|'completed'|'cancelled')` from SQL until an admin interface exists. `rate_trade` accepts 1–5 stars and up to four preset tags within 30 days of completion. Ratings stay hidden until both sides rate or seven days pass. One rating per rater per 30 days counts.
-- **Account deletion.** Deletion fails while the account has proposed or accepted trades or open reports. Closed trades still reference profiles, so full deletion and anonymization remain future work.
+- **Account deletion.** See [Account deletion](#account-deletion).
 - **Testing.** `npm run test:db` checks these rules sequentially in PGlite. Simultaneous requests and Realtime still need a local Supabase stack.
 
 ## Chat and friends
@@ -45,7 +45,17 @@ Product decisions are recorded in [the chat decision record](../docs/decisions/2
 - **Friends.** `request_friend` sends or accepts a request, `remove_friend` declines, withdraws or ends one, `my_friends` lists friends and requests, and `block_collector` blocks from any screen.
 - **Realtime.** `public.chat_versions` holds one counter per user, readable only by its owner. Clients subscribe to it and refetch.
 - **Moderation and retention.** `report_message` keeps a copy of the text. Moderators run `private.resolve_message_report(report, 'dismissed'|'hidden')`. `private.purge_messages()` deletes messages older than 90 days unless the pair has an open trade or report. Schedule it with `private.expire_trades()`. No scheduler is configured yet.
-- **Account deletion.** Open message reports also block deletion.
+- **Account deletion.** Open message reports also block deletion. Deletion removes every conversation of the deleted collector.
+
+## Account deletion
+
+Decision record: [account deletion](../docs/decisions/2026-12-16-account-deletion.md). Migration `000800_account_erasure`.
+
+- `delete_account(p_owner)` deletes the caller's Auth user. Deleting the user from the dashboard or the admin API has the same effect.
+- A trigger runs first. It refuses with `PT409` while a trade is proposed or accepted, or a trade or message report is open. Otherwise it erases the area, consent history, collection, claims, friends, blocks, conversations with all their messages, and the text of resolved reports about the collector.
+- Collectors without trades, ratings or reports are removed entirely. Otherwise the profile stays as an inactive, empty record (`deleted_at`, no alias, no avatar, new discovery ID). Partners see past trades with `alias: null`. Clients show **Deleted collector**.
+- Issued access tokens stay valid until they expire. Every RPC rejects the inactive or missing profile.
+- Rollback: drop the trigger and the function. Do not restore the old `auth.users` foreign key while anonymized profiles exist.
 
 ## Catalogue
 
