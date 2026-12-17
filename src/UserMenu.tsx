@@ -10,6 +10,7 @@ import { Avatar } from "./Avatar";
 import { BackButton, Icon, type Glyph } from "./ui";
 import { styles as s, theme } from "./styles";
 import type { Language, Strings } from "./copy";
+import { requestCopy } from "./requestCopy";
 import type { Tab } from "./Navigation";
 
 type Item = {
@@ -57,6 +58,11 @@ export function UserMenu({
   const items: Item[] = [
     { label: t.myProfile, icon: "profile", action: () => go("profile") },
     { label: t.settings, icon: "settings", action: () => go("settings") },
+    {
+      label: requestCopy[lang].support,
+      icon: "chat",
+      action: () => go("support"),
+    },
     { label: t.signOut, icon: "logout", action: signOut, danger: true },
   ];
   return (
