@@ -67,7 +67,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   const welcome = async () => {
     await expect(page.getByText("Welcome to Tradio")).toBeVisible();
     await expect(btn("Albums")).toHaveCount(0);
-    await expect(page.getByText(/ \/ 427/)).toHaveCount(0);
+    await expect(page.getByText(/ \/ 980/)).toHaveCount(0);
   };
   const menu = async (item: string) => {
     await btn("Account menu").click();
@@ -189,9 +189,16 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   ).toBeVisible();
   await expect(page.getByText("Demo", { exact: true })).toHaveCount(0);
   await btn("Albums").click();
-  await expect(page.getByText("0 / 427")).toBeVisible();
-  await btn("Add 1").click();
-  await expect(page.getByText("1 / 427")).toBeVisible();
+  await expect(page.getByText("0 / 980")).toBeVisible();
+  // Quick add works whatever section is open.
+  const quick = async (target: Page, code: string) => {
+    await target.getByLabel("Quick add").fill(code);
+    await target
+      .getByRole("button", { name: "Add 1 sticker", exact: true })
+      .click();
+  };
+  await quick(page, "00");
+  await expect(page.getByText("1 / 980")).toBeVisible();
   const second = await browser.newPage({ locale: "en-US" });
   record("second", second);
   await second.goto("http://127.0.0.1:4173/#profile");
@@ -204,21 +211,21 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   const other = (name: string) =>
     second.getByRole("button", { name, exact: true }).first();
   await other("Albums").click();
-  await expect(second.getByText("1 / 427")).toBeVisible();
-  await btn("Add 2").click();
-  await expect(page.getByText("2 / 427")).toBeVisible();
-  await expect(second.getByText("2 / 427")).toBeVisible({ timeout: 10000 });
-  await other("Add 3").click();
-  await expect(second.getByText("3 / 427")).toBeVisible();
+  await expect(second.getByText("1 / 980")).toBeVisible();
+  await quick(page, "FWC 1");
+  await expect(page.getByText("2 / 980")).toBeVisible();
+  await expect(second.getByText("2 / 980")).toBeVisible({ timeout: 10000 });
+  await quick(second, "FWC 2");
+  await expect(second.getByText("3 / 980")).toBeVisible();
   // Chromium throttles background pages, so Realtime delivery there can take
   // longer than the timeout. Coming back to the page refetches, as on a phone.
   await page.bringToFront();
-  await expect(page.getByText("3 / 427")).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText("3 / 980")).toBeVisible({ timeout: 10000 });
   await expect(btn("↶ Undo")).toHaveCount(0);
   await second.bringToFront();
   await other("↶ Undo").click();
   await page.bringToFront();
-  await expect(page.getByText("2 / 427")).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText("2 / 980")).toBeVisible({ timeout: 10000 });
   await second.close();
   await menu("Sign out");
   await welcome();
@@ -239,10 +246,10 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
     ),
   ).toBeVisible();
   await btn("Albums").click();
-  await expect(page.getByText("2 / 427")).toBeVisible();
+  await expect(page.getByText("2 / 980")).toBeVisible();
   // The session survives a reload. Signing out returns to the welcome page.
   await page.reload();
-  await expect(page.getByText("2 / 427")).toBeVisible();
+  await expect(page.getByText("2 / 980")).toBeVisible();
   await menu("Sign out");
   await welcome();
   await btn("Forgot password?").click();
