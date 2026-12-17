@@ -151,6 +151,7 @@ export function AlbumView({
             style={{
               marginTop: "auto",
               fontSize: 12,
+              lineHeight: 15,
               fontWeight: "700",
               color: n > 1 ? tone.spare : n ? theme.limeInk : theme.muted,
             }}

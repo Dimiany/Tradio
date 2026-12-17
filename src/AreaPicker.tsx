@@ -44,10 +44,9 @@ export function AreaPicker({
             onChange={(city) => onChange(city || country.code)}
             options={[
               { value: "", label: t.anyCity },
-              ...country.cities.map((c) => ({
-                value: c,
-                label: areaName(c, lang),
-              })),
+              ...country.cities
+                .map((c) => ({ value: c, label: areaName(c, lang) }))
+                .sort((a, b) => a.label.localeCompare(b.label, lang)),
             ]}
           />
         </View>
