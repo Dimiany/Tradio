@@ -424,6 +424,9 @@ const slots = [1, 1, 0, 1, 2, 1, 1, 0, 1, 1, 1, 0, 0, 1, 1, 2, 1, 1];
 /** Albums shown on the welcome page, in catalogue order: up to four. */
 const showcase = catalogue.filter((a) => a.status !== "demo").slice(0, 4);
 
+/** Sample numbers for an album whose checklist is not out yet. */
+const placeholderCodes = Array.from({ length: 18 }, (_, i) => String(i + 1));
+
 /** Eighteen real codes from the first section long enough, else the first ones. */
 function sampleCodes(album: Album) {
   const section = album.sections.find((x) => x.codes.length >= 18);
@@ -455,7 +458,8 @@ function AlbumCard({
   const owned = Math.round(total * (0.72 - shift * 0.11));
   const spares = Math.round(total * 0.04);
   const pct = total ? Math.round((owned / total) * 100) : 0;
-  const codes = sampleCodes(album);
+  // Albums without a checklist yet show placeholder numbers, not question marks.
+  const codes = soon ? placeholderCodes : sampleCodes(album);
   return (
     <View style={[panel, { width, borderRadius: 24, padding: 20, gap: 14 }]}>
       <View style={[s.between, { flexWrap: "nowrap", minHeight: 48 }]}>
@@ -468,7 +472,7 @@ function AlbumCard({
           </Text>
           <Text style={{ color: theme.muted, fontSize: 12.5 }}>
             {soon
-              ? t.comingSoonHint
+              ? t.comingSoonPreview
               : fill(t.sampleStats, { owned, total, spares })}
           </Text>
         </View>
@@ -516,7 +520,7 @@ function AlbumCard({
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap }}>
         {slots.map((base, i) => {
-          const v = soon ? 0 : (slots[(i + shift * 5) % slots.length] ?? base);
+          const v = slots[(i + shift * 5) % slots.length] ?? base;
           const code = codes[i];
           const [, prefix, number] = code?.match(/^([A-Z]+)\s*(\d+)$/) ?? [];
           return (
@@ -556,7 +560,7 @@ function AlbumCard({
                   color: v ? theme.ink : theme.faint,
                 }}
               >
-                {soon ? "?" : (number ?? code ?? "")}
+                {number ?? code ?? ""}
               </Text>
               {v === 2 && (
                 <View
