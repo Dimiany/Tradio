@@ -164,7 +164,7 @@ export function Navigation({
                 justifyContent: "center",
               }}
             >
-              <Text style={{ color: "white", fontSize: 11, fontWeight: "800" }}>
+              <Text style={{ color: "white", fontSize: 12, fontWeight: "800" }}>
                 {count > 99 ? "99+" : count}
               </Text>
             </View>
@@ -175,7 +175,7 @@ export function Navigation({
           style={{
             maxWidth: "100%",
             color,
-            fontSize: compact ? 11 : 15,
+            fontSize: compact ? 12 : 15,
             fontWeight: active ? "700" : "500",
             textAlign: "center",
           }}

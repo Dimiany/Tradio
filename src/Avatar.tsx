@@ -73,6 +73,7 @@ export function AvatarPicker({
           key={id}
           disabled={disabled}
           accessibilityRole="radio"
+          aria-checked={value === id}
           accessibilityLabel={label(i + 1)}
           accessibilityState={{ checked: value === id, disabled }}
           onPress={() => choose(id)}
@@ -85,6 +86,24 @@ export function AvatarPicker({
           })}
         >
           <Avatar id={id} size={48} />
+          {value === id && (
+            <Text
+              style={{
+                position: "absolute",
+                right: 0,
+                bottom: 0,
+                backgroundColor: theme.brandSoft,
+                color: theme.ink,
+                borderRadius: 10,
+                width: 20,
+                lineHeight: 20,
+                textAlign: "center",
+                fontSize: 14,
+              }}
+            >
+              ✓
+            </Text>
+          )}
         </Pressable>
       ))}
     </View>

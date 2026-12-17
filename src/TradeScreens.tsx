@@ -1,6 +1,6 @@
 import { parseTrust } from "./trustParse";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { Text, View, useWindowDimensions } from "react-native";
 import { clientId } from "./chat";
 import { errorCode } from "./accounts";
 import type { Album, Stock } from "./domain";
@@ -110,7 +110,7 @@ function ReputationLine({
             {
               alignSelf: "flex-start",
               backgroundColor: theme.brandSoft,
-              color: theme.brandDark,
+              color: theme.ink,
               paddingHorizontal: 8,
               borderRadius: 8,
             },
@@ -163,6 +163,7 @@ export function TradesScreen({
   message: (partner: string) => void;
 }) {
   const t = tradeCopy[lang];
+  const phone = useWindowDimensions().width < 780;
   const [trades, setTrades] = useState<Trade[]>();
   const [failed, setFailed] = useState(false);
   const [view, setView] = useState<"open" | "history">("open");
@@ -188,6 +189,19 @@ export function TradesScreen({
       detail ? x.id === id : (view === "open") === isOpen(x),
     ) ?? [];
   const openCount = trades?.filter(isOpen).length ?? 0;
+  const search = (
+    <CollectorSearch
+      key={album.id}
+      owner={owner}
+      lang={lang}
+      album={album}
+      open={(id) => {
+        setNotice("");
+        open("collector:" + id);
+      }}
+    />
+  );
+  if (panel === "search") return search;
   if (id && (panel === "collector" || panel === "proposal"))
     return (
       <CollectorPanel
@@ -213,6 +227,9 @@ export function TradesScreen({
 
   return (
     <>
+      {phone && !detail && (
+        <Button active wide label={t.find} action={() => open("search")} />
+      )}
       <View style={s.card}>
         {!detail && (
           <View style={[s.between, { flexWrap: "wrap" }]}>
@@ -220,12 +237,14 @@ export function TradesScreen({
             <View style={[s.row, { flexWrap: "wrap" }]}>
               <Button
                 label={`${t.active} (${openCount})`}
-                active={view === "open"}
+                active={!phone && view === "open"}
+                icon={view === "open" ? "check" : undefined}
                 action={() => setView("open")}
               />
               <Button
                 label={t.history}
-                active={view === "history"}
+                active={!phone && view === "history"}
+                icon={view === "history" ? "check" : undefined}
                 action={() => setView("history")}
               />
             </View>
@@ -257,18 +276,7 @@ export function TradesScreen({
           </Text>
         )}
       </View>
-      {!detail && (
-        <CollectorSearch
-          key={album.id}
-          owner={owner}
-          lang={lang}
-          album={album}
-          open={(id) => {
-            setNotice("");
-            open("collector:" + id);
-          }}
-        />
-      )}
+      {!detail && !phone && search}
     </>
   );
 }
@@ -405,7 +413,11 @@ function TradeItem({
               key={action}
               label={t[action]}
               hint={`${t[action]} · ${alias}`}
-              active={action === "accept" || action === "confirm"}
+              active={
+                !detail &&
+                !prompt &&
+                (action === "accept" || action === "confirm")
+              }
               disabled={busy}
               icon={
                 action === "report"
@@ -444,6 +456,7 @@ function TradeItem({
                 key={r}
                 label={t.reasons[r]}
                 active={reason === r}
+                icon={reason === r ? "check" : undefined}
                 action={() => setReason(r)}
               />
             ))}
@@ -469,6 +482,7 @@ function TradeItem({
                 label={"★".repeat(n)}
                 hint={t.stars(n)}
                 active={stars === n}
+                icon={stars === n ? "check" : undefined}
                 action={() => setStars(n)}
               />
             ))}
@@ -482,6 +496,7 @@ function TradeItem({
                   key={tag}
                   label={t.tags[tag]}
                   active={on}
+                  icon={on ? "check" : undefined}
                   disabled={!on && tags.length >= 4}
                   action={() =>
                     setTags(on ? tags.filter((x) => x !== tag) : [...tags, tag])
@@ -519,6 +534,7 @@ function CollectorSearch({
   open: (id: string) => void;
 }) {
   const t = tradeCopy[lang];
+  const phone = useWindowDimensions().width < 780;
   const [results, setResults] =
     useState<(SearchResult & { trustSource: unknown })[]>();
   const [page, setPage] = useState(0);
@@ -545,17 +561,19 @@ function CollectorSearch({
   return (
     <View style={s.card}>
       <Text style={s.section}>{t.find}</Text>
-      <Text style={s.muted}>{t.findIntro(album[lang])}</Text>
+      <Text style={s.muted}>
+        {phone ? album[lang] : t.findIntro(album[lang])}
+      </Text>
       <Notice text={notice} />
       {!results && busy && <Text style={s.muted}>{t.loading}</Text>}
       {results && !results.length && <Text style={s.muted}>{t.noResults}</Text>}
-      {results?.map((r) => (
+      {results?.map((r, i) => (
         <View
           key={r.id}
           style={[
             s.row,
             {
-              flexWrap: "nowrap",
+              flexWrap: phone ? "wrap" : "nowrap",
               paddingTop: 12,
               borderTopWidth: 1,
               borderColor: theme.line,
@@ -563,7 +581,7 @@ function CollectorSearch({
           ]}
         >
           <Avatar id={r.avatar} name={r.alias} size={44} />
-          <View style={{ flex: 1, gap: 2 }}>
+          <View style={{ flex: 1, minWidth: phone ? "65%" : 0, gap: 2 }}>
             <Text style={s.strong} numberOfLines={1}>
               {r.alias}
               {r.reputation.verified ? " ✓" : ""}
@@ -587,6 +605,8 @@ function CollectorSearch({
             )}
           </View>
           <Button
+            active={phone && i === 0}
+            wide={phone}
             label={t.view}
             hint={`${t.view} · ${r.alias}`}
             action={() => open(r.id)}
@@ -623,7 +643,9 @@ function Stepper({
         s.row,
         {
           flexWrap: "nowrap",
-          paddingHorizontal: 10,
+          paddingHorizontal: 6,
+          gap: 6,
+          maxWidth: "100%",
           paddingVertical: 4,
           borderRadius: 14,
           borderWidth: 1,
@@ -632,7 +654,7 @@ function Stepper({
         },
       ]}
     >
-      <Text style={[s.strong, { minWidth: 44 }]}>#{code}</Text>
+      <Text style={[s.strong, { minWidth: 44, flexShrink: 1 }]}>#{code}</Text>
       <Button
         label="−"
         hint={t.remove(code)}
@@ -675,6 +697,7 @@ function CollectorPanel({
   proposed: (trade: Trade) => void;
 }) {
   const t = tradeCopy[lang];
+  const phone = useWindowDimensions().width < 780;
   const [card, setCard] = useState<CollectorCard & { trustSource: unknown }>();
   const [give, setGive] = useState<Record<string, number>>({});
   const [receive, setReceive] = useState<Record<string, number>>({});
@@ -736,40 +759,71 @@ function CollectorPanel({
     }
   }
 
-  return (
-    <View style={s.card}>
-      <View style={[s.row, { flexWrap: "nowrap" }]}>
-        <Avatar id={card.avatar} name={card.alias} size={56} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text accessibilityRole="header" style={s.section}>
-            {card.alias}
-          </Text>
-          {card.reputation.verified && (
-            <Text style={[s.muted, { color: theme.limeInk }]}>
-              ✓ {t.verified}
-            </Text>
-          )}
-          <ReputationLine
-            trustSource={card.trustSource}
-            reputation={card.reputation}
-            t={t}
-          />
-          {!!place(card.area, card.band, t) && (
-            <Text style={s.muted}>{place(card.area, card.band, t)}</Text>
-          )}
-        </View>
+  const summary = (
+    <>
+      <View style={phone ? { gap: 8 } : s.between}>
+        <Text style={s.strong}>
+          {t.total(units(giveLines), units(receiveLines))}
+        </Text>
         <Button
-          icon="chat"
-          label={t.message}
-          hint={`${t.message} · ${card.alias}`}
-          action={() => message(card.id)}
+          wide={phone}
+          active
+          icon="trades"
+          label={t.send}
+          disabled={busy || !ready}
+          action={() => void send()}
         />
       </View>
+      <Notice text={notice} />
+    </>
+  );
+  const messageButton = (
+    <Button
+      icon="chat"
+      label={t.message}
+      hint={`${t.message} · ${card.alias}`}
+      action={() => message(card.id)}
+    />
+  );
+  return (
+    <View style={s.card}>
+      {phone && <Text style={s.muted}>{album[lang]}</Text>}
+      {phone && !propose ? (
+        <Text style={s.section}>{card.alias}</Text>
+      ) : (
+        <View style={[s.row, { flexWrap: "nowrap" }]}>
+          <Avatar id={card.avatar} name={card.alias} size={56} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text accessibilityRole="header" style={s.section}>
+              {card.alias}
+            </Text>
+            {card.reputation.verified && (
+              <Text style={[s.muted, { color: theme.limeInk }]}>
+                ✓ {t.verified}
+              </Text>
+            )}
+            <ReputationLine
+              trustSource={card.trustSource}
+              reputation={card.reputation}
+              t={t}
+            />
+            {!!place(card.area, card.band, t) && (
+              <Text style={s.muted}>{place(card.area, card.band, t)}</Text>
+            )}
+          </View>
+          {!phone && messageButton}
+        </View>
+      )}
+      {phone && propose && (
+        <Button active wide label={t.propose} action={propose} />
+      )}
+      {phone && propose && messageButton}
       {propose ? (
-        <Button active label={t.propose} action={propose} />
+        !phone && <Button active label={t.propose} action={propose} />
       ) : (
         <>
           <Text style={s.section}>{t.propose}</Text>
+          {phone && summary}
           <Text style={s.muted}>{t.proposeHint}</Text>
           <Text style={s.strong}>{t.give}</Text>
           {options.give.length ? (
@@ -805,19 +859,7 @@ function CollectorPanel({
           ) : (
             <Text style={s.muted}>{t.nothingToReceive}</Text>
           )}
-          <View style={[s.between, { flexWrap: "wrap" }]}>
-            <Text style={s.strong}>
-              {t.total(units(giveLines), units(receiveLines))}
-            </Text>
-            <Button
-              active
-              icon="trades"
-              label={t.send}
-              disabled={busy || !ready}
-              action={() => void send()}
-            />
-          </View>
-          <Notice text={notice} />
+          {!phone && summary}
         </>
       )}
     </View>

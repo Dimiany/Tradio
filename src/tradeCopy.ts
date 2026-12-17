@@ -5,7 +5,7 @@ const en = {
   myTrades: "My trades",
   active: "Open",
   history: "History",
-  noActive: "No open trades. Find a collector below to propose one.",
+  noActive: "No open trades. Find a collector to propose one.",
   noHistory: "No past trades yet.",
   find: "Find collectors",
   findIntro: (album: string) =>
@@ -118,7 +118,7 @@ const el: TradeStrings = {
   active: "Ανοιχτές",
   history: "Ιστορικό",
   noActive:
-    "Δεν έχεις ανοιχτές ανταλλαγές. Βρες συλλέκτη παρακάτω για να κάνεις πρόταση.",
+    "Δεν έχεις ανοιχτές ανταλλαγές. Βρες συλλέκτη για να κάνεις πρόταση.",
   noHistory: "Δεν υπάρχουν προηγούμενες ανταλλαγές.",
   find: "Βρες συλλέκτες",
   findIntro: (album) =>
