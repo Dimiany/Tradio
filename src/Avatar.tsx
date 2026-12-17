@@ -39,7 +39,7 @@ export function Avatar({
         alignItems: "center",
         justifyContent: "center",
         borderWidth: 2,
-        borderColor: "white",
+        borderColor: "rgba(255,255,255,0.25)",
       }}
     >
       <Text

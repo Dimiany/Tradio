@@ -18,6 +18,7 @@ export const accountCopy = {
     google: "Continue with Google",
     googleFailed: "Google sign-in did not finish. Try again or use your email.",
     signup: "Create account",
+    signupTab: "Create account",
     modes: "Sign in or create an account",
     show: "Show password",
     hide: "Hide password",
@@ -135,6 +136,7 @@ export const accountCopy = {
     googleFailed:
       "Η σύνδεση με Google δεν ολοκληρώθηκε. Δοκίμασε ξανά ή χρησιμοποίησε το email σου.",
     signup: "Δημιουργία λογαριασμού",
+    signupTab: "Εγγραφή",
     modes: "Σύνδεση ή δημιουργία λογαριασμού",
     show: "Εμφάνιση κωδικού",
     hide: "Απόκρυψη κωδικού",

@@ -28,7 +28,7 @@ export function Select({
           fontFamily:
             '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
           color: theme.ink,
-          backgroundColor: "white",
+          backgroundColor: theme.solid,
           border: `1px solid ${theme.brandLine}`,
           borderRadius: 12,
           cursor: disabled ? "default" : "pointer",

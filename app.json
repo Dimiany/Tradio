@@ -3,7 +3,7 @@
     "name": "Tradio",
     "slug": "sticker-exchange",
     "version": "0.1.0",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "web": {"bundler": "metro", "favicon": "./assets/favicon.png"}
   }
 }

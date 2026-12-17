@@ -18,9 +18,9 @@ import type { Language, Strings } from "./copy";
 import { LegalDialog, LegalLinks, LegalPage } from "./Legal";
 import type { LegalDoc } from "./legalCopy";
 import type { Tab } from "./Navigation";
-import { album, styles as s, theme } from "./styles";
-import { TradeScene } from "./TradeScene";
-import { Badge, Icon, Mark, type Glyph } from "./ui";
+import { PackScene } from "./PackScene";
+import { album, glass, motion, styles as s, theme } from "./styles";
+import { Icon, Mark, type Glyph } from "./ui";
 
 const native = Platform.OS !== "web";
 
@@ -121,6 +121,20 @@ function Float({
   );
 }
 
+/** Frosted glass panel with a brighter top edge. */
+const panel: ViewStyle = {
+  backgroundColor: theme.surface,
+  borderWidth: 1,
+  borderColor: theme.line,
+  borderTopColor: theme.edgeTop,
+  shadowColor: "#000",
+  shadowOpacity: 0.4,
+  shadowRadius: 40,
+  shadowOffset: { width: 0, height: 20 },
+  elevation: 8,
+  ...(glass as ViewStyle),
+};
+
 /** A notification card used as decoration in the illustration. */
 function Toast({
   initials,
@@ -137,133 +151,214 @@ function Toast({
 }) {
   return (
     <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
-        backgroundColor: "white",
-        borderRadius: 16,
-        paddingVertical: 10,
-        paddingLeft: 10,
-        paddingRight: 14,
-        maxWidth: 330,
-        shadowColor: "#060d22",
-        shadowOpacity: 0.28,
-        shadowRadius: 18,
-        shadowOffset: { width: 0, height: 8 },
-        elevation: 6,
-      }}
+      style={[
+        panel,
+        {
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 11,
+          borderRadius: 18,
+          paddingVertical: 11,
+          paddingLeft: 11,
+          paddingRight: 15,
+          maxWidth: 300,
+          backgroundColor: "rgba(19,32,56,0.78)",
+        },
+      ]}
     >
       <View
         style={{
-          width: 36,
-          height: 36,
-          borderRadius: 18,
+          width: 34,
+          height: 34,
+          borderRadius: 11,
           backgroundColor: tint,
           alignItems: "center",
           justifyContent: "center",
         }}
       >
         {icon ? (
-          <Icon name={icon} color={theme.brandDark} size={18} />
+          <Icon name={icon} color={theme.onBrand} size={18} />
         ) : (
-          <Text style={{ color: theme.brandDark, fontWeight: "800" }}>
+          <Text style={{ color: theme.onBrand, fontWeight: "800" }}>
             {initials}
           </Text>
         )}
       </View>
-      <Text
-        style={{
-          flexShrink: 1,
-          color: theme.ink,
-          fontWeight: "700",
-          fontSize: 13,
-          lineHeight: 18,
-        }}
-      >
-        {text}
-      </Text>
-      <Text style={{ color: theme.muted, fontSize: 11 }}>{time}</Text>
+      <View style={{ flexShrink: 1, gap: 2 }}>
+        <Text
+          style={{
+            color: theme.ink,
+            fontWeight: "650" as "600",
+            fontSize: 13.5,
+            lineHeight: 18,
+          }}
+        >
+          {text}
+        </Text>
+        <Text style={{ color: theme.faint, fontSize: 11.5 }}>{time}</Text>
+      </View>
     </View>
   );
 }
 
-/** Illustration with floating notifications. Decorative: hidden from screen readers. */
+/** Six by three sticker slots: collected, missing and spare. */
+const slots = [1, 1, 0, 1, 2, 1, 1, 0, 1, 1, 1, 0, 0, 1, 1, 2, 1, 1];
+
+/** A sample album page in a glass card. Synthetic data. */
+function AlbumCard({ t, width }: { t: Strings; width: number }) {
+  const gap = 7;
+  const tile = Math.floor((width - 44 - gap * 5) / 6);
+  return (
+    <View style={[panel, { width, borderRadius: 24, padding: 20, gap: 14 }]}>
+      <View style={[s.between, { flexWrap: "nowrap" }]}>
+        <View style={{ gap: 2, flexShrink: 1 }}>
+          <Text style={{ color: theme.ink, fontWeight: "700", fontSize: 15 }}>
+            {t.sampleAlbum}
+          </Text>
+          <Text style={{ color: theme.muted, fontSize: 12.5 }}>
+            {t.sampleAlbumStats}
+          </Text>
+        </View>
+        <View
+          style={{
+            width: 48,
+            height: 48,
+            borderRadius: 24,
+            borderWidth: 5,
+            borderColor: theme.ink,
+            borderLeftColor: "rgba(255,255,255,0.14)",
+            alignItems: "center",
+            justifyContent: "center",
+            transform: [{ rotate: "-20deg" }],
+          }}
+        >
+          <Text
+            style={{
+              color: theme.ink,
+              fontSize: 11.5,
+              fontWeight: "800",
+              transform: [{ rotate: "20deg" }],
+            }}
+          >
+            72%
+          </Text>
+        </View>
+      </View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap }}>
+        {slots.map((v, i) => (
+          <View
+            key={i}
+            style={{
+              width: tile,
+              height: tile * 1.3,
+              borderRadius: 8,
+              alignItems: "center",
+              justifyContent: "center",
+              borderWidth: 1,
+              borderStyle: v ? "solid" : "dashed",
+              borderColor: v
+                ? "rgba(255,255,255,0.32)"
+                : "rgba(255,255,255,0.18)",
+              backgroundColor: v ? "rgba(255,255,255,0.13)" : "transparent",
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 11,
+                fontWeight: "700",
+                color: v ? theme.ink : theme.faint,
+              }}
+            >
+              {String(i + 37).padStart(3, "0")}
+            </Text>
+            {v === 2 && (
+              <View
+                style={{
+                  position: "absolute",
+                  top: -7,
+                  right: -6,
+                  paddingHorizontal: 5,
+                  paddingVertical: 1,
+                  borderRadius: 6,
+                  backgroundColor: album.lime,
+                }}
+              >
+                <Text
+                  style={{ fontSize: 9.5, fontWeight: "800", color: "#06251a" }}
+                >
+                  ×2
+                </Text>
+              </View>
+            )}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** Pack, stickers, a sample album and notifications. Decorative: hidden from screen readers. */
 function Scene({
   t,
-  size,
-  frame,
+  width,
   still,
   compact,
 }: {
   t: Strings;
-  size: number;
-  /** Width of the area the notifications spread across, if wider. */
-  frame?: number;
+  width: number;
   still: boolean;
   compact: boolean;
 }) {
-  return (
-    <View
-      aria-hidden
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{
-        width: frame ?? size,
-        alignSelf: compact ? "center" : "flex-start",
-        alignItems: compact ? "center" : "flex-start",
-        paddingVertical: compact ? 0 : 30,
-        paddingLeft: compact ? 0 : 20,
-      }}
-    >
-      <Float still={still} drift={4} delay={0}>
-        <TradeScene width={size} />
-      </Float>
-      <Float
-        still={still}
-        delay={500}
-        style={{
-          position: "absolute",
-          top: compact ? -6 : 0,
-          left: compact ? -4 : 0,
-        }}
-      >
-        <Toast
-          initials={t.toastOfferInitial}
-          tint={theme.sun}
-          text={t.toastOffer}
-          time={t.toastNow}
-        />
-      </Float>
-      {!compact && (
-        <Float
-          still={still}
-          delay={1100}
-          drift={8}
-          style={{ position: "absolute", top: 44, right: 0 }}
-        >
+  const hidden = {
+    "aria-hidden": true,
+    accessibilityElementsHidden: true,
+    importantForAccessibility: "no-hide-descendants" as const,
+  };
+  if (compact) {
+    const art = Math.min(width, 340);
+    return (
+      <View {...hidden} style={{ width, alignItems: "center" }}>
+        <Float still={still} drift={5}>
+          <PackScene width={art} />
+        </Float>
+        <Float still={still} delay={700} style={{ marginTop: -18 }}>
           <Toast
             initials={t.toastMatchInitial}
-            tint={theme.coral}
+            tint={album.lime}
             text={t.toastMatch}
             time={t.toastAgo}
           />
         </Float>
-      )}
+      </View>
+    );
+  }
+  const card = Math.min(360, width * 0.56);
+  return (
+    <View {...hidden} style={{ width, height: card * 1.02 + 110 }}>
       <Float
         still={still}
-        delay={compact ? 1000 : 1700}
-        style={{
-          position: "absolute",
-          bottom: compact ? -4 : 0,
-          right: compact ? -4 : undefined,
-          left: compact ? undefined : 36,
-        }}
+        drift={3}
+        style={{ position: "absolute", left: 0, top: 30 }}
+      >
+        <AlbumCard t={t} width={card} />
+      </Float>
+      <Float
+        still={still}
+        delay={250}
+        drift={7}
+        style={{ position: "absolute", right: 0, top: -10 }}
+      >
+        <PackScene width={Math.min(330, width - card + 90)} />
+      </Float>
+      <Float
+        still={still}
+        delay={800}
+        style={{ position: "absolute", left: card - 30, top: card * 1.0 }}
       >
         <Toast
-          icon="check"
-          tint={album.lime}
-          text={t.toastDone}
+          initials={t.toastOfferInitial}
+          tint={theme.ink}
+          text={t.toastOffer}
           time={t.toastNow}
         />
       </Float>
@@ -271,70 +366,81 @@ function Scene({
   );
 }
 
-/** Soft colour blobs behind the navy hero. */
-function Glow() {
+/** Soft blurred light behind the page. */
+function Glow({ width }: { width: number }) {
   const blob = (style: ViewStyle) => (
     <View
       pointerEvents="none"
-      style={[{ position: "absolute", borderRadius: 999 }, style]}
+      style={[
+        { position: "absolute", borderRadius: 999 },
+        { filter: "blur(90px)" } as ViewStyle,
+        style,
+      ]}
     />
   );
   return (
-    <>
+    <View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        overflow: "hidden",
+      }}
+    >
       {blob({
-        width: 420,
-        height: 420,
-        top: -160,
-        right: -140,
-        backgroundColor: "#24357a",
-        opacity: 0.55,
+        width: width * 0.55,
+        height: width * 0.45,
+        top: -width * 0.12,
+        right: -width * 0.1,
+        backgroundColor: "#3d6fd6",
+        opacity: 0.28,
       })}
       {blob({
-        width: 360,
-        height: 360,
-        bottom: -170,
-        left: -130,
-        backgroundColor: album.lime,
-        opacity: 0.07,
+        width: width * 0.45,
+        height: width * 0.4,
+        top: width * 0.35,
+        left: -width * 0.15,
+        backgroundColor: "#2a4f9e",
+        opacity: 0.25,
       })}
-    </>
-  );
-}
-
-function Logo({ size = 22 }: { size?: number }) {
-  return (
-    <View style={[s.row, { gap: 8, flexWrap: "nowrap" }]}>
-      <Mark />
-      <Text style={[s.logo, { fontSize: size, color: "white" }]}>
-        {expo.name}
-      </Text>
     </View>
   );
 }
 
-function LanguagePill({
-  t,
-  toggle,
-  dark,
-}: {
-  t: Strings;
-  toggle: () => void;
-  dark?: boolean;
-}) {
-  const color = dark ? "white" : theme.ink;
+function Logo({ size = 21 }: { size?: number }) {
+  return (
+    <View style={[s.row, { gap: 10, flexWrap: "nowrap" }]}>
+      <Mark />
+      <Text style={[s.logo, { fontSize: size }]}>{expo.name}</Text>
+    </View>
+  );
+}
+
+function LanguagePill({ t, toggle }: { t: Strings; toggle: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t.otherLanguage}
       onPress={toggle}
-      style={({ pressed }) => [
+      style={({
+        pressed,
+        hovered,
+      }: {
+        pressed: boolean;
+        hovered?: boolean;
+      }) => [
         s.pill,
-        !dark && { borderColor: theme.brandLine, backgroundColor: "white" },
+        motion,
+        { paddingHorizontal: 13 },
+        hovered && { backgroundColor: theme.surfaceStrong },
         pressed && { opacity: 0.6 },
       ]}
     >
-      <Icon name="globe" size={16} color={color} />
-      <Text style={{ color, fontWeight: "700", fontSize: 13 }}>
+      <Icon name="globe" size={16} color={theme.ink} />
+      <Text style={{ color: theme.ink, fontWeight: "700", fontSize: 13 }}>
         {t.shortLanguage}
       </Text>
     </Pressable>
@@ -350,28 +456,24 @@ function Eyebrow({ text }: { text: string }) {
         alignItems: "center",
         gap: 8,
         borderRadius: 999,
-        paddingVertical: 6,
-        paddingHorizontal: 12,
-        backgroundColor: "rgba(255,197,61,0.14)",
+        paddingVertical: 7,
+        paddingLeft: 10,
+        paddingRight: 13,
+        backgroundColor: theme.brandSoft,
         borderWidth: 1,
-        borderColor: "rgba(255,197,61,0.4)",
+        borderColor: theme.line,
       }}
     >
       <View
         style={{
-          width: 8,
-          height: 8,
+          width: 7,
+          height: 7,
           borderRadius: 4,
-          backgroundColor: theme.sun,
+          backgroundColor: album.lime,
         }}
       />
       <Text
-        style={{
-          color: theme.sun,
-          fontWeight: "800",
-          fontSize: 12,
-          letterSpacing: 0.3,
-        }}
+        style={{ color: theme.ink, fontWeight: "650" as "600", fontSize: 13 }}
       >
         {text}
       </Text>
@@ -379,66 +481,121 @@ function Eyebrow({ text }: { text: string }) {
   );
 }
 
-/** Welcome heading, the sign-in form and the legal footer. */
+function Headline({ t, size }: { t: Strings; size: number }) {
+  return (
+    <Text
+      accessibilityRole="header"
+      style={{
+        color: theme.ink,
+        fontSize: size,
+        lineHeight: Math.round(size * 1.06),
+        fontWeight: "700",
+        letterSpacing: -size * 0.03,
+      }}
+    >
+      {t.welcomeHeadlineLead}{" "}
+      <Text style={{ color: theme.muted }}>{t.welcomeHeadlineEnd}</Text>
+    </Text>
+  );
+}
+
+/** Welcome heading, the sign-in form and the legal footer, in a glass card. */
 function FormPane({
   lang,
   t,
   wide,
+  still,
 }: {
   lang: Language;
   t: Strings;
   wide: boolean;
+  still: boolean;
 }) {
   // The documents open over the form, so nothing typed is lost.
   const [reading, read] = useState<LegalDoc | null>(null);
   return (
-    <View
-      style={{ gap: 22, width: "100%", maxWidth: 420, alignSelf: "center" }}
-    >
-      <View style={{ gap: 8 }}>
-        <Text
-          accessibilityRole="header"
-          style={[s.title, { fontSize: wide ? 34 : 26, letterSpacing: -1 }]}
-        >
-          {t.welcomeTitle}
-        </Text>
-        <Text style={[s.muted, { fontSize: 16, lineHeight: 23 }]}>
-          {t.welcomeAccount}
-        </Text>
+    <Float still={still} drift={0} delay={150}>
+      <View
+        style={[
+          panel,
+          {
+            gap: 20,
+            width: "100%",
+            maxWidth: 460,
+            alignSelf: "center",
+            borderRadius: 28,
+            padding: wide ? 30 : 22,
+          },
+        ]}
+      >
+        <View style={{ gap: 6 }}>
+          <Text
+            style={{
+              color: theme.ink,
+              fontSize: wide ? 26 : 22,
+              fontWeight: "700",
+              letterSpacing: -0.6,
+            }}
+          >
+            {t.welcomeTitle}
+          </Text>
+          <Text style={[s.muted, { fontSize: 14.5, lineHeight: 21 }]}>
+            {t.welcomeAccount}
+          </Text>
+        </View>
+        <Access lang={lang} plain />
+        <View style={{ gap: 6 }}>
+          <LegalLinks lang={lang} open={read} />
+        </View>
+        <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
       </View>
-      <Access lang={lang} plain />
-      <View style={{ gap: 6 }}>
-        <LegalLinks lang={lang} open={read} />
-      </View>
-      <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
-    </View>
+    </Float>
   );
 }
 
-function Features({ t, dark }: { t: Strings; dark?: boolean }) {
-  const points: [Glyph, string][] = [
-    ["albums", t.welcomeAlbums],
-    ["trades", t.welcomeTrades],
-    ["chat", t.welcomeChat],
+function Features({ t, row }: { t: Strings; row: boolean }) {
+  const points: [Glyph, string, string][] = [
+    ["albums", t.welcomeAlbumsTitle, t.welcomeAlbums],
+    ["trades", t.welcomeTradesTitle, t.welcomeTrades],
+    ["chat", t.welcomeChatTitle, t.welcomeChat],
   ];
   return (
-    <View style={{ gap: 12 }}>
-      {points.map(([icon, text]) => (
-        <View key={icon} style={[s.row, { flexWrap: "nowrap" }]}>
-          <Badge
-            name={icon}
-            color={dark ? theme.sun : theme.brand}
-            bg={dark ? "rgba(255,255,255,0.08)" : theme.brandSoft}
-          />
-          <Text
-            style={[
-              s.strong,
-              { flex: 1, fontWeight: "500" },
-              dark && { color: theme.onDark },
-            ]}
+    <View style={{ gap: 14, flexDirection: row ? "row" : "column" }}>
+      {points.map(([icon, title, text]) => (
+        <View
+          key={icon}
+          style={[
+            panel,
+            {
+              flex: row ? 1 : undefined,
+              borderRadius: 22,
+              padding: 22,
+              gap: 8,
+            },
+          ]}
+        >
+          <View
+            style={{
+              width: 42,
+              height: 42,
+              borderRadius: 13,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: theme.brandSoft,
+              borderWidth: 1,
+              borderColor: theme.line,
+              marginBottom: 8,
+            }}
           >
-            {text}
+            <Icon name={icon} color={theme.ink} size={20} />
+          </View>
+          <Text
+            accessibilityRole="header"
+            style={{ color: theme.ink, fontSize: 16.5, fontWeight: "700" }}
+          >
+            {title}
           </Text>
+          <Text style={[s.muted, { fontSize: 14.5 }]}>{text}</Text>
         </View>
       ))}
     </View>
@@ -461,7 +618,7 @@ export function Welcome({
   go: (tab: Tab) => void;
   toggle: () => void;
 }) {
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const still = useReducedMotion();
   const wide = width >= 960;
   if (tab === "terms" || tab === "privacy")
@@ -474,155 +631,109 @@ export function Welcome({
         </View>
       </ScrollView>
     );
+  const frame = Math.min(width, 1240);
+  const pad = wide ? 40 : 20;
+  const top = (
+    <View
+      style={[
+        s.between,
+        {
+          flexWrap: "nowrap",
+          paddingHorizontal: pad,
+          paddingVertical: wide ? 22 : 16,
+        },
+      ]}
+    >
+      <Logo size={wide ? 21 : 19} />
+      <LanguagePill t={t} toggle={toggle} />
+    </View>
+  );
   if (wide) {
-    const half = width * 0.52;
-    // Wide enough to spread three notifications around the illustration.
-    const roomy = half >= 680;
+    const left = (frame - pad * 2 - 64) * 0.54;
     return (
       <ScrollView
         keyboardShouldPersistTaps="handled"
+        style={{ backgroundColor: theme.bg }}
         contentContainerStyle={{ flexGrow: 1 }}
       >
-        <View style={{ flexDirection: "row", minHeight: height, flexGrow: 1 }}>
+        <Glow width={width} />
+        <View style={{ width: frame, alignSelf: "center" }}>
+          {top}
           <View
             style={{
-              width: half,
-              backgroundColor: theme.brandDark,
-              overflow: "hidden",
-              paddingHorizontal: 56,
-              paddingVertical: 40,
-              gap: 24,
-              justifyContent: "space-between",
+              flexDirection: "row",
+              gap: 64,
+              paddingHorizontal: pad,
+              paddingTop: 36,
+              paddingBottom: 72,
+              alignItems: "flex-start",
             }}
           >
-            <Glow />
-            <Logo />
-            <View style={{ gap: 16, maxWidth: 640 }}>
-              <Eyebrow text={t.welcomeEyebrow} />
-              <Text
-                style={{
-                  color: "white",
-                  fontSize: width > 1280 ? 44 : 36,
-                  lineHeight: width > 1280 ? 50 : 42,
-                  fontWeight: "800",
-                  letterSpacing: -1.4,
-                }}
-              >
-                {t.welcomeHeadline}
-              </Text>
-              <Text
-                style={{ color: theme.onDark, fontSize: 17, lineHeight: 25 }}
-              >
-                {t.welcomeIntro}
-              </Text>
+            <View style={{ width: left, gap: 22 }}>
+              <Float still={still} drift={0}>
+                <Eyebrow text={t.welcomeEyebrow} />
+              </Float>
+              <Float still={still} drift={0} delay={80}>
+                <Headline t={t} size={lang === "el" ? 54 : 62} />
+              </Float>
+              <Float still={still} drift={0} delay={160}>
+                <Text
+                  style={{
+                    color: theme.muted,
+                    fontSize: 18,
+                    lineHeight: 28,
+                    maxWidth: 520,
+                  }}
+                >
+                  {t.welcomeIntro}
+                </Text>
+              </Float>
+              <View style={{ marginTop: 18 }}>
+                <Scene t={t} width={left} still={still} compact={false} />
+              </View>
             </View>
-            <Scene
-              t={t}
-              still={still}
-              compact={!roomy}
-              size={
-                roomy
-                  ? Math.min(440, half - 300, height * 0.42)
-                  : Math.min(half - 112, 340, height * 0.4)
-              }
-              frame={roomy ? Math.min(half - 112, 680) : undefined}
-            />
-            {height >= 820 && <Features t={t} dark />}
+            <View style={{ flex: 1 }}>
+              <FormPane lang={lang} t={t} wide still={still} />
+            </View>
           </View>
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: theme.bg,
-              paddingHorizontal: 48,
-              paddingVertical: 32,
-            }}
-          >
-            <View style={{ alignItems: "flex-end" }}>
-              <LanguagePill t={t} toggle={toggle} />
-            </View>
-            <View
-              style={{ flex: 1, justifyContent: "center", paddingVertical: 24 }}
-            >
-              <FormPane lang={lang} t={t} wide />
-            </View>
+          <View style={{ paddingHorizontal: pad, paddingBottom: 80 }}>
+            <Features t={t} row />
           </View>
         </View>
       </ScrollView>
     );
   }
-  const scene = Math.min(width - 56, 360);
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
       style={{ backgroundColor: theme.bg }}
       contentContainerStyle={{ flexGrow: 1 }}
     >
-      <View
-        style={{
-          backgroundColor: theme.brandDark,
-          overflow: "hidden",
-          borderBottomLeftRadius: 32,
-          borderBottomRightRadius: 32,
-          paddingHorizontal: 20,
-          paddingTop: 14,
-          paddingBottom: 52,
-          gap: 18,
-        }}
-      >
-        <Glow />
-        <View style={s.between}>
-          <Logo size={20} />
-          <LanguagePill t={t} toggle={toggle} dark />
-        </View>
-        <View style={{ gap: 12, maxWidth: 560 }}>
+      <Glow width={Math.max(width, 700)} />
+      <View style={{ width: "100%", maxWidth: 560, alignSelf: "center" }}>
+        {top}
+        <View style={{ paddingHorizontal: pad, gap: 16, paddingTop: 4 }}>
           <Eyebrow text={t.welcomeEyebrow} />
-          <Text
-            style={{
-              color: "white",
-              fontSize: width < 380 ? 25 : 29,
-              lineHeight: width < 380 ? 31 : 35,
-              fontWeight: "800",
-              letterSpacing: -0.9,
-            }}
-          >
-            {t.welcomeHeadline}
+          <Headline t={t} size={width < 380 ? 32 : 37} />
+          <Text style={{ color: theme.muted, fontSize: 16, lineHeight: 24 }}>
+            {t.welcomeIntro}
           </Text>
+          <Scene t={t} width={width - pad * 2} still={still} compact />
         </View>
-        <Scene t={t} still={still} compact size={scene} />
-      </View>
-      <View
-        style={{
-          marginTop: -32,
-          marginHorizontal: 12,
-          backgroundColor: "white",
-          borderRadius: 28,
-          paddingHorizontal: 20,
-          paddingVertical: 26,
-          maxWidth: 520,
-          width: width - 24,
-          alignSelf: "center",
-          shadowColor: theme.brandDark,
-          shadowOpacity: 0.12,
-          shadowRadius: 24,
-          shadowOffset: { width: 0, height: 10 },
-          elevation: 4,
-        }}
-      >
-        <FormPane lang={lang} t={t} wide={false} />
-      </View>
-      <View
-        style={{
-          paddingHorizontal: 24,
-          paddingTop: 28,
-          paddingBottom: 40,
-          gap: 14,
-          maxWidth: 520,
-          width: "100%",
-          alignSelf: "center",
-        }}
-      >
-        <Text style={s.section}>{t.welcomeFeatures}</Text>
-        <Features t={t} />
+        <View style={{ paddingHorizontal: 12, paddingTop: 20 }}>
+          <FormPane lang={lang} t={t} wide={false} still={still} />
+        </View>
+        <View
+          style={{
+            paddingHorizontal: pad,
+            paddingTop: 28,
+            paddingBottom: 48,
+            gap: 14,
+          }}
+        >
+          <Text style={s.section}>{t.welcomeFeatures}</Text>
+          <Features t={t} row={false} />
+        </View>
       </View>
     </ScrollView>
   );

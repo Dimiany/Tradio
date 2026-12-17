@@ -17,10 +17,10 @@ export type Filter = "all" | "owned" | "duplicates" | "missing";
 type Copy = (typeof albumCopy)[Language];
 
 const tone = {
-  haveBg: "#e8f6ef",
-  haveEdge: "#9ed3bd",
-  spare: "#a3341c",
-  focus: "#3b5bdb",
+  haveBg: "rgba(126,226,184,0.14)",
+  haveEdge: "rgba(126,226,184,0.6)",
+  spare: "#ffab94",
+  focus: "#8fb4ff",
 };
 const chunk = 60;
 const searchCap = 120;
@@ -122,7 +122,7 @@ export function AlbumView({
               padding: 8,
               paddingRight: n ? 30 : 8,
               gap: 2,
-              backgroundColor: n ? tone.haveBg : "white",
+              backgroundColor: n ? tone.haveBg : "transparent",
               borderColor: n ? tone.haveEdge : theme.brandLine,
               borderStyle: n ? "solid" : "dashed",
             },
@@ -177,7 +177,7 @@ export function AlbumView({
                 width: 26,
                 height: 26,
                 borderRadius: 13,
-                backgroundColor: "white",
+                backgroundColor: theme.solidStrong,
                 borderWidth: 1,
                 borderColor: tone.haveEdge,
                 alignItems: "center",
@@ -247,10 +247,10 @@ export function AlbumView({
       <View
         key={key}
         style={{
-          backgroundColor: "white",
+          backgroundColor: theme.surface,
           borderWidth: 1,
           borderColor: theme.line,
-          borderRadius: 14,
+          borderRadius: 18,
           overflow: "hidden",
         }}
       >
@@ -387,7 +387,7 @@ export function AlbumView({
                 borderRadius: 20,
                 borderWidth: 1,
                 borderColor: filter === f ? theme.ink : theme.line,
-                backgroundColor: filter === f ? theme.ink : "white",
+                backgroundColor: filter === f ? theme.ink : theme.surface,
               },
               focusRing(state) as object,
             ]}
@@ -396,7 +396,7 @@ export function AlbumView({
               style={{
                 fontSize: 14,
                 fontWeight: "600",
-                color: filter === f ? "white" : theme.ink,
+                color: filter === f ? theme.onBrand : theme.ink,
               }}
             >
               {name}
