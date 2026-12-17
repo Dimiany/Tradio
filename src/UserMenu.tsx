@@ -7,9 +7,9 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Avatar } from "./Avatar";
-import { Icon, type Glyph } from "./ui";
+import { BackButton, Icon, type Glyph } from "./ui";
 import { styles as s, theme } from "./styles";
-import type { Strings } from "./copy";
+import type { Language, Strings } from "./copy";
 import type { Tab } from "./Navigation";
 
 type Item = {
@@ -21,6 +21,7 @@ type Item = {
 
 /** Header button that opens the account menu: profile, settings, sign out. */
 export function UserMenu({
+  lang,
   t,
   alias,
   avatar,
@@ -29,6 +30,7 @@ export function UserMenu({
   signOut,
 }: {
   t: Strings & { signOut: string };
+  lang: Language;
   alias: string;
   avatar: string | null;
   email: string;
@@ -107,6 +109,7 @@ export function UserMenu({
               },
             ]}
           >
+            <BackButton lang={lang} action={close} />
             <View style={[s.row, { padding: 12, flexWrap: "nowrap" }]}>
               <Avatar id={avatar} name={alias} size={44} />
               <View style={{ flex: 1, gap: 2 }}>

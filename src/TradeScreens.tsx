@@ -142,6 +142,8 @@ function place(
  * proposals. hint changes whenever the chat counter does, which trade events bump.
  */
 export function TradesScreen({
+  screen,
+  open,
   owner,
   lang,
   album,
@@ -155,6 +157,8 @@ export function TradesScreen({
   album: Album;
   stock: Stock;
   hint: unknown;
+  screen?: string;
+  open: (screen?: string) => void;
   changed: () => void;
   message: (partner: string) => void;
 }) {
@@ -162,7 +166,7 @@ export function TradesScreen({
   const [trades, setTrades] = useState<Trade[]>();
   const [failed, setFailed] = useState(false);
   const [view, setView] = useState<"open" | "history">("open");
-  const [collector, setCollector] = useState<string>();
+  const [panel, id] = screen?.split(":") ?? [];
   const [notice, setNotice] = useState("");
   const load = useCallback(() => {
     fetchTrades(owner).then(
@@ -178,27 +182,55 @@ export function TradesScreen({
     setTrades((list) => list?.map((x) => (x.id === next.id ? next : x)));
     changed();
   }
-  const shown = trades?.filter((x) => (view === "open") === isOpen(x)) ?? [];
+  const detail = panel === "detail";
+  const shown =
+    trades?.filter((x) =>
+      detail ? x.id === id : (view === "open") === isOpen(x),
+    ) ?? [];
   const openCount = trades?.filter(isOpen).length ?? 0;
+  if (id && (panel === "collector" || panel === "proposal"))
+    return (
+      <CollectorPanel
+        key={id + album.id}
+        owner={owner}
+        lang={lang}
+        album={album}
+        stock={stock}
+        id={id}
+        propose={
+          panel === "collector" ? () => open("proposal:" + id) : undefined
+        }
+        message={message}
+        proposed={(trade) => {
+          setTrades((list) => [trade, ...(list ?? [])]);
+          setView("open");
+          setNotice(t.sent);
+          open();
+          changed();
+        }}
+      />
+    );
 
   return (
     <>
       <View style={s.card}>
-        <View style={[s.between, { flexWrap: "wrap" }]}>
-          <Text style={s.section}>{t.myTrades}</Text>
-          <View style={[s.row, { flexWrap: "wrap" }]}>
-            <Button
-              label={`${t.active} (${openCount})`}
-              active={view === "open"}
-              action={() => setView("open")}
-            />
-            <Button
-              label={t.history}
-              active={view === "history"}
-              action={() => setView("history")}
-            />
+        {!detail && (
+          <View style={[s.between, { flexWrap: "wrap" }]}>
+            <Text style={s.section}>{t.myTrades}</Text>
+            <View style={[s.row, { flexWrap: "wrap" }]}>
+              <Button
+                label={`${t.active} (${openCount})`}
+                active={view === "open"}
+                action={() => setView("open")}
+              />
+              <Button
+                label={t.history}
+                active={view === "history"}
+                action={() => setView("history")}
+              />
+            </View>
           </View>
-        </View>
+        )}
         <Notice text={notice} />
         {!trades ? (
           <>
@@ -209,6 +241,7 @@ export function TradesScreen({
           shown.map((trade) => (
             <TradeItem
               key={trade.id}
+              detail={detail ? undefined : () => open("detail:" + trade.id)}
               owner={owner}
               lang={lang}
               trade={trade}
@@ -220,29 +253,11 @@ export function TradesScreen({
           ))
         ) : (
           <Text style={s.muted}>
-            {view === "open" ? t.noActive : t.noHistory}
+            {detail ? t.loadFailed : view === "open" ? t.noActive : t.noHistory}
           </Text>
         )}
       </View>
-      {collector ? (
-        <CollectorPanel
-          key={collector + album.id}
-          owner={owner}
-          lang={lang}
-          album={album}
-          stock={stock}
-          id={collector}
-          back={() => setCollector(undefined)}
-          message={message}
-          proposed={(trade) => {
-            setTrades((list) => [trade, ...(list ?? [])]);
-            setView("open");
-            setCollector(undefined);
-            setNotice(t.sent);
-            changed();
-          }}
-        />
-      ) : (
+      {!detail && (
         <CollectorSearch
           key={album.id}
           owner={owner}
@@ -250,7 +265,7 @@ export function TradesScreen({
           album={album}
           open={(id) => {
             setNotice("");
-            setCollector(id);
+            open("collector:" + id);
           }}
         />
       )}
@@ -259,6 +274,7 @@ export function TradesScreen({
 }
 
 function TradeItem({
+  detail,
   owner,
   lang,
   trade,
@@ -271,6 +287,7 @@ function TradeItem({
   lang: Language;
   trade: Trade;
   current: Album;
+  detail?: () => void;
   updated: (trade: Trade) => void;
   reload: () => void;
   message: (partner: string) => void;
@@ -372,6 +389,9 @@ function TradeItem({
       <Text style={s.muted}>
         {t.receive} · {codes(trade.receive, t)}
       </Text>
+      {detail && (
+        <Button label={t.view} hint={`${t.view} · ${alias}`} action={detail} />
+      )}
       {status.map((line) => (
         <Text key={line} style={[s.muted, { color: theme.ink }]}>
           {line}
@@ -641,7 +661,7 @@ function CollectorPanel({
   album,
   stock,
   id,
-  back,
+  propose,
   message,
   proposed,
 }: {
@@ -650,7 +670,7 @@ function CollectorPanel({
   album: Album;
   stock: Stock;
   id: string;
-  back: () => void;
+  propose?: () => void;
   message: (partner: string) => void;
   proposed: (trade: Trade) => void;
 }) {
@@ -673,7 +693,6 @@ function CollectorPanel({
   if (!card)
     return (
       <View style={s.card}>
-        <Button link icon="left" label={t.backToResults} action={back} />
         <Notice text={notice} />
         {!notice && <Text style={s.muted}>{t.loading}</Text>}
       </View>
@@ -719,7 +738,6 @@ function CollectorPanel({
 
   return (
     <View style={s.card}>
-      <Button link icon="left" label={t.backToResults} action={back} />
       <View style={[s.row, { flexWrap: "nowrap" }]}>
         <Avatar id={card.avatar} name={card.alias} size={56} />
         <View style={{ flex: 1, gap: 2 }}>
@@ -747,55 +765,61 @@ function CollectorPanel({
           action={() => message(card.id)}
         />
       </View>
-      <Text style={s.section}>{t.propose}</Text>
-      <Text style={s.muted}>{t.proposeHint}</Text>
-      <Text style={s.strong}>{t.give}</Text>
-      {options.give.length ? (
-        <View style={[s.row, { flexWrap: "wrap" }]}>
-          {options.give.map(({ code, max }) => (
-            <Stepper
-              key={code}
-              code={code}
-              max={max}
-              value={give[code] ?? 0}
-              set={(n) => choose("give", code, n)}
-              t={t}
-            />
-          ))}
-        </View>
+      {propose ? (
+        <Button active label={t.propose} action={propose} />
       ) : (
-        <Text style={s.muted}>{t.nothingToGive}</Text>
-      )}
-      <Text style={s.strong}>{t.receive}</Text>
-      {options.receive.length ? (
-        <View style={[s.row, { flexWrap: "wrap" }]}>
-          {options.receive.map(({ code, max }) => (
-            <Stepper
-              key={code}
-              code={code}
-              max={max}
-              value={receive[code] ?? 0}
-              set={(n) => choose("receive", code, n)}
-              t={t}
+        <>
+          <Text style={s.section}>{t.propose}</Text>
+          <Text style={s.muted}>{t.proposeHint}</Text>
+          <Text style={s.strong}>{t.give}</Text>
+          {options.give.length ? (
+            <View style={[s.row, { flexWrap: "wrap" }]}>
+              {options.give.map(({ code, max }) => (
+                <Stepper
+                  key={code}
+                  code={code}
+                  max={max}
+                  value={give[code] ?? 0}
+                  set={(n) => choose("give", code, n)}
+                  t={t}
+                />
+              ))}
+            </View>
+          ) : (
+            <Text style={s.muted}>{t.nothingToGive}</Text>
+          )}
+          <Text style={s.strong}>{t.receive}</Text>
+          {options.receive.length ? (
+            <View style={[s.row, { flexWrap: "wrap" }]}>
+              {options.receive.map(({ code, max }) => (
+                <Stepper
+                  key={code}
+                  code={code}
+                  max={max}
+                  value={receive[code] ?? 0}
+                  set={(n) => choose("receive", code, n)}
+                  t={t}
+                />
+              ))}
+            </View>
+          ) : (
+            <Text style={s.muted}>{t.nothingToReceive}</Text>
+          )}
+          <View style={[s.between, { flexWrap: "wrap" }]}>
+            <Text style={s.strong}>
+              {t.total(units(giveLines), units(receiveLines))}
+            </Text>
+            <Button
+              active
+              icon="trades"
+              label={t.send}
+              disabled={busy || !ready}
+              action={() => void send()}
             />
-          ))}
-        </View>
-      ) : (
-        <Text style={s.muted}>{t.nothingToReceive}</Text>
+          </View>
+          <Notice text={notice} />
+        </>
       )}
-      <View style={[s.between, { flexWrap: "wrap" }]}>
-        <Text style={s.strong}>
-          {t.total(units(giveLines), units(receiveLines))}
-        </Text>
-        <Button
-          active
-          icon="trades"
-          label={t.send}
-          disabled={busy || !ready}
-          action={() => void send()}
-        />
-      </View>
-      <Notice text={notice} />
     </View>
   );
 }

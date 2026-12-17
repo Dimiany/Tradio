@@ -9,6 +9,7 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 import { styles as s, blue, ink, theme } from "./styles";
+import { copy, type Language } from "./copy";
 
 const paths = {
   home: "M3 10 12 3l9 7v10H15v-7H9v7H3z",
@@ -144,6 +145,43 @@ export function Mark({ size = 38 }: { size?: number }) {
     </Svg>
   );
 }
+export function BackButton({
+  lang,
+  action,
+}: {
+  lang: Language;
+  action: () => void;
+}) {
+  const label = copy[lang].back;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={action}
+      style={(state) => [
+        s.row,
+        {
+          minHeight: 44,
+          minWidth: 44,
+          paddingHorizontal: 10,
+          gap: 6,
+          alignSelf: "flex-start",
+          borderRadius: 10,
+        },
+        state.pressed && { backgroundColor: theme.brandSoft },
+        (state as { focused?: boolean }).focused && {
+          outlineColor: theme.ink,
+          outlineWidth: 2,
+          outlineStyle: "solid",
+        },
+      ]}
+    >
+      <Icon name="left" color={theme.ink} size={18} />
+      <Text style={s.strong}>{label}</Text>
+    </Pressable>
+  );
+}
+
 export function Button({
   label,
   action,
