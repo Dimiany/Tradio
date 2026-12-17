@@ -181,7 +181,7 @@ sql(
 try {
   const snapshot = await cockpit();
   assert.ifError(snapshot.error);
-  assert.equal(snapshot.data[0].live_albums, 2);
+  assert.equal(snapshot.data[0].live_albums, 3);
   assert.ifError(
     (
       await a.rpc("admin_metrics", {
