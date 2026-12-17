@@ -347,6 +347,7 @@ function Dashboard({ owner }: { owner?: string }) {
     privacy: legalCopy[lang].privacy.title,
   };
   const compact = width < 780;
+  const phoneAlbum = compact && tab === "albums";
   const add = () => navigate("scan");
   return (
     <>
@@ -363,26 +364,27 @@ function Dashboard({ owner }: { owner?: string }) {
         ref={content}
         key={tab + album.id}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[s.body, { paddingBottom: 54 + clearance }]}
+        contentContainerStyle={[
+          s.body,
+          phoneAlbum && { gap: 10, paddingTop: 10 },
+        ]}
       >
-        {(choosing ||
-          tab === "profile" ||
+        {(tab === "profile" ||
           tab === "settings" ||
           tab === "support" ||
           tab === "contact" ||
-          tab === "albums" ||
-          tab === "scan" ||
           (tab === "trades" && param) ||
           (tab === "chat" && param && (!owner || param === "requests"))) && (
-          <BackButton
-            lang={lang}
-            action={choosing ? () => choose(false) : returnToPrevious}
-          />
+          <BackButton lang={lang} action={returnToPrevious} />
         )}
-        <View style={s.between}>
+        <View style={[s.between, phoneAlbum && { flexWrap: "nowrap", gap: 6 }]}>
           <Text
             accessibilityRole="header"
-            style={[s.title, compact && { fontSize: 22 }]}
+            style={[
+              s.title,
+              compact && { fontSize: 22 },
+              phoneAlbum && { fontSize: 18, flexShrink: 1 },
+            ]}
           >
             {heading[tab]}
           </Text>
@@ -432,10 +434,14 @@ function Dashboard({ owner }: { owner?: string }) {
         {((active && (tab === "albums" || tab === "scan")) ||
           (tab === "trades" && owner)) && (
           <>
-            <View style={s.between}>
+            <View
+              style={[s.between, phoneAlbum && { flexWrap: "nowrap", gap: 6 }]}
+            >
               <View style={{ gap: 6, flexShrink: 1 }}>
-                <Text style={s.section}>{albumTitle(album, lang)}</Text>
-                <View style={s.row}>
+                <Text style={phoneAlbum ? s.strong : s.section}>
+                  {albumTitle(album, lang)}
+                </Text>
+                <View style={[s.row, phoneAlbum && { gap: 4 }]}>
                   <Text style={s.strong}>
                     {owned} / {album.codes.length}
                   </Text>
@@ -445,8 +451,8 @@ function Dashboard({ owner }: { owner?: string }) {
                 </View>
               </View>
               <Button
-                label={t.choose}
-                icon="albums"
+                label={choosing ? t.hideAlbums : t.choose}
+                icon={phoneAlbum ? undefined : "albums"}
                 action={() => choose(!choosing)}
               />
             </View>

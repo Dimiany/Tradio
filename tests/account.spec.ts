@@ -240,12 +240,10 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await expect(page.getByText("Demo", { exact: true })).toHaveCount(0);
   await btn("My Albums").click();
   await expect(page.getByText("0 / 980")).toBeVisible();
-  // Quick add works whatever section is open.
+  // Find or add works whatever section is open.
   const quick = async (target: Page, code: string) => {
-    await target.getByLabel("Quick add").fill(code);
-    await target
-      .getByRole("button", { name: "Add 1 sticker", exact: true })
-      .click();
+    await target.getByLabel("Find or add").fill(code);
+    await target.getByRole("button", { name: "+1", exact: true }).click();
   };
   await quick(page, "00");
   await expect(page.getByText("1 / 980")).toBeVisible();
@@ -277,8 +275,8 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await expect(page.getByText("3 / 980")).toBeVisible({ timeout: 10000 });
   await second.bringToFront();
   // A correction from the other page reaches this one too.
-  await second.getByLabel("Quick add").fill("FWC 2");
-  await other("Remove these").click();
+  await second.getByLabel("Find or add").fill("FWC 2");
+  await other("Remove one FWC 2").click();
   await page.bringToFront();
   await expect(page.getByText("2 / 980")).toBeVisible({ timeout: 10000 });
   await second.close();

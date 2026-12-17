@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import {
   type GestureResponderEvent,
+  Platform,
   Pressable,
+  ScrollView,
+  useWindowDimensions,
   Text,
   TextInput,
   View,
@@ -12,7 +15,7 @@ import type { Language, Strings } from "./copy";
 import { Select } from "./Select";
 import { pageIndex, swipeStep } from "./albumPages";
 import { albumCopy } from "./albumCopy";
-import { parseCodes } from "./preview";
+import { resolveCode } from "./preview";
 import { styles as s, theme } from "./styles";
 import { Button, Icon } from "./ui";
 
@@ -69,7 +72,30 @@ export function AlbumView({
   const a = albumCopy[lang];
   const [filter, setFilter] = useState<Filter>(initial);
   const [query, setQuery] = useState("");
-  const [quick, setQuick] = useState("");
+  // Layout events can arrive after a different tab was chosen. Measure only
+  // in the callbacks and scroll to the current selection after rendering.
+  const strip = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const [stripWidth, setStripWidth] = useState(0);
+  const [positions, setPositions] = useState<Partial<Record<Filter, number>>>(
+    {},
+  );
+  useLayoutEffect(() => {
+    if (filter === "duplicates")
+      strip.current?.scrollToEnd({ animated: false });
+    else
+      strip.current?.scrollTo({
+        x: Math.max(0, (positions[filter] ?? 0) - 2),
+        animated: false,
+      });
+  }, [filter, query, stripWidth, positions]);
+  const compact = useWindowDimensions().width < 780;
+  const [focused, setFocused] = useState(false);
+  const exact = resolveCode(album, query);
+  async function addOne() {
+    if (busy || !exact) return;
+    const ok = await adjust([exact], 1);
+    if (ok !== false) setQuery((value) => (value === query ? "" : value));
+  }
   const [width, setWidth] = useState(0);
   const q = fold(query.trim());
   const browsing = !q && filter === "all";
@@ -338,7 +364,7 @@ export function AlbumView({
   const found = !browsing
     ? album.stickers.filter((st) => {
         if (!passes(st.code)) return false;
-        if (!q) return true;
+        if (!q || st.code === exact) return true;
         const section = album.sections.find((x) => x.key === st.section);
         return [
           st.code,
@@ -351,13 +377,6 @@ export function AlbumView({
       })
     : [];
 
-  const parsed = parseCodes(album, quick);
-  const need: Record<string, number> = {};
-  for (const c of parsed.codes) need[c] = (need[c] ?? 0) + 1;
-  const removable =
-    parsed.codes.length > 0 &&
-    Object.entries(need).every(([c, k]) => (stock[c] ?? 0) >= k);
-
   const filters: [Filter, string, number][] = [
     ["all", t.all, album.codes.length],
     ["owned", t.owned, totals.owned],
@@ -367,135 +386,142 @@ export function AlbumView({
 
   return (
     <View
-      style={{ gap: 14 }}
+      style={{ gap: compact ? 8 : 14 }}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width - 26)}
     >
-      <View
-        style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}
-        accessibilityRole="tablist"
-      >
-        {filters.map(([f, name, n]) => (
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        {!!q && (
           <Pressable
-            key={f}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: filter === f }}
-            accessibilityLabel={`${name} ${n}`}
-            onPress={() => setFilter(f)}
+            accessibilityRole="button"
+            accessibilityLabel={a.clearSearch + " " + query.trim()}
+            onPress={() => setQuery("")}
             style={(state) => [
+              s.pill,
               {
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 6,
+                maxWidth: "42%",
                 minHeight: 40,
-                paddingHorizontal: 12,
-                borderRadius: 20,
-                borderWidth: 1,
-                borderColor: filter === f ? theme.ink : theme.line,
-                backgroundColor: filter === f ? theme.ink : theme.surface,
+                backgroundColor: theme.brandSoft,
               },
               focusRing(state) as object,
             ]}
           >
-            <Text
-              style={{
-                fontSize: 14,
-                fontWeight: "600",
-                color: filter === f ? theme.onBrand : theme.ink,
-              }}
-            >
-              {name}
+            <Text style={s.strong}>🔍</Text>
+            <Text numberOfLines={1} style={[s.strong, { flexShrink: 1 }]}>
+              {query.trim()}
             </Text>
-            <Text
-              style={{
-                fontSize: 13,
-                color: filter === f ? theme.onDark : theme.muted,
-              }}
-            >
-              {n}
-            </Text>
+            <Text style={s.strong}>✕</Text>
           </Pressable>
-        ))}
-      </View>
-
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-        <View style={{ flexGrow: 1, flexBasis: 260 }}>
-          <TextInput
-            accessibilityLabel={a.search}
-            placeholder={a.search}
-            placeholderTextColor={theme.muted}
-            style={s.field}
-            value={query}
-            onChangeText={setQuery}
-            autoCorrect={false}
-          />
-        </View>
-        <View
-          style={{
-            flexGrow: 1,
-            flexBasis: 260,
-            flexDirection: "row",
-            gap: 8,
-          }}
+        )}
+        <ScrollView
+          horizontal
+          ref={strip}
+          onLayout={(e) => setStripWidth(e.nativeEvent.layout.width)}
+          keyboardShouldPersistTaps="handled"
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 6, padding: 2 }}
+          accessibilityRole="tablist"
         >
-          <TextInput
-            accessibilityLabel={a.quick}
-            placeholder={a.quick + " · " + a.quickHint}
-            placeholderTextColor={theme.muted}
-            style={[s.field, { flex: 1 }]}
-            value={quick}
-            onChangeText={setQuick}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            maxLength={2000}
-            onSubmitEditing={() => {
-              if (!busy && parsed.codes.length && !parsed.invalid.length)
-                void Promise.resolve(adjust(parsed.codes, 1)).then(
-                  (ok) => ok !== false && setQuick(""),
+          {filters.map(([f, name, n]) => (
+            <Pressable
+              key={f}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: filter === f }}
+              aria-selected={filter === f}
+              accessibilityLabel={`${name} ${n}`}
+              onLayout={(e) => {
+                const { x } = e.nativeEvent.layout;
+                setPositions((prev) =>
+                  prev[f] === x ? prev : { ...prev, [f]: x },
                 );
-            }}
-          />
-        </View>
+              }}
+              onPress={() => setFilter(f)}
+              style={(state) => [
+                {
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 6,
+                  minHeight: 40,
+                  paddingHorizontal: 12,
+                  borderRadius: 20,
+                  borderWidth: 1,
+                  borderColor: filter === f ? theme.ink : theme.line,
+                  backgroundColor: filter === f ? theme.ink : theme.surface,
+                },
+                focusRing(state) as object,
+              ]}
+            >
+              <Text
+                style={{
+                  fontSize: 14,
+                  fontWeight: "600",
+                  color: filter === f ? theme.onBrand : theme.ink,
+                }}
+              >
+                {name}
+              </Text>
+              <Text
+                style={{
+                  fontSize: 13,
+                  color: filter === f ? theme.onBrand : theme.muted,
+                }}
+              >
+                {n}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
       </View>
-      {quick.trim() !== "" && (
-        <View style={[s.row, { gap: 8 }]}>
-          {parsed.invalid.length > 0 && (
-            <Text accessibilityRole="alert" style={s.error}>
-              {a.unknown}: {parsed.invalid.join(", ")}
-            </Text>
-          )}
-          <Button
-            active
-            label={a.quickAdd(parsed.codes.length)}
-            disabled={busy || !parsed.codes.length || !!parsed.invalid.length}
-            action={() =>
-              void Promise.resolve(adjust(parsed.codes, 1)).then(
-                (ok) => ok !== false && setQuick(""),
-              )
-            }
-          />
-          <Button
-            label={a.quickRemove}
-            disabled={busy || !removable || !!parsed.invalid.length}
-            action={() =>
-              void Promise.resolve(adjust(parsed.codes, -1)).then(
-                (ok) => ok !== false && setQuick(""),
-              )
-            }
-          />
-        </View>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <TextInput
+          accessibilityLabel={a.search}
+          placeholder={a.search}
+          placeholderTextColor={theme.muted}
+          style={[
+            s.field,
+            { flex: 1, minWidth: 0 },
+            focused && {
+              outlineColor: tone.focus,
+              outlineWidth: 2,
+              outlineStyle: "solid",
+            },
+          ]}
+          value={query}
+          onChangeText={setQuery}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          autoCorrect={false}
+          autoCapitalize="none"
+          // React Native Web still uses blurOnSubmit for single-line inputs.
+          {...(Platform.OS === "web"
+            ? { blurOnSubmit: false }
+            : { submitBehavior: "submit" as const })}
+          onSubmitEditing={() => void addOne()}
+        />
+        <Button
+          active
+          label="+1"
+          disabled={busy || !exact}
+          action={() => void addOne()}
+        />
+      </View>
+      {!exact && /[,;]|\d\s*-\s*\d/.test(query) && (
+        <Text style={s.muted}>{a.bulk}</Text>
       )}
-
       {!browsing ? (
         <View style={{ gap: 10 }}>
           <Text accessibilityLiveRegion="polite" style={s.muted}>
-            {found.length ? a.results(found.length) : a.none}
+            {found.length
+              ? a.results(found.length)
+              : a.noMatch(a.empty[filter], query.trim())}
           </Text>
           {grid(found.map((st) => st.code))}
-          {!!query && <Button label={a.clear} action={() => setQuery("")} />}
+          {!!q && !found.length && (
+            <Button label={a.clear} action={() => setQuery("")} />
+          )}
         </View>
       ) : (
         <View style={{ gap: 8 }}>
-          {totals.owned === 0 && filter === "all" && (
+          {!compact && totals.owned === 0 && filter === "all" && (
             <Text style={s.muted}>{a.tip}</Text>
           )}
           {current && (

@@ -17,7 +17,7 @@ for (const width of [375, 1280]) {
     await expect(picker).toHaveValue("2");
     await page.keyboard.press("ArrowLeft");
     await expect(picker).toHaveValue("1");
-    await page.getByLabel("Quick add").press("ArrowRight");
+    await page.getByLabel("Find or add").press("ArrowRight");
     await expect(picker).toHaveValue("1");
     await picker.selectOption({ label: "4 · Mexico" });
     await expect(page.getByText(/^Section 4 of .* · 0\/20$/)).toBeVisible();
@@ -40,16 +40,21 @@ for (const width of [375, 1280]) {
     await expect(page.getByText("+1 spare")).toHaveCount(0);
     // Search finds players by name across the album, accents ignored.
     await page.getByRole("tab", { name: /^All / }).click();
-    await page.getByLabel("Number, player or team").fill("gimenez");
+    await page.getByLabel("Find or add").fill("gimenez");
     await expect(button(/^MEX 16, Santiago Giménez/)).toBeVisible();
     await expect(picker).toHaveCount(0);
-    await page.getByLabel("Number, player or team").fill("");
+    await page.getByLabel("Find or add").fill("");
     await expect(picker).toHaveValue("2");
-    // Quick add takes ranges and reports unknown codes.
-    await page.getByLabel("Quick add").fill("bra 1-3, XYZ 9");
-    await expect(page.getByText("Not in this album: XYZ 9")).toBeVisible();
-    await page.getByLabel("Quick add").fill("bra 1-3");
-    await button("Add 3 stickers").click();
+    // Bulk input belongs to the pack screen only.
+    await page.getByLabel("Find or add").fill("bra 1-3");
+    await expect(button("+1")).toBeDisabled();
+    await page.getByLabel("Find or add").press("Enter");
+    await expect(page.getByText("3 / 980")).toBeVisible();
+    await button("Add a pack").click();
+    await page.getByLabel("Sticker codes").fill("bra 1-3, XYZ 9");
+    await expect(button("Add stickers (3)")).toBeDisabled();
+    await page.getByLabel("Sticker codes").fill("bra 1-3");
+    await button("Add stickers (3)").click();
     await expect(page.getByText("6 / 980")).toBeVisible();
     await button("Change album").click();
     await button("Add album").click();
@@ -83,8 +88,9 @@ test("Euroleague 2025-2026 shows team sections, names and zero-padded numbers", 
   await button("Follow Panini Euroleague 2025-2026").click();
   await button("Panini Euroleague 2025-2026").click();
   await expect(page.getByText("0 / 448")).toBeVisible();
-  await page.getByLabel("Quick add").fill("46-48");
-  await button("Add 3 stickers").click();
+  await button("Add a pack").click();
+  await page.getByLabel("Sticker codes").fill("46-48");
+  await button("Add stickers (3)").click();
   await expect(page.getByText("3 / 448")).toBeVisible();
   const picker = page.getByLabel("Sections", { exact: true });
   const option = picker
@@ -201,3 +207,117 @@ test("an upcoming-only shelf and an empty shelf survive reload in Greek", async 
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
 });
+
+for (const [width, height] of [
+  [390, 844],
+  [320, 640],
+] as const) {
+  for (const el of [false, true]) {
+    test(`mobile album ${width}x${height} ${el ? "el" : "en"}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send("Emulation.setSafeAreaInsetsOverride", {
+        insets: { bottom: 34 },
+      });
+      const path = el ? "/" : "/en/";
+      const button = (name: string | RegExp) =>
+        page.getByRole("button", { name, exact: typeof name === "string" });
+      const back = button(el ? "Πίσω" : "Back");
+      const home = button(el ? "Αρχική" : "Home");
+      const field = page.getByRole("textbox", {
+        name: el ? "Βρες ή πρόσθεσε" : "Find or add",
+      });
+      const duplicates = page.getByRole("tab", {
+        name: el ? /^Διπλά / : /^Duplicates /,
+      });
+      const all = page.getByRole("tab", { name: el ? /^Όλα / : /^All / });
+      await page.goto(path + "#albums");
+      const first = button(/^00, /);
+      await expect(first).toBeVisible();
+      const bar = home.locator("..");
+      const barTop = async () => (await bar.boundingBox())!.y;
+      const bottom = async (locator: typeof first) => {
+        const box = (await locator.boundingBox())!;
+        return box.y + box.height;
+      };
+      await expect.poll(() => bottom(bar)).toBeLessThanOrEqual(height - 34);
+      if (width === 390)
+        expect(await bottom(first)).toBeLessThanOrEqual(await barTop());
+      await expect(back).toHaveCount(0);
+      await expect(page.getByRole("textbox")).toHaveCount(1);
+      expect((await all.boundingBox())!.y).toBe(
+        (await duplicates.boundingBox())!.y,
+      );
+      expect(await bottom(page.getByRole("combobox"))).toBeLessThanOrEqual(
+        await barTop(),
+      );
+      for (
+        let n = 0;
+        n < 20 && !(await field.evaluate((e) => document.activeElement === e));
+        n++
+      )
+        await page.keyboard.press("Tab");
+      await expect(field).toBeFocused();
+      await expect(field).toHaveCSS("outline-style", "solid");
+      await page.keyboard.type("mex-02");
+      await page.keyboard.press("Enter");
+      await expect(field).toHaveValue("");
+      await expect(field).toBeFocused();
+      await expect(field).toHaveCSS("outline-style", "solid");
+      await expect(page.getByText("1 / 980")).toBeVisible();
+      const footer = page.getByText(
+        el ? "Αποθηκεύεται σε αυτή τη συσκευή" : "Saved on this device",
+        { exact: true },
+      );
+      await footer.evaluate((e) => e.scrollIntoView({ block: "end" }));
+      await expect(footer).toBeInViewport({ ratio: 1 });
+      expect(await bottom(footer)).toBeLessThanOrEqual(await barTop());
+      await page.goto(path + "#profile");
+      await expect(back).toBeVisible();
+
+      await page.evaluate(() => {
+        localStorage.setItem(
+          "preferences-v1",
+          JSON.stringify({
+            album: "euroleague-2025-26",
+            followed: ["euroleague-2025-26"],
+          }),
+        );
+        localStorage.setItem(
+          "inventory-v1",
+          JSON.stringify({ "euroleague-2025-26": { "350": 1 } }),
+        );
+      });
+      await page.goto(path + "#albums");
+      await page.reload();
+      await field.fill("350");
+      await button("+1").click();
+      await expect(field).toHaveValue("");
+      await duplicates.click();
+      await expect(button(/^350, /)).toBeVisible();
+      await all.click();
+      await field.fill("351");
+      await duplicates.click();
+      await expect(field).toHaveValue("351");
+      await expect(
+        page.getByText(
+          el ? 'Δεν βρέθηκαν διπλά για "351"' : 'No duplicates match "351"',
+          { exact: true },
+        ),
+      ).toBeVisible();
+      await button(el ? "Καθαρισμός" : "Clear").click();
+      await expect(button(/^350, /)).toBeVisible();
+      await field.fill("350");
+      await expect(duplicates).toBeInViewport({ ratio: 0.99 });
+      await button(
+        el ? "Καθαρισμός αναζήτησης 350" : "Clear search 350",
+      ).click();
+      await expect(field).toHaveValue("");
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+    });
+  }
+}

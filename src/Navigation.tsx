@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BackHandler, Platform, Pressable, Text, View } from "react-native";
 import { expo } from "../app.json";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { styles as s, theme, glass, motion } from "./styles";
 import { Icon, Mark } from "./ui";
 import type { Strings } from "./copy";
@@ -110,7 +109,7 @@ export function Navigation({
   /** Logo and language only, for the signed-out welcome page. */
   bare?: boolean;
 }) {
-  const insets = useSafeAreaInsets();
+  const [barHeight, setBarHeight] = useState(0);
   const tabs = mainTabs.map((name) => {
     const active = name === tab;
     const label = t[name];
@@ -257,11 +256,14 @@ export function Navigation({
     bar,
     bottom:
       compact && !bare ? (
-        <View style={[s.menu, { bottom: Math.max(insets.bottom, 10) + 6 }]}>
+        <View
+          style={s.menu}
+          onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
+        >
           {tabs}
         </View>
       ) : null,
-    /** Space to keep under scrolling content so the floating bar never covers it. */
-    clearance: compact && !bare ? Math.max(insets.bottom, 10) + 120 : 0,
+    // SafeAreaView already reserves the home indicator. Only overlays need the measured height.
+    clearance: compact && !bare ? barHeight : 0,
   };
 }

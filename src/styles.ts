@@ -185,11 +185,10 @@ export const styles = StyleSheet.create({
   },
   numberLabel: { fontWeight: "600", fontSize: 12 },
   header: { backgroundColor: theme.brandDark },
-  // Floating glass tab bar on phones.
+  // In flow so the scroll viewport ends above the full tab bar at any text size.
   menu: {
-    position: "absolute",
-    left: 12,
-    right: 12,
+    marginHorizontal: 12,
+    marginVertical: 6,
     backgroundColor: "rgba(10,20,36,0.62)",
     borderWidth: 1,
     borderColor: line,

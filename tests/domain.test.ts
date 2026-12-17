@@ -728,3 +728,20 @@ test("explicit unfollow overrides stock defaults without removing any copies", (
   assert.deepEqual(toggleAlbum(empty, id), original);
   assert.deepEqual(summarize(library[id]), { owned: 1, spares: 2 });
 });
+
+test("single sticker input resolves printed codes but never expands lists or ranges", () => {
+  const wc = album("fifa-world-cup-2026");
+  const euro = album("euroleague-2025-26");
+  assert.equal(resolveCode(wc, " mex-02 "), "MEX 2");
+  assert.equal(resolveCode(euro, "46"), "046");
+  assert.equal(resolveCode(euro, "350"), "350");
+  for (const input of [
+    "",
+    "MEX",
+    "MEX 3-7",
+    "MEX 1, MEX 2",
+    "MEX 1-1",
+    "gimenez",
+  ])
+    assert.equal(resolveCode(wc, input), null);
+});
