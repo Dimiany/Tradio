@@ -5,6 +5,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { migrations, fixtures, fixtureMigrations } from "./migrations";
 import { reciprocal, type Stock } from "../src/domain";
 import type { MatchList } from "../src/matching";
+import { areaCodes, countries } from "../src/areas";
 
 async function database(
   t: { after: (close: () => Promise<void>) => void },
@@ -41,9 +42,22 @@ test("collectors can save a city or a country from migration 001300", async (t) 
   assert.equal(await save("thessaloniki"), "thessaloniki");
   assert.equal(await save("cy"), "cy");
   assert.equal(await save("limassol"), "limassol");
+  assert.equal(await save("fr"), "fr");
+  assert.equal(await save("fr_paris"), "fr_paris");
   await assert.rejects(save("atlantis"), /foreign key/);
   await db.exec("reset role");
   // Cities match themselves; a country alone has no distance band.
+  const areas = await db.query<{ code: string }>(
+    "select code from private.areas",
+  );
+  assert.deepEqual(areas.rows.map((r) => r.code).sort(), [...areaCodes].sort());
+  const bands = await db.query<{ from_area: string }>(
+    "select from_area from private.area_bands where from_area=to_area and band=0",
+  );
+  assert.deepEqual(
+    bands.rows.map((r) => r.from_area).sort(),
+    countries.flatMap((c) => c.cities).sort(),
+  );
   assert.deepEqual(
     (
       await db.query(

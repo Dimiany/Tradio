@@ -353,11 +353,19 @@ test("areas: countries own their cities and every code exists in the database", 
   assert.equal(areaName("other", "en"), "Another country");
   assert.equal(countryOf("agios_nikolaos"), "gr");
   assert.equal(countryOf("paralimni"), "cy");
+  assert.equal(countryOf("gb_london"), "gb");
+  assert.equal(areaName("de_munich", "el"), "Μόναχο");
+  assert.equal(new Set(areaCodes).size, areaCodes.length);
+  for (const code of areaCodes) {
+    assert.notEqual(areaName(code, "el"), code);
+    assert.notEqual(areaName(code, "en"), code);
+  }
   assert.equal(areaName("ptolemaida", "el"), "Πτολεμαΐδα");
   const sql = [
     "20261216000100_accounts",
     "20261216001300_more_areas",
     "20261217550000_greek_cities",
+    "20261217570000_european_areas",
   ]
     .map((f) => readFileSync(`supabase/migrations/${f}.sql`, "utf8"))
     .join("\n");
