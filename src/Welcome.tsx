@@ -16,7 +16,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { expo } from "../app.json";
-import { albumTitle, catalogue, type Album } from "./catalogue";
+import { albumTitle, catalogue, shelf, type Album } from "./catalogue";
 import { Access } from "./AccountPanel";
 import type { Language, Strings } from "./copy";
 import { Contact } from "./RequestScreens";
@@ -24,6 +24,7 @@ import { LegalDialog, LegalLinks, LegalPage } from "./Legal";
 import type { LegalDoc } from "./legalCopy";
 import type { Tab } from "./Navigation";
 import { PackScene } from "./PackScene";
+import { fetchAlbumSpares, type PublicSpare } from "./publicStats";
 import { album, motion, styles as s, theme } from "./styles";
 import { Icon, Mark, type Glyph } from "./ui";
 
@@ -1232,6 +1233,451 @@ function Phones({
   );
 }
 
+type Jump = "about" | "spares" | "contact";
+
+/** Section links: text in the desktop header, a chip row on phones. */
+function NavLinks({
+  t,
+  row,
+  jump,
+}: {
+  t: Strings;
+  row: boolean;
+  jump: (to: Jump) => void;
+}) {
+  const links: [Jump, string][] = [
+    ["about", t.navAbout],
+    ["spares", t.navSpares],
+    ["contact", t.navContact],
+  ];
+  const items = links.map(([key, label]) => (
+    <Pressable
+      key={key}
+      accessibilityRole="link"
+      onPress={() => jump(key)}
+      style={({
+        pressed,
+        hovered,
+      }: {
+        pressed: boolean;
+        hovered?: boolean;
+      }) => [
+        motion,
+        row
+          ? { paddingVertical: 8, paddingHorizontal: 4, borderRadius: 8 }
+          : [s.pill, { paddingHorizontal: 14, paddingVertical: 7 }],
+        hovered &&
+          (row ? { opacity: 0.75 } : { backgroundColor: theme.surfaceStrong }),
+        pressed && { opacity: 0.6 },
+      ]}
+    >
+      <Text
+        style={{
+          color: row ? theme.muted : theme.ink,
+          fontSize: row ? 14.5 : 13,
+          fontWeight: row ? "600" : "700",
+        }}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  ));
+  if (row)
+    return (
+      <View
+        accessibilityRole="navigation"
+        accessibilityLabel={t.navLabel}
+        style={[s.row, { gap: 22, flexWrap: "nowrap" }]}
+      >
+        {items}
+      </View>
+    );
+  return (
+    <ScrollView
+      horizontal
+      accessibilityRole="navigation"
+      accessibilityLabel={t.navLabel}
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
+    >
+      {items}
+    </ScrollView>
+  );
+}
+
+/** Live albums only: the demo fixtures never appear on the public page. */
+const liveAlbums = shelf.filter((a) => a.status === "live");
+
+/** Public spare totals per live album. Asking for a sticker needs an account. */
+function Spares({
+  lang,
+  t,
+  wide,
+  start,
+}: {
+  lang: Language;
+  t: Strings;
+  wide: boolean;
+  start: (mode: "login" | "signup") => void;
+}) {
+  const [albumId, setAlbumId] = useState(liveAlbums[0]?.id);
+  const [attempt, setAttempt] = useState(0);
+  const [all, setAll] = useState(false);
+  const [gridWidth, setGridWidth] = useState(0);
+  const [result, setResult] = useState<{
+    id: string;
+    rows?: PublicSpare[];
+    failed?: boolean;
+  }>();
+  const current = liveAlbums.find((a) => a.id === albumId);
+  useEffect(() => {
+    if (!current) return;
+    let live = true;
+    setAll(false);
+    fetchAlbumSpares(current).then(
+      (rows) =>
+        live &&
+        setResult({
+          id: current.id,
+          rows: [...rows].sort(
+            (a, b) => b.collectors - a.collectors || b.spares - a.spares,
+          ),
+        }),
+      () => live && setResult({ id: current.id, failed: true }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [current, attempt]);
+  if (!current) return null;
+  const ready = result?.id === current.id ? result : undefined;
+  const limit = wide ? 12 : 8;
+  const cols = wide ? 4 : 2;
+  const rows = ready?.rows ?? [];
+  const shown = all ? rows : rows.slice(0, limit);
+  const note = (text: string) => (
+    <Text style={[s.muted, { fontSize: 14.5, textAlign: "center" }]}>
+      {text}
+    </Text>
+  );
+  return (
+    <View style={{ gap: 18 }}>
+      <View style={{ gap: 8, alignItems: wide ? "center" : "flex-start" }}>
+        <Text
+          accessibilityRole="header"
+          style={
+            wide
+              ? { color: theme.ink, fontSize: 34, fontWeight: "800" }
+              : s.section
+          }
+        >
+          {t.sparesTitle}
+        </Text>
+        <Text
+          style={[
+            s.muted,
+            {
+              fontSize: 15,
+              maxWidth: 620,
+              textAlign: wide ? "center" : "left",
+            },
+          ]}
+        >
+          {t.sparesIntro}
+        </Text>
+      </View>
+      <View
+        accessibilityRole="tablist"
+        accessibilityLabel={t.sparesAlbums}
+        style={[
+          s.row,
+          { gap: 8, justifyContent: wide ? "center" : "flex-start" },
+        ]}
+      >
+        {liveAlbums.map((a) => {
+          const on = a.id === current.id;
+          return (
+            <Pressable
+              key={a.id}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              onPress={() => setAlbumId(a.id)}
+              style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
+                s.pill,
+                motion,
+                { paddingHorizontal: 14 },
+                on && { backgroundColor: theme.ink, borderColor: theme.ink },
+                !on && hovered && { backgroundColor: theme.surfaceStrong },
+              ]}
+            >
+              <Text
+                style={{
+                  color: on ? theme.bg : theme.ink,
+                  fontWeight: "700",
+                  fontSize: 13,
+                }}
+              >
+                {albumTitle(a, lang)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <View
+        accessibilityLiveRegion="polite"
+        style={[panel, { borderRadius: 22, padding: wide ? 22 : 14, gap: 14 }]}
+      >
+        {!ready ? (
+          note(t.sparesLoading)
+        ) : ready.failed ? (
+          <View style={{ alignItems: "center", gap: 10 }}>
+            {note(t.sparesError)}
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setResult(undefined);
+                setAttempt((n) => n + 1);
+              }}
+              style={({
+                pressed,
+                hovered,
+              }: {
+                pressed: boolean;
+                hovered?: boolean;
+              }) => [
+                s.pill,
+                motion,
+                { paddingHorizontal: 16 },
+                hovered && { backgroundColor: theme.surfaceStrong },
+                pressed && { opacity: 0.6 },
+              ]}
+            >
+              <Text
+                style={{ color: theme.ink, fontWeight: "700", fontSize: 13 }}
+              >
+                {t.sparesRetry}
+              </Text>
+            </Pressable>
+          </View>
+        ) : !rows.length ? (
+          note(t.sparesEmpty)
+        ) : (
+          <>
+            <View
+              style={[s.row, { gap: 10 }]}
+              onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}
+            >
+              {shown.map((row) => {
+                const name = current.sticker(row.code)?.name ?? "";
+                const count = t.sparesCount
+                  .replace("{collectors}", String(row.collectors))
+                  .replace("{spares}", String(row.spares));
+                return (
+                  <Pressable
+                    key={row.code}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${row.code} ${name}, ${count}. ${t.sparesAsk.replace("{code}", row.code)}`}
+                    onPress={() => start("signup")}
+                    style={({
+                      pressed,
+                      hovered,
+                    }: {
+                      pressed: boolean;
+                      hovered?: boolean;
+                    }) => [
+                      motion,
+                      {
+                        width: gridWidth
+                          ? Math.floor((gridWidth - 10 * (cols - 1)) / cols)
+                          : "45%",
+                        borderRadius: 16,
+                        borderWidth: 1,
+                        borderColor: theme.line,
+                        backgroundColor: theme.surface,
+                        padding: 12,
+                        gap: 3,
+                      },
+                      hovered && {
+                        borderColor: mint,
+                        backgroundColor: theme.surfaceStrong,
+                      },
+                      pressed && { opacity: 0.7 },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color: theme.ink,
+                        fontWeight: "800",
+                        fontSize: 15,
+                      }}
+                    >
+                      {row.code}
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      style={{ color: theme.muted, fontSize: 13 }}
+                    >
+                      {name}
+                    </Text>
+                    <Text
+                      style={{ color: mint, fontSize: 12, fontWeight: "700" }}
+                    >
+                      {count}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {rows.length > limit && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setAll((v) => !v)}
+                style={{ alignSelf: "center", padding: 6 }}
+              >
+                <Text
+                  style={{
+                    color: theme.ink,
+                    fontWeight: "700",
+                    textDecorationLine: "underline",
+                  }}
+                >
+                  {all
+                    ? t.sparesLess
+                    : t.sparesMore.replace("{n}", String(rows.length))}
+                </Text>
+              </Pressable>
+            )}
+          </>
+        )}
+      </View>
+      <View style={{ alignItems: "center", gap: 10 }}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => start("signup")}
+          style={({
+            pressed,
+            hovered,
+          }: {
+            pressed: boolean;
+            hovered?: boolean;
+          }) => [
+            motion,
+            {
+              backgroundColor: album.yellow,
+              borderRadius: 999,
+              paddingVertical: 13,
+              paddingHorizontal: 24,
+            },
+            hovered && { opacity: 0.9 },
+            pressed && { opacity: 0.7 },
+          ]}
+        >
+          <Text style={{ color: "#1b1300", fontWeight: "800", fontSize: 15 }}>
+            {t.sparesCta}
+          </Text>
+        </Pressable>
+        <View style={[s.row, { gap: 6, justifyContent: "center" }]}>
+          <Text style={{ color: theme.muted, fontSize: 14 }}>
+            {t.haveAccount}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => start("login")}
+            hitSlop={10}
+          >
+            <Text
+              style={{
+                color: theme.ink,
+                fontSize: 14,
+                fontWeight: "800",
+                textDecorationLine: "underline",
+              }}
+            >
+              {t.signInShort}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function About({ t, wide }: { t: Strings; wide: boolean }) {
+  return (
+    <View
+      style={[
+        panel,
+        {
+          borderRadius: 26,
+          padding: wide ? 40 : 22,
+          gap: 12,
+          alignItems: wide ? "center" : "flex-start",
+        },
+      ]}
+    >
+      <Mark />
+      <Text
+        accessibilityRole="header"
+        style={
+          wide
+            ? { color: theme.ink, fontSize: 30, fontWeight: "800" }
+            : s.section
+        }
+      >
+        {t.aboutTitle}
+      </Text>
+      {[t.aboutBody, t.aboutBody2].map((text) => (
+        <Text
+          key={text}
+          style={{
+            color: theme.muted,
+            fontSize: wide ? 17 : 15.5,
+            lineHeight: wide ? 27 : 24,
+            maxWidth: 680,
+            textAlign: wide ? "center" : "left",
+          }}
+        >
+          {text}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+function Footer({
+  lang,
+  t,
+  go,
+}: {
+  lang: Language;
+  t: Strings;
+  go: (tab: Tab) => void;
+}) {
+  return (
+    <View
+      accessibilityRole="contentinfo"
+      style={{
+        borderTopWidth: 1,
+        borderTopColor: theme.line,
+        paddingTop: 22,
+        paddingBottom: 30,
+        gap: 8,
+        alignItems: "center",
+      }}
+    >
+      <LegalLinks lang={lang} open={go} contact={() => go("contact")} />
+      {[t.footerCreated, t.footerRights, t.footerUnofficial].map((line) => (
+        <Text
+          key={line}
+          style={{ color: theme.faint, fontSize: 12.5, textAlign: "center" }}
+        >
+          {line}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
 /** Signed-out landing page: what Tradio does, then sign in or sign up. */
 export function Welcome({
   lang,
@@ -1253,6 +1699,7 @@ export function Welcome({
   const wide = width >= 960;
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const formAt = useRef(0);
+  const sectionAt = useRef({ about: 0, spares: 0 });
   const [request, setRequest] = useState<{
     mode: "login" | "signup";
     n: number;
@@ -1281,6 +1728,26 @@ export function Welcome({
     );
   const frame = Math.min(width, 1240);
   const pad = wide ? 40 : 20;
+  // On phones the form sits below the artwork, so the sign-in buttons scroll
+  // it into view on the right tab. On wide screens it is at the top.
+  const start = (mode: "login" | "signup") => {
+    setRequest((r) => ({ mode, n: (r?.n ?? 0) + 1 }));
+    scroller.current?.scrollTo({
+      y: wide ? 0 : Math.max(0, formAt.current - 12),
+      animated: !still,
+    });
+  };
+  const jump = (to: Jump) => {
+    if (to === "contact") return go("contact");
+    scroller.current?.scrollTo({
+      y: Math.max(0, sectionAt.current[to] - 16),
+      animated: !still,
+    });
+  };
+  const mark =
+    (to: "about" | "spares") =>
+    (e: { nativeEvent: { layout: { y: number } } }) =>
+      (sectionAt.current[to] = e.nativeEvent.layout.y);
   const top = (
     <View
       style={[
@@ -1293,13 +1760,17 @@ export function Welcome({
       ]}
     >
       <Logo size={wide ? 21 : 19} />
-      <LanguagePill t={t} toggle={toggle} />
+      <View style={[s.row, { gap: 28, flexWrap: "nowrap" }]}>
+        <NavLinks t={t} row jump={jump} />
+        <LanguagePill t={t} toggle={toggle} />
+      </View>
     </View>
   );
   if (wide) {
     const left = (frame - pad * 2 - 64) * 0.54;
     return (
       <ScrollView
+        ref={scroller}
         keyboardShouldPersistTaps="handled"
         style={{ backgroundColor: theme.bg }}
         contentContainerStyle={{ flexGrow: 1 }}
@@ -1353,6 +1824,7 @@ export function Welcome({
                 t={t}
                 wide
                 still={still}
+                request={request}
               />
             </View>
           </View>
@@ -1365,22 +1837,28 @@ export function Welcome({
               still={still}
             />
           </View>
-          <View style={{ paddingHorizontal: pad, paddingBottom: 80 }}>
+          <View
+            style={{ paddingHorizontal: pad, paddingBottom: 88 }}
+            onLayout={mark("spares")}
+          >
+            <Spares lang={lang} t={t} wide start={start} />
+          </View>
+          <View style={{ paddingHorizontal: pad, paddingBottom: 72 }}>
             <Features t={t} row />
+          </View>
+          <View
+            style={{ paddingHorizontal: pad, paddingBottom: 72 }}
+            onLayout={mark("about")}
+          >
+            <About t={t} wide />
+          </View>
+          <View style={{ paddingHorizontal: pad }}>
+            <Footer lang={lang} t={t} go={go} />
           </View>
         </View>
       </ScrollView>
     );
   }
-  // Phones: the form sits below the artwork, so the sign-in button at the top
-  // and the link under the introduction bring it into view on the right tab.
-  const start = (mode: "login" | "signup") => {
-    setRequest((r) => ({ mode, n: (r?.n ?? 0) + 1 }));
-    scroller.current?.scrollTo({
-      y: Math.max(0, formAt.current - 12),
-      animated: !still,
-    });
-  };
   return (
     <ScrollView
       ref={scroller}
@@ -1410,7 +1888,8 @@ export function Welcome({
             />
           </View>
         </View>
-        <View style={{ paddingHorizontal: pad, gap: 16, paddingTop: 4 }}>
+        <NavLinks t={t} row={false} jump={jump} />
+        <View style={{ paddingHorizontal: pad, gap: 16, paddingTop: 18 }}>
           <Eyebrow text={t.welcomeEyebrow} />
           <Headline t={t} size={width < 380 ? 32 : 37} />
           <Text style={{ color: theme.muted, fontSize: 16, lineHeight: 24 }}>
@@ -1465,14 +1944,7 @@ export function Welcome({
             request={request}
           />
         </View>
-        <View
-          style={{
-            paddingHorizontal: pad,
-            paddingTop: 28,
-            paddingBottom: 48,
-            gap: 14,
-          }}
-        >
+        <View style={{ paddingHorizontal: pad, paddingTop: 28 }}>
           <Phones
             t={t}
             lang={lang}
@@ -1480,8 +1952,25 @@ export function Welcome({
             row={false}
             still={still}
           />
+        </View>
+        <View
+          style={{ paddingHorizontal: pad, paddingTop: 20 }}
+          onLayout={mark("spares")}
+        >
+          <Spares lang={lang} t={t} wide={false} start={start} />
+        </View>
+        <View style={{ paddingHorizontal: pad, paddingTop: 36, gap: 14 }}>
           <Text style={s.section}>{t.welcomeFeatures}</Text>
           <Features t={t} row={false} />
+        </View>
+        <View
+          style={{ paddingHorizontal: pad, paddingTop: 36 }}
+          onLayout={mark("about")}
+        >
+          <About t={t} wide={false} />
+        </View>
+        <View style={{ paddingHorizontal: pad, paddingTop: 36 }}>
+          <Footer lang={lang} t={t} go={go} />
         </View>
       </View>
     </ScrollView>

@@ -128,6 +128,33 @@ export const copy = {
     phonePackTitle: "A whole pack at once",
     phonePack:
       "Type the numbers once: new stickers and duplicates are sorted for you.",
+    navLabel: "Page sections",
+    navAbout: "About us",
+    navSpares: "Available spares",
+    navContact: "Contact",
+    aboutTitle: "About us",
+    aboutBody:
+      "Tradio is made by a small team of collectors in Greece. We built it so you can finish your albums by swapping spares with collectors near you.",
+    aboutBody2:
+      "Keep track of every album, find collectors whose spares fill your gaps and agree on the swap by chat.",
+    sparesTitle: "Available spares",
+    sparesIntro:
+      "Spares other collectors have right now. A sticker appears once at least three collectors have it.",
+    sparesAlbums: "Choose an album",
+    sparesLoading: "Loading spares…",
+    sparesEmpty:
+      "No spares to show for this album yet. Totals appear once at least three collectors have a spare of the same sticker.",
+    sparesError: "Spares could not be loaded.",
+    sparesRetry: "Try again",
+    sparesCount: "{collectors} collectors · {spares} spares",
+    sparesAsk: "Create a free account to ask for {code}",
+    sparesMore: "Show all {n}",
+    sparesLess: "Show fewer",
+    sparesCta: "Create a free account",
+    footerCreated: "Created by team Tradio",
+    footerRights: "© 2026 Tradio. All rights reserved.",
+    footerUnofficial:
+      "Not an official app of the leagues or the sticker publishers.",
   },
   el: {
     cloud: "Αποθηκεύεται στον λογαριασμό σου",
@@ -257,6 +284,33 @@ export const copy = {
     phonePackTitle: "Όλο το πακετάκι μαζί",
     phonePack:
       "Γράψε τους αριθμούς μία φορά: τα νέα και τα διπλά ξεχωρίζουν μόνα τους.",
+    navLabel: "Ενότητες σελίδας",
+    navAbout: "Ποιοι είμαστε",
+    navSpares: "Διαθέσιμα διπλά",
+    navContact: "Επικοινωνία",
+    aboutTitle: "Ποιοι είμαστε",
+    aboutBody:
+      "Το Tradio το φτιάχνει μια μικρή ομάδα συλλεκτών στην Ελλάδα. Το φτιάξαμε για να τελειώνεις τα άλμπουμ σου ανταλλάσσοντας διπλά με συλλέκτες κοντά σου.",
+    aboutBody2:
+      "Κατέγραψε κάθε άλμπουμ σου, βρες συλλέκτες που τα διπλά τους καλύπτουν τα κενά σου και κανόνισε την ανταλλαγή στο chat.",
+    sparesTitle: "Διαθέσιμα διπλά",
+    sparesIntro:
+      "Διπλά που έχουν τώρα άλλοι συλλέκτες. Ένα αυτοκόλλητο εμφανίζεται όταν το έχουν τουλάχιστον τρεις συλλέκτες.",
+    sparesAlbums: "Διάλεξε άλμπουμ",
+    sparesLoading: "Φόρτωση διπλών…",
+    sparesEmpty:
+      "Δεν υπάρχουν ακόμη διπλά για αυτό το άλμπουμ. Τα σύνολα εμφανίζονται όταν τουλάχιστον τρεις συλλέκτες έχουν διπλό το ίδιο αυτοκόλλητο.",
+    sparesError: "Δεν ήταν δυνατή η φόρτωση των διπλών.",
+    sparesRetry: "Δοκίμασε ξανά",
+    sparesCount: "{collectors} συλλέκτες · {spares} διπλά",
+    sparesAsk: "Φτιάξε δωρεάν λογαριασμό για να ζητήσεις το {code}",
+    sparesMore: "Δείξε και τα {n}",
+    sparesLess: "Δείξε λιγότερα",
+    sparesCta: "Φτιάξε δωρεάν λογαριασμό",
+    footerCreated: "Δημιουργήθηκε από την ομάδα του Tradio",
+    footerRights: "© 2026 Tradio. Με την επιφύλαξη παντός δικαιώματος.",
+    footerUnofficial:
+      "Δεν είναι επίσημη εφαρμογή των διοργανωτριών ή των εκδοτών αυτοκόλλητων.",
   },
 };
 export type Strings = typeof copy.en;
