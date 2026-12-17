@@ -96,8 +96,6 @@ export const copy = {
     welcomeChat:
       "Agree on your swaps by chat and arrange the exchange with other members!",
     welcomeAccount: "Sign in or create a free account to start.",
-    startHere: "Start here",
-    startHereHint: "Create a free account and add your collection",
     haveAccount: "Already a member?",
     signInShort: "Sign in",
     welcomeEyebrow: "Sticker & card swaps",
@@ -217,8 +215,6 @@ export const copy = {
     welcomeChat:
       "Συμφώνησε τις ανταλλαγές σου μέσω chat και συνεννοήσου με τα υπόλοιπα μέλη για την ανταλλαγή τους!",
     welcomeAccount: "Συνδέσου ή φτιάξε δωρεάν λογαριασμό για να ξεκινήσεις.",
-    startHere: "Ξεκίνα εδώ",
-    startHereHint: "Φτιάξε δωρεάν λογαριασμό και καταχώρισε τη συλλογή σου",
     haveAccount: "Έχεις ήδη λογαριασμό;",
     signInShort: "Σύνδεση",
     welcomeEyebrow: "Ανταλλαγές αυτοκόλλητων & καρτών",
