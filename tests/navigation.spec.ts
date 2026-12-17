@@ -70,7 +70,7 @@ test("scan drafts stay with their album, pack commit is explicit, undo restores 
   await button("Sample special edition 2026").click();
   await expect(codes).toHaveValue("");
   await button("Change album").click();
-  await button("FIFA World Cup 2026").click();
+  await button("Panini FIFA World Cup 2026").click();
   await expect(codes).toHaveValue("MEX 1, mex1, MEX 2");
   await button("Add stickers (3)").click();
   await button("Home").click();

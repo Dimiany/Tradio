@@ -105,10 +105,16 @@ const first = albums[0];
 if (!first) throw Error("The catalogue has no album");
 export const defaultAlbum: Album = first;
 export const findAlbum = (id: unknown) => albums.find((a) => a.id === id);
-/** "FIFA World Cup 2026", or the title with its season when it lacks one. */
+/**
+ * The printed title, with its season appended only when the title names no
+ * year of it ("2025-26" counts as named by "2025-2026").
+ */
 export function albumTitle(album: Album, lang: "en" | "el") {
   const title = album[lang];
-  return title.includes(album.season) ? title : `${title} ${album.season}`;
+  const year = album.season.slice(0, 4);
+  return title.includes(album.season) || title.includes(year)
+    ? title
+    : `${title} ${album.season}`;
 }
 // Production exports contain no demo data. Guest tests can select fixtures.
 export const shelf = albums;
