@@ -45,4 +45,4 @@ The default Supabase sender only delivers to team members. Before inviting teste
 - `https://tradio.gr` loads, `https://www.tradio.gr` redirects, and `http://` upgrades to HTTPS.
 - The browser console shows no CSP violations when you sign in, open Trades and Chat, and wait for a Realtime update.
 - Sign-up and recovery emails come from `no-reply@tradio.gr` and their links open `https://tradio.gr`.
-- The app footer still says it is unofficial.
+- The terms still say the app is unofficial and not affiliated with any league, club or publisher.
