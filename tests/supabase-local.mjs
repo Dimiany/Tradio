@@ -1,4 +1,5 @@
 // This test can only target the disposable CI stack on loopback.
+import { execFileSync } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
@@ -151,3 +152,50 @@ assert.deepEqual((await find(b, partner)).data.matches, []);
 console.log(
   "Verified signup, owner-only inventory, reciprocal discovery and location withdrawal.",
 );
+
+// Exercise the real PostgREST grants. Only the disposable CI database can
+// provision this temporary role. Never print identities or JWTs.
+const cockpit = () => a.rpc("admin_totals", { p_owner: owner });
+assert.equal((await cockpit()).error?.code, "42501");
+assert.match(owner, /^[0-9a-f-]{36}$/);
+const sql = (input) =>
+  execFileSync(
+    "docker",
+    [
+      "exec",
+      "-i",
+      "supabase_db_sticker-exchange",
+      "psql",
+      "-U",
+      "postgres",
+      "-d",
+      "postgres",
+      "-v",
+      "ON_ERROR_STOP=1",
+    ],
+    { input, stdio: ["pipe", "ignore", "ignore"] },
+  );
+sql(
+  `insert into private.admin_roles(user_id,role) values ('${owner}','owner');`,
+);
+try {
+  const snapshot = await cockpit();
+  assert.ifError(snapshot.error);
+  assert.equal(snapshot.data[0].live_albums, 2);
+  assert.ifError(
+    (
+      await a.rpc("admin_metrics", {
+        p_owner: owner,
+        p_from: "2026-01-01",
+        p_to: "2026-01-01",
+      })
+    ).error,
+  );
+  assert.equal(
+    (await b.rpc("admin_totals", { p_owner: owner })).error?.code,
+    "42501",
+  );
+} finally {
+  sql(`delete from private.admin_roles where user_id='${owner}';`);
+}
+assert.equal((await cockpit()).error?.code, "42501");

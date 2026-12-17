@@ -1,0 +1,7 @@
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://zztwmvjrddrvnxcpnvba.supabase.co https://bdbvleiixcpfplpuyepx.supabase.co; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; object-src 'none'
+  Cache-Control: private, no-store
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000

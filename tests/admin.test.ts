@@ -1,0 +1,118 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { PGlite } from "@electric-sql/pglite";
+import { migrations } from "./migrations";
+
+async function database(t: { after: (close: () => Promise<void>) => void }) {
+  const db = new PGlite();
+  t.after(() => db.close());
+  // Simulate only the auth schema and database roles in an ephemeral database.
+  await db.exec(`
+ create publication supabase_realtime;
+ create role authenticated;
+ create role anon;
+ create schema auth;
+ create table auth.users(id uuid primary key, raw_user_meta_data jsonb, email_confirmed_at timestamptz, phone text, phone_confirmed_at timestamptz);
+ create function auth.uid() returns uuid language sql stable as $$
+ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+ grant usage on schema auth to authenticated;`);
+  for (const sql of migrations()) await db.exec(sql);
+  return db;
+}
+
+test("only active owners can read bounded, identity-free cockpit results", async (t) => {
+  const db = await database(t);
+  const owner = "10000000-0000-4000-8000-000000000001",
+    other = "10000000-0000-4000-8000-000000000002",
+    third = "10000000-0000-4000-8000-000000000003";
+  await db.exec(`
+insert into auth.users(id) values ('${owner}'),('${other}'),('${third}');
+update private.profiles set alias='Atlas' where user_id='${owner}';
+insert into private.admin_roles(user_id,role) values ('${owner}','owner');
+insert into private.inventory(user_id,edition,code,quantity) values ('${other}','euroleague-2025-26','001',3);
+insert into private.trades(edition,proposer,recipient,state,expires_at)
+select 'euroleague-2025-26','${owner}','${other}',s,now()+interval '1 day' from unnest(array['proposed','accepted','completed','cancelled']) s;
+insert into private.trade_reports(trade_id,reporter,reason) select id,'${other}','other' from private.trades where state='accepted';
+insert into private.daily_metrics select date '2024-01-01'+n,1,2,3,4,5,6,7,8,now() from generate_series(0,400) n;
+`);
+  const login = (id: string) =>
+    db.exec(
+      `reset role; set role authenticated; set request.jwt.claim.sub='${id}'`,
+    );
+  const totals = (id: string) =>
+    db.query("select * from public.admin_totals($1)", [id]);
+  const metrics = (id: string, offset: number | null = 399) =>
+    db.query(
+      "select * from public.admin_metrics($1,date '2024-01-01',date '2024-01-01'+$2::int)",
+      [id, offset],
+    );
+  const denied = async (id: string) => {
+    await assert.rejects(totals(id), { code: "42501" });
+    await assert.rejects(metrics(id), { code: "42501" });
+  };
+  await db.exec("set role anon");
+  await denied(owner);
+  for (const id of [other, third]) {
+    await login(id);
+    await denied(id);
+    await denied(owner);
+  }
+  await login(owner);
+  await denied(other);
+  await assert.rejects(db.exec("select * from private.admin_roles"), {
+    code: "42501",
+  });
+  await assert.rejects(db.exec("select * from private.daily_metrics"), {
+    code: "42501",
+  });
+  await assert.rejects(
+    db.exec(
+      `insert into private.admin_roles(user_id,role) values ('${other}','owner')`,
+    ),
+    { code: "42501" },
+  );
+  assert.deepEqual((await totals(owner)).rows, [
+    {
+      collectors: 1,
+      live_albums: 2,
+      inventory_rows: 1,
+      open_trades: 2,
+      completed_trades: 1,
+      open_reports: 1,
+    },
+  ]);
+  const result = await metrics(owner);
+  assert.equal(result.rows.length, 400);
+  assert.deepEqual(
+    result.fields.map((f) => f.name),
+    [
+      "day",
+      "dau",
+      "wau",
+      "mau",
+      "registrations",
+      "trades_proposed",
+      "trades_accepted",
+      "trades_completed",
+      "messages_sent",
+      "computed_at",
+    ],
+  );
+  assert.deepEqual(
+    Object.values(result.rows[0] as object).slice(1, -1),
+    [1, 2, 3, 4, 5, 6, 7, 8],
+  );
+  assert.equal((await metrics(owner, 0)).rows.length, 1);
+  for (const offset of [400, -1, null])
+    await assert.rejects(metrics(owner, offset), { code: "22023" });
+  await db.exec(
+    `reset role; update private.profiles set active=false where user_id='${owner}'`,
+  );
+  await login(owner);
+  await denied(owner);
+  await db.exec(
+    "reset role; update private.profiles set active=true; delete from private.admin_roles",
+  );
+  await login(owner);
+  await denied(owner);
+});
