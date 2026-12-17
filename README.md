@@ -13,7 +13,7 @@ Open **Add a pack**, enter `1, 2, 2` and save. The album should show two collect
 | Home | Check progress, filter by collection status, switch albums and see your last five edits this session |
 | Albums | Search, page through numbers and adjust quantities. Undo the latest edit before switching albums or reloading |
 | Scan | Enter a pack manually, check new numbers and duplicates, then confirm. Drafts are separate for each album during this session |
-| Trades | Enable matching per album after saving an alias and swap area. Preview both sides of a reciprocal swap, widen your travel band or block a collector. Guests can try a fictional preview |
+| Trades | Signed-in collectors can enable matching per album, search for collectors and propose trades. Guests see a sign-in prompt. |
 | Profile | Set local preferences or, with Supabase connected, register, verify email, sign in, reset a password and save a private alias, language and optional swap area |
 
 Web navigation uses hash routes such as `/#albums`. Both catalogues are synthetic. Public builds show signed-out visitors a welcome page with sign-in and sign-up only. Device-only guest inventory is enabled only in test builds made with `EXPO_PUBLIC_GUEST_MODE=1`, which also allow an empty account to import a guest or previous device-only collection. Signed-in edits require a connection. Camera recognition, trade reservations and handovers are pending.
