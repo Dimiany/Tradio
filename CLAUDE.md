@@ -47,7 +47,7 @@ CI (`.github/workflows/`) runs gitleaks, `npm audit --audit-level=high`, format,
 - **Hosting:** Cloudflare Worker `tradio` (static assets, `wrangler.jsonc`) builds and deploys `main` to `https://tradio.gr`; other branches get preview builds (Previews Base tab, own variables, production Supabase, email codes, no Google; result in the GitHub check, see `docs/hosting.md`). Build variables are set in the Cloudflare dashboard by the user. Claude's Cloudflare token is read-only. `public/_headers` holds the CSP.
 - **Supabase:** production `zztwmvjrddrvnxcpnvba` (Frankfurt), staging `bdbvleiixcpfplpuyepx` (the CLI link). Apply migrations with `npx supabase db push --remote[=<ref>]` (production also needs `-p` with the password from `$HOME/.tradio-production-db-password`; never print it), check with `npx supabase db query --remote[=<ref>] --read-only -f <file>`. Change Auth with `config push --remote=<ref> --workdir <scratch dir>` and a minimal `supabase/config.jsonc` that declares only the properties to change; secrets as `env(NAME)` read from a file under `$HOME` (Google: `$HOME/.tradio-google-oauth-secret`). Run `config diff` first. Hosted changes need the user's approval and `--yes`.
 - **Release order:** apply a migration to staging and production before merging client code that depends on it, because merging `main` deploys at once. Older clients must keep working.
-- **Auth today:** email + password (8+ with upper, lower, digit) with 8-digit email codes; Google on the web (production only; staging has no Google client yet). Site URL `https://tradio.gr`, redirects `https://tradio.gr/**`. Emails still use Supabase's default sender: custom SMTP for `no-reply@tradio.gr` is pending, so testers outside the Supabase org get no email.
+- **Auth today:** email + password (8+ with upper, lower, digit) with 8-digit email codes; Google on the web (production only; staging has no Google client yet). Site URL `https://tradio.gr`, redirects `https://tradio.gr/**`. Account emails go through Resend SMTP (`smtp.resend.com:465`, user `resend`, EU region) as `Tradio <no-reply@tradio.gr>` on staging and production since 17 December 2026; the API key lives in `$HOME/.tradio-resend-api-key` and is pushed as `env(...)`. Templates (`supabase/templates/code.html`, confirmation + recovery) are pushed with `config push`. The `info@tradio.gr` mailbox is hosted at Papaki (root MX/SPF); Resend's records sit on `send`, `rsend` and `resend._domainkey`.
 - **Backups:** `.github/workflows/backup.yml` dumps staging and production daily (encrypted). GitHub secrets are set by the user, not by Claude.
 
 ## Product decisions in force
@@ -56,7 +56,7 @@ CI (`.github/workflows/`) runs gitleaks, `npm audit --audit-level=high`, format,
 - **No age limit** (17 December 2026). Minors (under-15 consent, DSA) are a question for the legal review in `docs/legal-review.md`; do not reintroduce an age gate.
 - The league name in the basketball album title is accepted by the owner. Catalogue sticker names are shown as printed, publisher names included (owner, 17 December 2026).
 - The non-affiliation statement stays in the terms only; the footer line and the sign-up checkbox wording were removed at the owner's request (17 December 2026).
-- Planned: report moderation after the aggregate cockpit, SEO for the welcome page, custom SMTP, a `tradio-staging` Worker.
+- Planned: report moderation after the aggregate cockpit, a `tradio-staging` Worker, DMARC (and later BIMI for a sender logo).
 
 ## Database conventions
 
