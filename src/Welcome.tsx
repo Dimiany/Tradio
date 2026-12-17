@@ -421,8 +421,13 @@ const mint = album.lime;
 /** Six by three sticker slots: collected, missing and spare. */
 const slots = [1, 1, 0, 1, 2, 1, 1, 0, 1, 1, 1, 0, 0, 1, 1, 2, 1, 1];
 
-/** Albums shown on the welcome page, in catalogue order: up to four. */
-const showcase = catalogue.filter((a) => a.status !== "demo").slice(0, 4);
+/** Newly released albums: first on the welcome page, with a "New" tag. */
+const fresh = new Set(["euroleague-2026-27"]);
+/** Albums shown on the welcome page: new ones first, then catalogue order, up to four. */
+const showcase = catalogue
+  .filter((a) => a.status !== "demo")
+  .sort((a, b) => Number(fresh.has(b.id)) - Number(fresh.has(a.id)))
+  .slice(0, 4);
 
 /** Sample numbers for an album whose checklist is not out yet. */
 const placeholderCodes = Array.from({ length: 18 }, (_, i) => String(i + 1));
@@ -489,6 +494,21 @@ function AlbumCard({
               style={{ color: theme.warn, fontSize: 12, fontWeight: "700" }}
             >
               {t.comingSoon}
+            </Text>
+          </View>
+        ) : fresh.has(album.id) ? (
+          <View
+            style={{
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+              borderRadius: 999,
+              backgroundColor: theme.limeSoft,
+            }}
+          >
+            <Text
+              style={{ color: theme.limeInk, fontSize: 12, fontWeight: "800" }}
+            >
+              {t.newAlbum}
             </Text>
           </View>
         ) : (

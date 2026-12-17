@@ -1,13 +1,38 @@
 {
   "id": "euroleague-2026-27",
-  "title": { "en": "Panini Euroleague 2026-2027", "el": "Panini Euroleague 2026-2027" },
+  "title": {
+    "en": "Panini Euroleague 2026-2027",
+    "el": "Panini Euroleague 2026-2027"
+  },
   "season": "2026-27",
   "publisher": "Panini",
   "sport": "basketball",
-  "status": "coming-soon",
-  "sections": [],
+  "status": "live",
+  "sections": [
+    {
+      "key": "album",
+      "title": {
+        "en": "Album stickers",
+        "el": "Αυτοκόλλητα άλμπουμ"
+      }
+    },
+    {
+      "key": "extra",
+      "title": {
+        "en": "Extra Stickers",
+        "el": "Extra Stickers"
+      }
+    }
+  ],
   "provenance": {
-    "sources": [],
-    "notes": "Announced as the next collection; checklist to be added when the album is released."
+    "sources": [
+      {
+        "title": "Panini Italy: EuroLeague Sticker Collection 2026-27 Starter Pack",
+        "url": "https://www.panini.it/shp_ita_it/euroleague-sticker-collection-2026-27-starter-pack-panini-005631spci-it.html",
+        "accessed": "2026-12-17",
+        "note": "\"album da 56 pagine e 468 figurine, di cui 144 su materiale speciale\", 20 teams, plus 20 rare and 20 super rare Extra Stickers: 508 in total. On sale from 18/12/26."
+      }
+    ],
+    "notes": "No checklist published yet. Codes 001-468 are the album stickers and 469-508 the 40 Extra Stickers, numbered in sequence by us; names, teams and sections to be added from the checklist without changing codes."
   }
 }
