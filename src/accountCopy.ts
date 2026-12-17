@@ -57,8 +57,8 @@ export const accountCopy = {
     go: "Let's go!",
     nameTitle: "What should other members call you?",
     areaTitle: "Where are you based?",
-    areaOptional:
-      "Optional! Tell us your city so other members can find you more easily 😊",
+    areaHint:
+      "Make it easier for other collectors to know where your spares are! 😊",
     areaChosen: "Members near {area} will find you.",
     areaPrivacy:
       "Choosing an area means you agree to save it. Change or remove it any time in your profile. No GPS is used.",
@@ -67,9 +67,6 @@ export const accountCopy = {
     joinedText:
       "Start by adding the stickers you have. We will show you who has the ones you are missing.",
     consent: "Save this area for local matching",
-    privacy:
-      "Optional. Enable matching separately in Trades for each album. Changing or removing your area turns off matching for all albums. No GPS is used.",
-    name: "Use 2–30 characters. A display name is required.",
     conflict: "That name is taken. Please choose another.",
     session:
       "Your profile and collection sync with your account. You stay signed in on this device until you sign out.",
@@ -83,8 +80,6 @@ export const accountCopy = {
     copied: "Guest collection copied.",
     signOut: "Sign out",
     username: "Username",
-    usernameHelp:
-      "2–30 characters. Other collectors see this name. Offensive or misleading names are not allowed.",
     welcome: "Welcome!",
     welcomeText:
       "Choose the username other collectors will see. You can change it later in your profile.",
@@ -174,8 +169,8 @@ export const accountCopy = {
     go: "Πάμε!",
     nameTitle: "Πώς θέλεις να σε λένε τα υπόλοιπα μέλη;",
     areaTitle: "Πού βρίσκεσαι;",
-    areaOptional:
-      "Προαιρετικό! Δήλωσέ μας την πόλη σου για να σε βρίσκουν πιο εύκολα τα υπόλοιπα μέλη 😊",
+    areaHint:
+      "Βοήθησε τους άλλους συλλέκτες να ξέρουν πού βρίσκονται τα διπλά σου! 😊",
     areaChosen: "Θα σε βρίσκουν μέλη κοντά σε: {area}.",
     areaPrivacy:
       "Επιλέγοντας περιοχή συμφωνείς να αποθηκευτεί. Μπορείς να την αλλάξεις ή να τη σβήσεις όποτε θες από το προφίλ σου. Δεν χρησιμοποιούμε GPS.",
@@ -185,9 +180,6 @@ export const accountCopy = {
     joinedText:
       "Ξεκίνα καταγράφοντας τα αυτοκόλλητα που έχεις. Θα σου δείξουμε ποιος έχει αυτά που σου λείπουν.",
     consent: "Αποθήκευση περιοχής για τοπικές ανταλλαγές",
-    privacy:
-      "Προαιρετικό. Ενεργοποίησε τις προτάσεις για κάθε άλμπουμ στις Ανταλλαγές. Η αλλαγή ή η αφαίρεση περιοχής απενεργοποιεί τις προτάσεις για όλα τα άλμπουμ. Δεν χρησιμοποιείται GPS.",
-    name: "Γράψε 2–30 χαρακτήρες. Το όνομα είναι υποχρεωτικό.",
     conflict: "Το όνομα χρησιμοποιείται. Διάλεξε άλλο.",
     session:
       "Το προφίλ και η συλλογή συγχρονίζονται με τον λογαριασμό σου. Μένεις συνδεδεμένος σε αυτή τη συσκευή μέχρι να αποσυνδεθείς.",
@@ -201,8 +193,6 @@ export const accountCopy = {
     copied: "Η συλλογή αντιγράφηκε.",
     signOut: "Αποσύνδεση",
     username: "Όνομα χρήστη",
-    usernameHelp:
-      "2–30 χαρακτήρες. Το βλέπουν οι άλλοι συλλέκτες. Δεν επιτρέπονται προσβλητικά ή παραπλανητικά ονόματα.",
     welcome: "Καλώς ήρθες!",
     welcomeText:
       "Διάλεξε το όνομα που θα βλέπουν οι άλλοι συλλέκτες. Μπορείς να το αλλάξεις αργότερα στο προφίλ σου.",

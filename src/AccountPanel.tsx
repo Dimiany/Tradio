@@ -846,14 +846,11 @@ export function Onboarding({
               onChangeText={setAlias}
               onSubmitEditing={() => valid && !busy && save({}, 1)}
             />
-            <Text style={s.muted}>{t.usernameHelp}</Text>
           </>
         )}
         {step === 1 && (
           <>
-            <Text style={[s.strong, { color: theme.brand }]}>
-              {t.areaOptional}
-            </Text>
+            <Text style={[s.strong, { color: theme.brand }]}>{t.areaHint}</Text>
             <AreaPicker
               value={area}
               onChange={setArea}
@@ -1054,7 +1051,6 @@ export function ProfilePanel({
             setMessage("");
           }}
         />
-        <Text style={s.muted}>{valid ? t.usernameHelp : t.name}</Text>
         <Text style={s.strong}>{t.area}</Text>
         <AreaPicker
           value={area}
@@ -1066,7 +1062,7 @@ export function ProfilePanel({
             setMessage("");
           }}
         />
-        <Text style={s.muted}>{t.privacy}</Text>
+        <Text style={s.muted}>{t.areaHint}</Text>
         {!!area && (
           <Check
             label={t.consent}
