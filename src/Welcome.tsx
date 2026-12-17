@@ -1,275 +1,39 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
-  AccessibilityInfo,
-  Animated,
-  Easing,
-  Platform,
+  Image,
   Pressable,
   ScrollView,
   Text,
   View,
   useWindowDimensions,
-  type StyleProp,
+  type ImageSourcePropType,
   type ViewStyle,
 } from "react-native";
 import { expo } from "../app.json";
 import { Access } from "./AccountPanel";
+import { AlbumMark } from "./AlbumMark";
+import { albumTitle, shelf, upcoming } from "./catalogue";
 import type { Language, Strings } from "./copy";
 import { LegalDialog, LegalLinks, LegalPage } from "./Legal";
 import type { LegalDoc } from "./legalCopy";
 import type { Tab } from "./Navigation";
 import { album, styles as s, theme } from "./styles";
-import { TradeScene } from "./TradeScene";
-import { Badge, Icon, Mark, type Glyph } from "./ui";
+import { Icon, Mark } from "./ui";
+import { welcomeCopy } from "./welcomeCopy";
 
-const native = Platform.OS !== "web";
-
-/** True when the person asked the system for less motion. */
-function useReducedMotion() {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    let live = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then(
-      (on) => live && setReduced(on),
-    );
-    const sub = AccessibilityInfo.addEventListener(
-      "reduceMotionChanged",
-      setReduced,
-    );
-    return () => {
-      live = false;
-      sub.remove();
-    };
-  }, []);
-  return reduced;
-}
-
-/** Slides in after `delay`, then bobs gently. Static with reduced motion. */
-function Float({
-  delay = 0,
-  drift = 6,
-  still,
-  style,
-  children,
-}: {
-  delay?: number;
-  drift?: number;
-  still: boolean;
-  style?: StyleProp<ViewStyle>;
-  children: React.ReactNode;
-}) {
-  const enter = useRef(new Animated.Value(still ? 1 : 0)).current;
-  const bob = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (still) {
-      enter.setValue(1);
-      return;
-    }
-    const wave = Animated.loop(
-      Animated.sequence([
-        Animated.timing(bob, {
-          toValue: 1,
-          duration: 2600,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: native,
-        }),
-        Animated.timing(bob, {
-          toValue: 0,
-          duration: 2600,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: native,
-        }),
-      ]),
-    );
-    const run = Animated.sequence([
-      Animated.delay(delay),
-      Animated.spring(enter, {
-        toValue: 1,
-        friction: 7,
-        tension: 50,
-        useNativeDriver: native,
-      }),
-    ]);
-    run.start(() => wave.start());
-    return () => {
-      run.stop();
-      wave.stop();
-    };
-  }, [still, delay, enter, bob]);
-  return (
-    <Animated.View
-      style={[
-        style,
-        {
-          opacity: enter,
-          transform: [
-            {
-              translateY: Animated.add(
-                enter.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }),
-                bob.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [0, -drift],
-                }),
-              ),
-            },
-          ],
-        },
-      ]}
-    >
-      {children}
-    </Animated.View>
-  );
-}
-
-/** A notification card used as decoration in the illustration. */
-function Toast({
-  initials,
-  tint,
-  icon,
-  text,
-  time,
-}: {
-  initials?: string;
-  tint: string;
-  icon?: Glyph;
-  text: string;
-  time: string;
-}) {
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
-        backgroundColor: "white",
-        borderRadius: 16,
-        paddingVertical: 10,
-        paddingLeft: 10,
-        paddingRight: 14,
-        maxWidth: 330,
-        shadowColor: "#060d22",
-        shadowOpacity: 0.28,
-        shadowRadius: 18,
-        shadowOffset: { width: 0, height: 8 },
-        elevation: 6,
-      }}
-    >
-      <View
-        style={{
-          width: 36,
-          height: 36,
-          borderRadius: 18,
-          backgroundColor: tint,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {icon ? (
-          <Icon name={icon} color={theme.brandDark} size={18} />
-        ) : (
-          <Text style={{ color: theme.brandDark, fontWeight: "800" }}>
-            {initials}
-          </Text>
-        )}
-      </View>
-      <Text
-        style={{
-          flexShrink: 1,
-          color: theme.ink,
-          fontWeight: "700",
-          fontSize: 13,
-          lineHeight: 18,
-        }}
-      >
-        {text}
-      </Text>
-      <Text style={{ color: theme.muted, fontSize: 11 }}>{time}</Text>
-    </View>
-  );
-}
-
-/** Illustration with floating notifications. Decorative: hidden from screen readers. */
-function Scene({
-  t,
-  size,
-  frame,
-  still,
-  compact,
-}: {
-  t: Strings;
-  size: number;
-  /** Width of the area the notifications spread across, if wider. */
-  frame?: number;
-  still: boolean;
-  compact: boolean;
-}) {
-  return (
-    <View
-      aria-hidden
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{
-        width: frame ?? size,
-        alignSelf: compact ? "center" : "flex-start",
-        alignItems: compact ? "center" : "flex-start",
-        paddingVertical: compact ? 0 : 30,
-        paddingLeft: compact ? 0 : 20,
-      }}
-    >
-      <Float still={still} drift={4} delay={0}>
-        <TradeScene width={size} />
-      </Float>
-      <Float
-        still={still}
-        delay={500}
-        style={{
-          position: "absolute",
-          top: compact ? -6 : 0,
-          left: compact ? -4 : 0,
-        }}
-      >
-        <Toast
-          initials={t.toastOfferInitial}
-          tint={theme.sun}
-          text={t.toastOffer}
-          time={t.toastNow}
-        />
-      </Float>
-      {!compact && (
-        <Float
-          still={still}
-          delay={1100}
-          drift={8}
-          style={{ position: "absolute", top: 44, right: 0 }}
-        >
-          <Toast
-            initials={t.toastMatchInitial}
-            tint={theme.coral}
-            text={t.toastMatch}
-            time={t.toastAgo}
-          />
-        </Float>
-      )}
-      <Float
-        still={still}
-        delay={compact ? 1000 : 1700}
-        style={{
-          position: "absolute",
-          bottom: compact ? -4 : 0,
-          right: compact ? -4 : undefined,
-          left: compact ? undefined : 36,
-        }}
-      >
-        <Toast
-          icon="check"
-          tint={album.lime}
-          text={t.toastDone}
-          time={t.toastNow}
-        />
-      </Float>
-    </View>
-  );
-}
+// Real app screens with a synthetic collection, captured by scripts/app-screens.mjs.
+const screens: Record<Language, ImageSourcePropType[]> = {
+  el: [
+    require("../assets/screens/album-el.jpg"),
+    require("../assets/screens/pack-el.jpg"),
+    require("../assets/screens/home-el.jpg"),
+  ],
+  en: [
+    require("../assets/screens/album-en.jpg"),
+    require("../assets/screens/pack-en.jpg"),
+    require("../assets/screens/home-en.jpg"),
+  ],
+};
 
 /** Soft colour blobs behind the navy hero. */
 function Glow() {
@@ -379,6 +143,163 @@ function Eyebrow({ text }: { text: string }) {
   );
 }
 
+/** A screenshot in a phone outline. Screens are 390 × 780. */
+function Phone({
+  source,
+  width,
+  label,
+  dark,
+}: {
+  source: ImageSourcePropType;
+  width: number;
+  label: string;
+  dark?: boolean;
+}) {
+  const bezel = Math.max(5, Math.round(width * 0.03));
+  return (
+    <View
+      style={{
+        width,
+        borderRadius: width * 0.13,
+        padding: bezel,
+        backgroundColor: dark ? "#2a3766" : theme.brandDark,
+        shadowColor: album.pageEdge,
+        shadowOpacity: 0.3,
+        shadowRadius: 24,
+        shadowOffset: { width: 0, height: 12 },
+        elevation: 6,
+      }}
+    >
+      <Image
+        source={source}
+        accessibilityRole="image"
+        accessibilityLabel={label}
+        resizeMode="cover"
+        style={{
+          width: width - 2 * bezel,
+          height: (width - 2 * bezel) * 2,
+          borderRadius: width * 0.1,
+          backgroundColor: theme.bg,
+        }}
+      />
+    </View>
+  );
+}
+
+/** The albums a collector can track today, and the next one. */
+function Albums({ lang, compact }: { lang: Language; compact?: boolean }) {
+  const w = welcomeCopy[lang];
+  return (
+    <View style={{ gap: compact ? 10 : 14 }}>
+      <Text style={[s.label, { color: album.lime }]} accessibilityRole="header">
+        {w.albumsTitle.toLocaleUpperCase(lang)}
+      </Text>
+      {[...shelf, ...upcoming].map((a) => (
+        <View
+          key={a.id}
+          style={[
+            s.row,
+            { flexWrap: "nowrap", gap: 12 },
+            a.status === "coming-soon" && { opacity: 0.6 },
+          ]}
+        >
+          <AlbumMark album={a} width={compact ? 30 : 36} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[s.strong, s.white]}>{albumTitle(a, lang)}</Text>
+            <Text style={{ color: theme.onDark, fontSize: 13 }}>
+              {a.status === "coming-soon" ? w.soon : w.stickers(a.codes.length)}
+            </Text>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Three real screens, each with what it does. */
+function HowItWorks({ lang, wide }: { lang: Language; wide: boolean }) {
+  const w = welcomeCopy[lang];
+  const { width } = useWindowDimensions();
+  const phone = wide ? Math.min(250, (width - 200) / 3 - 40) : 230;
+  return (
+    <View
+      style={{
+        backgroundColor: "white",
+        borderTopWidth: 1,
+        borderColor: theme.line,
+        paddingHorizontal: wide ? 48 : 24,
+        paddingVertical: wide ? 64 : 40,
+        gap: wide ? 40 : 28,
+      }}
+    >
+      <Text
+        accessibilityRole="header"
+        style={[
+          s.title,
+          { textAlign: "center", fontSize: wide ? 34 : 26, letterSpacing: -1 },
+        ]}
+      >
+        {w.howTitle}
+      </Text>
+      <View
+        style={{
+          flexDirection: wide ? "row" : "column",
+          justifyContent: "center",
+          alignItems: wide ? "flex-start" : "center",
+          gap: wide ? 40 : 40,
+          maxWidth: 1160,
+          width: "100%",
+          alignSelf: "center",
+        }}
+      >
+        {w.steps.map((step, i) => (
+          <View
+            key={step.title}
+            style={{
+              flex: wide ? 1 : undefined,
+              maxWidth: 340,
+              alignItems: "center",
+              gap: 18,
+            }}
+          >
+            <Phone source={screens[lang][i]!} width={phone} label={step.alt} />
+            <View style={{ gap: 6, alignItems: "center" }}>
+              <View
+                style={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: 15,
+                  backgroundColor: theme.brandSoft,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Text style={{ color: theme.brand, fontWeight: "800" }}>
+                  {i + 1}
+                </Text>
+              </View>
+              <Text
+                accessibilityRole="header"
+                style={[s.strong, { fontSize: 18, textAlign: "center" }]}
+              >
+                {step.title}
+              </Text>
+              <Text
+                style={[
+                  s.muted,
+                  { textAlign: "center", fontSize: 15, lineHeight: 22 },
+                ]}
+              >
+                {step.text}
+              </Text>
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 /** Welcome heading, the sign-in form and the legal footer. */
 function FormPane({
   lang,
@@ -415,36 +336,6 @@ function FormPane({
   );
 }
 
-function Features({ t, dark }: { t: Strings; dark?: boolean }) {
-  const points: [Glyph, string][] = [
-    ["albums", t.welcomeAlbums],
-    ["trades", t.welcomeTrades],
-    ["chat", t.welcomeChat],
-  ];
-  return (
-    <View style={{ gap: 12 }}>
-      {points.map(([icon, text]) => (
-        <View key={icon} style={[s.row, { flexWrap: "nowrap" }]}>
-          <Badge
-            name={icon}
-            color={dark ? theme.sun : theme.brand}
-            bg={dark ? "rgba(255,255,255,0.08)" : theme.brandSoft}
-          />
-          <Text
-            style={[
-              s.strong,
-              { flex: 1, fontWeight: "500" },
-              dark && { color: theme.onDark },
-            ]}
-          >
-            {text}
-          </Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 /** Signed-out landing page: what Tradio does, then sign in or sign up. */
 export function Welcome({
   lang,
@@ -462,8 +353,8 @@ export function Welcome({
   toggle: () => void;
 }) {
   const { width, height } = useWindowDimensions();
-  const still = useReducedMotion();
   const wide = width >= 960;
+  const w = welcomeCopy[lang];
   if (tab === "terms" || tab === "privacy")
     return (
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
@@ -476,22 +367,23 @@ export function Welcome({
     );
   if (wide) {
     const half = width * 0.52;
-    // Wide enough to spread three notifications around the illustration.
-    const roomy = half >= 680;
+    const phone = Math.max(200, Math.min(270, half - 380));
+    // The phone rises from the bottom edge and shows as much as fits.
+    const visible = Math.max(220, Math.min(phone * 2, height - 470));
     return (
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ flexGrow: 1 }}
       >
-        <View style={{ flexDirection: "row", minHeight: height, flexGrow: 1 }}>
+        <View style={{ flexDirection: "row", minHeight: height }}>
           <View
             style={{
               width: half,
               backgroundColor: theme.brandDark,
               overflow: "hidden",
               paddingHorizontal: 56,
-              paddingVertical: 40,
-              gap: 24,
+              paddingTop: 40,
+              gap: 32,
               justifyContent: "space-between",
             }}
           >
@@ -500,6 +392,7 @@ export function Welcome({
             <View style={{ gap: 16, maxWidth: 640 }}>
               <Eyebrow text={t.welcomeEyebrow} />
               <Text
+                accessibilityRole="header"
                 style={{
                   color: "white",
                   fontSize: width > 1280 ? 44 : 36,
@@ -516,18 +409,21 @@ export function Welcome({
                 {t.welcomeIntro}
               </Text>
             </View>
-            <Scene
-              t={t}
-              still={still}
-              compact={!roomy}
-              size={
-                roomy
-                  ? Math.min(440, half - 300, height * 0.42)
-                  : Math.min(half - 112, 340, height * 0.4)
-              }
-              frame={roomy ? Math.min(half - 112, 680) : undefined}
-            />
-            {height >= 820 && <Features t={t} dark />}
+            <View style={{ flexDirection: "row", gap: 40 }}>
+              <View style={{ height: visible, overflow: "hidden" }}>
+                <Phone
+                  source={screens[lang][0]!}
+                  width={phone}
+                  label={w.phoneAlt}
+                  dark
+                />
+              </View>
+              <View
+                style={{ flex: 1, maxWidth: 300, justifyContent: "center" }}
+              >
+                <Albums lang={lang} />
+              </View>
+            </View>
           </View>
           <View
             style={{
@@ -547,10 +443,11 @@ export function Welcome({
             </View>
           </View>
         </View>
+        <HowItWorks lang={lang} wide />
       </ScrollView>
     );
   }
-  const scene = Math.min(width - 56, 360);
+  const phone = Math.min(width * 0.62, 250);
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
@@ -565,7 +462,6 @@ export function Welcome({
           borderBottomRightRadius: 32,
           paddingHorizontal: 20,
           paddingTop: 14,
-          paddingBottom: 52,
           gap: 18,
         }}
       >
@@ -577,6 +473,7 @@ export function Welcome({
         <View style={{ gap: 12, maxWidth: 560 }}>
           <Eyebrow text={t.welcomeEyebrow} />
           <Text
+            accessibilityRole="header"
             style={{
               color: "white",
               fontSize: width < 380 ? 25 : 29,
@@ -587,12 +484,30 @@ export function Welcome({
           >
             {t.welcomeHeadline}
           </Text>
+          <Text style={{ color: theme.onDark, fontSize: 15, lineHeight: 22 }}>
+            {t.welcomeIntro}
+          </Text>
         </View>
-        <Scene t={t} still={still} compact size={scene} />
+        {/* The top of the album screen rises from the bottom edge. */}
+        <View
+          style={{
+            height: phone * 0.95,
+            overflow: "hidden",
+            alignItems: "center",
+            marginTop: 6,
+          }}
+        >
+          <Phone
+            source={screens[lang][0]!}
+            width={phone}
+            label={w.phoneAlt}
+            dark
+          />
+        </View>
       </View>
       <View
         style={{
-          marginTop: -32,
+          marginTop: 20,
           marginHorizontal: 12,
           backgroundColor: "white",
           borderRadius: 28,
@@ -612,18 +527,19 @@ export function Welcome({
       </View>
       <View
         style={{
-          paddingHorizontal: 24,
-          paddingTop: 28,
-          paddingBottom: 40,
-          gap: 14,
+          margin: 12,
+          marginTop: 20,
+          padding: 22,
+          borderRadius: 24,
+          backgroundColor: theme.brandDark,
           maxWidth: 520,
-          width: "100%",
+          width: width - 24,
           alignSelf: "center",
         }}
       >
-        <Text style={s.section}>{t.welcomeFeatures}</Text>
-        <Features t={t} />
+        <Albums lang={lang} compact />
       </View>
+      <HowItWorks lang={lang} wide={false} />
     </ScrollView>
   );
 }

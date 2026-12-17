@@ -100,22 +100,9 @@ export const copy = {
     welcomeTitle: "Welcome to Tradio",
     welcomeIntro:
       "Complete your sticker albums by trading spares with collectors near you.",
-    welcomeAlbums:
-      "Track the stickers you have, the ones you miss and your spares.",
-    welcomeTrades: "Find collectors whose spares fill your gaps.",
-    welcomeChat:
-      "Agree on your swaps by chat and arrange the exchange with other members!",
     welcomeAccount: "Sign in or create a free account to start.",
     welcomeEyebrow: "Sticker & card swaps",
     welcomeHeadline: "Every gap in your album has a collector with a spare.",
-    welcomeFeatures: "What you can do",
-    toastOffer: "Maria proposed a 10 for 10 swap",
-    toastOfferInitial: "M",
-    toastMatch: "John has 5 stickers you are missing",
-    toastMatchInitial: "J",
-    toastDone: "Swap complete. Album at 87%",
-    toastNow: "now",
-    toastAgo: "2 min",
   },
   el: {
     cloud: "Αποθηκεύεται στον λογαριασμό σου",
@@ -218,21 +205,9 @@ export const copy = {
     welcomeTitle: "Καλώς ήρθες στο Tradio",
     welcomeIntro:
       "Συμπλήρωσε τα άλμπουμ σου ανταλλάσσοντας διπλά με συλλέκτες κοντά σου.",
-    welcomeAlbums: "Κατάγραψε όσα έχεις, όσα σου λείπουν και τα διπλά σου.",
-    welcomeTrades: "Βρες συλλέκτες που τα διπλά τους καλύπτουν τα κενά σου.",
-    welcomeChat:
-      "Συμφώνησε τις ανταλλαγές σου μέσω chat και συνεννοήσου με τα υπόλοιπα μέλη για την ανταλλαγή τους!",
     welcomeAccount: "Συνδέσου ή φτιάξε δωρεάν λογαριασμό για να ξεκινήσεις.",
     welcomeEyebrow: "Ανταλλαγές αυτοκόλλητων & καρτών",
     welcomeHeadline: "Για κάθε κενό στο άλμπουμ σου, κάποιος έχει το διπλό.",
-    welcomeFeatures: "Τι μπορείς να κάνεις",
-    toastOffer: "Η Μαρία πρότεινε ανταλλαγή 10 με 10",
-    toastOfferInitial: "Μ",
-    toastMatch: "Ο Γιάννης έχει 5 που σου λείπουν",
-    toastMatchInitial: "Γ",
-    toastDone: "Η ανταλλαγή ολοκληρώθηκε. Άλμπουμ 87%",
-    toastNow: "τώρα",
-    toastAgo: "2 λεπτά",
   },
 };
 export type Strings = typeof copy.en;

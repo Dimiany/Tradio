@@ -10,7 +10,7 @@ import {
 } from "./domain";
 import { styles as s, blue, line, album as palette, theme } from "./styles";
 import type { Strings, Language } from "./copy";
-import { Artwork } from "./Artwork";
+import { AlbumMark } from "./AlbumMark";
 import { Badge, Icon } from "./ui";
 import type { Filter } from "./AlbumView";
 
@@ -64,12 +64,12 @@ export function Overview({ t, lang, album, library, select }: Props) {
         <View
           style={{
             position: "absolute",
-            right: small ? 3 : 12,
-            top: small ? 18 : "50%",
-            marginTop: small ? 0 : -size * 0.41,
+            right: small ? 18 : 48,
+            top: small ? 22 : "50%",
+            marginTop: small ? 0 : -size * 0.4,
           }}
         >
-          <Artwork width={size} special={album.id === "special-demo"} />
+          <AlbumMark album={album} width={size * 0.6} tilt={-6} />
         </View>
         <View style={{ gap: small ? 14 : 20, padding: small ? 20 : 30 }}>
           <View style={{ marginRight: size * 0.88, gap: 10 }}>
@@ -177,14 +177,7 @@ export function Selector({ library, select, lang, t }: Props) {
               },
             ]}
           >
-            <View
-              style={{
-                backgroundColor: i ? palette.magenta : palette.page,
-                borderRadius: 8,
-              }}
-            >
-              <Artwork width={67} special={!!i} />
-            </View>
+            <AlbumMark album={a} width={40} />
             <View style={{ flex: 1, gap: 6 }}>
               <Text style={s.strong}>{albumTitle(a, lang)}</Text>
               <Text style={s.muted}>
