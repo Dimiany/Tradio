@@ -499,3 +499,86 @@ test("album badges print the season in full", () => {
   assert.equal(seasonLabel("2026"), "2026");
   assert.equal(seasonLabel("1-427"), "");
 });
+
+import {
+  notificationTarget,
+  parseNotifications,
+} from "../src/notificationParse";
+import { ago, notificationCopy } from "../src/notificationCopy";
+test("notifications: validation, targets and relative times", () => {
+  const partner = {
+    id: "30000000-0000-4000-8000-000000000001",
+    alias: "Ana",
+    avatar: null,
+    verified: true,
+  };
+  const trade = "40000000-0000-4000-8000-000000000001";
+  const parsed = parseNotifications({
+    unread: 1,
+    hasMore: false,
+    items: [
+      {
+        id: 3,
+        event: "proposed",
+        tradeId: trade,
+        edition: "fifa-world-cup-2026",
+        createdAt: "2026-12-17T10:00:00Z",
+        read: false,
+        partner,
+      },
+      {
+        id: 2,
+        event: "friend_request",
+        tradeId: null,
+        edition: null,
+        createdAt: "2026-12-17T09:00:00Z",
+        read: true,
+        partner: null,
+      },
+    ],
+  });
+  assert.equal(parsed.items.length, 2);
+  assert.deepEqual(notificationTarget(parsed.items[0]!), {
+    tab: "trades",
+    param: "detail:" + trade,
+  });
+  assert.deepEqual(notificationTarget(parsed.items[1]!), {
+    tab: "chat",
+    param: "requests",
+  });
+  assert.deepEqual(
+    notificationTarget({
+      ...parsed.items[1]!,
+      event: "friend_accepted",
+      partner,
+    }),
+    { tab: "chat", param: partner.id },
+  );
+  const bad = (item: Record<string, unknown>) =>
+    assert.throws(() =>
+      parseNotifications({
+        unread: 0,
+        hasMore: false,
+        items: [{ ...parsed.items[0]!, ...item }],
+      }),
+    );
+  bad({ event: "hacked" });
+  bad({ tradeId: null }); // trade events need a trade
+  bad({ event: "friend_request" }); // friend events carry no trade
+  bad({ createdAt: "yesterday" });
+  bad({ id: -1 });
+  assert.throws(() =>
+    parseNotifications({ unread: -1, hasMore: false, items: [] }),
+  );
+
+  const t = notificationCopy.en;
+  const now = Date.parse("2026-12-17T12:00:00Z");
+  assert.equal(ago(t, "2026-12-17T11:59:40Z", now), "now");
+  assert.equal(ago(t, "2026-12-17T11:15:00Z", now), "45 min");
+  assert.equal(ago(t, "2026-12-17T07:00:00Z", now), "5 h");
+  assert.equal(ago(t, "2026-12-14T12:00:00Z", now), "3 d");
+  // Every event has text in both languages and names the collector.
+  for (const lang of ["en", "el"] as const)
+    for (const text of Object.values(notificationCopy[lang].events))
+      assert.match(text, /\{name\}/);
+});
