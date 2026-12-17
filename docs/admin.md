@@ -1,6 +1,6 @@
 # Tradio admin · phase B
 
-Owner runbook. Obtain separate approval for staging and production. Finish both database rollouts before merging. Leave the existing tradio Worker intact.
+Owner-only runbook. The owner confirmed that `20261217540000_admin_cockpit.sql` is recorded on staging and production with no owner rows at verification. Keep the migration unchanged. No database push, role grant or Cloudflare deployment is part of merge review.
 
 ## Security boundary
 
@@ -10,17 +10,47 @@ Cloudflare Access protects the site. The browser independently signs in to Supab
 
 Totals count active profiles with usernames, live albums, positive stock rows, proposed plus accepted trades, completed trades and open trade plus message reports. Whole-site counts can be small. There are no individual records or filters by collector, city or album. The chart uses the existing 00:20 UTC close. DAU, WAU and MAU cover trailing 1, 7 and 30 days. Missing dates leave gaps. Period sums cover available days only. Current totals are independent of the selected period.
 
-## 1. Prepare the separate site
+## 1. Check Access before deploying
 
-1. In Cloudflare Zero Trust, open Access applications and add a self-hosted application for `admin.tradio.gr` covering all paths. Create one Allow policy with **Emails** set to the owner's exact email. Remove bypass and broad allow policies. Require [independent MFA](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/mfa-requirements/) on every login and enroll the owner.
-2. Connect `Dimiany/sticker-exchange` to a separate Workers Builds project named `tradio-admin`. Use the repository root, Node 24, branch `main` and build command `npm ci && npm run build:admin`. Disable branch previews and automatic deployment until rollout approval. For pre-merge verification use a reviewed checkout of this PR in an owner-controlled build.
-3. Set build variables `ADMIN_SUPABASE_URL` (exact origin without trailing slash) and `ADMIN_SUPABASE_PUBLISHABLE_KEY` (matching `sb_publishable_` key). Start with staging `https://bdbvleiixcpfplpuyepx.supabase.co`. Production is `https://zztwmvjrddrvnxcpnvba.supabase.co`. Both values are public.
-4. Configure the deploy command `npx wrangler deploy --config admin/wrangler.jsonc`. [Wrangler](https://developers.cloudflare.com/workers/wrangler/configuration/) serves only `admin/dist/`. Keep workers.dev and Preview URLs disabled. Attach `admin.tradio.gr` as the sole custom domain behind Access. Disable analytics injection and caching. Verify both the sign-in page and `/main.js` require Access before granting any role. A non-allowlisted identity must be denied. The owner must complete MFA.
+1. In **Zero Trust → Access controls → Applications → Tradio Admin → Edit**, confirm that the public hostname is `admin.tradio.gr` with an empty path covering all paths. Keep only the **Tradio Admin - Owner Only** Allow policy with **Include → Emails** set to the exact owner email. Check for bypass policies and public path overrides.
+2. In **Authentication → MFA**, verify **Customize MFA settings** and **Prompt for MFA on every log in**. Check that the owner enrolled a permitted method and that the policy does not disable [independent MFA](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/mfa-requirements/).
 
-## 2. Roll out one Supabase project at a time
+## 2. Create the separate Worker in the Cloudflare dashboard
 
-1. Review pending migrations with the owner. Apply through `20261217540000_admin_cockpit.sql` in order using the existing release process. Check earlier migration prerequisites separately. The new table starts empty.
-2. In a clean scratch directory outside the repository create just `supabase/config.jsonc`. Copy the project's **entire existing** redirect list and append the admin pattern. The example assumes only the production site exists. Preserve staging's own entries. Password login itself uses no redirect.
+**Wait for owner approval and for the selected branch to contain the cockpit.** If the wizard offers no branch selector it uses the repository default branch. Wait until the reviewed change lands on `main` before clicking **Deploy**. Do not change the repository default branch.
+
+1. Open **Compute → Workers & Pages → Create application → Continue with GitHub**. Select **Dimiany/sticker-exchange → Next**. For an existing `tradio-admin` Worker use **Settings → Build** to check its Git connection and settings instead of creating a duplicate. Leave the existing `tradio` Worker untouched.
+2. In **Set up your application**, expand **Advanced settings**. Enter these [Workers Builds settings](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/).
+
+   | Field | Setting |
+   | --- | --- |
+   | Project name | `tradio-admin` |
+   | Path (root directory) | `admin` |
+   | Build command | `npm --prefix .. ci && npm --prefix .. run build:admin` |
+   | Deploy command | `npx wrangler deploy --config wrangler.jsonc` |
+   | Preview command | `echo "Admin previews disabled"` (no upload or deployment) |
+   | API token | Use a separate owner-approved build token for this Worker. Review its account permissions before creation. |
+
+   The [Worker name must match the configuration in the build root](https://developers.cloudflare.com/workers/ci-cd/builds/). The repository root targets `tradio`. The `admin` directory targets `tradio-admin`. The build uses the parent package and lockfile, then Wrangler serves only `admin/dist/`.
+
+3. Under **Advanced settings → Variable name / Variable value**, add one build variable per row. For an existing Worker use **Settings → Build → Build variables and secrets**. Use the approved project's matching public pair. The static HTML embeds both values. Keep all privileged credentials out of these fields.
+
+   - `ADMIN_SUPABASE_URL`
+   - `ADMIN_SUPABASE_PUBLISHABLE_KEY`
+
+4. Verify the project name, path and commands again. Once approved, select **Deploy**. In **Settings → Build → [Branch control](https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/)** confirm the production branch is `main`, clear **Enable Preview Builds** and save. Check the build log for the intended commit and Worker name. A successful build of `tradio` does not verify this Worker.
+
+## 3. Attach and test the custom domain
+
+1. Select **Workers & Pages → tradio-admin → Settings → Domains & Routes**. Confirm that **workers.dev** and **Preview URLs** are disabled. Keep caching and script injection off for this hostname.
+2. Choose **Add → Custom Domain**, enter `admin.tradio.gr` without a scheme or path, then select **Add Custom Domain**. [Cloudflare provisions DNS and TLS](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/). Stop on a conflicting record or an existing binding to another Worker and review it with the owner.
+3. In a private browser, check both `https://admin.tradio.gr/` and `https://admin.tradio.gr/main.js` require Access. Verify an unlisted identity is denied and the allowlisted owner must complete MFA. Before granting membership, even a successful Supabase login must yield `42501` on both reporting RPCs.
+
+## 4. Optional Auth redirect change, separately approved
+
+Password login uses no redirect. Only follow this section if the owner approves adding the redirect for a specific project.
+
+1. In a clean scratch directory outside the repository create just `supabase/config.jsonc`. Copy the project's **entire existing** redirect list and append the admin pattern. The example assumes only the production site exists. Preserve staging's own entries.
 
 ```json
 {
@@ -33,14 +63,16 @@ Totals count active profiles with usernames, live albums, positive stock rows, p
 }
 ```
 
-3. Use the [Supabase CLI config workflow](https://supabase.com/docs/guides/local-development/config-as-code) from the repo with the scratch directory as workdir. Replace PROJECT_REF and SCRATCH_DIR. Stop if the diff removes any URL or changes unrelated settings. Only after owner approval run the second command with `--yes`, then repeat the diff.
+2. Use the [Supabase CLI config workflow](https://supabase.com/docs/guides/local-development/config-as-code) from the repo with the scratch directory as workdir. Replace PROJECT_REF and SCRATCH_DIR. Stop if the diff removes any URL or changes unrelated settings. Only after owner approval run the second command with `--yes`, then repeat the diff.
 
 ```sh
 npx supabase config diff --remote=PROJECT_REF --workdir SCRATCH_DIR
 npx supabase config push --remote=PROJECT_REF --workdir SCRATCH_DIR --yes
 ```
 
-4. Verify the confirmed account UUID privately in that project's Auth dashboard. After explicit owner approval, replace OWNER_UUID and run once in SQL Editor. The initial owner records themselves as grantor. Expect one inserted row.
+## 5. Grant the first owner manually after separate approval
+
+**Leave membership empty until explicitly approved.** After the checks above, open the approved Supabase project and verify the intended confirmed user's UUID privately under **Authentication → Users**. In **SQL Editor → New query**, replace `OWNER_UUID` with that project's UUID and run this single statement once. The initial owner records themselves as grantor. Expect one inserted row. If no row is inserted, check the project and active profile before proceeding.
 
 ```sql
 insert into private.admin_roles (user_id, role, granted_by)
@@ -48,15 +80,15 @@ select user_id, 'owner', user_id from private.profiles
 where user_id = 'OWNER_UUID'::uuid and active;
 ```
 
-## 3. Verify and release
+## 6. Verify the approved grant
 
 - After Access MFA sign in with a normal Supabase account. Both RPCs must return SQLSTATE `42501` in the network response. Keep credentials, headers and identity data out of screenshots and logs.
 - Sign in as owner. Check the six totals against approved aggregate counts, change ranges and inspect daily rows. Verify English and Greek, sign-out, CSP and the empty state if no day has closed. Test revocation in staging by deleting the grant and refreshing the existing session. Expect `42501`.
-- After staging verification get production approval. Repeat database and Auth steps, rebuild with the production pair, verify Access again and grant the production role only after the perimeter checks. Verify before merge. Disable temporary staging grants.
+- Repeat only with separate approval for each environment. Disable temporary staging grants.
 - Local check with a synthetic publishable placeholder and the staging URL set in the environment uses `npm run build:admin` then `node tests/admin-browser.mjs`. Playwright intercepts every request. CI separately exercises PostgREST against disposable Supabase.
 
 ## Rollback
 
-Immediately revoke membership with `delete from private.admin_roles where user_id = 'OWNER_UUID'::uuid;`. For a full shutdown revoke execute on both functions from authenticated, deny Access and disable the admin Worker. Previously displayed data cannot be recalled. Restore the previous redirect list via the reviewed diff and approved push. Leave phase 0 and collector data intact.
+Immediately revoke membership with `delete from private.admin_roles where user_id = 'OWNER_UUID'::uuid;`. For a full shutdown revoke execute on both functions from authenticated, deny Access and disable the admin Worker. Previously displayed data cannot be recalled. If changed, restore the previous redirect list via the reviewed diff and approved push. Leave phase 0 and collector data intact.
 
-If removal is approved, drop `public.admin_metrics(uuid,date,date)`, `public.admin_totals(uuid)` and `private.require_cockpit_owner(uuid)` first. Remove the cockpit policies and grants listed in the migration, then the membership table and dedicated role. No collector RPC depends on them.
+Keep the recorded migration intact. Use a new reviewed migration for any future schema removal.
