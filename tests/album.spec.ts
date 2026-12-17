@@ -52,6 +52,8 @@ for (const width of [375, 1280]) {
     await button("Add 3 stickers").click();
     await expect(page.getByText("6 / 980")).toBeVisible();
     await button("Change album").click();
+    await button("Add album").click();
+    await button("Follow Sample special edition 2026").click();
     await button("Sample special edition 2026").click();
     await expect(page.getByText("0 / 8")).toBeVisible();
     await expect(picker).toHaveValue("0");
@@ -60,7 +62,9 @@ for (const width of [375, 1280]) {
     await picker.selectOption("0");
     await button(/^001\. /).click();
     await button("Ελληνικά").click();
-    await expect(page.getByText("Το άλμπουμ μου")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Τα άλμπουμ μου" }),
+    ).toBeVisible();
     await expect(page.getByText("1 / 8")).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
@@ -75,6 +79,8 @@ test("Euroleague 2025-2026 shows team sections, names and zero-padded numbers", 
   const button = (name: string | RegExp) =>
     page.getByRole("button", { name, exact: typeof name === "string" }).first();
   await button("Change album").click();
+  await button("Add album").click();
+  await button("Follow Panini Euroleague 2025-2026").click();
   await button("Panini Euroleague 2025-2026").click();
   await expect(page.getByText("0 / 448")).toBeVisible();
   await page.getByLabel("Quick add").fill("46-48");
@@ -124,4 +130,74 @@ test("a horizontal swipe turns the section without adding a sticker", async ({
   await expect(page.getByLabel("Sections", { exact: true })).toHaveValue("2");
   await expect(page.getByText("0 / 980")).toBeVisible();
   await page.close();
+});
+
+test("follow, confirm removal and recover stock at 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto("/en/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const title = "Sample special edition 2026";
+  await button("Add album").press("Enter");
+  await button("Follow Panini Euroleague 2026-2027 · Coming soon").click();
+  await expect(page.getByText("Coming soon", { exact: true })).toBeVisible();
+  await button("Add album").click();
+  await button("Follow " + title).press("Enter");
+  await button(title).click();
+  await page.getByRole("button", { name: /^001\. / }).click();
+  await button("Change album").click();
+  await button("Unfollow " + title).click();
+  await button("Keep album").click();
+  await button("Unfollow " + title).click();
+  await button("Unfollow").click();
+  await page.reload();
+  await button("Change album").click();
+  await expect(button(title)).toHaveCount(0);
+  await button("Add album").click();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  await button("Follow " + title).click();
+  await button(title).click();
+  await expect(page.getByText("1 / 8")).toBeVisible();
+  await button("Home").click();
+  await button("Add album").click();
+  await page
+    .getByRole("link", { name: "Can't find your album?" })
+    .press("Enter");
+  await expect(page).toHaveURL(/#support\/album$/);
+  await expect(page.getByText(/Sign in|Guest mode/).first()).toBeVisible();
+});
+
+test("an upcoming-only shelf and an empty shelf survive reload in Greek", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto("/");
+  const button = (name: string | RegExp) =>
+    page.getByRole("button", { name, exact: typeof name === "string" });
+  await button("Προσθήκη άλμπουμ").click();
+  await page.getByLabel("Αναζήτηση άλμπουμ").fill("2027");
+  await button(/^Προσθήκη .*2027/).click();
+  const remove = async (year: string) => {
+    await button(new RegExp("^Αφαίρεση .*" + year + "$"))
+      .first()
+      .click();
+    await button("Αφαίρεση").click();
+    await page.reload();
+    await expect(button("Προσθήκη άλμπουμ")).toBeVisible();
+  };
+  await remove("2026");
+  await expect(
+    page.getByText("Έρχεται σύντομα", { exact: true }),
+  ).toBeVisible();
+  await remove("2027");
+  await expect(button(/^Αφαίρεση /)).toHaveCount(0);
+  await button("Προσθήκη άλμπουμ").click();
+  await expect(
+    page.getByRole("link", { name: "Δεν βρίσκεις το άλμπουμ σου;" }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
 });

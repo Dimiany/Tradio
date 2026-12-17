@@ -167,8 +167,9 @@ export function Navigation({
           )}
         </View>
         <Text
-          numberOfLines={1}
+          numberOfLines={compact ? 3 : 1}
           style={{
+            maxWidth: "100%",
             color,
             fontSize: compact ? 11 : 15,
             fontWeight: active ? "700" : "500",
@@ -256,6 +257,6 @@ export function Navigation({
         </View>
       ) : null,
     /** Space to keep under scrolling content so the floating bar never covers it. */
-    clearance: compact && !bare ? Math.max(insets.bottom, 10) + 96 : 0,
+    clearance: compact && !bare ? Math.max(insets.bottom, 10) + 120 : 0,
   };
 }

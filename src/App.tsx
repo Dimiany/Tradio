@@ -1,3 +1,4 @@
+import { activeAlbum, defaultFollowed } from "./followed";
 import { requestCopy } from "./requestCopy";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -15,7 +16,6 @@ import {
   albumTitle,
   change,
   defaultAlbum,
-  findAlbum,
   summarize,
   type Album,
 } from "./domain";
@@ -34,6 +34,7 @@ import { BackButton, Badge, Button, Icon } from "./ui";
 import {
   Access,
   Onboarding,
+  type OnboardingDraft,
   ProfilePanel,
   SettingsPanel,
 } from "./AccountPanel";
@@ -81,6 +82,7 @@ function Dashboard({ owner }: { owner?: string }) {
   useEffect(() => {
     content.current?.scrollTo({ y: 0, animated: false });
   }, [tab, param]);
+  const [draft, setDraft] = useState<OnboardingDraft>();
   const [cloud, setCloud] = useState<CloudProfile | null>(null);
   // Terms and privacy open over the current screen from the footer.
   const [reading, read] = useState<LegalDoc | null>(null);
@@ -105,7 +107,33 @@ function Dashboard({ owner }: { owner?: string }) {
   );
   const { lang } = prefs;
   const t = copy[lang];
-  const album = findAlbum(prefs.album) ?? defaultAlbum;
+  const followed = prefs.followed ?? defaultFollowed(library ?? {});
+  const active = activeAlbum(followed, prefs.album);
+  const album = active ?? defaultAlbum;
+  // Freeze legacy defaults after inventory loads without saving the URL-derived language.
+  useEffect(() => {
+    if (ready && library && !prefs.followed)
+      setPrefs((current) =>
+        current.followed
+          ? current
+          : { ...current, followed: defaultFollowed(library) },
+      );
+  }, [ready, library, prefs.followed]);
+  function changeFollowed(ids: string[]) {
+    const next = activeAlbum(ids, prefs.album) ?? defaultAlbum;
+    if (next.id !== album.id) {
+      forget();
+      setFilter("all");
+    }
+    return update({ ...prefs, followed: ids, album: next.id });
+  }
+  const [albumName, setAlbumName] = useState("");
+  const request = (name: string) => {
+    setAlbumName(name);
+    navigate("support", "album");
+  };
+  const requesting = tab === "support" && param === "album";
+
   function load() {
     Promise.all([
       readPreferences(owner),
@@ -236,18 +264,36 @@ function Dashboard({ owner }: { owner?: string }) {
     );
   if (owner && cloud && (!cloud.alias || !cloud.termsAccepted))
     return (
-      <ScrollView keyboardShouldPersistTaps="handled">
+      <ScrollView ref={content} keyboardShouldPersistTaps="handled">
         {bar}
-        {tab === "terms" || tab === "privacy" ? (
+        {requesting ? (
+          <View style={s.body}>
+            <BackButton lang={lang} action={returnToPrevious} />
+            <Support
+              lang={lang}
+              owner={owner}
+              albumOnly
+              albumName={albumName}
+            />
+          </View>
+        ) : tab === "terms" || tab === "privacy" ? (
           <View style={s.body}>
             <LegalPage doc={tab} lang={lang} back={returnToPrevious} />
           </View>
         ) : (
           <Onboarding
+            draft={draft}
+            setDraft={setDraft}
+            followed={followed}
+            saveAlbums={changeFollowed}
+            request={request}
             owner={owner}
             lang={lang}
             profile={cloud}
-            done={setCloud}
+            done={(profile) => {
+              setDraft(undefined);
+              setCloud(profile);
+            }}
           />
         )}
       </ScrollView>
@@ -268,10 +314,19 @@ function Dashboard({ owner }: { owner?: string }) {
     choose(false);
     go("albums");
   }
-  const props = { library, album, t, lang, select };
+  const props = {
+    library,
+    album,
+    t,
+    lang,
+    select,
+    followed,
+    change: changeFollowed,
+    request,
+  };
   const heading = {
     home: t.overview,
-    albums: t.album,
+    albums: t.albums,
     scan: t.pack,
     trades: t.trades,
     chat: t.chat,
@@ -322,7 +377,7 @@ function Dashboard({ owner }: { owner?: string }) {
           >
             {heading[tab]}
           </Text>
-          {(tab === "home" || tab === "albums") && (
+          {active && (tab === "home" || tab === "albums") && (
             <Button icon="plus" active label={t.pack} action={add} />
           )}
         </View>
@@ -341,14 +396,14 @@ function Dashboard({ owner }: { owner?: string }) {
         )}
         {tab === "home" && (
           <>
-            <Overview {...props} />
+            {active && <Overview {...props} />}
             <View
               style={{ gap: 18, flexDirection: compact ? "column" : "row" }}
             >
               <View style={compact ? undefined : { flex: 1 }}>
                 <Selector {...props} />
               </View>
-              {owner && (
+              {owner && active && (
                 <View style={compact ? undefined : { flex: 1 }}>
                   <CollectorMatches
                     owner={owner}
@@ -362,8 +417,10 @@ function Dashboard({ owner }: { owner?: string }) {
             </View>
           </>
         )}
-        {(tab === "albums" ||
-          tab === "scan" ||
+        {!active && (tab === "albums" || tab === "scan") && (
+          <Selector {...props} />
+        )}
+        {((active && (tab === "albums" || tab === "scan")) ||
           (tab === "trades" && owner)) && (
           <>
             <View style={s.between}>
@@ -399,7 +456,7 @@ function Dashboard({ owner }: { owner?: string }) {
             )}
           </>
         )}
-        {tab === "albums" && (
+        {active && tab === "albums" && (
           <AlbumView
             key={filter}
             album={album}
@@ -418,7 +475,7 @@ function Dashboard({ owner }: { owner?: string }) {
             adjust={adjust}
           />
         )}
-        {tab === "scan" && (
+        {active && tab === "scan" && (
           <Pack
             busy={busy}
             t={t}
@@ -520,7 +577,12 @@ function Dashboard({ owner }: { owner?: string }) {
           ))}
         {(tab === "support" || tab === "contact") &&
           (owner ? (
-            <Support lang={lang} owner={owner} />
+            <Support
+              lang={lang}
+              owner={owner}
+              albumOnly={requesting}
+              albumName={requesting ? albumName : undefined}
+            />
           ) : (
             <Access lang={lang} />
           ))}
