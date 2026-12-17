@@ -65,11 +65,27 @@ assert.ok((await a.rpc("collector_profile")).error);
 await signup(a);
 await signup(b);
 const owner = (await a.auth.getUser()).data.user.id;
+// An installed client cannot revive a retired edition. Rejection leaves revision zero.
+const retired = await a.rpc("commit_inventory", {
+  p_owner: owner,
+  p_revision: 0,
+  p_changes: [{ edition: "hoops-demo", code: "1", quantity: 1 }],
+});
+assert.equal(retired.error?.code, "22023");
+assert.equal(
+  (
+    await a.rpc("collector_matches", {
+      p_owner: owner,
+      p_edition: "special-demo",
+    })
+  ).error?.code,
+  "22023",
+);
 const edit = (c, n) =>
   c.rpc("commit_inventory", {
     p_owner: owner,
     p_revision: 0,
-    p_changes: [{ edition: "hoops-demo", code: "1", quantity: n }],
+    p_changes: [{ edition: "fifa-world-cup-2026", code: "MEX 1", quantity: n }],
   });
 assert.equal((await edit(b, 1)).error.code, "42501");
 const results = await Promise.all([edit(a, 1), edit(a, 2)]);
@@ -97,7 +113,7 @@ assert.deepEqual((await b.rpc("collector_profile")).data, {
 assert.ok((await write(b, "piraeus")).error);
 assert.ifError((await write(b, "athens", "Partner")).error);
 const partner = (await b.auth.getUser()).data.user.id;
-const edition = "special-demo";
+const edition = "euroleague-2025-26";
 const find = (c, p_owner, p_match = null) =>
   c.rpc("collector_matches", { p_owner, p_edition: edition, p_match });
 const configure = (c, p_owner) =>
@@ -106,7 +122,7 @@ assert.ok((await find(client(), owner)).error);
 assert.equal((await find(b, owner)).error.code, "42501");
 for (const [c, p_owner, p_revision, code] of [
   [a, owner, 1, "001"],
-  [b, partner, 0, "1"],
+  [b, partner, 0, "002"],
 ]) {
   const saved = await c.rpc("commit_inventory", {
     p_owner,
@@ -126,7 +142,7 @@ assert.deepEqual(offer, {
   band: 0,
   pairs: 1,
   give: ["001"],
-  receive: ["1"],
+  receive: ["002"],
 });
 assert.deepEqual((await find(a, owner, offer.id)).data.matches, [offer]);
 assert.ifError((await write(a, null)).error);

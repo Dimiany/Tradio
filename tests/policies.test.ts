@@ -2,11 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
-import { migrations } from "./migrations";
-import { reciprocal, findAlbum, type Stock } from "../src/domain";
+import { migrations, fixtures, fixtureMigrations } from "./migrations";
+import { reciprocal, type Stock } from "../src/domain";
 import type { MatchList } from "../src/matching";
 
-async function database(t: { after: (close: () => Promise<void>) => void }) {
+async function database(
+  t: { after: (close: () => Promise<void>) => void },
+  sqlList = fixtureMigrations(),
+) {
   const db = new PGlite();
   t.after(() => db.close());
   // Simulate only the auth schema and database roles in an ephemeral database.
@@ -19,7 +22,7 @@ async function database(t: { after: (close: () => Promise<void>) => void }) {
  create function auth.uid() returns uuid language sql stable as $$
  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema auth to authenticated;`);
-  for (const sql of migrations()) await db.exec(sql);
+  for (const sql of sqlList) await db.exec(sql);
   return db;
 }
 
@@ -121,7 +124,7 @@ test("migration isolates identities, limits privileges and records area withdraw
       revision,
       JSON.stringify(changes),
     ]);
-  const item = { edition: "special-demo", code: "001", quantity: 2 };
+  const item = { edition: "fixture-special", code: "001", quantity: 2 };
   await assert.rejects(commit(two, 0, [item]), /Wrong session/);
   await assert.rejects(
     commit(one, 0, [item, { ...item, code: "invalid" }]),
@@ -156,7 +159,7 @@ test("migration isolates identities, limits privileges and records area withdraw
       data: {
         owner: one,
         revision: 2,
-        library: { "special-demo": { "001": 2 } },
+        library: { "fixture-special": { "001": 2 } },
       },
     },
   ]);
@@ -239,7 +242,7 @@ test("matching keeps reciprocal offers private and agrees with the TypeScript re
     );
   const find = async (
     id: string,
-    edition = "special-demo",
+    edition = "fixture-special",
     match: string | null = null,
   ) =>
     (
@@ -249,7 +252,7 @@ test("matching keeps reciprocal offers private and agrees with the TypeScript re
       )
     ).rows[0]!.data;
   const configure = (id: string, band: number | null) =>
-    query("select public.save_match_settings($1,'special-demo',$2)", [
+    query("select public.save_match_settings($1,'fixture-special',$2)", [
       id,
       band,
     ]);
@@ -275,7 +278,7 @@ test("matching keeps reciprocal offers private and agrees with the TypeScript re
       revision,
       JSON.stringify(
         Object.entries(stock).map(([code, quantity]) => ({
-          edition: "special-demo",
+          edition: "fixture-special",
           code,
           quantity,
         })),
@@ -294,7 +297,7 @@ test("matching keeps reciprocal offers private and agrees with the TypeScript re
   await run(`
     reset role;
     update private.inventory set reserved=1 where user_id='${viewer}' and code='A2';
-    insert into private.incoming_claims values ('${viewer}','special-demo','B2'),('${neighbor}','special-demo','A1');
+    insert into private.incoming_claims values ('${viewer}','fixture-special','B2'),('${neighbor}','fixture-special','A1');
   `);
   await asUser(viewer);
   const [card] = (await find(viewer)).matches;
@@ -309,12 +312,15 @@ test("matching keeps reciprocal offers private and agrees with the TypeScript re
     receive: ["1"],
   });
   assert.deepEqual(
-    (await find(viewer, "special-demo", card.id)).matches[0]?.receive,
+    (await find(viewer, "fixture-special", card.id)).matches[0]?.receive,
     ["1", "B1"],
   );
-  assert.deepEqual((await find(viewer, "hoops-demo")).matches, []);
+  assert.deepEqual((await find(viewer, "fixture-hoops")).matches, []);
   await asUser(outsider);
-  assert.deepEqual((await find(outsider, "special-demo", card.id)).matches, []);
+  assert.deepEqual(
+    (await find(outsider, "fixture-special", card.id)).matches,
+    [],
+  );
   await assert.rejects(
     run("select * from private.match_settings"),
     /permission denied/,
@@ -334,7 +340,10 @@ test("matching keeps reciprocal offers private and agrees with the TypeScript re
   await asUser(neighbor);
   await profile("Bee", null);
   await asUser(viewer);
-  assert.deepEqual((await find(viewer, "special-demo", card.id)).matches, []);
+  assert.deepEqual(
+    (await find(viewer, "fixture-special", card.id)).matches,
+    [],
+  );
   await asUser(neighbor);
   await profile("Bee", "piraeus");
   assert.equal((await find(neighbor)).maxBand, null);
@@ -351,7 +360,7 @@ test("matching keeps reciprocal offers private and agrees with the TypeScript re
   const block = async (actor: string, match: string) =>
     (
       await query<boolean>(
-        "select public.block_collector_match($1,'special-demo',$2) as data",
+        "select public.block_collector_match($1,'fixture-special',$2) as data",
         [actor, match],
       )
     ).rows[0]!.data;
@@ -361,7 +370,7 @@ test("matching keeps reciprocal offers private and agrees with the TypeScript re
   assert.deepEqual((await find(viewer)).matches, []);
 
   await run("reset role");
-  const hoops = findAlbum("hoops-demo");
+  const hoops = fixtures.find((a) => a.id === "fixture-hoops");
   if (!hoops) throw Error("missing album");
   const edition = hoops.id;
   let seed = 1261;
@@ -379,7 +388,7 @@ test("matching keeps reciprocal offers private and agrees with the TypeScript re
     const stock: Record<string, number> = {};
     const reserved: Record<string, number> = {};
     const incoming = new Set<string>();
-    for (const code of hoops.codes) {
+    for (const code of hoops.stickers.map((s) => s.code)) {
       const quantity = random(5);
       if (quantity > 1) {
         stock[code] = quantity - 1;
@@ -453,7 +462,7 @@ test("matching keeps reciprocal offers private and agrees with the TypeScript re
   );
   await run("reset role; delete from private.match_requests");
   await asUser(viewer);
-  for (let i = 0; i < 30; i++) await find(viewer, "special-demo");
+  for (let i = 0; i < 30; i++) await find(viewer, "fixture-special");
   await assert.rejects(find(viewer), /Match request limit/);
   await run(
     `reset role; update private.match_requests set requested_at=array[now()-interval '61 seconds']`,
@@ -495,8 +504,9 @@ test("usernames reject profanity and reserved names in Greek, Greeklish and Engl
 });
 
 test("the database catalogue equals the client catalogue after all migrations", async (t) => {
-  const db = await database(t);
-  const { catalogue } = await import("../src/domain");
+  const db = await database(t, migrations());
+  const { catalogue: all } = await import("../src/domain");
+  const catalogue = all.filter((a) => a.status !== "demo");
   const rows = (
     await db.query<{
       edition: string;
@@ -506,12 +516,12 @@ test("the database catalogue equals the client catalogue after all migrations", 
       kind: string;
       team: string | null;
     }>(
-      "select edition,code,name,section,kind,team from private.sticker_codes order by edition,position",
+      "select edition,code,name,section,kind,team from private.sticker_codes where edition in (select id from private.albums where status<>'retired') order by edition,position",
     )
   ).rows;
   const albumsRows = (
     await db.query<{ id: string; title_en: string; status: string }>(
-      "select id,title_en,status from private.albums order by id",
+      "select id,title_en,status from private.albums where status<>'retired' order by id",
     )
   ).rows;
   assert.deepEqual(
@@ -537,7 +547,7 @@ test("the database catalogue equals the client catalogue after all migrations", 
   // Removing a code that collectors hold stops the generated seed.
   await assert.rejects(
     db.exec(
-      "insert into private.sticker_codes(edition,code) values ('special-demo','Z9');" +
+      "insert into private.sticker_codes(edition,code) values ('euroleague-2025-26','Z9');" +
         readFileSync(
           "supabase/migrations/20261217000200_catalogue_seed.sql",
           "utf8",
@@ -545,4 +555,164 @@ test("the database catalogue equals the client catalogue after all migrations", 
     ),
     /no longer lists/,
   );
+});
+
+test("demo retirement fails closed, preserves keys and leaves live RPCs working", async (t) => {
+  const sql = migrations();
+  const retirement = readFileSync(
+    "supabase/migrations/20261217520000_retire_demo_albums.sql",
+    "utf8",
+  );
+  const index = sql.indexOf(retirement);
+  assert.ok(index > 0);
+  const db = await database(t, sql.slice(0, index));
+  const owner = "30000000-0000-4000-8000-000000000001";
+  const partner = "30000000-0000-4000-8000-000000000002";
+  const login = async (id: string) =>
+    db.exec(
+      `reset role; set role authenticated; set request.jwt.claim.sub='${id}'`,
+    );
+  for (const [id, alias] of [
+    [owner, "ExampleOne"],
+    [partner, "ExampleTwo"],
+  ] as const) {
+    await db.exec(
+      `reset role; insert into auth.users(id,raw_user_meta_data) values ('${id}','{"terms":1}')`,
+    );
+    await login(id);
+    await db.query(
+      "select public.save_collector_profile($1,'en','athens',true)",
+      [alias],
+    );
+  }
+  await db.exec("reset role");
+  const match = (
+    await db.query<{ match_id: string }>(
+      "select match_id from private.profiles where user_id=$1",
+      [partner],
+    )
+  ).rows[0]!.match_id;
+  const check = readFileSync("supabase/checks/retire_demo_albums.sql", "utf8");
+  const counts = async () =>
+    (await db.query<Record<string, unknown>>(check)).rows;
+  const statuses = async () =>
+    (
+      await db.query<{ status: string }>(
+        "select status from private.albums where id in ('hoops-demo','special-demo')",
+      )
+    ).rows.map((r) => r.status);
+  await db.query(
+    "insert into private.inventory(user_id,edition,code,quantity) values($1,'hoops-demo','1',1)",
+    [owner],
+  );
+  assert.equal(Number((await counts())[0]?.holders), 1);
+  await assert.rejects(
+    db.exec(retirement),
+    /Demo retirement blocked: inventory 1/,
+  );
+  assert.deepEqual(await statuses(), ["demo", "demo"]);
+  await db.exec("update private.inventory set quantity=2,reserved=1");
+  await assert.rejects(db.exec(retirement), /holds 1/);
+  assert.equal(Number((await counts())[0]?.reserved), 1);
+  assert.equal(Number((await counts())[0]?.holders), 1);
+  await db.exec(
+    "delete from private.inventory;insert into private.match_settings(user_id,edition,max_band) select user_id,'special-demo',0 from private.profile_locations",
+  );
+  await assert.rejects(db.exec(retirement), /settings 2/);
+  await db.exec("delete from private.match_settings");
+  await db.query(
+    "insert into private.incoming_claims(receiver,edition,code) values($1,'special-demo','001')",
+    [owner],
+  );
+  await assert.rejects(db.exec(retirement), /claims 1/);
+  assert.equal(Number((await counts())[1]?.awaiting), 1);
+  await db.exec("delete from private.incoming_claims");
+  await db.query(
+    `with proposal as (
+    insert into private.trades(proposer,recipient,edition,expires_at)
+      values ($1,$2,'hoops-demo',now()) returning id
+    ) insert into private.trade_items(trade_id,edition,code,giver)
+      select id,'hoops-demo','1',$1 from proposal`,
+    [owner, partner],
+  );
+  await assert.rejects(db.exec(retirement), /lines 1, trades 1/);
+  assert.equal(Number((await counts())[0]?.traders), 2);
+  await db.exec("delete from private.trades");
+  for (const row of await counts())
+    for (const [key, value] of Object.entries(row))
+      if (key !== "edition") assert.equal(Number(value), 0);
+  for (const migration of sql.slice(index)) await db.exec(migration);
+  assert.deepEqual(await statuses(), ["retired", "retired"]);
+  assert.equal(
+    (
+      await db.query(
+        "select code from private.sticker_codes where edition in ('hoops-demo','special-demo')",
+      )
+    ).rows.length,
+    435,
+  );
+  const commit = (
+    id: string,
+    revision: number,
+    edition: string,
+    code: string,
+  ) =>
+    db.query("select public.commit_inventory($1,$2,$3::jsonb)", [
+      id,
+      revision,
+      JSON.stringify([{ edition, code, quantity: 2 }]),
+    ]);
+  const enroll = (edition: string) =>
+    db.query("select public.save_match_settings($1,$2,0::smallint)", [
+      owner,
+      edition,
+    ]);
+  const propose = (edition: string, give: string, receive: string) =>
+    db.query(
+      "select public.propose_trade($1,gen_random_uuid(),$2,$3,$4::jsonb,$5::jsonb)",
+      [
+        owner,
+        edition,
+        match,
+        JSON.stringify([{ code: give, units: 1 }]),
+        JSON.stringify([{ code: receive, units: 1 }]),
+      ],
+    );
+  await login(owner);
+  for (const [edition, code, other] of [
+    ["hoops-demo", "1", "2"],
+    ["special-demo", "001", "1"],
+  ] as const) {
+    await assert.rejects(commit(owner, 0, edition, code), /Retired edition/);
+    await assert.rejects(enroll(edition), /Unknown edition/);
+    await assert.rejects(
+      db.query("select public.collector_matches($1,$2)", [owner, edition]),
+      /Unknown edition/,
+    );
+    await assert.rejects(
+      db.query("select public.search_collectors($1,$2)", [owner, edition]),
+      /Unknown edition/,
+    );
+    await assert.rejects(
+      db.query("select public.collector_card($1,$2,$3)", [
+        owner,
+        match,
+        edition,
+      ]),
+      /Unknown edition/,
+    );
+    await assert.rejects(propose(edition, code, other), /Unknown sticker/);
+  }
+  let revision = 0;
+  for (const [edition, code, other] of [
+    ["fifa-world-cup-2026", "MEX 1", "MEX 2"],
+    ["euroleague-2025-26", "001", "002"],
+  ] as const) {
+    await login(partner);
+    await commit(partner, revision, edition, other);
+    await login(owner);
+    await commit(owner, revision++, edition, code);
+    await enroll(edition);
+    await propose(edition, code, other);
+  }
 });

@@ -1463,6 +1463,7 @@ export const catalogueData: readonly AlbumSource[] = [
     stickers: [
     ],
   },
+  ...(process.env.EXPO_PUBLIC_GUEST_MODE === "1" ? [
   {
     id: "hoops-demo",
     title: {"en":"Sample album","el":"Δοκιμαστικό άλμπουμ"},
@@ -1901,6 +1902,8 @@ export const catalogueData: readonly AlbumSource[] = [
       ["427","","","other",""],
     ],
   },
+  ] satisfies AlbumSource[] : []),
+  ...(process.env.EXPO_PUBLIC_GUEST_MODE === "1" ? [
   {
     id: "special-demo",
     title: {"en":"Sample special edition","el":"Δοκιμαστική ειδική έκδοση"},
@@ -1920,4 +1923,5 @@ export const catalogueData: readonly AlbumSource[] = [
       ["C2","","C","other",""],
     ],
   },
+  ] satisfies AlbumSource[] : []),
 ];

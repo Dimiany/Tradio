@@ -110,10 +110,5 @@ export function albumTitle(album: Album, lang: "en" | "el") {
   const title = album[lang];
   return title.includes(album.season) ? title : `${title} ${album.season}`;
 }
-/**
- * Albums offered in the album picker. Demo albums are test fixtures: they stay
- * readable for stored data but are listed only in guest test builds.
- */
-export const shelf = albums.filter(
-  (a) => a.status !== "demo" || process.env.EXPO_PUBLIC_GUEST_MODE === "1",
-);
+// Production exports contain no demo data. Guest tests can select fixtures.
+export const shelf = albums;

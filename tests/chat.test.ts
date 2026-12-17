@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
-import { migrations } from "./migrations";
+import { fixtureMigrations } from "./migrations";
 
 type Message = {
   id: number;
@@ -48,7 +48,7 @@ async function setup(t: { after: (close: () => Promise<void>) => void }) {
  create function auth.uid() returns uuid language sql stable as $$
  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema auth to authenticated;`);
-  for (const sql of migrations()) await db.exec(sql);
+  for (const sql of fixtureMigrations()) await db.exec(sql);
 
   const run = (sql: string) => db.exec(sql);
   const query = async <T>(sql: string, args: unknown[] = []) =>
@@ -81,7 +81,7 @@ async function setup(t: { after: (close: () => Promise<void>) => void }) {
         id,
         JSON.stringify(
           Object.entries(codes).map(([code, quantity]) => ({
-            edition: "special-demo",
+            edition: "fixture-special",
             code,
             quantity,
           })),
@@ -132,7 +132,7 @@ async function setup(t: { after: (close: () => Promise<void>) => void }) {
   const propose = async (actor: string, partner: string) => {
     await as(actor);
     return query<{ id: string; version: number }>(
-      "select public.propose_trade($1,$2,'special-demo',$3,$4::jsonb,$5::jsonb) as data",
+      "select public.propose_trade($1,$2,'fixture-special',$3,$4::jsonb,$5::jsonb) as data",
       [
         actor,
         randomUUID(),
