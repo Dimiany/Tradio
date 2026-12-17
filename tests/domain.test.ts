@@ -329,16 +329,18 @@ test("search and cards validate codes, and offers respect both inventories", () 
   assert.deepEqual(unavailableCodes(null), []);
 });
 import { passwordChecks, passwordOk } from "../src/password";
-test("passwords need 8 characters with ASCII lower, upper and a digit", () => {
-  assert.equal(passwordOk("Swaps2026"), true);
-  assert.equal(passwordOk("Swap202"), false); // 7 characters
-  assert.equal(passwordOk("swaps2026"), false); // no uppercase
-  assert.equal(passwordOk("SWAPS2026"), false); // no lowercase
-  assert.equal(passwordOk("SwapsSwaps"), false); // no digit
-  // Supabase counts only Latin letters.
+test("passwords need 8 characters with an ASCII letter, a digit and a symbol", () => {
+  assert.equal(passwordOk("swaps!2026"), true);
+  assert.equal(passwordOk("SWAPS-2026"), true); // no lowercase needed
+  assert.equal(passwordOk("sw!p202"), false); // 7 characters
+  assert.equal(passwordOk("swaps2026"), false); // no symbol
+  assert.equal(passwordOk("swaps!swaps"), false); // no digit
+  assert.equal(passwordOk("!!!!2026"), false); // no letter
+  assert.equal(passwordOk("swaps 2026"), false); // a space is not a symbol
+  // Supabase counts only Latin letters, and Greek letters are not symbols.
   assert.equal(passwordOk("Ανταλλαγή2026"), false);
-  assert.equal(passwordChecks("Swaps2026").symbol, false);
-  assert.equal(passwordChecks("Swaps!2026").symbol, true);
+  assert.equal(passwordChecks("swaps2026").symbol, false);
+  assert.equal(passwordChecks("swaps~2026").symbol, true);
 });
 import { readFileSync } from "node:fs";
 import { areaCodes, areaName, countryOf, isArea } from "../src/areas";
