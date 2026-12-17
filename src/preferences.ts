@@ -1,11 +1,11 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { albums, type Album } from "./domain";
+import { defaultAlbum, findAlbum } from "./domain";
 import type { Language } from "./copy";
 
 export interface Preferences {
   alias: string;
   lang: Language;
-  album: Album["id"];
+  album: string;
 }
 const key = (owner?: string) =>
   owner ? "preferences-v1:" + owner : "preferences-v1";
@@ -24,7 +24,7 @@ export async function readPreferences(owner?: string): Promise<Preferences> {
       value?.lang === "el" || value?.lang === "en"
         ? value.lang
         : deviceLanguage(),
-    album: albums.find((a) => a.id === value?.album)?.id ?? albums[0].id,
+    album: (findAlbum(value?.album) ?? defaultAlbum).id,
   };
 }
 export function deviceLanguage(): Language {

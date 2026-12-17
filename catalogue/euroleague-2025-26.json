@@ -1,0 +1,212 @@
+{
+  "id": "euroleague-2025-26",
+  "title": {
+    "en": "EuroLeague 2025-26",
+    "el": "EuroLeague 2025-26"
+  },
+  "season": "2025-26",
+  "publisher": "Panini",
+  "sport": "basketball",
+  "status": "live",
+  "sections": [
+    {
+      "key": "intro",
+      "title": {
+        "en": "Opening",
+        "el": "Εισαγωγή"
+      }
+    },
+    {
+      "key": "stars",
+      "title": {
+        "en": "Team leaders",
+        "el": "Πρωταγωνιστές ομάδων"
+      }
+    },
+    {
+      "key": "matchups",
+      "title": {
+        "en": "Stars",
+        "el": "Αστέρια"
+      }
+    },
+    {
+      "key": "anadolu-efes-istanbul",
+      "title": {
+        "en": "Anadolu Efes Istanbul",
+        "el": "Anadolu Efes Istanbul"
+      }
+    },
+    {
+      "key": "as-monaco",
+      "title": {
+        "en": "AS Monaco",
+        "el": "AS Monaco"
+      }
+    },
+    {
+      "key": "baskonia-vitoria-gasteiz",
+      "title": {
+        "en": "Baskonia Vitoria-Gasteiz",
+        "el": "Baskonia Vitoria-Gasteiz"
+      }
+    },
+    {
+      "key": "crvena-zvezda-meridianbet-belgrade",
+      "title": {
+        "en": "Crvena Zvezda Meridianbet Belgrade",
+        "el": "Crvena Zvezda Meridianbet Belgrade"
+      }
+    },
+    {
+      "key": "dubai-basketball",
+      "title": {
+        "en": "Dubai Basketball",
+        "el": "Dubai Basketball"
+      }
+    },
+    {
+      "key": "ea7-emporio-armani-milan",
+      "title": {
+        "en": "EA7 Emporio Armani Milan",
+        "el": "EA7 Emporio Armani Milan"
+      }
+    },
+    {
+      "key": "fc-barcelona",
+      "title": {
+        "en": "FC Barcelona",
+        "el": "FC Barcelona"
+      }
+    },
+    {
+      "key": "fc-bayern-munich",
+      "title": {
+        "en": "FC Bayern Munich",
+        "el": "FC Bayern Munich"
+      }
+    },
+    {
+      "key": "fenerbahce-beko-istanbul",
+      "title": {
+        "en": "Fenerbahce Beko Istanbul",
+        "el": "Fenerbahce Beko Istanbul"
+      }
+    },
+    {
+      "key": "hapoel-ibi-tel-aviv",
+      "title": {
+        "en": "Hapoel IBI Tel Aviv",
+        "el": "Hapoel IBI Tel Aviv"
+      }
+    },
+    {
+      "key": "ldlc-asvel-villeurbanne",
+      "title": {
+        "en": "LDLC ASVEL Villeurbanne",
+        "el": "LDLC ASVEL Villeurbanne"
+      }
+    },
+    {
+      "key": "maccabi-rapyd-tel-aviv",
+      "title": {
+        "en": "Maccabi Rapyd Tel Aviv",
+        "el": "Maccabi Rapyd Tel Aviv"
+      }
+    },
+    {
+      "key": "olympiacos-piraeus",
+      "title": {
+        "en": "Olympiacos Piraeus",
+        "el": "Olympiacos Piraeus"
+      }
+    },
+    {
+      "key": "panathinaikos-aktor-athens",
+      "title": {
+        "en": "Panathinaikos AKTOR Athens",
+        "el": "Panathinaikos AKTOR Athens"
+      }
+    },
+    {
+      "key": "paris-basketball",
+      "title": {
+        "en": "Paris Basketball",
+        "el": "Paris Basketball"
+      }
+    },
+    {
+      "key": "partizan-mozzart-bet-belgrade",
+      "title": {
+        "en": "Partizan Mozzart Bet Belgrade",
+        "el": "Partizan Mozzart Bet Belgrade"
+      }
+    },
+    {
+      "key": "real-madrid",
+      "title": {
+        "en": "Real Madrid",
+        "el": "Real Madrid"
+      }
+    },
+    {
+      "key": "valencia-basket",
+      "title": {
+        "en": "Valencia Basket",
+        "el": "Valencia Basket"
+      }
+    },
+    {
+      "key": "virtus-bologna",
+      "title": {
+        "en": "Virtus Bologna",
+        "el": "Virtus Bologna"
+      }
+    },
+    {
+      "key": "zalgiris-kaunas",
+      "title": {
+        "en": "Zalgiris Kaunas",
+        "el": "Zalgiris Kaunas"
+      }
+    },
+    {
+      "key": "season",
+      "title": {
+        "en": "2024-25 season",
+        "el": "Σεζόν 2024-25"
+      }
+    },
+    {
+      "key": "legends",
+      "title": {
+        "en": "Legends and records",
+        "el": "Θρύλοι και ρεκόρ"
+      }
+    },
+    {
+      "key": "moments",
+      "title": {
+        "en": "Memorable moments",
+        "el": "Ιστορικές στιγμές"
+      }
+    }
+  ],
+  "provenance": {
+    "sources": [
+      {
+        "title": "Panini Greece, Missing Stickers service: full list for EuroLeague 2025-26",
+        "url": "https://www.panini.com.gr/shp_grc_el/euroleague-2025-26-005305b-its.html",
+        "accessed": "2026-12-17",
+        "note": "List copied from the page by the owner (the list loads in the browser only). Codes 001-448, name and team as printed in the list."
+      },
+      {
+        "title": "Panini Greece blog: EUROLEAGUE 2025-26 Official Stickers Collection",
+        "url": "https://www.panini.com.gr/shp_grc_el/blog/euroleage-2025-26-official-stickers-collection/",
+        "accessed": "2026-12-17",
+        "note": "Confirms 20 teams, legends, coaches, Final Four content."
+      }
+    ],
+    "notes": "Section boundaries and labels (stars 004-023, matchups 024-043, season 384-399, legends 400-424, moments 425-448) are Tradio labels inferred from the list, not printed titles. Codes 044, 061, ... (first of each team block) have no name in the list and are treated as team badges; the second of each block is the head coach. Team names normalised: Valencia Basketball -> Valencia Basket."
+  }
+}

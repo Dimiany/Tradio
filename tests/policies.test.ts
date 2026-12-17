@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
-import { reciprocal, albums, type Stock } from "../src/domain";
+import { migrations } from "./migrations";
+import { reciprocal, findAlbum, type Stock } from "../src/domain";
 import type { MatchList } from "../src/matching";
 
 async function database(t: { after: (close: () => Promise<void>) => void }) {
@@ -18,25 +19,7 @@ async function database(t: { after: (close: () => Promise<void>) => void }) {
  create function auth.uid() returns uuid language sql stable as $$
  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema auth to authenticated;`);
-  for (const migration of [
-    "000100_accounts",
-    "000200_inventory",
-    "000300_matching",
-    "000400_trades",
-    "000500_community",
-    "000600_chat",
-    "000700_catalogue_427",
-    "000800_account_erasure",
-    "000900_schedules",
-    "001000_alias_policy",
-    "001100_trade_rated",
-    "001200_definer_fixes",
-    "001300_more_areas",
-    "001400_no_age_limit",
-  ])
-    await db.exec(
-      readFileSync(`supabase/migrations/20261216${migration}.sql`, "utf8"),
-    );
+  for (const sql of migrations()) await db.exec(sql);
   return db;
 }
 
@@ -378,7 +361,9 @@ test("matching keeps reciprocal offers private and agrees with the TypeScript re
   assert.deepEqual((await find(viewer)).matches, []);
 
   await run("reset role");
-  const edition = albums[0].id;
+  const hoops = findAlbum("hoops-demo");
+  if (!hoops) throw Error("missing album");
+  const edition = hoops.id;
   let seed = 1261;
   const random = (bound: number) => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -394,7 +379,7 @@ test("matching keeps reciprocal offers private and agrees with the TypeScript re
     const stock: Record<string, number> = {};
     const reserved: Record<string, number> = {};
     const incoming = new Set<string>();
-    for (const code of albums[0].codes) {
+    for (const code of hoops.codes) {
       const quantity = random(5);
       if (quantity > 1) {
         stock[code] = quantity - 1;
@@ -506,5 +491,58 @@ test("usernames reject profanity and reserved names in Greek, Greeklish and Engl
     (await db.query<{ alias: string }>("select alias from private.profiles"))
       .rows[0]?.alias,
     "Grapes",
+  );
+});
+
+test("the database catalogue equals the client catalogue after all migrations", async (t) => {
+  const db = await database(t);
+  const { catalogue } = await import("../src/domain");
+  const rows = (
+    await db.query<{
+      edition: string;
+      code: string;
+      name: string | null;
+      section: string | null;
+      kind: string;
+      team: string | null;
+    }>(
+      "select edition,code,name,section,kind,team from private.sticker_codes order by edition,position",
+    )
+  ).rows;
+  const albumsRows = (
+    await db.query<{ id: string; title_en: string; status: string }>(
+      "select id,title_en,status from private.albums order by id",
+    )
+  ).rows;
+  assert.deepEqual(
+    albumsRows,
+    [...catalogue]
+      .sort((a, b) => (a.id < b.id ? -1 : 1))
+      .map((a) => ({ id: a.id, title_en: a.en, status: a.status })),
+  );
+  const expected = [...catalogue]
+    .sort((a, b) => (a.id < b.id ? -1 : 1))
+    .flatMap((a) =>
+      a.stickers.map((s) => ({
+        edition: a.id,
+        code: s.code,
+        name: s.name || null,
+        section: s.section || null,
+        kind: s.kind,
+        team: s.team || null,
+      })),
+    );
+  assert.equal(rows.length, expected.length);
+  assert.deepEqual(rows, expected);
+  // Removing a code that collectors hold stops the generated seed.
+  await assert.rejects(
+    db.exec(
+      "insert into private.sticker_codes(edition,code) values ('special-demo','Z9');" +
+        readFileSync(
+          "supabase/migrations/20261217000200_catalogue_seed.sql",
+          "utf8",
+        ),
+    ),
+    /no longer lists/,
   );
 });

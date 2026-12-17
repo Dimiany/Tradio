@@ -27,7 +27,7 @@ const en: Record<LegalDoc, Page> & {
         title: "About Tradio",
         body: [
           `Tradio is operated by ${controller}. Contact: ${contact}.`,
-          "Tradio is an unofficial fan app for sticker collectors. It is not affiliated with, endorsed or sponsored by any league, club or sticker publisher. Album checklists are samples and may differ from printed albums.",
+          "Tradio is an unofficial fan app for sticker collectors. It is not affiliated with, endorsed or sponsored by any league, club or sticker publisher. Album checklists are compiled from public sources and may contain errors. Team and competition names identify the albums only.",
         ],
       },
       {
@@ -151,7 +151,7 @@ const el: typeof en = {
         title: "Σχετικά με το Tradio",
         body: [
           `Το Tradio το λειτουργεί ${controller}. Επικοινωνία: ${contact}.`,
-          "Το Tradio είναι ανεπίσημη εφαρμογή για συλλέκτες αυτοκόλλητων. Δεν σχετίζεται με καμία λίγκα, ομάδα ή εκδότη αυτοκόλλητων και δεν έχει την έγκρισή τους. Οι κατάλογοι των άλμπουμ είναι ενδεικτικοί και μπορεί να διαφέρουν από τα έντυπα άλμπουμ.",
+          "Το Tradio είναι ανεπίσημη εφαρμογή για συλλέκτες αυτοκόλλητων. Δεν σχετίζεται με καμία λίγκα, ομάδα ή εκδότη αυτοκόλλητων και δεν έχει την έγκρισή τους. Οι κατάλογοι των άλμπουμ προέρχονται από δημόσιες πηγές και μπορεί να περιέχουν λάθη. Τα ονόματα ομάδων και διοργανώσεων χρησιμοποιούνται μόνο για να προσδιορίσουν τα άλμπουμ.",
         ],
       },
       {

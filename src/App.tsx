@@ -8,12 +8,19 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { albums, change, summarize, type Album } from "./domain";
+import {
+  albumTitle,
+  change,
+  defaultAlbum,
+  findAlbum,
+  summarize,
+  type Album,
+} from "./domain";
 import { useInventory } from "./useInventory";
 import { copy, type Strings } from "./copy";
 import { styles as s, theme } from "./styles";
 import { Navigation, useNavigation, type Tab } from "./Navigation";
-import { AlbumGrid, type Filter } from "./AlbumGrid";
+import { AlbumView, type Filter } from "./AlbumView";
 import { Pack } from "./Screens";
 import { CollectorMatches } from "./CollectorMatches";
 import { TradesScreen } from "./TradeScreens";
@@ -73,7 +80,7 @@ function Dashboard({ owner }: { owner?: string }) {
   const [prefs, setPrefs] = useState<Preferences>({
     alias: "",
     lang: deviceLanguage(),
-    album: albums[0].id,
+    album: defaultAlbum.id,
   });
   const { library, commit, retry, problem, busy, saving, undo, forget } =
     useInventory(owner);
@@ -87,7 +94,7 @@ function Dashboard({ owner }: { owner?: string }) {
   const [activity, log] = useState<Activity[]>([]);
   const { lang } = prefs;
   const t = copy[lang];
-  const album = albums.find((a) => a.id === prefs.album) ?? albums[0];
+  const album = findAlbum(prefs.album) ?? defaultAlbum;
   function load() {
     Promise.all([
       readPreferences(owner),
@@ -356,9 +363,7 @@ function Dashboard({ owner }: { owner?: string }) {
           <>
             <View style={s.between}>
               <View style={{ gap: 6, flexShrink: 1 }}>
-                <Text style={s.section}>
-                  {album[lang]} {album.season}
-                </Text>
+                <Text style={s.section}>{albumTitle(album, lang)}</Text>
                 <View style={s.row}>
                   <Text style={s.strong}>
                     {owned} / {album.codes.length}
@@ -390,11 +395,12 @@ function Dashboard({ owner }: { owner?: string }) {
           </>
         )}
         {tab === "albums" && (
-          <AlbumGrid
+          <AlbumView
             key={filter}
             album={album}
             stock={stock}
             t={t}
+            lang={lang}
             initial={filter}
             busy={busy}
             adjust={adjust}
