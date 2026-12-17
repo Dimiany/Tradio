@@ -19,7 +19,7 @@ Totals count active profiles with usernames, live albums, positive stock rows, p
 
 ## 2. Roll out one Supabase project at a time
 
-1. Review pending migrations with the owner. Apply through `20261217530000_admin_cockpit.sql` in order using the existing release process. Check earlier migration prerequisites separately. The new table starts empty.
+1. Review pending migrations with the owner. Apply through `20261217540000_admin_cockpit.sql` in order using the existing release process. Check earlier migration prerequisites separately. The new table starts empty.
 2. In a clean scratch directory outside the repository create just `supabase/config.jsonc`. Copy the project's **entire existing** redirect list and append the admin pattern. The example assumes only the production site exists. Preserve staging's own entries. Password login itself uses no redirect.
 
 ```json
