@@ -63,7 +63,9 @@ test("request privacy, limits, attachment policies and cockpit decisions", async
   await contact("Guest@example.invalid");
   await assert.rejects(contact("guest@example.invalid"), { code: "PT429" });
   for (let i = 0; i < 18; i++) await contact(`g${i}@example.invalid`);
-  await assert.rejects(contact("another@example.invalid"), { code: "PT429" });
+  // A different visitor can still send after the former global limit.
+  await contact("another@example.invalid");
+  await assert.rejects(contact("  GUEST@example.invalid  "), { code: "PT429" });
   await login(actor);
   await assert.rejects(contact("guest@example.invalid"), denied);
   await assert.rejects(submit(third), denied);
@@ -84,7 +86,16 @@ test("request privacy, limits, attachment policies and cockpit decisions", async
     ]);
   await assert.rejects(handle(actor), denied);
   await assert.rejects(upload(actor, actor + "/" + admin), denied);
-  await upload(actor);
+  // A valid path reserved by this account still cannot authorize a new upload.
+  await assert.rejects(upload(actor), denied);
+  assert.deepEqual((await files()).rows, []);
+  // Simulate an object uploaded before this rollout for read/delete policy checks.
+  await db.exec("reset role");
+  await db.query(
+    "insert into storage.objects(bucket_id,name,owner_id) values ('request-attachments',$1,$2)",
+    [file, actor],
+  );
+  await login(actor);
   assert.deepEqual((await files()).rows, [{ name: file }]);
   for (let i = 0; i < 4; i++) await submit(actor);
   await assert.rejects(submit(actor), { code: "PT429" });
@@ -100,7 +111,7 @@ test("request privacy, limits, attachment policies and cockpit decisions", async
   await db.exec("reset role;set role anon");
   assert.deepEqual((await files()).rows, []);
   await login(admin);
-  assert.equal((await list(admin)).rows.length, 25);
+  assert.equal((await list(admin)).rows.length, 26);
   assert.deepEqual((await files()).rows, [{ name: file }]);
   await handle(admin);
   await assert.rejects(handle(admin, "rejected"), { code: "PT409" });
@@ -112,6 +123,8 @@ test("request privacy, limits, attachment policies and cockpit decisions", async
   assert.ok(row.handled_at);
   assert.ok(!("handled_by" in row));
   await db.exec("delete from storage.objects");
+  assert.deepEqual((await files()).rows, []);
+  await assert.rejects(upload(actor), denied);
   await db.exec(
     `reset role;update private.profiles set active=false where user_id='${admin}'`,
   );
@@ -128,5 +141,23 @@ test("request privacy, limits, attachment policies and cockpit decisions", async
       )
     ).rows,
     [],
+  );
+});
+
+test("anonymous contact safety cap covers rotating addresses and releases expired slots", async (t) => {
+  const db = await database(t);
+  await db.exec(`insert into private.requests(kind,email,subject,body,created_at)
+ select 'contact','guest'||n||'@example.invalid','Help','Message',now() from generate_series(1,199) n;
+ insert into private.requests(kind,email,subject,body,created_at)
+ select 'contact','returning@example.invalid','Help','Message',now()-interval '61 minutes' from generate_series(1,2);
+ set role anon`);
+  await db.exec(
+    "select public.submit_contact('returning@example.invalid','Help','Message')",
+  );
+  await assert.rejects(
+    db.exec(
+      "select public.submit_contact('different@example.invalid','Help','Message')",
+    ),
+    { code: "PT429" },
   );
 });
