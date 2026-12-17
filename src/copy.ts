@@ -118,6 +118,16 @@ export const copy = {
     toastDone: "Swap complete. Album at 87%",
     toastNow: "now",
     toastAgo: "2 min",
+    phonesTitle: "See it in action",
+    phonesLabel: "Screens from the Tradio app",
+    phoneHomeTitle: "Your collection at a glance",
+    phoneHome: "Progress, missing stickers and spares for every album.",
+    phoneAlbumTitle: "Tap to stick",
+    phoneAlbum:
+      "Tap a sticker once it is in the album and filter what you still need.",
+    phonePackTitle: "A whole pack at once",
+    phonePack:
+      "Type the numbers once: new stickers and duplicates are sorted for you.",
   },
   el: {
     cloud: "Αποθηκεύεται στον λογαριασμό σου",
@@ -237,6 +247,16 @@ export const copy = {
     toastDone: "Η ανταλλαγή ολοκληρώθηκε. Άλμπουμ 87%",
     toastNow: "τώρα",
     toastAgo: "2 λεπτά",
+    phonesTitle: "Δες το στην πράξη",
+    phonesLabel: "Οθόνες από την εφαρμογή Tradio",
+    phoneHomeTitle: "Η συλλογή σου με μια ματιά",
+    phoneHome: "Πρόοδος, ελλείψεις και διπλά για κάθε άλμπουμ.",
+    phoneAlbumTitle: "Ένα πάτημα, ένα αυτοκόλλητο",
+    phoneAlbum:
+      "Πάτα το αυτοκόλλητο μόλις το κολλήσεις και φίλτραρε όσα σου λείπουν.",
+    phonePackTitle: "Όλο το πακετάκι μαζί",
+    phonePack:
+      "Γράψε τους αριθμούς μία φορά: τα νέα και τα διπλά ξεχωρίζουν μόνα τους.",
   },
 };
 export type Strings = typeof copy.en;

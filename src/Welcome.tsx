@@ -3,6 +3,7 @@ import {
   AccessibilityInfo,
   Animated,
   Easing,
+  Image,
   Platform,
   StyleSheet,
   Pressable,
@@ -10,6 +11,7 @@ import {
   Text,
   View,
   useWindowDimensions,
+  type ImageSourcePropType,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
@@ -239,6 +241,102 @@ function Toast({
         </Text>
         <Text style={{ color: theme.faint, fontSize: 11.5 }}>{time}</Text>
       </View>
+    </View>
+  );
+}
+
+/** Slides in from the right like a phone notification, then stays. */
+function Popup({
+  delay,
+  still,
+  children,
+}: {
+  delay: number;
+  still: boolean;
+  children: React.ReactNode;
+}) {
+  const enter = useRef(new Animated.Value(still ? 1 : 0)).current;
+  useEffect(() => {
+    if (still) {
+      enter.setValue(1);
+      return;
+    }
+    const run = Animated.sequence([
+      Animated.delay(delay),
+      Animated.spring(enter, {
+        toValue: 1,
+        friction: 8,
+        tension: 70,
+        useNativeDriver: native,
+      }),
+    ]);
+    run.start();
+    return () => run.stop();
+  }, [still, delay, enter]);
+  return (
+    <Animated.View
+      style={{
+        opacity: enter.interpolate({
+          inputRange: [0, 0.5, 1],
+          outputRange: [0, 1, 1],
+          extrapolate: "clamp",
+        }),
+        transform: [
+          {
+            translateX: enter.interpolate({
+              inputRange: [0, 1],
+              outputRange: [56, 0],
+            }),
+          },
+          {
+            scale: enter.interpolate({
+              inputRange: [0, 1],
+              outputRange: [0.9, 1],
+            }),
+          },
+        ],
+      }}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+/** Decorative only: screen readers skip the illustration. */
+const hidden = {
+  "aria-hidden": true,
+  accessibilityElementsHidden: true,
+  importantForAccessibility: "no-hide-descendants" as const,
+};
+
+/** Two demo notifications that arrive one after the other. */
+function Popups({
+  t,
+  still,
+  align = "flex-start",
+}: {
+  t: Strings;
+  still: boolean;
+  align?: "flex-start" | "center";
+}) {
+  return (
+    <View {...hidden} style={{ gap: 10, alignItems: align }}>
+      <Popup delay={900} still={still}>
+        <Toast
+          initials={t.toastOfferInitial}
+          tint={theme.ink}
+          text={t.toastOffer}
+          time={t.toastNow}
+        />
+      </Popup>
+      <Popup delay={2100} still={still}>
+        <Toast
+          initials={t.toastMatchInitial}
+          tint={album.lime}
+          text={t.toastMatch}
+          time={t.toastAgo}
+        />
+      </Popup>
     </View>
   );
 }
@@ -561,11 +659,6 @@ function Scene({
   still: boolean;
   compact: boolean;
 }) {
-  const hidden = {
-    "aria-hidden": true,
-    accessibilityElementsHidden: true,
-    importantForAccessibility: "no-hide-descendants" as const,
-  };
   if (compact)
     return (
       <View style={{ width, alignItems: "center", gap: 4 }}>
@@ -582,28 +675,28 @@ function Scene({
             still={still}
           />
         </Float>
+        <View style={{ marginTop: 18, width: "100%" }}>
+          <Popups t={t} still={still} align="center" />
+        </View>
       </View>
     );
   const card = Math.min(360, width * 0.56);
   return (
-    <View style={{ width, height: card * 1.02 + 120 }}>
+    <View style={{ width, height: card * 1.02 + 130 }}>
       <View {...hidden} style={{ position: "absolute", right: 0, top: -10 }}>
         <Float still={still} delay={250} drift={7}>
           <PackScene width={Math.min(330, width - card + 90)} />
         </Float>
       </View>
       <View
-        {...hidden}
-        style={{ position: "absolute", left: card - 30, top: card * 1.04 }}
+        style={{
+          position: "absolute",
+          left: card + 14,
+          top: card * 0.84,
+          width: 310,
+        }}
       >
-        <Float still={still} delay={800}>
-          <Toast
-            initials={t.toastOfferInitial}
-            tint={theme.ink}
-            text={t.toastOffer}
-            time={t.toastNow}
-          />
-        </Float>
+        <Popups t={t} still={still} />
       </View>
       <Float
         still={still}
@@ -875,6 +968,267 @@ function Features({ t, row }: { t: Strings; row: boolean }) {
   );
 }
 
+/** App screenshots taken from a guest build with synthetic stock. */
+const screens: Record<
+  "home" | "album" | "pack",
+  Record<Language, ImageSourcePropType>
+> = {
+  home: {
+    en: require("../assets/screens/app-home-en.webp"),
+    el: require("../assets/screens/app-home-el.webp"),
+  },
+  album: {
+    en: require("../assets/screens/app-album-en.webp"),
+    el: require("../assets/screens/app-album-el.webp"),
+  },
+  pack: {
+    en: require("../assets/screens/app-pack-en.webp"),
+    el: require("../assets/screens/app-pack-el.webp"),
+  },
+};
+/** Screenshot size in CSS pixels (390 wide, cropped below the guest header). */
+const shotRatio = 785 / 390;
+
+/** True once the element has scrolled into view (always on native or still). */
+function useInView(still: boolean) {
+  const ref = useRef<React.ComponentRef<typeof View>>(null);
+  const [seen, setSeen] = useState(native || still);
+  useEffect(() => {
+    if (seen) return;
+    const node = ref.current as unknown as Element | null;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setSeen(true);
+      return;
+    }
+    const watch = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setSeen(true);
+          watch.disconnect();
+        }
+      },
+      { threshold: 0.15 },
+    );
+    watch.observe(node);
+    return () => watch.disconnect();
+  }, [seen]);
+  return [ref, seen] as const;
+}
+
+/** Rises and fades in once `show` turns true. */
+function Reveal({
+  show,
+  delay,
+  still,
+  children,
+}: {
+  show: boolean;
+  delay: number;
+  still: boolean;
+  children: React.ReactNode;
+}) {
+  const enter = useRef(new Animated.Value(still ? 1 : 0)).current;
+  useEffect(() => {
+    if (still) {
+      enter.setValue(1);
+      return;
+    }
+    if (!show) return;
+    const run = Animated.sequence([
+      Animated.delay(delay),
+      Animated.timing(enter, {
+        toValue: 1,
+        duration: 650,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: native,
+      }),
+    ]);
+    run.start();
+    return () => run.stop();
+  }, [show, still, delay, enter]);
+  return (
+    <Animated.View
+      style={{
+        opacity: enter,
+        transform: [
+          {
+            translateY: enter.interpolate({
+              inputRange: [0, 1],
+              outputRange: [36, 0],
+            }),
+          },
+        ],
+      }}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+/** A generic phone: dark bezel, rounded screen and a small camera pill. */
+function Phone({
+  source,
+  width,
+  label,
+}: {
+  source: ImageSourcePropType;
+  width: number;
+  label: string;
+}) {
+  const bezel = Math.round(width * 0.035);
+  const radius = Math.round(width * 0.16);
+  const screen = width - bezel * 2;
+  const bar = Math.round(width * 0.1);
+  return (
+    <View
+      style={{
+        width,
+        padding: bezel,
+        borderRadius: radius,
+        backgroundColor: "#04070d",
+        borderWidth: 1,
+        borderColor: "#2c3a57",
+        shadowColor: "#000",
+        shadowOpacity: 0.45,
+        shadowRadius: 36,
+        shadowOffset: { width: 0, height: 22 },
+        elevation: 10,
+      }}
+    >
+      <View
+        style={{
+          width: screen,
+          borderRadius: radius - bezel,
+          overflow: "hidden",
+          backgroundColor: theme.bg,
+          paddingTop: bar,
+        }}
+      >
+        <Image
+          source={source}
+          accessibilityRole="image"
+          accessibilityLabel={label}
+          resizeMode="cover"
+          style={{ width: screen, height: Math.round(screen * shotRatio) }}
+        />
+      </View>
+      <View
+        style={{
+          position: "absolute",
+          top: bezel + bar * 0.28,
+          left: (width - width * 0.28) / 2,
+          width: width * 0.28,
+          height: bar * 0.5,
+          borderRadius: 999,
+          backgroundColor: "#04070d",
+        }}
+      />
+    </View>
+  );
+}
+
+/** Three app screens in phone frames, revealed as the visitor scrolls. */
+function Phones({
+  t,
+  lang,
+  width,
+  row,
+  still,
+}: {
+  t: Strings;
+  lang: Language;
+  width: number;
+  row: boolean;
+  still: boolean;
+}) {
+  const [ref, seen] = useInView(still);
+  const items: [keyof typeof screens, string, string][] = [
+    ["home", t.phoneHomeTitle, t.phoneHome],
+    ["album", t.phoneAlbumTitle, t.phoneAlbum],
+    ["pack", t.phonePackTitle, t.phonePack],
+  ];
+  const gap = row ? 40 : 18;
+  const phone = row
+    ? Math.min(260, (width - gap * 2) / 3)
+    : Math.min(236, Math.round(width * 0.66));
+  const cards = items.map(([key, title, text], i) => (
+    <Reveal key={key} show={seen} delay={i * 160} still={still}>
+      <View style={{ width: phone, gap: 14, alignItems: "center" }}>
+        <Phone source={screens[key][lang]} width={phone} label={title} />
+        <View style={{ gap: 4, paddingHorizontal: 4 }}>
+          <Text
+            style={{
+              color: theme.ink,
+              fontSize: 16,
+              fontWeight: "700",
+              textAlign: "center",
+            }}
+          >
+            {title}
+          </Text>
+          <Text
+            style={[
+              s.muted,
+              { fontSize: 14, lineHeight: 20, textAlign: "center" },
+            ]}
+          >
+            {text}
+          </Text>
+        </View>
+      </View>
+    </Reveal>
+  ));
+  return (
+    <View
+      ref={ref}
+      accessibilityLabel={t.phonesLabel}
+      style={{ gap: row ? 36 : 20 }}
+    >
+      <Text
+        accessibilityRole="header"
+        style={
+          row
+            ? {
+                color: theme.ink,
+                fontSize: 34,
+                fontWeight: "800",
+                textAlign: "center",
+              }
+            : s.section
+        }
+      >
+        {t.phonesTitle}
+      </Text>
+      {row ? (
+        <View
+          style={{
+            flexDirection: "row",
+            justifyContent: "center",
+            gap,
+          }}
+        >
+          {cards}
+        </View>
+      ) : (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          snapToInterval={phone + gap}
+          decelerationRate="fast"
+          style={{ marginHorizontal: -20 }}
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingBottom: 30,
+            gap,
+          }}
+        >
+          {cards}
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
 /** Signed-out landing page: what Tradio does, then sign in or sign up. */
 export function Welcome({
   lang,
@@ -980,6 +1334,15 @@ export function Welcome({
             <View style={{ flex: 1 }}>
               <FormPane lang={lang} t={t} wide still={still} />
             </View>
+          </View>
+          <View style={{ paddingHorizontal: pad, paddingBottom: 88 }}>
+            <Phones
+              t={t}
+              lang={lang}
+              width={frame - pad * 2}
+              row
+              still={still}
+            />
           </View>
           <View style={{ paddingHorizontal: pad, paddingBottom: 80 }}>
             <Features t={t} row />
@@ -1088,6 +1451,13 @@ export function Welcome({
             gap: 14,
           }}
         >
+          <Phones
+            t={t}
+            lang={lang}
+            width={Math.min(width, 560) - pad * 2}
+            row={false}
+            still={still}
+          />
           <Text style={s.section}>{t.welcomeFeatures}</Text>
           <Features t={t} row={false} />
         </View>
