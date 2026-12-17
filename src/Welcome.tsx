@@ -377,10 +377,11 @@ function AlbumCard({
 }
 
 /**
- * The catalogue's albums, one card at a time. Advances every few seconds,
- * pauses on hover, focus or touch and with the pause button, and never moves
- * on its own when the system asks for reduced motion. Swipe or the dots change
- * the album.
+ * The catalogue's albums, one card at a time. Goes through the albums once,
+ * back to the first, and then stays still: no endless rotation and so no pause
+ * button. It stops for good on hover, focus, touch or any change by the
+ * visitor, and never moves on its own when the system asks for reduced motion.
+ * Swipe or the dots change the album.
  */
 function AlbumCarousel({
   t,
@@ -394,8 +395,9 @@ function AlbumCarousel({
   still: boolean;
 }) {
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [holding, hold] = useState(false);
+  // Automatic steps left: one full lap back to the first album.
+  const [steps, setSteps] = useState(showcase.length);
+  const stop = () => setSteps(0);
   const fade = useRef(new Animated.Value(1)).current;
   const count = showcase.length;
   const go = (next: number) => {
@@ -419,11 +421,15 @@ function AlbumCarousel({
   };
   const goRef = useRef(go);
   goRef.current = go;
+  const moving = !still && steps > 0 && count > 1;
   useEffect(() => {
-    if (still || paused || holding || count < 2) return;
-    const timer = setInterval(() => goRef.current(index + 1), 4500);
-    return () => clearInterval(timer);
-  }, [still, paused, holding, count, index]);
+    if (!moving) return;
+    const timer = setTimeout(() => {
+      setSteps((n) => n - 1);
+      goRef.current(index + 1);
+    }, 4500);
+    return () => clearTimeout(timer);
+  }, [moving, index]);
   const swipe = useRef({ x: 0 });
   const current = showcase[index];
   if (!current) return null;
@@ -432,20 +438,18 @@ function AlbumCarousel({
       accessibilityRole="none"
       accessibilityLabel={t.albumSlides}
       style={{ width, gap: 12 }}
-      onPointerEnter={() => hold(true)}
-      onPointerLeave={() => hold(false)}
+      onPointerEnter={stop}
       onTouchStart={(e) => {
-        hold(true);
+        stop();
         swipe.current.x = e.nativeEvent.pageX;
       }}
       onTouchEnd={(e) => {
-        hold(false);
         const dx = e.nativeEvent.pageX - swipe.current.x;
         if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
       }}
     >
       <Animated.View
-        accessibilityLiveRegion={paused || holding ? "polite" : "none"}
+        accessibilityLiveRegion={moving ? "none" : "polite"}
         style={{
           opacity: fade,
           transform: [
@@ -480,9 +484,11 @@ function AlbumCarousel({
                   count,
                   title: albumTitle(a, lang),
                 })}
-                onPress={() => go(i)}
-                onFocus={() => hold(true)}
-                onBlur={() => hold(false)}
+                onPress={() => {
+                  stop();
+                  go(i);
+                }}
+                onFocus={stop}
                 hitSlop={8}
                 style={{
                   width: on ? 22 : 8,
@@ -494,38 +500,6 @@ function AlbumCarousel({
               />
             );
           })}
-          {!still && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={paused ? t.playSlides : t.pauseSlides}
-              onPress={() => setPaused(!paused)}
-              hitSlop={8}
-              style={({
-                pressed,
-                hovered,
-              }: {
-                pressed: boolean;
-                hovered?: boolean;
-              }) => ({
-                opacity: pressed ? 0.6 : 1,
-                marginLeft: 6,
-                width: 28,
-                height: 28,
-                borderRadius: 14,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: hovered ? theme.surfaceStrong : theme.surface,
-                borderWidth: 1,
-                borderColor: theme.line,
-              })}
-            >
-              <Icon
-                name={paused ? "play" : "pause"}
-                size={12}
-                color={theme.ink}
-              />
-            </Pressable>
-          )}
         </View>
       )}
     </View>
