@@ -708,3 +708,23 @@ test("follow preferences drop retired IDs and keep upcoming editions out of chec
     "special-demo",
   );
 });
+
+test("an empty or retired shelf has no active checklist", () => {
+  assert.deepEqual(defaultFollowed({}), ["fifa-world-cup-2026"]);
+  assert.equal(activeAlbum([], "fifa-world-cup-2026"), undefined);
+  assert.equal(activeAlbum(["retired"], "retired"), undefined);
+  const soon = "euroleague-2026-27";
+  assert.deepEqual(readFollowed([soon, "retired", soon]), [soon]);
+  assert.equal(activeAlbum([soon], soon), undefined);
+  assert.equal(activeAlbum([soon, "hoops-demo"], soon)?.id, "hoops-demo");
+});
+test("explicit unfollow overrides stock defaults without removing any copies", () => {
+  const id = "special-demo";
+  const library = Object.freeze({ [id]: Object.freeze({ "001": 3 }) });
+  const original = defaultFollowed(library);
+  const empty = toggleAlbum(original, id);
+  assert.deepEqual(original, [id]);
+  assert.deepEqual(readFollowed(empty) ?? defaultFollowed(library), []);
+  assert.deepEqual(toggleAlbum(empty, id), original);
+  assert.deepEqual(summarize(library[id]), { owned: 1, spares: 2 });
+});

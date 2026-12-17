@@ -231,6 +231,7 @@ export function AlbumPicker({
               key={a.id}
               accessibilityRole={multi ? "checkbox" : "button"}
               accessibilityState={multi ? { checked } : undefined}
+              aria-checked={multi ? checked : undefined}
               accessibilityLabel={multi ? title : t.follow + " " + title}
               onPress={() => change(toggleAlbum(followed, a.id))}
               style={({ pressed }) => [

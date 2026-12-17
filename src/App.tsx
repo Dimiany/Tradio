@@ -34,6 +34,7 @@ import { BackButton, Badge, Button, Icon } from "./ui";
 import {
   Access,
   Onboarding,
+  type OnboardingDraft,
   ProfilePanel,
   SettingsPanel,
 } from "./AccountPanel";
@@ -81,6 +82,7 @@ function Dashboard({ owner }: { owner?: string }) {
   useEffect(() => {
     content.current?.scrollTo({ y: 0, animated: false });
   }, [tab, param]);
+  const [draft, setDraft] = useState<OnboardingDraft>();
   const [cloud, setCloud] = useState<CloudProfile | null>(null);
   // Terms and privacy open over the current screen from the footer.
   const [reading, read] = useState<LegalDoc | null>(null);
@@ -264,7 +266,7 @@ function Dashboard({ owner }: { owner?: string }) {
     return (
       <ScrollView ref={content} keyboardShouldPersistTaps="handled">
         {bar}
-        {requesting && (
+        {requesting ? (
           <View style={s.body}>
             <BackButton lang={lang} action={returnToPrevious} />
             <Support
@@ -274,23 +276,25 @@ function Dashboard({ owner }: { owner?: string }) {
               albumName={albumName}
             />
           </View>
-        )}
-        {tab === "terms" || tab === "privacy" ? (
+        ) : tab === "terms" || tab === "privacy" ? (
           <View style={s.body}>
             <LegalPage doc={tab} lang={lang} back={returnToPrevious} />
           </View>
         ) : (
-          <View style={requesting ? { display: "none" } : undefined}>
-            <Onboarding
-              followed={followed}
-              saveAlbums={changeFollowed}
-              request={request}
-              owner={owner}
-              lang={lang}
-              profile={cloud}
-              done={setCloud}
-            />
-          </View>
+          <Onboarding
+            draft={draft}
+            setDraft={setDraft}
+            followed={followed}
+            saveAlbums={changeFollowed}
+            request={request}
+            owner={owner}
+            lang={lang}
+            profile={cloud}
+            done={(profile) => {
+              setDraft(undefined);
+              setCloud(profile);
+            }}
+          />
         )}
       </ScrollView>
     );

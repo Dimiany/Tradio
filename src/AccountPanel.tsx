@@ -756,14 +756,22 @@ function useTask(lang: Language) {
   return { busy, run, setMessage, status };
 }
 
-/** First sign-in: choose a username and accept the terms before using the app. */
-// Wizard step per account, kept across remounts (e.g. a language switch).
-const resumeStep = new Map<string, number>();
+// Owned by the account-keyed Dashboard so step and draft share one lifetime.
+export type OnboardingDraft = {
+  step: number;
+  picked: string[];
+  alias: string;
+  area: Area;
+  agreed: boolean;
+  current: CloudProfile;
+};
 
 /** First sign-in wizard: username, albums, optional area, terms, then a welcome. */
 export function Onboarding({
   owner,
   followed,
+  draft,
+  setDraft,
   saveAlbums,
   request,
   lang,
@@ -772,6 +780,8 @@ export function Onboarding({
 }: {
   owner: string;
   followed: string[];
+  draft?: OnboardingDraft;
+  setDraft: (value: OnboardingDraft) => void;
   saveAlbums: (ids: string[]) => Promise<void>;
   request: (name: string) => void;
   lang: Language;
@@ -780,24 +790,22 @@ export function Onboarding({
 }) {
   const t = accountCopy[lang];
   const [reading, read] = useState<LegalDoc | null>(null);
-  const [alias, setAlias] = useState(profile.alias ?? "");
-  const [area, setArea] = useState<Area>(profile.area);
-  const [agreed, agree] = useState(profile.termsAccepted);
-  const [current, setCurrent] = useState(profile);
-  const [step, setStep] = useState(resumeStep.get(owner) ?? 0);
+  const state = draft ?? {
+    step: 0,
+    picked: followed,
+    alias: profile.alias ?? "",
+    area: profile.area,
+    agreed: profile.termsAccepted,
+    current: profile,
+  };
+  const { step, picked, alias, area, agreed, current } = state;
   const { busy, run, status } = useTask(lang);
-  const [picked, pick] = useState(followed);
   const proceed = (ids: string[]) =>
     run(async () => {
       await saveAlbums(ids);
-      pick(ids);
-      go(2);
+      setDraft({ ...state, picked: ids, step: 2 });
     });
   const steps = profile.termsAccepted ? 3 : 4;
-  const go = (next: number) => {
-    resumeStep.set(owner, next);
-    setStep(next);
-  };
   const name = alias.trim();
   const valid = name.length >= 2 && name.length <= 30;
   // Each step saves at once, so a taken or refused name shows on its own step.
@@ -809,14 +817,12 @@ export function Onboarding({
         area,
         ...patch,
       });
-      setCurrent((c) => ({ ...c, ...saved }));
-      go(next);
+      setDraft({ ...state, current: saved, step: next });
     });
   const finish = () =>
     run(async () => {
       if (!profile.termsAccepted) await acceptTerms(owner);
-      setCurrent((c) => ({ ...c, termsAccepted: true }));
-      go(4);
+      setDraft({ ...state, step: 4 });
     });
   const back = step > 0 && step < 4 && (
     <Button
@@ -824,7 +830,7 @@ export function Onboarding({
       icon="left"
       label={t.back}
       disabled={busy}
-      action={() => go(step - 1)}
+      action={() => setDraft({ ...state, step: step - 1 })}
     />
   );
   const title = [
@@ -885,7 +891,7 @@ export function Onboarding({
               autoCorrect={false}
               autoFocus
               editable={!busy}
-              onChangeText={setAlias}
+              onChangeText={(alias) => setDraft({ ...state, alias })}
               onSubmitEditing={() => valid && !busy && save({}, 1)}
             />
           </>
@@ -897,7 +903,7 @@ export function Onboarding({
               multi
               lang={lang}
               followed={picked}
-              change={pick}
+              change={(picked) => setDraft({ ...state, picked })}
               request={request}
             />
             <Button
@@ -913,7 +919,7 @@ export function Onboarding({
             <Text style={[s.strong, { color: theme.brand }]}>{t.areaHint}</Text>
             <AreaPicker
               value={area}
-              onChange={setArea}
+              onChange={(area) => setDraft({ ...state, area })}
               lang={lang}
               disabled={busy}
             />
@@ -935,7 +941,7 @@ export function Onboarding({
             <Check
               label={t.terms}
               checked={agreed}
-              toggle={() => agree(!agreed)}
+              toggle={() => setDraft({ ...state, agreed: !agreed })}
             />
             <LegalLinks lang={lang} open={read} />
             <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
@@ -1003,7 +1009,6 @@ export function Onboarding({
               trailing="arrow"
               label={t.go}
               action={() => {
-                resumeStep.delete(owner);
                 done({ ...current, termsAccepted: true });
               }}
             />
