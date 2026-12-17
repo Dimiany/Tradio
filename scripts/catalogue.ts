@@ -267,7 +267,9 @@ if (process.argv[1]?.replace(/\\/g, "/").endsWith("scripts/catalogue.ts")) {
     writeFileSync(file, renderSql(chosen));
     console.log("wrote", file);
   } else if (args[0] === "--check") {
-    if (readFileSync(target, "utf8") !== renderTs(albums)) {
+    if (
+      readFileSync(target, "utf8").replace(/\r\n/g, "\n") !== renderTs(albums)
+    ) {
       console.error(target + " is out of date: run npm run catalogue");
       process.exit(1);
     }

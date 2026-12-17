@@ -1,6 +1,6 @@
 export const copy = {
   en: {
-    cloud: "Demo albums · Account inventory",
+    cloud: "Saved to your account",
     offline:
       "Unable to refresh your collection. Check your connection before editing.",
     uncertain:
@@ -51,7 +51,7 @@ export const copy = {
     open: "View all",
     switch: "Select album",
     unsaved: "Changes are in memory only. Save again before closing.",
-    localOnly: "Demo albums · Local storage",
+    localOnly: "Saved on this device",
     complete: "Album complete",
     undoDone: "Change undone",
     pending: "Saving…",
@@ -118,7 +118,7 @@ export const copy = {
     toastAgo: "2 min",
   },
   el: {
-    cloud: "Δείγματα · Συλλογή λογαριασμού",
+    cloud: "Αποθηκεύεται στον λογαριασμό σου",
     offline:
       "Αδυναμία ενημέρωσης της συλλογής. Έλεγξε τη σύνδεσή σου πριν κάνεις αλλαγές.",
     uncertain:
@@ -169,7 +169,7 @@ export const copy = {
     open: "Προβολή όλων",
     switch: "Επιλογή άλμπουμ",
     unsaved: "Οι αλλαγές δεν αποθηκεύτηκαν. Δοκίμασε ξανά πριν κλείσεις.",
-    localOnly: "Δείγματα · Τοπική αποθήκευση",
+    localOnly: "Αποθηκεύεται σε αυτή τη συσκευή",
     complete: "Πλήρες άλμπουμ",
     undoDone: "Η αλλαγή αναιρέθηκε",
     pending: "Αποθήκευση…",

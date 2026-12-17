@@ -1,10 +1,18 @@
 import { View, Text, Pressable, useWindowDimensions } from "react-native";
-import { albums, summarize, type Album, type Library } from "./domain";
+import { albumCopy } from "./albumCopy";
+import {
+  albumTitle,
+  shelf,
+  summarize,
+  upcoming,
+  type Album,
+  type Library,
+} from "./domain";
 import { styles as s, blue, line, album as palette, theme } from "./styles";
 import type { Strings, Language } from "./copy";
 import { Artwork } from "./Artwork";
 import { Badge, Icon } from "./ui";
-import type { Filter } from "./AlbumGrid";
+import type { Filter } from "./AlbumView";
 
 type Props = {
   t: Strings;
@@ -69,9 +77,7 @@ export function Overview({ t, lang, album, library, select }: Props) {
               {t.active.toLocaleUpperCase(lang)}
             </Text>
             <Text style={[s.title, s.white, { fontSize: small ? 23 : 33 }]}>
-              {album[lang]}
-              {"\n"}
-              {album.season}
+              {albumTitle(album, lang)}
             </Text>
           </View>
           <View style={{ gap: 9, marginRight: small ? 0 : size * 0.89 }}>
@@ -153,13 +159,13 @@ export function Selector({ library, select, lang, t }: Props) {
   return (
     <View style={[s.card, { flexGrow: 1, flexBasis: "auto", flexShrink: 1 }]}>
       <Text style={s.section}>{t.albums}</Text>
-      {albums.map((a, i) => {
+      {shelf.map((a, i) => {
         const n = summarize(library[a.id] ?? {}).owned;
         return (
           <Pressable
             key={a.id}
             accessibilityRole="button"
-            accessibilityLabel={a[lang] + " " + a.season}
+            accessibilityLabel={albumTitle(a, lang)}
             onPress={() => select(a)}
             style={({ pressed }) => [
               s.row,
@@ -180,9 +186,7 @@ export function Selector({ library, select, lang, t }: Props) {
               <Artwork width={67} special={!!i} />
             </View>
             <View style={{ flex: 1, gap: 6 }}>
-              <Text style={s.strong}>
-                {a[lang]} {a.season}
-              </Text>
+              <Text style={s.strong}>{albumTitle(a, lang)}</Text>
               <Text style={s.muted}>
                 {n} / {a.codes.length} ·{" "}
                 {Math.floor((100 * n) / a.codes.length)}%
@@ -192,6 +196,22 @@ export function Selector({ library, select, lang, t }: Props) {
           </Pressable>
         );
       })}
+      {upcoming.map((a) => (
+        <View
+          key={a.id}
+          style={[
+            s.row,
+            { paddingTop: 15, borderTopWidth: 1, borderColor: line },
+          ]}
+        >
+          <View style={{ flex: 1, gap: 6 }}>
+            <Text style={[s.strong, { color: theme.muted }]}>
+              {albumTitle(a, lang)}
+            </Text>
+            <Text style={s.muted}>{albumCopy[lang].soon}</Text>
+          </View>
+        </View>
+      ))}
     </View>
   );
 }

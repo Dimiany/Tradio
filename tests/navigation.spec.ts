@@ -5,7 +5,7 @@ test("damaged preferences leave the inventory accessible", async ({ page }) => {
     localStorage.setItem("preferences-v1", "{");
     localStorage.setItem(
       "inventory-v1",
-      JSON.stringify({ "hoops-demo": { "4": 3 } }),
+      JSON.stringify({ "fifa-world-cup-2026": { "MEX 4": 3 } }),
     );
   });
   await page.goto("/");
@@ -19,6 +19,11 @@ test("legacy stock, filters, guest trades prompt, no guest name and local langua
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
+    if (!localStorage.getItem("preferences-v1"))
+      localStorage.setItem(
+        "preferences-v1",
+        JSON.stringify({ album: "hoops-demo" }),
+      );
     if (!localStorage.getItem("inventory-v1"))
       localStorage.setItem(
         "inventory-v1",
@@ -29,8 +34,10 @@ test("legacy stock, filters, guest trades prompt, no guest name and local langua
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true }).first();
   await button("Duplicates 1").click();
-  await expect(page.getByText("Sticker #1", { exact: true })).toBeVisible();
-  await expect(page.getByText("Sticker #7", { exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /^1\. 2 copies/ }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /^7\. / })).toHaveCount(0);
   await button("Trades").click();
   await expect(page.getByText(/Sign in to find collectors/)).toBeVisible();
   await page
@@ -57,20 +64,20 @@ test("scan drafts stay with their album, pack commit is explicit, undo restores 
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true }).first();
   const codes = page.getByLabel("Sticker codes");
-  await codes.fill("1, 1, 2");
+  await codes.fill("MEX 1, mex1, MEX 2");
   await expect(page.getByText("New numbers · 2")).toBeVisible();
   await button("Change album").click();
-  await button("Special edition 2026").click();
+  await button("Sample special edition 2026").click();
   await expect(codes).toHaveValue("");
   await button("Change album").click();
-  await button("Euroleague 2026–2027 Collection").click();
-  await expect(codes).toHaveValue("1, 1, 2");
+  await button("FIFA World Cup 2026").click();
+  await expect(codes).toHaveValue("MEX 1, mex1, MEX 2");
   await button("Add stickers (3)").click();
   await button("Home").click();
   await expect(page.getByText(/Added · 3/)).toBeVisible();
   await button("Open album").click();
   await button("↶ Undo").click();
-  await expect(page.getByText("0 / 427")).toBeVisible();
+  await expect(page.getByText("0 / 980")).toBeVisible();
   await page.goBack();
   await expect(button("Duplicates 0")).toBeVisible();
 });

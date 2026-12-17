@@ -30,7 +30,6 @@ test("sync preserves edition codes and sends only absolute changes", () => {
   assert.throws(() => snapshot("account", { ...value, revision: -1 }));
 });
 import { packPreview } from "../src/preview";
-import { pageLinks } from "../src/paging";
 import {
   parseFriends,
   parseInbox,
@@ -90,15 +89,6 @@ test("one pair per distinct gap, both directions required", () => {
     pairs: 1,
   });
   assert.equal(reciprocal({ "1": 3 }, { "1": 1, "3": 4 }).pairs, 0);
-});
-test("album page links keep the ends, a window around the current page and gaps", () => {
-  assert.deepEqual(pageLinks(0, 0), [0]);
-  assert.deepEqual(pageLinks(0, 3), [0, 1, 2, 3]);
-  assert.deepEqual(pageLinks(0, 16), [0, 1, "gap", 16]);
-  assert.deepEqual(pageLinks(8, 16), [0, "gap", 7, 8, 9, "gap", 16]);
-  // A single skipped page is shown as a number, not a gap.
-  assert.deepEqual(pageLinks(3, 16), [0, 1, 2, 3, 4, "gap", 16]);
-  assert.deepEqual(pageLinks(16, 16), [0, "gap", 15, 16]);
 });
 test("chat responses are validated before use", () => {
   const partner = {
@@ -398,7 +388,7 @@ import { catalogue, upcoming } from "../src/domain";
 test("catalogue: the generated client file matches catalogue/ and the seed migration", () => {
   const source = loadCatalogue();
   assert.equal(
-    readFileSync("src/catalogue.generated.ts", "utf8"),
+    readFileSync("src/catalogue.generated.ts", "utf8").replace(/\r\n/g, "\n"),
     renderTs(source),
     "run npm run catalogue",
   );

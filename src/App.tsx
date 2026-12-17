@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import {
-  albums,
+  albumTitle,
   change,
   defaultAlbum,
   findAlbum,
@@ -20,7 +20,7 @@ import { useInventory } from "./useInventory";
 import { copy, type Strings } from "./copy";
 import { styles as s, theme } from "./styles";
 import { Navigation, useNavigation, type Tab } from "./Navigation";
-import { AlbumGrid, type Filter } from "./AlbumGrid";
+import { AlbumView, type Filter } from "./AlbumView";
 import { Pack } from "./Screens";
 import { CollectorMatches } from "./CollectorMatches";
 import { TradesScreen } from "./TradeScreens";
@@ -363,9 +363,7 @@ function Dashboard({ owner }: { owner?: string }) {
           <>
             <View style={s.between}>
               <View style={{ gap: 6, flexShrink: 1 }}>
-                <Text style={s.section}>
-                  {album[lang]} {album.season}
-                </Text>
+                <Text style={s.section}>{albumTitle(album, lang)}</Text>
                 <View style={s.row}>
                   <Text style={s.strong}>
                     {owned} / {album.codes.length}
@@ -397,11 +395,12 @@ function Dashboard({ owner }: { owner?: string }) {
           </>
         )}
         {tab === "albums" && (
-          <AlbumGrid
+          <AlbumView
             key={filter}
             album={album}
             stock={stock}
             t={t}
+            lang={lang}
             initial={filter}
             busy={busy}
             adjust={adjust}

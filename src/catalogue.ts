@@ -105,3 +105,15 @@ const first = albums[0];
 if (!first) throw Error("The catalogue has no album");
 export const defaultAlbum: Album = first;
 export const findAlbum = (id: unknown) => albums.find((a) => a.id === id);
+/** "FIFA World Cup 2026", or the title with its season when it lacks one. */
+export function albumTitle(album: Album, lang: "en" | "el") {
+  const title = album[lang];
+  return title.includes(album.season) ? title : `${title} ${album.season}`;
+}
+/**
+ * Albums offered in the album picker. Demo albums are test fixtures: they stay
+ * readable for stored data but are listed only in guest test builds.
+ */
+export const shelf = albums.filter(
+  (a) => a.status !== "demo" || process.env.EXPO_PUBLIC_GUEST_MODE === "1",
+);

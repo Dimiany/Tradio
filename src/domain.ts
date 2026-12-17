@@ -2,6 +2,8 @@ import { albums, findAlbum, type Album } from "./catalogue";
 
 export {
   albums,
+  albumTitle,
+  shelf,
   findAlbum,
   defaultAlbum,
   catalogue,
