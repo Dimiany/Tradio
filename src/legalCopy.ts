@@ -7,8 +7,8 @@ export type LegalDoc = "terms" | "privacy";
 type Section = { title: string; body: string[] };
 type Page = { title: string; updated: string; sections: Section[] };
 
-const controller = "[Controller legal name and address]";
-const contact = "[privacy@tradio.gr]";
+const controller = "Dimitrios Anyfantis";
+const contact = "info@tradio.gr";
 
 const en: Record<LegalDoc, Page> & {
   draft: string;
@@ -95,6 +95,7 @@ const en: Record<LegalDoc, Page> & {
           "Collection: how many copies of each sticker you have, and your matching settings per album.",
           "Trades: proposals, reservations, confirmations, cancellations, ratings and reports.",
           "Chat: messages, friend requests, blocks and message reports. A report keeps a copy of the reported text for moderators.",
+          "Notifications: which trade or friend event concerns you, the other collector, the trade, when it happened and whether you have read it.",
           "Requests: for contact and support messages, we store your email if signed out or your account ID if signed in, the request type, subject, message, any attachment, status, decision and submission and handling dates. For album requests we also store the album name and sticker count. The site owner can review requests and attachments to respond and investigate problems.",
           "Security: timestamps of recent requests to enforce rate limits, and request IDs that prevent duplicate actions.",
           "Activity: the dates (not times) on which you changed your collection, acted on a trade or sent a message. The app sends nothing extra for this: the server notes the date when it saves your action.",
@@ -114,13 +115,14 @@ const en: Record<LegalDoc, Page> & {
         body: [
           "Other signed-in collectors can see your username, avatar, area if you saved one, an approximate distance band, your spare and missing stickers for an album, your rating summary and whether your email is verified. They never see your email address.",
           "Your trade partners see the trade details. Collectors you trade with or are friends with can chat with you. Moderators see reports and the content reported.",
-          "Service providers that process data for us: Supabase (database, sign-in and live updates), Cloudflare (website hosting) and [email provider] (account emails). [Hosting region and transfer safeguards to be confirmed.]",
+          "Anyone, also without an account, can see for each sticker how many collectors have it as a spare and how many spares there are in total. A sticker appears only when at least three collectors have it. These totals show no usernames or areas.",
+          "Service providers that process data for us: Supabase (database, sign-in and live updates; data stored in Frankfurt, Germany), Cloudflare (website hosting) and Resend (account emails, EU region). [Transfer safeguards to be confirmed in the legal review.]",
         ],
       },
       {
         title: "How long we keep it",
         body: [
-          "Chat messages are deleted after 90 days unless the two collectors have an open trade or report. Trade command IDs are deleted after seven days.",
+          "Chat messages are deleted after 90 days unless the two collectors have an open trade or report. Trade command IDs are deleted after seven days. Notifications are deleted after 90 days.",
           "Activity dates are deleted after 30 days, and at once when you delete your account. The daily totals made from them contain no personal data and are kept.",
           "When you delete your account, we erase your email, username, avatar, area, collection, friends, blocks and conversations. Completed trades, ratings and reports stay so the other collector keeps their history. They show you as “Deleted collector”.",
         ],
@@ -223,6 +225,7 @@ const el: typeof en = {
           "Συλλογή: πόσα τεμάχια έχεις από κάθε αυτοκόλλητο και τις ρυθμίσεις προτάσεων ανά άλμπουμ.",
           "Ανταλλαγές: προτάσεις, δεσμεύσεις, επιβεβαιώσεις, ακυρώσεις, βαθμολογίες και αναφορές.",
           "Chat: μηνύματα, αιτήματα φιλίας, αποκλεισμοί και αναφορές μηνυμάτων. Μια αναφορά κρατά αντίγραφο του κειμένου για τους συντονιστές.",
+          "Ειδοποιήσεις: ποιο συμβάν ανταλλαγής ή φιλίας σε αφορά, ο άλλος συλλέκτης, η ανταλλαγή, πότε έγινε και αν το έχεις διαβάσει.",
           "Αιτήματα: για μηνύματα επικοινωνίας και υποστήριξης αποθηκεύουμε το email σου αν δεν έχεις συνδεθεί ή το αναγνωριστικό του λογαριασμού σου αν έχεις συνδεθεί, τον τύπο αιτήματος, το θέμα, το μήνυμα, τυχόν συνημμένο, την κατάσταση, την απόφαση και τις ημερομηνίες υποβολής και διαχείρισης. Για προσθήκη άλμπουμ κρατάμε και το όνομα του άλμπουμ και τον αριθμό αυτοκόλλητων. Ο διαχειριστής του Tradio μπορεί να εξετάζει αιτήματα και συνημμένα για να απαντά και να διερευνά προβλήματα.",
           "Ασφάλεια: χρόνοι πρόσφατων αιτημάτων για τα όρια χρήσης και αναγνωριστικά αιτημάτων που αποτρέπουν διπλές ενέργειες.",
           "Δραστηριότητα: οι ημερομηνίες (όχι οι ώρες) στις οποίες άλλαξες τη συλλογή σου, έκανες κάτι σε μια ανταλλαγή ή έστειλες μήνυμα. Η εφαρμογή δεν στέλνει τίποτα επιπλέον γι' αυτό: ο server σημειώνει την ημερομηνία όταν αποθηκεύει την ενέργειά σου.",
@@ -242,13 +245,14 @@ const el: typeof en = {
         body: [
           "Οι άλλοι συνδεδεμένοι συλλέκτες βλέπουν το όνομα χρήστη, το avatar, την περιοχή αν την έχεις αποθηκεύσει, μια κατά προσέγγιση απόσταση, τα διπλά και τα αυτοκόλλητα που σου λείπουν σε ένα άλμπουμ, τη βαθμολογία σου και αν το email σου είναι επιβεβαιωμένο. Δεν βλέπουν ποτέ τη διεύθυνση email σου.",
           "Όσοι ανταλλάσσουν μαζί σου βλέπουν τα στοιχεία της ανταλλαγής. Όσοι έχουν ανταλλαγή ή φιλία μαζί σου μπορούν να σου στείλουν μήνυμα. Οι συντονιστές βλέπουν τις αναφορές και το περιεχόμενο που αναφέρθηκε.",
-          "Πάροχοι που επεξεργάζονται δεδομένα για λογαριασμό μας: Supabase (βάση δεδομένων, σύνδεση και άμεσες ενημερώσεις), Cloudflare (φιλοξενία ιστότοπου) και [πάροχος email] (email λογαριασμού). [Η περιοχή φιλοξενίας και οι εγγυήσεις διαβίβασης θα επιβεβαιωθούν.]",
+          "Οποιοσδήποτε, και χωρίς λογαριασμό, βλέπει για κάθε αυτοκόλλητο πόσοι συλλέκτες το έχουν διπλό και πόσα διπλά υπάρχουν συνολικά. Ένα αυτοκόλλητο εμφανίζεται μόνο όταν το έχουν τουλάχιστον τρεις συλλέκτες. Τα σύνολα αυτά δεν δείχνουν ονόματα χρηστών ή περιοχές.",
+          "Πάροχοι που επεξεργάζονται δεδομένα για λογαριασμό μας: Supabase (βάση δεδομένων, σύνδεση και άμεσες ενημερώσεις· τα δεδομένα αποθηκεύονται στη Φρανκφούρτη της Γερμανίας), Cloudflare (φιλοξενία ιστότοπου) και Resend (email λογαριασμού, περιοχή ΕΕ). [Οι εγγυήσεις διαβίβασης θα επιβεβαιωθούν στον νομικό έλεγχο.]",
         ],
       },
       {
         title: "Πόσο τα κρατάμε",
         body: [
-          "Τα μηνύματα διαγράφονται μετά από 90 ημέρες, εκτός αν οι δύο συλλέκτες έχουν ανοιχτή ανταλλαγή ή αναφορά. Τα αναγνωριστικά εντολών ανταλλαγής διαγράφονται μετά από επτά ημέρες.",
+          "Τα μηνύματα διαγράφονται μετά από 90 ημέρες, εκτός αν οι δύο συλλέκτες έχουν ανοιχτή ανταλλαγή ή αναφορά. Τα αναγνωριστικά εντολών ανταλλαγής διαγράφονται μετά από επτά ημέρες. Οι ειδοποιήσεις διαγράφονται μετά από 90 ημέρες.",
           "Οι ημερομηνίες δραστηριότητας διαγράφονται μετά από 30 ημέρες, και αμέσως όταν διαγράφεις τον λογαριασμό σου. Τα ημερήσια σύνολα που προκύπτουν από αυτές δεν περιέχουν προσωπικά δεδομένα και διατηρούνται.",
           "Όταν διαγράφεις τον λογαριασμό σου, σβήνουμε το email, το όνομα χρήστη, το avatar, την περιοχή, τη συλλογή, τους φίλους, τους αποκλεισμούς και τις συνομιλίες σου. Οι ολοκληρωμένες ανταλλαγές, οι βαθμολογίες και οι αναφορές μένουν, ώστε ο άλλος συλλέκτης να κρατά το ιστορικό του. Εμφανίζεσαι ως «Διαγραμμένος συλλέκτης».",
         ],
