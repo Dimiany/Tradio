@@ -4,7 +4,7 @@ import type { AlbumSource } from "./catalogue";
 export const catalogueData: readonly AlbumSource[] = [
   {
     id: "fifa-world-cup-2026",
-    title: {"en":"FIFA World Cup 2026","el":"Παγκόσμιο Κύπελλο FIFA 2026"},
+    title: {"en":"Panini FIFA World Cup 2026","el":"Panini Παγκόσμιο Κύπελλο FIFA 2026"},
     season: "2026",
     publisher: "Panini",
     sport: "football",
@@ -995,7 +995,7 @@ export const catalogueData: readonly AlbumSource[] = [
   },
   {
     id: "euroleague-2025-26",
-    title: {"en":"Euroleague 2025-26","el":"Euroleague 2025-26"},
+    title: {"en":"Panini Euroleague 2025-2026","el":"Panini Euroleague 2025-2026"},
     season: "2025-26",
     publisher: "Panini",
     sport: "basketball",
@@ -1454,7 +1454,7 @@ export const catalogueData: readonly AlbumSource[] = [
   },
   {
     id: "euroleague-2026-27",
-    title: {"en":"Euroleague 2026-27","el":"Euroleague 2026-27"},
+    title: {"en":"Panini Euroleague 2026-2027","el":"Panini Euroleague 2026-2027"},
     season: "2026-27",
     publisher: "Panini",
     sport: "basketball",
