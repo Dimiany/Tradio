@@ -56,7 +56,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
     throw Error("Local Supabase only");
   const email = randomUUID() + "@example.com";
   // Auth requires lower and upper case letters and a digit.
-  const password = randomUUID() + "Aa1";
+  const password = randomUUID() + "Aa1!";
   const links = process.env.EXPO_PUBLIC_AUTH_EMAIL_MODE === "link";
   const alias = links ? "AthenaLinks" : "Athena";
   const btn = (name: string) =>
@@ -258,10 +258,62 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await btn(links ? "Send reset link" : "Send reset code").click();
   await getCode("Reset");
   await menu("Settings");
-  const next = randomUUID() + "Aa1";
+  const next = randomUUID() + "Aa1!";
   await field("New password").fill(next);
   await expect(btn("Change password")).toBeDisabled();
   await field("Confirm password").fill(next);
   await btn("Change password").click();
   await expect(page.getByText("Password updated")).toBeVisible();
+});
+
+test("public contact preserves a rate-limited message and sends only the three fields", async ({
+  page,
+}) => {
+  test.skip(
+    process.env.LOCAL_ACCOUNTS_TEST !== "1" && process.env.CONTACT_TEST !== "1",
+    "Needs a welcome build with a configured client",
+  );
+  await page.setViewportSize({ width: 320, height: 680 });
+  const calls: unknown[] = [];
+  await page.route("**/rest/v1/rpc/submit_contact*", async (route) => {
+    calls.push(route.request().postDataJSON());
+    await route.fulfill(
+      calls.length === 1
+        ? { status: 429, json: { code: "PT429", message: "Request limit" } }
+        : { json: "10000000-0000-0000-0000-000000000001" },
+    );
+  });
+  await page.goto("/en/");
+  await page.getByRole("button", { name: "Contact", exact: true }).click();
+  await expect(page).toHaveURL(/#contact$/);
+  const email = page.getByLabel("Email", { exact: true });
+  const body = page.getByLabel("Message", { exact: true });
+  const send = page.getByRole("button", { name: "Send message" });
+  await email.fill("demo@example.org");
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Subject", { exact: true })).toBeFocused();
+  await expect(page.getByLabel("Subject", { exact: true })).toHaveCSS(
+    "border-top-color",
+    "rgb(255, 197, 61)",
+  );
+  await page.keyboard.type("Catalogue");
+  await body.fill("a".repeat(2001));
+  await send.click();
+  await expect(page.getByText(/Please shorten/)).toBeVisible();
+  expect(calls).toHaveLength(0);
+  await body.fill("Demo question");
+  await send.click();
+  await expect(page.getByText(/try again in an hour/)).toBeVisible();
+  await expect(body).toHaveValue("Demo question");
+  await send.click();
+  await expect(page.getByText("Message sent. Thank you!")).toBeVisible();
+  await expect(body).toHaveValue("");
+  const payload = {
+    p_email: "demo@example.org",
+    p_subject: "Catalogue",
+    p_body: "Demo question",
+  };
+  expect(calls).toEqual([payload, payload]);
+  await page.goto("/#contact");
+  await expect(page.getByLabel("Μήνυμα", { exact: true })).toBeVisible();
 });

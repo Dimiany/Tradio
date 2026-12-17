@@ -17,6 +17,7 @@ import { expo } from "../app.json";
 import { albumTitle, catalogue, type Album } from "./catalogue";
 import { Access } from "./AccountPanel";
 import type { Language, Strings } from "./copy";
+import { Contact } from "./RequestScreens";
 import { LegalDialog, LegalLinks, LegalPage } from "./Legal";
 import type { LegalDoc } from "./legalCopy";
 import type { Tab } from "./Navigation";
@@ -777,7 +778,9 @@ function FormPane({
   wide,
   still,
   request,
+  contact,
 }: {
+  contact: () => void;
   lang: Language;
   t: Strings;
   wide: boolean;
@@ -818,7 +821,7 @@ function FormPane({
         </View>
         <Access lang={lang} plain request={request} />
         <View style={{ gap: 6 }}>
-          <LegalLinks lang={lang} open={read} />
+          <LegalLinks lang={lang} open={read} contact={contact} />
         </View>
         <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
       </View>
@@ -900,6 +903,18 @@ export function Welcome({
     mode: "login" | "signup";
     n: number;
   }>();
+  if (tab === "contact")
+    return (
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ flexGrow: 1 }}
+      >
+        {bar}
+        <View style={s.body}>
+          <Contact lang={lang} back={() => go("home")} />
+        </View>
+      </ScrollView>
+    );
   if (tab === "terms" || tab === "privacy")
     return (
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
@@ -978,7 +993,13 @@ export function Welcome({
               </View>
             </View>
             <View style={{ flex: 1 }}>
-              <FormPane lang={lang} t={t} wide still={still} />
+              <FormPane
+                contact={() => go("contact")}
+                lang={lang}
+                t={t}
+                wide
+                still={still}
+              />
             </View>
           </View>
           <View style={{ paddingHorizontal: pad, paddingBottom: 80 }}>
@@ -1073,6 +1094,7 @@ export function Welcome({
           onLayout={(e) => (formAt.current = e.nativeEvent.layout.y)}
         >
           <FormPane
+            contact={() => go("contact")}
             lang={lang}
             t={t}
             wide={false}

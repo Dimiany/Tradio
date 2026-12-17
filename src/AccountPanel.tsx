@@ -93,28 +93,42 @@ function PasswordTips({
   const c = passwordChecks(password);
   const tips: [string, boolean][] = [
     [t.tipLength, c.length],
-    [t.tipLower, c.lower],
-    [t.tipUpper, c.upper],
+    [t.tipLetter, c.letter],
     [t.tipDigit, c.digit],
+    [t.tipSymbol, c.symbol],
   ];
   return (
-    <View style={{ gap: 6 }}>
-      <Text style={[s.strong, { fontSize: 13 }]}>{t.tips}</Text>
+    <View
+      accessibilityLabel={t.tips}
+      style={[s.row, { gap: 6, rowGap: 6, flexWrap: "wrap" }]}
+    >
       {tips.map(([text, met]) => (
         <View
           key={text}
           accessibilityState={{ checked: met }}
-          style={[s.row, { gap: 8, flexWrap: "nowrap" }]}
+          style={[
+            s.row,
+            {
+              gap: 4,
+              flexWrap: "nowrap",
+              paddingVertical: 3,
+              paddingLeft: 6,
+              paddingRight: 9,
+              borderRadius: 999,
+              borderWidth: 1,
+              borderColor: met ? theme.limeInk : theme.line,
+            },
+          ]}
         >
           <Icon
             name={met ? "owned" : "missing"}
             color={met ? theme.limeInk : theme.muted}
-            size={16}
+            size={13}
           />
           <Text
             style={[
               s.muted,
-              { flex: 1, fontSize: 13, lineHeight: 18 },
+              { fontSize: 12, lineHeight: 16 },
               met && { color: theme.limeInk, fontWeight: "600" },
             ]}
           >
@@ -125,6 +139,7 @@ function PasswordTips({
     </View>
   );
 }
+
 export function Access({
   lang,
   plain = false,

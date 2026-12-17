@@ -1,4 +1,10 @@
 import "./guest";
+import {
+  parseRequests,
+  validEmail,
+  stickerCount,
+  validText,
+} from "../src/requestParse";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -329,16 +335,18 @@ test("search and cards validate codes, and offers respect both inventories", () 
   assert.deepEqual(unavailableCodes(null), []);
 });
 import { passwordChecks, passwordOk } from "../src/password";
-test("passwords need 8 characters with ASCII lower, upper and a digit", () => {
-  assert.equal(passwordOk("Swaps2026"), true);
-  assert.equal(passwordOk("Swap202"), false); // 7 characters
-  assert.equal(passwordOk("swaps2026"), false); // no uppercase
-  assert.equal(passwordOk("SWAPS2026"), false); // no lowercase
-  assert.equal(passwordOk("SwapsSwaps"), false); // no digit
-  // Supabase counts only Latin letters.
+test("passwords need 8 characters with an ASCII letter, a digit and a symbol", () => {
+  assert.equal(passwordOk("swaps!2026"), true);
+  assert.equal(passwordOk("SWAPS-2026"), true); // no lowercase needed
+  assert.equal(passwordOk("sw!p202"), false); // 7 characters
+  assert.equal(passwordOk("swaps2026"), false); // no symbol
+  assert.equal(passwordOk("swaps!swaps"), false); // no digit
+  assert.equal(passwordOk("!!!!2026"), false); // no letter
+  assert.equal(passwordOk("swaps 2026"), false); // a space is not a symbol
+  // Supabase counts only Latin letters, and Greek letters are not symbols.
   assert.equal(passwordOk("Ανταλλαγή2026"), false);
-  assert.equal(passwordChecks("Swaps2026").symbol, false);
-  assert.equal(passwordChecks("Swaps!2026").symbol, true);
+  assert.equal(passwordChecks("swaps2026").symbol, false);
+  assert.equal(passwordChecks("swaps~2026").symbol, true);
 });
 import { readFileSync } from "node:fs";
 import { areaCodes, areaName, countryOf, isArea } from "../src/areas";
@@ -520,4 +528,69 @@ test("short or vertical gestures do not turn a page", () => {
   assert.equal(swipeStep(80, 100), 0);
   assert.equal(swipeStep(-60, 10), 1);
   assert.equal(swipeStep(60, 10), -1);
+});
+
+test("request history accepts SQL variants and rejects malformed rows", () => {
+  const date = "2026-12-17T10:20:30+00:00";
+  const row = {
+    id: "10000000-0000-0000-0000-000000000001",
+    kind: "album",
+    subject: "Season",
+    body: "Notes",
+    status: "open",
+    album_name: "Season",
+    sticker_count: 100000,
+    created_at: date,
+    handled_at: null,
+    attachment_path: null,
+  };
+  const incident = {
+    ...row,
+    kind: "incident",
+    album_name: null,
+    sticker_count: null,
+    handled_at: date,
+    status: "closed",
+  };
+  const rows = parseRequests([
+    row,
+    incident,
+    { ...incident, kind: "contact", status: "approved" },
+    { ...row, status: "rejected", handled_at: date },
+  ]);
+  assert.deepEqual(
+    rows.map((r) => r.status),
+    ["open", "closed", "approved", "rejected"],
+  );
+  assert.equal(rows[0]?.stickerCount, 100000);
+  assert.deepEqual(parseRequests([]), []);
+  for (const invalid of [null, {}, [null]])
+    assert.throws(() => parseRequests(invalid));
+  for (const change of [
+    { id: "bad" },
+    { kind: "unknown" },
+    { status: "other" },
+    { status: "closed" },
+    { handled_at: date },
+    { created_at: "today" },
+    { attachment_path: 1 },
+    { album_name: null },
+    { subject: " " },
+    { body: "x".repeat(4001) },
+    { kind: "incident" },
+    ...[0, -1, 1.1, 100001, "3"].map((sticker_count) => ({ sticker_count })),
+  ]) {
+    assert.throws(() => parseRequests([incident, { ...row, ...change }]));
+  }
+});
+test("request limits count Unicode characters and enforce email and sticker formats", () => {
+  assert.ok(validText("🎨".repeat(120), 120));
+  assert.ok(!validText("α".repeat(121), 120));
+  assert.ok(validEmail("collector@example.org"));
+  for (const email of ["a@b", "a b@c.de", "a@@b.de", "a".repeat(250) + "@b.co"])
+    assert.ok(!validEmail(email));
+  assert.equal(stickerCount("001"), 1);
+  assert.equal(stickerCount("100000"), 100000);
+  for (const count of ["", "0", "-1", "1.2", "1e3", "100001"])
+    assert.equal(stickerCount(count), null);
 });
