@@ -480,3 +480,12 @@ test("bulk entry understands numbers, ranges, prefixes and padding", () => {
   assert.equal(resolveCode(special, "001"), "001");
   assert.equal(resolveCode(special, "1"), "1");
 });
+
+import { seasonLabel } from "../src/catalogue";
+test("album badges print the season in full", () => {
+  assert.equal(seasonLabel("2025-26"), "2025-2026");
+  assert.equal(seasonLabel("2026-27"), "2026-2027");
+  assert.equal(seasonLabel("1999-00"), "1999-2000");
+  assert.equal(seasonLabel("2026"), "2026");
+  assert.equal(seasonLabel("1-427"), "");
+});
