@@ -755,12 +755,35 @@ function Glow({ width }: { width: number }) {
   );
 }
 
-function Logo({ size = 21 }: { size?: number }) {
+function Logo({ size = 21, tagline }: { size?: number; tagline?: string }) {
   return (
-    <View style={[s.row, { gap: 10, flexWrap: "nowrap" }]}>
+    <View
+      style={[
+        s.row,
+        { gap: 10, flexWrap: "nowrap", flexShrink: tagline ? 1 : 0 },
+      ]}
+    >
       <Mark />
-      <Text style={[s.logo, { fontSize: size }]}>{expo.name}</Text>
+      <View style={{ flexShrink: 1, gap: 2 }}>
+        <Text numberOfLines={1} style={[s.logo, { fontSize: size }]}>
+          {expo.name}
+        </Text>
+        {!!tagline && (
+          <Text style={{ color: theme.muted, fontSize: 13.5, lineHeight: 18 }}>
+            {tagline}
+          </Text>
+        )}
+      </View>
     </View>
+  );
+}
+
+/** One line under the logo on phones, where the header has no room for it. */
+function Tagline({ text }: { text: string }) {
+  return (
+    <Text style={{ color: theme.muted, fontSize: 14, lineHeight: 20 }}>
+      {text}
+    </Text>
   );
 }
 
@@ -810,40 +833,6 @@ function LanguagePill({ t, toggle }: { t: Strings; toggle: () => void }) {
       accessibilityLabel={t.otherLanguage}
       onPress={toggle}
     />
-  );
-}
-
-function Eyebrow({ text }: { text: string }) {
-  return (
-    <View
-      style={{
-        alignSelf: "flex-start",
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-        borderRadius: 999,
-        paddingVertical: 7,
-        paddingLeft: 10,
-        paddingRight: 13,
-        backgroundColor: theme.brandSoft,
-        borderWidth: 1,
-        borderColor: theme.line,
-      }}
-    >
-      <View
-        style={{
-          width: 7,
-          height: 7,
-          borderRadius: 4,
-          backgroundColor: album.lime,
-        }}
-      />
-      <Text
-        style={{ color: theme.ink, fontWeight: "650" as "600", fontSize: 13 }}
-      >
-        {text}
-      </Text>
-    </View>
   );
 }
 
@@ -1263,11 +1252,8 @@ function NavLinks({
         hovered?: boolean;
       }) => [
         motion,
-        row
-          ? { paddingVertical: 8, paddingHorizontal: 4, borderRadius: 8 }
-          : [s.pill, { paddingHorizontal: 14, paddingVertical: 7 }],
-        hovered &&
-          (row ? { opacity: 0.75 } : { backgroundColor: theme.surfaceStrong }),
+        { paddingVertical: 8, paddingHorizontal: row ? 4 : 2, borderRadius: 8 },
+        hovered && { opacity: 0.75 },
         pressed && { opacity: 0.6 },
       ]}
     >
@@ -1275,7 +1261,7 @@ function NavLinks({
         style={{
           color: row ? theme.muted : theme.ink,
           fontSize: row ? 14.5 : 13,
-          fontWeight: row ? "600" : "700",
+          fontWeight: "600",
         }}
       >
         {label}
@@ -1292,16 +1278,18 @@ function NavLinks({
         {items}
       </View>
     );
+  // Phones: plain text links that wrap, so all three stay visible at 320 px.
   return (
-    <ScrollView
-      horizontal
+    <View
       accessibilityRole="navigation"
       accessibilityLabel={t.navLabel}
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
+      style={[
+        s.row,
+        { columnGap: 14, rowGap: 0, flexWrap: "wrap", paddingHorizontal: 18 },
+      ]}
     >
       {items}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -1759,7 +1747,10 @@ export function Welcome({
         },
       ]}
     >
-      <Logo size={wide ? 21 : 19} />
+      <Logo
+        size={wide ? 21 : 19}
+        tagline={wide ? t.welcomeTagline : undefined}
+      />
       <View style={[s.row, { gap: 28, flexWrap: "nowrap" }]}>
         <NavLinks t={t} row jump={jump} />
         <LanguagePill t={t} toggle={toggle} />
@@ -1789,9 +1780,6 @@ export function Welcome({
             }}
           >
             <View style={{ width: left, gap: 22 }}>
-              <Float still={still} drift={0}>
-                <Eyebrow text={t.welcomeEyebrow} />
-              </Float>
               <Float still={still} drift={0} delay={80}>
                 <Headline t={t} size={lang === "el" ? 54 : 62} />
               </Float>
@@ -1888,9 +1876,13 @@ export function Welcome({
             />
           </View>
         </View>
+        <View
+          style={{ paddingHorizontal: pad, marginTop: -6, marginBottom: 6 }}
+        >
+          <Tagline text={t.welcomeTagline} />
+        </View>
         <NavLinks t={t} row={false} jump={jump} />
         <View style={{ paddingHorizontal: pad, gap: 16, paddingTop: 18 }}>
-          <Eyebrow text={t.welcomeEyebrow} />
           <Headline t={t} size={width < 380 ? 32 : 37} />
           <Text style={{ color: theme.muted, fontSize: 16, lineHeight: 24 }}>
             {t.welcomeIntro}

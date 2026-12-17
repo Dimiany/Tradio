@@ -98,7 +98,7 @@ export const copy = {
     welcomeAccount: "Sign in or create a free account to start.",
     haveAccount: "Already a member?",
     signInShort: "Sign in",
-    welcomeEyebrow: "Sticker & card swaps",
+    welcomeTagline: "Swap your spare stickers and cards with other collectors!",
     welcomeHeadline: "Every gap in your album has a collector with a spare.",
     welcomeFeatures: "What you can do",
     welcomeHeadlineLead: "Every gap in your album has a collector",
@@ -254,7 +254,8 @@ export const copy = {
     welcomeAccount: "Συνδέσου ή φτιάξε δωρεάν λογαριασμό για να ξεκινήσεις.",
     haveAccount: "Έχεις ήδη λογαριασμό;",
     signInShort: "Σύνδεση",
-    welcomeEyebrow: "Ανταλλαγές αυτοκόλλητων & καρτών",
+    welcomeTagline:
+      "Αντάλλαξε τα διπλά σου αυτοκόλλητα και κάρτες με άλλους συλλέκτες!",
     welcomeHeadline: "Για κάθε κενό στο άλμπουμ σου, κάποιος έχει το διπλό.",
     welcomeFeatures: "Τι μπορείς να κάνεις",
     welcomeHeadlineLead: "Για κάθε κενό στο άλμπουμ σου,",
