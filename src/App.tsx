@@ -83,6 +83,7 @@ function Dashboard({ owner }: { owner?: string }) {
   const [email, setEmail] = useState("");
   const chat = useChat(owner);
   const [prefs, setPrefs] = useState<Preferences>({
+    pages: {},
     alias: "",
     lang: deviceLanguage(),
     album: defaultAlbum.id,
@@ -385,6 +386,13 @@ function Dashboard({ owner }: { owner?: string }) {
             t={t}
             lang={lang}
             initial={filter}
+            page={prefs.pages[album.id] ?? 0}
+            setPage={(page) =>
+              void update({
+                ...prefs,
+                pages: { ...prefs.pages, [album.id]: page },
+              })
+            }
             busy={busy}
             adjust={adjust}
           />

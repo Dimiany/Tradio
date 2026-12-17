@@ -497,3 +497,27 @@ test("album badges print the season in full", () => {
   assert.equal(seasonLabel("2026"), "2026");
   assert.equal(seasonLabel("1-427"), "");
 });
+
+import { pageIndex, readPages, swipeStep } from "../src/albumPages";
+test("section pages clamp to the current edition and reject damaged preferences", () => {
+  assert.equal(pageIndex(-1, 4), 0);
+  assert.equal(pageIndex(4, 4), 3);
+  assert.equal(pageIndex(1, 0), 0);
+  for (const bad of ["2", null, NaN, 1.5, Infinity])
+    assert.equal(pageIndex(bad, 5), 0);
+  assert.deepEqual(readPages(null), {});
+  assert.deepEqual(
+    readPages({
+      "fifa-world-cup-2026": 3,
+      "euroleague-2025-26": 1,
+      unknown: 8,
+    }),
+    { "fifa-world-cup-2026": 3, "euroleague-2025-26": 1 },
+  );
+});
+test("short or vertical gestures do not turn a page", () => {
+  assert.equal(swipeStep(10, 0), 0);
+  assert.equal(swipeStep(80, 100), 0);
+  assert.equal(swipeStep(-60, 10), 1);
+  assert.equal(swipeStep(60, 10), -1);
+});
