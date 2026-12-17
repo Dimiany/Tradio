@@ -43,6 +43,7 @@ These are checked against the code and the database migrations as of 16 December
 8. **Local storage.** Session and preference storage is strictly necessary. Please confirm that no consent banner is required.
 9. **Unofficial status.** Is the "unofficial fan app, not affiliated" wording adequate for album and team names? Album checklists are synthetic samples today.
 10. **Greek text.** Please review the Greek version as the primary text for Greek users. State which version prevails if they differ.
+11. **Usage metrics.** Since migration `20261217510000_activity` the server keeps, per collector, the UTC dates on which they edited their collection, acted on a trade or sent a message, for 30 days (deleted at once on account deletion), to count daily, weekly and monthly active collectors. Daily totals without identifiers are kept indefinitely; breakdowns by city or album will hide groups under ten collectors. The notice gives legitimate interest as the basis. Is a written legitimate interest assessment needed, is indefinite retention of anonymous totals acceptable, and is the notice text adequate?
 
 ## After the review
 
