@@ -145,8 +145,8 @@ test("follow, confirm removal and recover stock at 320px", async ({ page }) => {
     page.getByRole("button", { name, exact: true });
   const title = "Sample special edition 2026";
   await button("Add album").press("Enter");
-  await button("Follow Panini Euroleague 2026-2027 · Coming soon").click();
-  await expect(page.getByText("Coming soon", { exact: true })).toBeVisible();
+  await button("Follow Panini Euroleague 2026-2027").click();
+  await expect(page.getByText("0 / 508").first()).toBeVisible();
   await button("Add album").click();
   await button("Follow " + title).press("Enter");
   await button(title).click();
@@ -175,7 +175,7 @@ test("follow, confirm removal and recover stock at 320px", async ({ page }) => {
   await expect(page.getByText(/Sign in|Guest mode/).first()).toBeVisible();
 });
 
-test("an upcoming-only shelf and an empty shelf survive reload in Greek", async ({
+test("a single-album shelf and an empty shelf survive reload in Greek", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 780 });
@@ -194,9 +194,7 @@ test("an upcoming-only shelf and an empty shelf survive reload in Greek", async 
     await expect(button("Προσθήκη άλμπουμ")).toBeVisible();
   };
   await remove("2026");
-  await expect(
-    page.getByText("Έρχεται σύντομα", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("0 / 508").first()).toBeVisible();
   await remove("2027");
   await expect(button(/^Αφαίρεση /)).toHaveCount(0);
   await button("Προσθήκη άλμπουμ").click();

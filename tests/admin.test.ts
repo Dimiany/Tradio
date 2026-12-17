@@ -74,7 +74,7 @@ insert into private.daily_metrics select date '2024-01-01'+n,1,2,3,4,5,6,7,8,now
   assert.deepEqual((await totals(owner)).rows, [
     {
       collectors: 1,
-      live_albums: 2,
+      live_albums: 3,
       inventory_rows: 1,
       open_trades: 2,
       completed_trades: 1,

@@ -348,7 +348,7 @@ test("passwords need 8 characters with an ASCII letter, a digit and a symbol", (
   assert.equal(passwordChecks("swaps2026").symbol, false);
   assert.equal(passwordChecks("swaps~2026").symbol, true);
 });
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { areaCodes, areaName, countryOf, isArea } from "../src/areas";
 test("areas: countries own their cities and every code exists in the database", () => {
   assert.equal(countryOf("piraeus"), "gr");
@@ -416,10 +416,11 @@ test("catalogue: the generated client file matches catalogue/ and the seed migra
     renderTs(source),
     "run npm run catalogue",
   );
-  const seed = readFileSync(
-    "supabase/migrations/20261217000200_catalogue_seed.sql",
-    "utf8",
-  );
+  // Albums are seeded by the first catalogue migration or by later upserts.
+  const seed = readdirSync("supabase/migrations")
+    .filter((f) => f.endsWith(".sql"))
+    .map((f) => readFileSync("supabase/migrations/" + f, "utf8"))
+    .join("\n");
   for (const a of source)
     for (const s of a.stickers)
       assert.ok(
@@ -452,12 +453,29 @@ test("catalogue: real albums keep their printed structure", () => {
       .length,
     20,
   );
-  assert.deepEqual(
-    upcoming.map((a) => a.id),
-    ["euroleague-2026-27"],
+  // No announced album is waiting for a checklist today.
+  assert.deepEqual(upcoming, []);
+  // EuroLeague 2026-27: 468 album stickers and 40 Extra Stickers (Panini).
+  const next = album("euroleague-2026-27");
+  assert.equal(next.status, "live");
+  assert.equal(next.codes.length, 508);
+  assert.equal(next.codes[0], "001");
+  assert.equal(next.codes[507], "508");
+  // 30 printed groups, 20 of them teams of 18, then 40 Extra Sticker slots.
+  assert.equal(next.sections.length, 31);
+  const clubs = next.sections.filter(
+    (s) => next.sticker(s.codes[0] ?? "")?.kind === "badge",
   );
-  // A coming-soon album has no codes, so stored data for it is rejected.
-  assert.throws(() => decode(JSON.stringify({ "euroleague-2026-27": {} })));
+  assert.equal(clubs.length, 20);
+  for (const c of clubs) assert.equal(c.codes.length, 18, c.key);
+  assert.equal(next.sticker("271")?.team, "Olympiacos Piraeus");
+  assert.equal(next.sticker("273")?.kind, "coach");
+  assert.deepEqual(next.sections.at(-1)?.codes.length, 40);
+  assert.equal(next.sticker("469")?.kind, "special");
+  assert.deepEqual(
+    decode(JSON.stringify({ "euroleague-2026-27": { "508": 2 } })),
+    { "euroleague-2026-27": { "508": 2 } },
+  );
 });
 test("catalogue: CSV fields may hold commas, quotes and line breaks", () => {
   assert.deepEqual(parseCsv('a,"b, ""c""",d\r\n"x\ny",,\n'), [
@@ -693,18 +711,18 @@ test("follow defaults use positive stock, then the default edition", () => {
     ["hoops-demo", "special-demo"],
   );
 });
-test("follow preferences drop retired IDs and keep upcoming editions out of checklists", () => {
-  const soon = "euroleague-2026-27";
+test("follow preferences drop retired IDs and duplicates", () => {
+  const euro = "euroleague-2026-27";
   assert.equal(readFollowed("invalid"), undefined);
   assert.equal(readFollowed(["retired"]), undefined);
   assert.deepEqual(readFollowed([]), []);
-  const ids = readFollowed([soon, null, "retired", soon, "hoops-demo"])!;
-  assert.deepEqual(ids, ["hoops-demo", soon]);
-  assert.equal(activeAlbum(ids, "special-demo")?.id, "hoops-demo");
-  const removed = toggleAlbum(ids, "hoops-demo");
-  assert.equal(activeAlbum(removed, "hoops-demo"), undefined);
+  const ids = readFollowed([euro, null, "retired", euro, "hoops-demo"])!;
+  assert.deepEqual(ids, [euro, "hoops-demo"]);
+  assert.equal(activeAlbum(ids, "special-demo")?.id, euro);
+  const removed = toggleAlbum(ids, euro);
+  assert.equal(activeAlbum(removed, euro)?.id, "hoops-demo");
   assert.equal(
-    activeAlbum(toggleAlbum(removed, "special-demo"), soon)?.id,
+    activeAlbum(toggleAlbum(removed, "special-demo"), "special-demo")?.id,
     "special-demo",
   );
 });
@@ -713,10 +731,7 @@ test("an empty or retired shelf has no active checklist", () => {
   assert.deepEqual(defaultFollowed({}), ["fifa-world-cup-2026"]);
   assert.equal(activeAlbum([], "fifa-world-cup-2026"), undefined);
   assert.equal(activeAlbum(["retired"], "retired"), undefined);
-  const soon = "euroleague-2026-27";
-  assert.deepEqual(readFollowed([soon, "retired", soon]), [soon]);
-  assert.equal(activeAlbum([soon], soon), undefined);
-  assert.equal(activeAlbum([soon, "hoops-demo"], soon)?.id, "hoops-demo");
+  assert.deepEqual(readFollowed(["retired", "retired"]), undefined);
 });
 test("explicit unfollow overrides stock defaults without removing any copies", () => {
   const id = "special-demo";
