@@ -13,6 +13,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { expo } from "../app.json";
+import { albumTitle, catalogue, type Album } from "./catalogue";
 import { Access } from "./AccountPanel";
 import type { Language, Strings } from "./copy";
 import { LegalDialog, LegalLinks, LegalPage } from "./Legal";
@@ -201,110 +202,346 @@ function Toast({
   );
 }
 
+/** Mint for spare badges (the album prop below shadows the palette name). */
+const mint = album.lime;
+
 /** Six by three sticker slots: collected, missing and spare. */
 const slots = [1, 1, 0, 1, 2, 1, 1, 0, 1, 1, 1, 0, 0, 1, 1, 2, 1, 1];
 
-/** A sample album page in a glass card. Synthetic data. */
-function AlbumCard({ t, width }: { t: Strings; width: number }) {
+/** Albums shown on the welcome page, in catalogue order: up to four. */
+const showcase = catalogue.filter((a) => a.status !== "demo").slice(0, 4);
+
+/** Eighteen real codes from the first section long enough, else the first ones. */
+function sampleCodes(album: Album) {
+  const section = album.sections.find((x) => x.codes.length >= 18);
+  return (section ? section.codes : album.codes).slice(0, 18);
+}
+
+const fill = (text: string, values: Record<string, string | number>) =>
+  text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
+
+/** One album page in a glass card: real codes, sample progress. */
+function AlbumCard({
+  t,
+  lang,
+  album,
+  shift,
+  width,
+}: {
+  t: Strings;
+  lang: Language;
+  album: Album;
+  /** Rotates the sample pattern so each slide looks different. */
+  shift: number;
+  width: number;
+}) {
   const gap = 7;
   const tile = Math.floor((width - 44 - gap * 5) / 6);
+  const soon = album.status === "coming-soon";
+  const total = album.codes.length;
+  const owned = Math.round(total * (0.72 - shift * 0.11));
+  const spares = Math.round(total * 0.04);
+  const pct = total ? Math.round((owned / total) * 100) : 0;
+  const codes = sampleCodes(album);
   return (
     <View style={[panel, { width, borderRadius: 24, padding: 20, gap: 14 }]}>
-      <View style={[s.between, { flexWrap: "nowrap" }]}>
+      <View style={[s.between, { flexWrap: "nowrap", minHeight: 48 }]}>
         <View style={{ gap: 2, flexShrink: 1 }}>
-          <Text style={{ color: theme.ink, fontWeight: "700", fontSize: 15 }}>
-            {t.sampleAlbum}
+          <Text
+            numberOfLines={1}
+            style={{ color: theme.ink, fontWeight: "700", fontSize: 15 }}
+          >
+            {albumTitle(album, lang)}
           </Text>
           <Text style={{ color: theme.muted, fontSize: 12.5 }}>
-            {t.sampleAlbumStats}
+            {soon
+              ? t.comingSoonHint
+              : fill(t.sampleStats, { owned, total, spares })}
           </Text>
         </View>
-        <View
-          style={{
-            width: 48,
-            height: 48,
-            borderRadius: 24,
-            borderWidth: 5,
-            borderColor: theme.ink,
-            borderLeftColor: "rgba(255,255,255,0.14)",
-            alignItems: "center",
-            justifyContent: "center",
-            transform: [{ rotate: "-20deg" }],
-          }}
-        >
-          <Text
+        {soon ? (
+          <View
             style={{
-              color: theme.ink,
-              fontSize: 11.5,
-              fontWeight: "800",
-              transform: [{ rotate: "20deg" }],
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+              borderRadius: 999,
+              backgroundColor: theme.warnSoft,
             }}
           >
-            72%
-          </Text>
-        </View>
-      </View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap }}>
-        {slots.map((v, i) => (
+            <Text
+              style={{ color: theme.warn, fontSize: 12, fontWeight: "700" }}
+            >
+              {t.comingSoon}
+            </Text>
+          </View>
+        ) : (
           <View
-            key={i}
             style={{
-              width: tile,
-              height: tile * 1.3,
-              borderRadius: 8,
+              width: 48,
+              height: 48,
+              borderRadius: 24,
+              borderWidth: 5,
+              borderColor: theme.ink,
+              borderLeftColor: "rgba(255,255,255,0.14)",
               alignItems: "center",
               justifyContent: "center",
-              borderWidth: 1,
-              borderStyle: v ? "solid" : "dashed",
-              borderColor: v
-                ? "rgba(255,255,255,0.32)"
-                : "rgba(255,255,255,0.18)",
-              backgroundColor: v ? "rgba(255,255,255,0.13)" : "transparent",
+              transform: [{ rotate: "-20deg" }],
             }}
           >
             <Text
               style={{
-                fontSize: 11,
-                fontWeight: "700",
-                color: v ? theme.ink : theme.faint,
+                color: theme.ink,
+                fontSize: 11.5,
+                fontWeight: "800",
+                transform: [{ rotate: "20deg" }],
               }}
             >
-              {String(i + 37).padStart(3, "0")}
+              {pct}%
             </Text>
-            {v === 2 && (
-              <View
+          </View>
+        )}
+      </View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap }}>
+        {slots.map((base, i) => {
+          const v = soon ? 0 : (slots[(i + shift * 5) % slots.length] ?? base);
+          const code = codes[i];
+          const [, prefix, number] = code?.match(/^([A-Z]+)\s*(\d+)$/) ?? [];
+          return (
+            <View
+              key={i}
+              style={{
+                width: tile,
+                height: tile * 1.3,
+                borderRadius: 8,
+                alignItems: "center",
+                justifyContent: "center",
+                borderWidth: 1,
+                borderStyle: v ? "solid" : "dashed",
+                borderColor: v
+                  ? "rgba(255,255,255,0.32)"
+                  : "rgba(255,255,255,0.18)",
+                backgroundColor: v ? "rgba(255,255,255,0.13)" : "transparent",
+              }}
+            >
+              {prefix && (
+                <Text
+                  style={{
+                    fontSize: 8.5,
+                    fontWeight: "700",
+                    letterSpacing: 0.5,
+                    color: theme.faint,
+                  }}
+                >
+                  {prefix}
+                </Text>
+              )}
+              <Text
+                numberOfLines={1}
                 style={{
-                  position: "absolute",
-                  top: -7,
-                  right: -6,
-                  paddingHorizontal: 5,
-                  paddingVertical: 1,
-                  borderRadius: 6,
-                  backgroundColor: album.lime,
+                  fontSize: 11,
+                  fontWeight: "700",
+                  color: v ? theme.ink : theme.faint,
                 }}
               >
-                <Text
-                  style={{ fontSize: 9.5, fontWeight: "800", color: "#06251a" }}
+                {soon ? "?" : (number ?? code ?? "")}
+              </Text>
+              {v === 2 && (
+                <View
+                  style={{
+                    position: "absolute",
+                    top: -7,
+                    right: -6,
+                    paddingHorizontal: 5,
+                    paddingVertical: 1,
+                    borderRadius: 6,
+                    backgroundColor: mint,
+                  }}
                 >
-                  ×2
-                </Text>
-              </View>
-            )}
-          </View>
-        ))}
+                  <Text
+                    style={{
+                      fontSize: 9.5,
+                      fontWeight: "800",
+                      color: "#06251a",
+                    }}
+                  >
+                    ×2
+                  </Text>
+                </View>
+              )}
+            </View>
+          );
+        })}
       </View>
     </View>
   );
 }
 
-/** Pack, stickers, a sample album and notifications. Decorative: hidden from screen readers. */
+/**
+ * The catalogue's albums, one card at a time. Advances every few seconds,
+ * pauses on hover, focus or touch and with the pause button, and never moves
+ * on its own when the system asks for reduced motion. Swipe or the dots change
+ * the album.
+ */
+function AlbumCarousel({
+  t,
+  lang,
+  width,
+  still,
+}: {
+  t: Strings;
+  lang: Language;
+  width: number;
+  still: boolean;
+}) {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [holding, hold] = useState(false);
+  const fade = useRef(new Animated.Value(1)).current;
+  const count = showcase.length;
+  const go = (next: number) => {
+    const target = (next + count) % count;
+    if (target === index) return;
+    if (still) return setIndex(target);
+    Animated.timing(fade, {
+      toValue: 0,
+      duration: 160,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: native,
+    }).start(() => {
+      setIndex(target);
+      Animated.timing(fade, {
+        toValue: 1,
+        duration: 320,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: native,
+      }).start();
+    });
+  };
+  const goRef = useRef(go);
+  goRef.current = go;
+  useEffect(() => {
+    if (still || paused || holding || count < 2) return;
+    const timer = setInterval(() => goRef.current(index + 1), 4500);
+    return () => clearInterval(timer);
+  }, [still, paused, holding, count, index]);
+  const swipe = useRef({ x: 0 });
+  const current = showcase[index];
+  if (!current) return null;
+  return (
+    <View
+      accessibilityRole="none"
+      accessibilityLabel={t.albumSlides}
+      style={{ width, gap: 12 }}
+      onPointerEnter={() => hold(true)}
+      onPointerLeave={() => hold(false)}
+      onTouchStart={(e) => {
+        hold(true);
+        swipe.current.x = e.nativeEvent.pageX;
+      }}
+      onTouchEnd={(e) => {
+        hold(false);
+        const dx = e.nativeEvent.pageX - swipe.current.x;
+        if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
+      }}
+    >
+      <Animated.View
+        accessibilityLiveRegion={paused || holding ? "polite" : "none"}
+        style={{
+          opacity: fade,
+          transform: [
+            {
+              translateX: fade.interpolate({
+                inputRange: [0, 1],
+                outputRange: [18, 0],
+              }),
+            },
+          ],
+        }}
+      >
+        <AlbumCard
+          t={t}
+          lang={lang}
+          album={current}
+          shift={index}
+          width={width}
+        />
+      </Animated.View>
+      {count > 1 && (
+        <View style={[s.row, { justifyContent: "center", gap: 6 }]}>
+          {showcase.map((a, i) => {
+            const on = i === index;
+            return (
+              <Pressable
+                key={a.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                accessibilityLabel={fill(t.slideLabel, {
+                  n: i + 1,
+                  count,
+                  title: albumTitle(a, lang),
+                })}
+                onPress={() => go(i)}
+                onFocus={() => hold(true)}
+                onBlur={() => hold(false)}
+                hitSlop={8}
+                style={{
+                  width: on ? 22 : 8,
+                  height: 8,
+                  borderRadius: 4,
+                  backgroundColor: on ? theme.ink : "rgba(255,255,255,0.28)",
+                  ...(motion as ViewStyle),
+                }}
+              />
+            );
+          })}
+          {!still && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={paused ? t.playSlides : t.pauseSlides}
+              onPress={() => setPaused(!paused)}
+              hitSlop={8}
+              style={({
+                pressed,
+                hovered,
+              }: {
+                pressed: boolean;
+                hovered?: boolean;
+              }) => ({
+                opacity: pressed ? 0.6 : 1,
+                marginLeft: 6,
+                width: 28,
+                height: 28,
+                borderRadius: 14,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: hovered ? theme.surfaceStrong : theme.surface,
+                borderWidth: 1,
+                borderColor: theme.line,
+              })}
+            >
+              <Icon
+                name={paused ? "play" : "pause"}
+                size={12}
+                color={theme.ink}
+              />
+            </Pressable>
+          )}
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** Pack, stickers, the album carousel and a notification. The artwork is decorative. */
 function Scene({
   t,
+  lang,
   width,
   still,
   compact,
 }: {
   t: Strings;
+  lang: Language;
   width: number;
   still: boolean;
   compact: boolean;
@@ -314,53 +551,51 @@ function Scene({
     accessibilityElementsHidden: true,
     importantForAccessibility: "no-hide-descendants" as const,
   };
-  if (compact) {
-    const art = Math.min(width, 340);
+  if (compact)
     return (
-      <View {...hidden} style={{ width, alignItems: "center" }}>
-        <Float still={still} drift={5}>
-          <PackScene width={art} />
-        </Float>
-        <Float still={still} delay={700} style={{ marginTop: -18 }}>
-          <Toast
-            initials={t.toastMatchInitial}
-            tint={album.lime}
-            text={t.toastMatch}
-            time={t.toastAgo}
+      <View style={{ width, alignItems: "center", gap: 4 }}>
+        <View {...hidden}>
+          <Float still={still} drift={5}>
+            <PackScene width={Math.min(width, 320)} />
+          </Float>
+        </View>
+        <Float still={still} delay={300} drift={0} style={{ marginTop: -26 }}>
+          <AlbumCarousel
+            t={t}
+            lang={lang}
+            width={Math.min(width, 380)}
+            still={still}
           />
         </Float>
       </View>
     );
-  }
   const card = Math.min(360, width * 0.56);
   return (
-    <View {...hidden} style={{ width, height: card * 1.02 + 110 }}>
+    <View style={{ width, height: card * 1.02 + 120 }}>
+      <View {...hidden} style={{ position: "absolute", right: 0, top: -10 }}>
+        <Float still={still} delay={250} drift={7}>
+          <PackScene width={Math.min(330, width - card + 90)} />
+        </Float>
+      </View>
+      <View
+        {...hidden}
+        style={{ position: "absolute", left: card - 30, top: card * 1.04 }}
+      >
+        <Float still={still} delay={800}>
+          <Toast
+            initials={t.toastOfferInitial}
+            tint={theme.ink}
+            text={t.toastOffer}
+            time={t.toastNow}
+          />
+        </Float>
+      </View>
       <Float
         still={still}
-        drift={3}
+        drift={0}
         style={{ position: "absolute", left: 0, top: 30 }}
       >
-        <AlbumCard t={t} width={card} />
-      </Float>
-      <Float
-        still={still}
-        delay={250}
-        drift={7}
-        style={{ position: "absolute", right: 0, top: -10 }}
-      >
-        <PackScene width={Math.min(330, width - card + 90)} />
-      </Float>
-      <Float
-        still={still}
-        delay={800}
-        style={{ position: "absolute", left: card - 30, top: card * 1.0 }}
-      >
-        <Toast
-          initials={t.toastOfferInitial}
-          tint={theme.ink}
-          text={t.toastOffer}
-          time={t.toastNow}
-        />
+        <AlbumCarousel t={t} lang={lang} width={card} still={still} />
       </Float>
     </View>
   );
@@ -689,7 +924,13 @@ export function Welcome({
                 </Text>
               </Float>
               <View style={{ marginTop: 18 }}>
-                <Scene t={t} width={left} still={still} compact={false} />
+                <Scene
+                  t={t}
+                  lang={lang}
+                  width={left}
+                  still={still}
+                  compact={false}
+                />
               </View>
             </View>
             <View style={{ flex: 1 }}>
@@ -718,7 +959,13 @@ export function Welcome({
           <Text style={{ color: theme.muted, fontSize: 16, lineHeight: 24 }}>
             {t.welcomeIntro}
           </Text>
-          <Scene t={t} width={width - pad * 2} still={still} compact />
+          <Scene
+            t={t}
+            lang={lang}
+            width={width - pad * 2}
+            still={still}
+            compact
+          />
         </View>
         <View style={{ paddingHorizontal: 12, paddingTop: 20 }}>
           <FormPane lang={lang} t={t} wide={false} still={still} />

@@ -49,21 +49,21 @@ for (const width of [375, 1280]) {
   });
 }
 
-test("EuroLeague 2025-26 shows team sections, names and zero-padded numbers", async ({
+test("Euroleague 2025-26 shows team sections, names and zero-padded numbers", async ({
   page,
 }) => {
   await page.goto("/en/#albums");
   const button = (name: string | RegExp) =>
     page.getByRole("button", { name, exact: typeof name === "string" }).first();
   await button("Change album").click();
-  await button("EuroLeague 2025-26").click();
+  await button("Euroleague 2025-26").click();
   await expect(page.getByText("0 / 448")).toBeVisible();
   await page.getByLabel("Quick add").fill("46-48");
   await button("Add 3 stickers").click();
   await expect(page.getByText("3 / 448")).toBeVisible();
   await button(/^Anadolu Efes Istanbul, 3 \/ 17/).click();
   await expect(button(/^046, Shane Larkin/)).toBeVisible();
-  await expect(page.getByText("EuroLeague 2026-27")).toBeVisible({
+  await expect(page.getByText("Euroleague 2026-27")).toBeVisible({
     visible: false,
   });
 });

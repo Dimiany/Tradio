@@ -995,14 +995,14 @@ export const catalogueData: readonly AlbumSource[] = [
   },
   {
     id: "euroleague-2025-26",
-    title: {"en":"EuroLeague 2025-26","el":"EuroLeague 2025-26"},
+    title: {"en":"Euroleague 2025-26","el":"Euroleague 2025-26"},
     season: "2025-26",
     publisher: "Panini",
     sport: "basketball",
     status: "live",
     sections: [{"key":"intro","title":{"en":"Opening","el":"Εισαγωγή"}},{"key":"stars","title":{"en":"Team leaders","el":"Πρωταγωνιστές ομάδων"}},{"key":"matchups","title":{"en":"Stars","el":"Αστέρια"}},{"key":"anadolu-efes-istanbul","title":{"en":"Anadolu Efes Istanbul","el":"Anadolu Efes Istanbul"}},{"key":"as-monaco","title":{"en":"AS Monaco","el":"AS Monaco"}},{"key":"baskonia-vitoria-gasteiz","title":{"en":"Baskonia Vitoria-Gasteiz","el":"Baskonia Vitoria-Gasteiz"}},{"key":"crvena-zvezda-meridianbet-belgrade","title":{"en":"Crvena Zvezda Meridianbet Belgrade","el":"Crvena Zvezda Meridianbet Belgrade"}},{"key":"dubai-basketball","title":{"en":"Dubai Basketball","el":"Dubai Basketball"}},{"key":"ea7-emporio-armani-milan","title":{"en":"EA7 Emporio Armani Milan","el":"EA7 Emporio Armani Milan"}},{"key":"fc-barcelona","title":{"en":"FC Barcelona","el":"FC Barcelona"}},{"key":"fc-bayern-munich","title":{"en":"FC Bayern Munich","el":"FC Bayern Munich"}},{"key":"fenerbahce-beko-istanbul","title":{"en":"Fenerbahce Beko Istanbul","el":"Fenerbahce Beko Istanbul"}},{"key":"hapoel-ibi-tel-aviv","title":{"en":"Hapoel IBI Tel Aviv","el":"Hapoel IBI Tel Aviv"}},{"key":"ldlc-asvel-villeurbanne","title":{"en":"LDLC ASVEL Villeurbanne","el":"LDLC ASVEL Villeurbanne"}},{"key":"maccabi-rapyd-tel-aviv","title":{"en":"Maccabi Rapyd Tel Aviv","el":"Maccabi Rapyd Tel Aviv"}},{"key":"olympiacos-piraeus","title":{"en":"Olympiacos Piraeus","el":"Olympiacos Piraeus"}},{"key":"panathinaikos-aktor-athens","title":{"en":"Panathinaikos AKTOR Athens","el":"Panathinaikos AKTOR Athens"}},{"key":"paris-basketball","title":{"en":"Paris Basketball","el":"Paris Basketball"}},{"key":"partizan-mozzart-bet-belgrade","title":{"en":"Partizan Mozzart Bet Belgrade","el":"Partizan Mozzart Bet Belgrade"}},{"key":"real-madrid","title":{"en":"Real Madrid","el":"Real Madrid"}},{"key":"valencia-basket","title":{"en":"Valencia Basket","el":"Valencia Basket"}},{"key":"virtus-bologna","title":{"en":"Virtus Bologna","el":"Virtus Bologna"}},{"key":"zalgiris-kaunas","title":{"en":"Zalgiris Kaunas","el":"Zalgiris Kaunas"}},{"key":"season","title":{"en":"2024-25 season","el":"Σεζόν 2024-25"}},{"key":"legends","title":{"en":"Legends and records","el":"Θρύλοι και ρεκόρ"}},{"key":"moments","title":{"en":"Memorable moments","el":"Ιστορικές στιγμές"}}],
     stickers: [
-      ["001","EuroLeague Logo","intro","intro",""],
+      ["001","Euroleague Logo","intro","intro",""],
       ["002","Trophy","intro","intro",""],
       ["003","Official Ball","intro","intro",""],
       ["004","Shane Larkin","stars","special","Anadolu Efes Istanbul"],
@@ -1454,7 +1454,7 @@ export const catalogueData: readonly AlbumSource[] = [
   },
   {
     id: "euroleague-2026-27",
-    title: {"en":"EuroLeague 2026-27","el":"EuroLeague 2026-27"},
+    title: {"en":"Euroleague 2026-27","el":"Euroleague 2026-27"},
     season: "2026-27",
     publisher: "Panini",
     sport: "basketball",
