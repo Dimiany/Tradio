@@ -83,7 +83,7 @@ const en: Record<LegalDoc, Page> & {
       {
         title: "Without an account",
         body: [
-          "Without an account you can only see the welcome page, these terms and this notice. Your language choice stays in this browser or on this device. Nothing is sent to us.",
+          "Without an account you can browse public pages. Your language choice stays on this device. If you send a contact request, we store your email, subject and message so we can respond.",
         ],
       },
       {
@@ -95,6 +95,7 @@ const en: Record<LegalDoc, Page> & {
           "Collection: how many copies of each sticker you have, and your matching settings per album.",
           "Trades: proposals, reservations, confirmations, cancellations, ratings and reports.",
           "Chat: messages, friend requests, blocks and message reports. A report keeps a copy of the reported text for moderators.",
+          "Requests: we store your account ID, subject, message, any album details and optional attachment, and the decision. The site owner can review requests and attachments to respond and investigate problems.",
           "Security: timestamps of recent requests to enforce rate limits, and request IDs that prevent duplicate actions.",
           "Activity: the dates (not times) on which you changed your collection, acted on a trade or sent a message. The app sends nothing extra for this: the server notes the date when it saves your action.",
         ],
@@ -210,7 +211,7 @@ const el: typeof en = {
       {
         title: "Χωρίς λογαριασμό",
         body: [
-          "Χωρίς λογαριασμό βλέπεις μόνο τη σελίδα καλωσορίσματος, τους όρους και αυτή την πολιτική. Η επιλογή γλώσσας μένει σε αυτόν τον browser ή σε αυτή τη συσκευή. Δεν μας αποστέλλεται τίποτα.",
+          "Χωρίς λογαριασμό μπορείς να δεις τις δημόσιες σελίδες. Η επιλογή γλώσσας μένει στη συσκευή σου. Αν στείλεις αίτημα επικοινωνίας, αποθηκεύουμε το email, το θέμα και το μήνυμά σου για να απαντήσουμε.",
         ],
       },
       {
@@ -222,6 +223,7 @@ const el: typeof en = {
           "Συλλογή: πόσα τεμάχια έχεις από κάθε αυτοκόλλητο και τις ρυθμίσεις προτάσεων ανά άλμπουμ.",
           "Ανταλλαγές: προτάσεις, δεσμεύσεις, επιβεβαιώσεις, ακυρώσεις, βαθμολογίες και αναφορές.",
           "Chat: μηνύματα, αιτήματα φιλίας, αποκλεισμοί και αναφορές μηνυμάτων. Μια αναφορά κρατά αντίγραφο του κειμένου για τους συντονιστές.",
+          "Αιτήματα: αποθηκεύουμε το αναγνωριστικό λογαριασμού, το θέμα, το μήνυμα, τυχόν στοιχεία άλμπουμ, το προαιρετικό συνημμένο και την απόφαση. Ο διαχειριστής του Tradio μπορεί να εξετάζει αιτήματα και συνημμένα για να απαντά και να διερευνά προβλήματα.",
           "Ασφάλεια: χρόνοι πρόσφατων αιτημάτων για τα όρια χρήσης και αναγνωριστικά αιτημάτων που αποτρέπουν διπλές ενέργειες.",
           "Δραστηριότητα: οι ημερομηνίες (όχι οι ώρες) στις οποίες άλλαξες τη συλλογή σου, έκανες κάτι σε μια ανταλλαγή ή έστειλες μήνυμα. Η εφαρμογή δεν στέλνει τίποτα επιπλέον γι' αυτό: ο server σημειώνει την ημερομηνία όταν αποθηκεύει την ενέργειά σου.",
         ],
