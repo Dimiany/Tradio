@@ -1,13 +1,16 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  type GestureResponderEvent,
   Pressable,
   Text,
   TextInput,
   View,
   type PressableStateCallbackType,
 } from "react-native";
-import type { Album, Section, Stock, Sticker } from "./domain";
+import type { Album, Stock, Sticker } from "./domain";
 import type { Language, Strings } from "./copy";
+import { Select } from "./Select";
+import { pageIndex, swipeStep } from "./albumPages";
 import { albumCopy } from "./albumCopy";
 import { parseCodes } from "./preview";
 import { styles as s, theme } from "./styles";
@@ -21,8 +24,6 @@ const tone = {
   haveEdge: "rgba(126,226,184,0.6)",
   focus: "#8fb4ff",
 };
-const chunk = 60;
-const searchCap = 120;
 const fold = (v: string) =>
   v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 // The focus ring is for keyboard users. A tap also focuses the tile on the
@@ -37,9 +38,6 @@ const focusRing = (state: PressableStateCallbackType) =>
     ? { outlineColor: tone.focus, outlineWidth: 2, outlineStyle: "solid" }
     : null;
 
-// Stickers outside a named section form an unnamed group, keyed by position.
-const keyOf = (section: Section, index: number) => section.key || "_" + index;
-
 function label(sticker: Sticker, a: Copy) {
   if (sticker.name) return sticker.name;
   if (sticker.kind === "badge") return a.badge;
@@ -53,6 +51,8 @@ export function AlbumView({
   t,
   lang,
   initial,
+  page,
+  setPage,
   adjust,
   busy,
 }: {
@@ -61,6 +61,8 @@ export function AlbumView({
   t: Strings;
   lang: Language;
   initial: Filter;
+  page: number;
+  setPage: (page: number) => void;
   adjust: (items: string[], delta: 1 | -1) => Promise<boolean> | void;
   busy: boolean;
 }) {
@@ -69,13 +71,75 @@ export function AlbumView({
   const [query, setQuery] = useState("");
   const [quick, setQuick] = useState("");
   const [width, setWidth] = useState(0);
-  const [limits, setLimits] = useState<Record<string, number>>({});
-  const [open, setOpen] = useState<string | null>(() => {
-    const i = album.sections.findIndex((x) => x.codes.some((c) => !stock[c]));
-    const section = album.sections[Math.max(0, i)];
-    return section ? keyOf(section, Math.max(0, i)) : null;
+  const q = fold(query.trim());
+  const browsing = !q && filter === "all";
+  const sections = album.sections;
+  const current = sections[page];
+  const owned = current?.codes.filter((c) => stock[c]).length ?? 0;
+  function jump(index: number) {
+    const next = pageIndex(index, sections.length);
+    if (next !== page) setPage(next);
+  }
+
+  useEffect(() => {
+    if (!browsing || typeof document === "undefined") return;
+    function keydown(event: KeyboardEvent) {
+      if (
+        event.defaultPrevented ||
+        event.altKey ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.isComposing
+      )
+        return;
+      if (
+        event.target instanceof Element &&
+        event.target.closest(
+          "input,textarea,select,[contenteditable=true],[role=dialog],[role=menuitem]",
+        )
+      )
+        return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      jump(page + (event.key === "ArrowLeft" ? -1 : 1));
+    }
+    document.addEventListener("keydown", keydown);
+    return () => document.removeEventListener("keydown", keydown);
   });
 
+  // Claim horizontal gestures before a sticker can register a tap.
+  const start = useRef<{ x: number; y: number } | null>(null);
+  function distance(event: GestureResponderEvent) {
+    const point = event.nativeEvent.changedTouches[0];
+    if (!point || !start.current) return { dx: 0, dy: 0 };
+    return {
+      dx: point.pageX - start.current.x,
+      dy: point.pageY - start.current.y,
+    };
+  }
+  const swipe = {
+    onStartShouldSetResponderCapture(event: GestureResponderEvent) {
+      const touch = event.nativeEvent.touches[0];
+      start.current =
+        touch && event.nativeEvent.touches.length === 1
+          ? { x: touch.pageX, y: touch.pageY }
+          : null;
+      return false;
+    },
+    onMoveShouldSetResponderCapture(event: GestureResponderEvent) {
+      const { dx, dy } = distance(event);
+      return Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5;
+    },
+    onResponderRelease(event: GestureResponderEvent) {
+      const { dx, dy } = distance(event);
+      start.current = null;
+      jump(page + swipeStep(dx, dy));
+    },
+    onResponderTerminate() {
+      start.current = null;
+    },
+  };
   const totals = useMemo(() => {
     let owned = 0,
       spares = 0,
@@ -226,6 +290,29 @@ export function AlbumView({
     </View>
   );
 
+  function arrow(step: -1 | 1) {
+    const disabled = step < 0 ? page === 0 : page === sections.length - 1;
+    return (
+      <Pressable
+        key={step}
+        accessibilityRole="button"
+        accessibilityLabel={step < 0 ? a.previous : a.next}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={() => jump(page + step)}
+        style={(state) => [
+          s.button,
+          {
+            minWidth: 44,
+            opacity: disabled ? 0.35 : state.pressed ? 0.7 : 1,
+          },
+          focusRing(state) as object,
+        ]}
+      >
+        <Icon name={step < 0 ? "left" : "right"} color={theme.ink} />
+      </Pressable>
+    );
+  }
   const progress = (owned: number, total: number) => (
     <View
       style={{
@@ -247,111 +334,11 @@ export function AlbumView({
     </View>
   );
 
-  const sectionBlock = (section: Section, index: number) => {
-    const shown = section.codes.filter(passes);
-    if (!shown.length) return null;
-    const owned = section.codes.filter((c) => stock[c]).length;
-    const total = section.codes.length;
-    const key = keyOf(section, index);
-    // "Have" and "Duplicates" are short lists: show every match at once.
-    const isOpen =
-      open === key ||
-      album.sections.length === 1 ||
-      filter === "owned" ||
-      filter === "duplicates";
-    const limit = limits[key] ?? chunk;
-    return (
-      <View
-        key={key}
-        style={{
-          backgroundColor: theme.surface,
-          borderWidth: 1,
-          borderColor: theme.line,
-          borderRadius: 18,
-          overflow: "hidden",
-        }}
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: isOpen }}
-          accessibilityLabel={`${section[lang]}, ${owned} / ${total}. ${isOpen ? a.close : a.open}`}
-          onPress={() => setOpen(isOpen ? null : key)}
-          style={(state) => [
-            {
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 12,
-              paddingHorizontal: 14,
-              paddingVertical: 12,
-              minHeight: 52,
-            },
-            state.pressed && { backgroundColor: theme.bg },
-            focusRing(state) as object,
-          ]}
-        >
-          {/^[A-Z]{3}$/.test(section.key) && (
-            <Text
-              style={{
-                fontSize: 11,
-                fontWeight: "800",
-                color: theme.muted,
-                letterSpacing: 0.6,
-                width: 34,
-              }}
-            >
-              {section.key}
-            </Text>
-          )}
-          <Text
-            numberOfLines={1}
-            style={[s.strong, { flexShrink: 1, flexGrow: 1 }]}
-          >
-            {section[lang]}
-          </Text>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 10,
-              width: width < 460 ? 100 : 160,
-              marginRight: 4,
-            }}
-          >
-            {progress(owned, total)}
-            <Text
-              style={{
-                fontSize: 13,
-                fontWeight: "700",
-                color: owned === total ? theme.limeInk : theme.ink,
-                minWidth: 40,
-                textAlign: "right",
-              }}
-            >
-              {owned === total ? a.complete : `${owned}/${total}`}
-            </Text>
-          </View>
-          <Icon name={isOpen ? "down" : "right"} color={theme.muted} />
-        </Pressable>
-        {isOpen && (
-          <View style={{ padding: 12, paddingTop: 2, gap: 12 }}>
-            {grid(shown.slice(0, limit))}
-            {shown.length > limit && (
-              <Button
-                label={a.more(Math.min(chunk, shown.length - limit))}
-                action={() => setLimits({ ...limits, [key]: limit + chunk })}
-              />
-            )}
-          </View>
-        )}
-      </View>
-    );
-  };
-
   // Search runs across the whole album: number, name, team and section.
-  const q = fold(query.trim());
-  const found = q
+  const found = !browsing
     ? album.stickers.filter((st) => {
         if (!passes(st.code)) return false;
+        if (!q) return true;
         const section = album.sections.find((x) => x.key === st.section);
         return [
           st.code,
@@ -498,13 +485,12 @@ export function AlbumView({
         </View>
       )}
 
-      {q ? (
+      {!browsing ? (
         <View style={{ gap: 10 }}>
           <Text accessibilityLiveRegion="polite" style={s.muted}>
             {found.length ? a.results(found.length) : a.none}
-            {found.length > searchCap ? " · " + a.capped(searchCap) : ""}
           </Text>
-          {grid(found.slice(0, searchCap).map((st) => st.code))}
+          {grid(found.map((st) => st.code))}
           {!!query && <Button label={a.clear} action={() => setQuery("")} />}
         </View>
       ) : (
@@ -512,9 +498,42 @@ export function AlbumView({
           {totals.owned === 0 && filter === "all" && (
             <Text style={s.muted}>{a.tip}</Text>
           )}
-          {album.sections.map(sectionBlock)}
-          {!album.sections.some((x) => x.codes.some(passes)) && (
-            <Text style={s.muted}>{a.none}</Text>
+          {current && (
+            <View
+              style={[
+                s.tile,
+                { gap: 12, alignItems: "stretch", paddingHorizontal: 12 },
+              ]}
+            >
+              <Select
+                label={a.sections}
+                value={String(page)}
+                onChange={(value) => jump(Number(value))}
+                options={sections.map((section, i) => ({
+                  label: `${i + 1} · ${section[lang]}`,
+                  value: String(i),
+                }))}
+              />
+              <View style={{ gap: 12 }} {...swipe}>
+                <View style={[s.row, { flexWrap: "nowrap" }]}>
+                  {arrow(-1)}
+                  <View style={{ flex: 1, gap: 8 }}>
+                    <Text
+                      accessibilityLiveRegion="polite"
+                      style={[s.strong, { textAlign: "center" }]}
+                    >
+                      {a.position(page + 1, sections.length)} · {owned}/
+                      {current.codes.length}
+                    </Text>
+                    <View style={{ flexDirection: "row" }}>
+                      {progress(owned, current.codes.length)}
+                    </View>
+                  </View>
+                  {arrow(1)}
+                </View>
+                {grid(current.codes)}
+              </View>
+            </View>
           )}
         </View>
       )}

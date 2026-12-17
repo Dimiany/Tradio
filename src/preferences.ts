@@ -1,8 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { defaultAlbum, findAlbum } from "./domain";
 import type { Language } from "./copy";
+import { readPages } from "./albumPages";
 
 export interface Preferences {
+  pages: Record<string, number>;
   alias: string;
   lang: Language;
   album: string;
@@ -19,6 +21,7 @@ export async function readPreferences(owner?: string): Promise<Preferences> {
     value = {};
   }
   return {
+    pages: readPages(value?.pages),
     alias: typeof value?.alias === "string" ? value.alias.slice(0, 30) : "",
     lang:
       value?.lang === "el" || value?.lang === "en"
