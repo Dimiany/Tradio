@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Modal,
   Pressable,
@@ -36,8 +36,22 @@ export function UserMenu({
   signOut: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  // Where the menu hangs: just below the button, right edges aligned.
+  const [anchor, setAnchor] = useState({ top: 64, right: 12 });
+  const button = useRef<React.ComponentRef<typeof View>>(null);
   const { width } = useWindowDimensions();
   const close = () => setOpen(false);
+  function show() {
+    const node = button.current;
+    if (!node) return setOpen(true);
+    node.measureInWindow((x, y, w, h) => {
+      setAnchor({
+        top: Math.round(y + h + 8),
+        right: Math.max(12, Math.round(width - (x + w))),
+      });
+      setOpen(true);
+    });
+  }
   const items: Item[] = [
     { label: t.myProfile, icon: "profile", action: () => go("profile") },
     { label: t.settings, icon: "settings", action: () => go("settings") },
@@ -49,7 +63,8 @@ export function UserMenu({
         accessibilityRole="button"
         accessibilityLabel={t.menu}
         accessibilityState={{ expanded: open }}
-        onPress={() => setOpen(true)}
+        ref={button}
+        onPress={show}
         style={({ pressed }) => [
           s.row,
           { gap: 6, flexWrap: "nowrap", opacity: pressed ? 0.7 : 1 },
@@ -83,8 +98,8 @@ export function UserMenu({
               s.card,
               {
                 position: "absolute",
-                top: 64,
-                right: 12,
+                top: anchor.top,
+                right: anchor.right,
                 width: Math.min(300, width - 24),
                 padding: 8,
                 backgroundColor: theme.solid,
