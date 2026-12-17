@@ -91,10 +91,13 @@ end $$;
 
 -- A temporary membership lets the migration role hand ownership to the new role.
 -- It is revoked at the end, after every grant on the functions (see 001200).
+-- A new owner needs CREATE on the schema only while ownership moves (as in 000600).
 grant activity_recorder to current_user;
+grant create on schema private to activity_recorder;
 alter function private.note_activity() owner to activity_recorder;
 alter function private.note_message_activity() owner to activity_recorder;
 alter function private.forget_activity() owner to activity_recorder;
+revoke create on schema private from activity_recorder;
 revoke all on function private.note_activity(), private.note_message_activity(),
   private.forget_activity() from public, anon, authenticated;
 
