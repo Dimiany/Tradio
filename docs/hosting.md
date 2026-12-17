@@ -4,14 +4,17 @@
 
 Cloudflare builds the **tradio** Worker from GitHub. Each merge to `main` deploys immediately to https://tradio.gr. Other branches get preview builds. [wrangler.jsonc](../wrangler.jsonc) points at static assets in `dist/` with no Worker script. Keep the empty `previews` block for `wrangler preview`. Hash routes need no server rewrites.
 
-Use Node 24, `npm ci` and `npm run build:web`. Set build variables in the Worker dashboard. Verify the destination before testing a preview and use staging for test data.
+Use Node 24, `npm ci` and `npm run build:web`. Set build variables in the Worker dashboard: Settings → Build has a **Production** tab (branch `main`, `npx wrangler deploy`) and a **Previews Base** tab (every other branch, `npx wrangler preview`). Each tab has its own **Variables and secrets**; a preview build does not inherit the production ones. A preview is served at `https://<branch-slug>-tradio.<account>.workers.dev`. Its build result shows in the GitHub check **Workers Builds: tradio** on the commit, not in the Worker's build list. A branch push without a new commit starts no build.
 
-| Variable | Production | Staging for previews |
+Previews use the production Supabase project because the CSP and the staging Auth settings (Site URL, email codes, Google) are not ready for them yet. Accounts created from a preview are real production accounts: use your own test identities. Point previews to staging once a separate `tradio-staging` Worker exists.
+
+| Variable | Production | Previews Base |
 | --- | --- | --- |
-| EXPO_PUBLIC_SUPABASE_URL | https://zztwmvjrddrvnxcpnvba.supabase.co | https://bdbvleiixcpfplpuyepx.supabase.co |
-| EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Production publishable key | Staging publishable key |
+| EXPO_PUBLIC_SUPABASE_URL | https://zztwmvjrddrvnxcpnvba.supabase.co | same as production |
+| EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Production publishable key | same as production |
 | EXPO_PUBLIC_AUTH_EMAIL_MODE | code | code |
-| EXPO_PUBLIC_AUTH_GOOGLE | 1 | Leave unset until configured |
+| EXPO_PUBLIC_AUTH_GOOGLE | 1 | unset (Google cannot return to workers.dev) |
+| NODE_VERSION | 24 | 24 |
 
 All client variables are public. Keep guest mode off and secrets out of builds. With owner approval, [apply migrations](../supabase/README.md#applying-migrations-to-a-hosted-project) to staging, verify, then apply to production before merging dependent code.
 
