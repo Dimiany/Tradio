@@ -21,7 +21,7 @@ Read [the implementation plan](IMPLEMENTATION_PLAN.md) for the architecture and 
 
 ## Product and data boundaries
 
-- Keep display branding independent from package names and album metadata. Use original artwork and synthetic fixtures. Keep publisher and league marks out of app branding, source identifiers and public assets. Record provenance before adding real catalogue data.
+- Keep display branding independent from package names and album metadata. Use original artwork and synthetic fixtures. Record provenance before adding real catalogue data.
 - Keep strings translatable. Test Greek and English, narrow phones, desktop keyboard navigation, large text, screen reader labels and visible focus. Use text as well as color for ownership state.
 - Keep exact addresses, camera frames, tokens and personal data out of logs, prompts, fixtures and screenshots. Use disposable local data for destructive tests.
 - Keep secrets outside Git and client bundles. Public client configuration is inspectable. Enforce least privilege with database policies and authenticated commands. Never use an administrative key to bypass a failing client permission test.
