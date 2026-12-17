@@ -9,7 +9,19 @@ for (const width of [375, 1280]) {
         .getByRole("button", { name, exact: typeof name === "string" })
         .first();
     await button("Open album").click();
-    await button(/^Mexico, /).click();
+    const picker = page.getByLabel("Sections", { exact: true });
+    await expect(button("Previous section")).toBeDisabled();
+    await button("Next section").click();
+    await expect(picker).toHaveValue("1");
+    await page.keyboard.press("ArrowRight");
+    await expect(picker).toHaveValue("2");
+    await page.keyboard.press("ArrowLeft");
+    await expect(picker).toHaveValue("1");
+    await page.getByLabel("Quick add").press("ArrowRight");
+    await expect(picker).toHaveValue("1");
+    await picker.selectOption({ label: "4 · Mexico" });
+    await expect(page.getByText(/^Section 4 of .* · 0\/20$/)).toBeVisible();
+    await expect(button(/^00, /)).toHaveCount(0);
     await button(/^MEX 2, Luis Malagón/).click();
     await expect(page.getByText("1 / 980")).toBeVisible();
     await button("Add a pack").click();
@@ -19,7 +31,10 @@ for (const width of [375, 1280]) {
     await button("Add stickers (3)").click();
     await expect(page.getByText("3 / 980")).toBeVisible();
     await page.reload();
+    await expect(picker).toHaveValue("3");
+    await button("Previous section").click();
     await page.getByRole("tab", { name: "Duplicates 1" }).click();
+    await expect(picker).toHaveCount(0);
     await expect(page.getByText("+1 spare")).toHaveCount(1);
     await button("Remove one MEX 2").click();
     await expect(page.getByText("+1 spare")).toHaveCount(0);
@@ -27,7 +42,9 @@ for (const width of [375, 1280]) {
     await page.getByRole("tab", { name: /^All / }).click();
     await page.getByLabel("Number, player or team").fill("gimenez");
     await expect(button(/^MEX 16, Santiago Giménez/)).toBeVisible();
+    await expect(picker).toHaveCount(0);
     await page.getByLabel("Number, player or team").fill("");
+    await expect(picker).toHaveValue("2");
     // Quick add takes ranges and reports unknown codes.
     await page.getByLabel("Quick add").fill("bra 1-3, XYZ 9");
     await expect(page.getByText("Not in this album: XYZ 9")).toBeVisible();
@@ -37,6 +54,10 @@ for (const width of [375, 1280]) {
     await button("Change album").click();
     await button("Sample special edition 2026").click();
     await expect(page.getByText("0 / 8")).toBeVisible();
+    await expect(picker).toHaveValue("0");
+    await picker.selectOption("3");
+    await expect(button("Next section")).toBeDisabled();
+    await picker.selectOption("0");
     await button(/^001\. /).click();
     await button("Ελληνικά").click();
     await expect(page.getByText("Το άλμπουμ μου")).toBeVisible();
@@ -59,9 +80,48 @@ test("Euroleague 2025-2026 shows team sections, names and zero-padded numbers", 
   await page.getByLabel("Quick add").fill("46-48");
   await button("Add 3 stickers").click();
   await expect(page.getByText("3 / 448")).toBeVisible();
-  await button(/^Anadolu Efes Istanbul, 3 \/ 17/).click();
+  const picker = page.getByLabel("Sections", { exact: true });
+  const option = picker
+    .locator("option")
+    .filter({ hasText: "Anadolu Efes Istanbul" });
+  await picker.selectOption((await option.getAttribute("value")) ?? "");
+  await expect(page.getByText(/ · 3\/17$/)).toBeVisible();
   await expect(button(/^046, Shane Larkin/)).toBeVisible();
   await expect(page.getByText("Panini Euroleague 2026-2027")).toBeVisible({
     visible: false,
   });
+});
+
+test("a horizontal swipe turns the section without adding a sticker", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({
+    hasTouch: true,
+    viewport: { width: 375, height: 812 },
+  });
+  await page.goto("/en/#albums");
+  await page.getByRole("button", { name: "Next section" }).click();
+  const tile = page.getByRole("button", { name: /^FWC 2,/ });
+  await tile.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const box = await tile.boundingBox();
+  if (!box) throw Error("Missing sticker");
+  const session = await page.context().newCDPSession(page);
+  const x = box.x + box.width / 2,
+    y = box.y + 30;
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x, y }],
+  });
+  for (const offset of [24, 55, 90])
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: x - offset, y }],
+    });
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await expect(page.getByLabel("Sections", { exact: true })).toHaveValue("2");
+  await expect(page.getByText("0 / 980")).toBeVisible();
+  await page.close();
 });

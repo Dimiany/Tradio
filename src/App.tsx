@@ -1,3 +1,4 @@
+import { requestCopy } from "./requestCopy";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -40,6 +41,7 @@ import { accountCopy } from "./accountCopy";
 import { UserMenu } from "./UserMenu";
 import { NotificationBell } from "./NotificationBell";
 import { useNotifications } from "./notifications";
+import { Support } from "./RequestScreens";
 import { Welcome } from "./Welcome";
 import { ChatInbox, ChatThread, useChat } from "./ChatScreens";
 import {
@@ -86,6 +88,7 @@ function Dashboard({ owner }: { owner?: string }) {
   const chat = useChat(owner);
   const notes = useNotifications(owner, chat.inbox);
   const [prefs, setPrefs] = useState<Preferences>({
+    pages: {},
     alias: "",
     lang: deviceLanguage(),
     album: defaultAlbum.id,
@@ -199,14 +202,18 @@ function Dashboard({ owner }: { owner?: string }) {
     unread: chat.inbox?.unread ?? 0,
     bare: !owner && !guestMode,
   });
-  if (!owner && !guestMode)
+  if (!owner && (!guestMode || tab === "contact"))
     return ready ? (
       <Welcome
         lang={lang}
         t={t}
         bar={bar}
         tab={tab}
-        go={tab === "terms" || tab === "privacy" ? returnToPrevious : navigate}
+        go={
+          tab === "contact" || tab === "terms" || tab === "privacy"
+            ? returnToPrevious
+            : navigate
+        }
         toggle={toggle}
       />
     ) : (
@@ -270,6 +277,8 @@ function Dashboard({ owner }: { owner?: string }) {
     chat: t.chat,
     profile: owner ? t.myProfile : t.account,
     settings: t.settings,
+    support: requestCopy[lang].support,
+    contact: owner ? requestCopy[lang].support : requestCopy[lang].contact,
     terms: legalCopy[lang].terms.title,
     privacy: legalCopy[lang].privacy.title,
   };
@@ -295,6 +304,8 @@ function Dashboard({ owner }: { owner?: string }) {
         {(choosing ||
           tab === "profile" ||
           tab === "settings" ||
+          tab === "support" ||
+          tab === "contact" ||
           tab === "albums" ||
           tab === "scan" ||
           (tab === "trades" && param) ||
@@ -396,6 +407,13 @@ function Dashboard({ owner }: { owner?: string }) {
             t={t}
             lang={lang}
             initial={filter}
+            page={prefs.pages[album.id] ?? 0}
+            setPage={(page) =>
+              void update({
+                ...prefs,
+                pages: { ...prefs.pages, [album.id]: page },
+              })
+            }
             busy={busy}
             adjust={adjust}
           />
@@ -500,6 +518,12 @@ function Dashboard({ owner }: { owner?: string }) {
           ) : (
             <Access lang={lang} />
           ))}
+        {(tab === "support" || tab === "contact") &&
+          (owner ? (
+            <Support lang={lang} owner={owner} />
+          ) : (
+            <Access lang={lang} />
+          ))}
         {tab === "settings" && (
           <SettingsPanel owner={owner} lang={lang} setLanguage={setLanguage} />
         )}
@@ -507,7 +531,11 @@ function Dashboard({ owner }: { owner?: string }) {
           <LegalPage doc={tab} lang={lang} back={returnToPrevious} />
         )}
         <View style={{ gap: 6, paddingTop: 8 }}>
-          <LegalLinks lang={lang} open={read} />
+          <LegalLinks
+            lang={lang}
+            open={read}
+            contact={!owner ? () => navigate("contact") : undefined}
+          />
           <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
           <Text style={[s.muted, { textAlign: "center", fontSize: 12 }]}>
             {owner ? t.cloud : t.localOnly}
