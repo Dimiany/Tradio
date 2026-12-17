@@ -21,7 +21,7 @@ import { LegalDialog, LegalLinks, LegalPage } from "./Legal";
 import type { LegalDoc } from "./legalCopy";
 import type { Tab } from "./Navigation";
 import { PackScene } from "./PackScene";
-import { album, glass, motion, styles as s, theme } from "./styles";
+import { album, motion, styles as s, theme } from "./styles";
 import { Icon, Mark, type Glyph } from "./ui";
 
 const native = Platform.OS !== "web";
@@ -160,9 +160,13 @@ function bobStyle(drift: number, delay: number) {
   return [base, { animationDelay: `${delay + 600}ms` } as unknown as ViewStyle];
 }
 
-/** Frosted glass panel with a brighter top edge. */
+/**
+ * Solid panel with a brighter top edge. It used to be frosted glass
+ * (backdrop-filter), which flashed light patches in Edge while the artwork
+ * behind it moved; the solid fill is the glass colour over the page.
+ */
 const panel: ViewStyle = {
-  backgroundColor: theme.surface,
+  backgroundColor: "#172233",
   borderWidth: 1,
   borderColor: theme.line,
   borderTopColor: theme.edgeTop,
@@ -171,7 +175,6 @@ const panel: ViewStyle = {
   shadowRadius: 40,
   shadowOffset: { width: 0, height: 20 },
   elevation: 8,
-  ...(glass as ViewStyle),
 };
 
 /** A notification card used as decoration in the illustration. */
@@ -258,7 +261,7 @@ function sampleCodes(album: Album) {
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 
-/** One album page in a glass card: real codes, sample progress. */
+/** One album page in a card: real codes, sample progress. */
 function AlbumCard({
   t,
   lang,
@@ -746,7 +749,7 @@ function Headline({ t, size }: { t: Strings; size: number }) {
   );
 }
 
-/** Welcome heading, the sign-in form and the legal footer, in a glass card. */
+/** Welcome heading, the sign-in form and the legal footer, in a card. */
 function FormPane({
   lang,
   t,
@@ -1085,7 +1088,7 @@ export function Welcome({
           <Scene
             t={t}
             lang={lang}
-            width={width - pad * 2}
+            width={Math.min(width, 560) - pad * 2}
             still={still}
             compact
           />
