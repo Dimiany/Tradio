@@ -8,7 +8,7 @@ test("damaged preferences leave the inventory accessible", async ({ page }) => {
       JSON.stringify({ "fifa-world-cup-2026": { "MEX 4": 3 } }),
     );
   });
-  await page.goto("/");
+  await page.goto("/en/");
   await expect(
     page.getByRole("button", { name: "Duplicates 2" }),
   ).toBeVisible();
@@ -30,7 +30,7 @@ test("legacy stock, filters, guest trades prompt, no guest name and local langua
         JSON.stringify({ "hoops-demo": { "1": 2, "7": 1 } }),
       );
   });
-  await page.goto("/");
+  await page.goto("/en/");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true }).first();
   await button("Duplicates 1").click();
@@ -60,7 +60,7 @@ test("legacy stock, filters, guest trades prompt, no guest name and local langua
 test("scan drafts stay with their album, pack commit is explicit, undo restores counts", async ({
   page,
 }) => {
-  await page.goto("/#scan");
+  await page.goto("/en/#scan");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true }).first();
   const codes = page.getByLabel("Sticker codes");
@@ -82,7 +82,7 @@ test("scan drafts stay with their album, pack commit is explicit, undo restores 
   await expect(button("Duplicates 0")).toBeVisible();
 });
 test("terms and privacy are readable without an account", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/en/");
   // From the welcome page the documents open in a dialog over the form.
   await page.getByRole("button", { name: "Privacy notice" }).click();
   await expect(
@@ -100,10 +100,28 @@ test("terms and privacy are readable without an account", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.getByText(/one account per person/)).toBeHidden();
   // Direct links stay readable as pages, with a way back.
-  await page.goto("/#terms");
+  await page.goto("/en/#terms");
   await expect(page.getByText(/one account per person/)).toBeVisible();
   await page.getByRole("button", { name: "Ελληνικά" }).first().click();
   await expect(page.getByText(/Ένας λογαριασμός ανά άτομο/)).toBeVisible();
   await page.getByRole("button", { name: "Κλείσιμο" }).first().click();
   await expect(page.getByText(/Ένας λογαριασμός ανά άτομο/)).toBeHidden();
+});
+
+test("the landing address sets the default language and a saved choice wins", async ({
+  page,
+}) => {
+  const home = page.getByRole("button", { name: /^(Home|Αρχική)$/ }).first();
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "el");
+  await expect(home).toHaveAccessibleName("Αρχική");
+  await page.goto("/en/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(home).toHaveAccessibleName("Home");
+  await page
+    .getByRole("button", { name: "Ελληνικά", exact: true })
+    .first()
+    .click();
+  await page.goto("/en/");
+  await expect(home).toHaveAccessibleName("Αρχική");
 });

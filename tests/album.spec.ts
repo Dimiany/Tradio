@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 for (const width of [375, 1280]) {
   test("inventory at width " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 820 });
-    await page.goto("/");
+    await page.goto("/en/");
     const button = (name: string | RegExp) =>
       page
         .getByRole("button", { name, exact: typeof name === "string" })
@@ -52,7 +52,7 @@ for (const width of [375, 1280]) {
 test("EuroLeague 2025-26 shows team sections, names and zero-padded numbers", async ({
   page,
 }) => {
-  await page.goto("/#albums");
+  await page.goto("/en/#albums");
   const button = (name: string | RegExp) =>
     page.getByRole("button", { name, exact: typeof name === "string" }).first();
   await button("Change album").click();

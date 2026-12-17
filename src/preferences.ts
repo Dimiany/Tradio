@@ -27,7 +27,12 @@ export async function readPreferences(owner?: string): Promise<Preferences> {
     album: (findAlbum(value?.album) ?? defaultAlbum).id,
   };
 }
+// Without a saved choice the web landing address decides: /en/ is English and
+// every other path is the Greek page that search engines index as lang="el".
+// Apps follow the device locale.
 export function deviceLanguage(): Language {
+  if (typeof document !== "undefined")
+    return /^\/en(\/|$)/.test(document.location.pathname) ? "en" : "el";
   return Intl.DateTimeFormat().resolvedOptions().locale.startsWith("el")
     ? "el"
     : "en";
