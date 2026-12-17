@@ -19,7 +19,17 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run test:db
+      - name: Database tests (PGlite)
+        # Node 24's V8 sometimes aborts on hosted runners while running PGlite's
+        # WebAssembly ("Check failed: jit_page_->allocations_..."), about one run
+        # in seven. The crash is in V8, not in the tests: rerun once, and only
+        # when that signature appears. Real test failures still fail the job.
+        run: |
+          set -o pipefail
+          npm run test:db 2>&1 | tee "$RUNNER_TEMP/db.log" && exit 0
+          grep -q "jit_page_->allocations_" "$RUNNER_TEMP/db.log" || exit 1
+          echo "::warning::V8 crashed inside PGlite; rerunning the database tests once"
+          npm run test:db
       - name: Start disposable Supabase
         run: |
           curl --retry 5 --retry-all-errors -fsSL https://github.com/supabase/cli/releases/download/v3.6.0/supabase_linux_amd64.tar.gz -o "$RUNNER_TEMP/cli.tar.gz"
