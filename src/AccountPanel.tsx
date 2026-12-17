@@ -164,6 +164,12 @@ export function Access({
     setCode("");
     acceptTermsBox(false);
   }
+  // Email links return to the landing page they were requested from (/ or /en/),
+  // so its default language survives the round trip.
+  const returnTo =
+    Platform.OS === "web" && typeof window !== "undefined"
+      ? window.location.origin + window.location.pathname
+      : undefined;
   async function resend() {
     if (!auth || busy) return;
     setBusy(true);
@@ -172,8 +178,12 @@ export function Access({
     try {
       const { error } =
         mode === "verify"
-          ? await auth.resend({ type: "signup", email: mail })
-          : await auth.resetPasswordForEmail(mail);
+          ? await auth.resend({
+              type: "signup",
+              email: mail,
+              options: { emailRedirectTo: returnTo },
+            })
+          : await auth.resetPasswordForEmail(mail, { redirectTo: returnTo });
       if (error) fail(true);
     } catch {
       fail(true);
@@ -196,10 +206,13 @@ export function Access({
                 // Recorded by the server as acceptance of this terms version.
                 options: {
                   data: { language: lang, terms: termsVersion },
+                  emailRedirectTo: returnTo,
                 },
               })
             : mode === "send"
-              ? await auth.resetPasswordForEmail(mail)
+              ? await auth.resetPasswordForEmail(mail, {
+                  redirectTo: returnTo,
+                })
               : await auth.verifyOtp({
                   email: mail,
                   token: code,
