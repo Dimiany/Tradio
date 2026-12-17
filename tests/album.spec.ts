@@ -23,8 +23,6 @@ for (const width of [375, 1280]) {
     await expect(page.getByText("+1 spare")).toHaveCount(1);
     await button("Remove one MEX 2").click();
     await expect(page.getByText("+1 spare")).toHaveCount(0);
-    await button("↶ Undo").click();
-    await expect(page.getByText("+1 spare")).toHaveCount(1);
     // Search finds players by name across the album, accents ignored.
     await page.getByRole("tab", { name: /^All / }).click();
     await page.getByLabel("Number, player or team").fill("gimenez");

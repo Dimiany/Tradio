@@ -221,9 +221,10 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   // longer than the timeout. Coming back to the page refetches, as on a phone.
   await page.bringToFront();
   await expect(page.getByText("3 / 980")).toBeVisible({ timeout: 10000 });
-  await expect(btn("↶ Undo")).toHaveCount(0);
   await second.bringToFront();
-  await other("↶ Undo").click();
+  // A correction from the other page reaches this one too.
+  await second.getByLabel("Quick add").fill("FWC 2");
+  await other("Remove these").click();
   await page.bringToFront();
   await expect(page.getByText("2 / 980")).toBeVisible({ timeout: 10000 });
   await second.close();

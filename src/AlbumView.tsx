@@ -48,7 +48,6 @@ export function AlbumView({
   lang,
   initial,
   adjust,
-  undo,
   busy,
 }: {
   album: Album;
@@ -57,7 +56,6 @@ export function AlbumView({
   lang: Language;
   initial: Filter;
   adjust: (items: string[], delta: 1 | -1) => Promise<boolean> | void;
-  undo?: (() => void) | undefined;
   busy: boolean;
 }) {
   const a = albumCopy[lang];
@@ -412,11 +410,6 @@ export function AlbumView({
             </Text>
           </Pressable>
         ))}
-        {undo && (
-          <View style={{ marginLeft: "auto" }}>
-            <Button disabled={busy} label={"↶  " + t.undo} action={undo} />
-          </View>
-        )}
       </View>
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
