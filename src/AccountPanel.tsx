@@ -231,6 +231,16 @@ export function Access({
     setBusy(true);
     fail(false);
     setGoogleFailed(false);
+    // On iPhone home-screen apps Google opens over the page; cancelling
+    // returns here without a reload, so unlock the form when the page shows.
+    const unlock = () => {
+      if (document.visibilityState !== "visible") return;
+      setBusy(false);
+      window.removeEventListener("pageshow", unlock);
+      document.removeEventListener("visibilitychange", unlock);
+    };
+    window.addEventListener("pageshow", unlock);
+    document.addEventListener("visibilitychange", unlock);
     try {
       // Leaves the page on success; the session arrives with the return.
       await signInWithGoogle();
