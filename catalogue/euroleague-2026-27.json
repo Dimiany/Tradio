@@ -10,10 +10,213 @@
   "status": "live",
   "sections": [
     {
-      "key": "album",
+      "key": "euroleague",
       "title": {
-        "en": "Album stickers",
-        "el": "Αυτοκόλλητα άλμπουμ"
+        "en": "EuroLeague",
+        "el": "EuroLeague"
+      }
+    },
+    {
+      "key": "awards",
+      "title": {
+        "en": "2025-26 Awards",
+        "el": "Βραβεία 2025-26"
+      }
+    },
+    {
+      "key": "all-euroleague",
+      "title": {
+        "en": "All-EuroLeague Teams 2025-26",
+        "el": "Κορυφαίες πεντάδες 2025-26"
+      }
+    },
+    {
+      "key": "magic-moments",
+      "title": {
+        "en": "2025-26 Magic Moments",
+        "el": "Μαγικές στιγμές 2025-26"
+      }
+    },
+    {
+      "key": "final-four",
+      "title": {
+        "en": "2025-26 Final Four",
+        "el": "Final Four 2025-26"
+      }
+    },
+    {
+      "key": "anadolu-efes-istanbul",
+      "title": {
+        "en": "Anadolu Efes Istanbul",
+        "el": "Anadolu Efes Istanbul"
+      }
+    },
+    {
+      "key": "armani-olimpia-milan",
+      "title": {
+        "en": "Armani Olimpia Milan",
+        "el": "Armani Olimpia Milan"
+      }
+    },
+    {
+      "key": "besiktas-istanbul",
+      "title": {
+        "en": "Besiktas Istanbul",
+        "el": "Besiktas Istanbul"
+      }
+    },
+    {
+      "key": "crvena-zvezda-meridianbet-belgrade",
+      "title": {
+        "en": "Crvena Zvezda Meridianbet Belgrade",
+        "el": "Crvena Zvezda Meridianbet Belgrade"
+      }
+    },
+    {
+      "key": "dubai-basketball",
+      "title": {
+        "en": "Dubai Basketball",
+        "el": "Dubai Basketball"
+      }
+    },
+    {
+      "key": "fc-barcelona",
+      "title": {
+        "en": "FC Barcelona",
+        "el": "FC Barcelona"
+      }
+    },
+    {
+      "key": "fc-bayern-munich",
+      "title": {
+        "en": "FC Bayern Munich",
+        "el": "FC Bayern Munich"
+      }
+    },
+    {
+      "key": "fenerbahce-tarfin-istanbul",
+      "title": {
+        "en": "Fenerbahce Tarfin Istanbul",
+        "el": "Fenerbahce Tarfin Istanbul"
+      }
+    },
+    {
+      "key": "hapoel-ibi-tel-aviv",
+      "title": {
+        "en": "Hapoel IBI Tel Aviv",
+        "el": "Hapoel IBI Tel Aviv"
+      }
+    },
+    {
+      "key": "kosner-baskonia-vitoria-gasteiz",
+      "title": {
+        "en": "Kosner Baskonia Vitoria-Gasteiz",
+        "el": "Kosner Baskonia Vitoria-Gasteiz"
+      }
+    },
+    {
+      "key": "ldlc-asvel-villeurbanne",
+      "title": {
+        "en": "LDLC ASVEL Villeurbanne",
+        "el": "LDLC ASVEL Villeurbanne"
+      }
+    },
+    {
+      "key": "toon-stars",
+      "title": {
+        "en": "Toon Stars",
+        "el": "Toon Stars"
+      }
+    },
+    {
+      "key": "maccabi-rapyd-tel-aviv",
+      "title": {
+        "en": "Maccabi Rapyd Tel Aviv",
+        "el": "Maccabi Rapyd Tel Aviv"
+      }
+    },
+    {
+      "key": "olympiacos-piraeus",
+      "title": {
+        "en": "Olympiacos Piraeus",
+        "el": "Olympiacos Piraeus"
+      }
+    },
+    {
+      "key": "panathinaikos-aktor-athens",
+      "title": {
+        "en": "Panathinaikos AKTOR Athens",
+        "el": "Panathinaikos AKTOR Athens"
+      }
+    },
+    {
+      "key": "paris-basketball",
+      "title": {
+        "en": "Paris Basketball",
+        "el": "Paris Basketball"
+      }
+    },
+    {
+      "key": "partizan-mozzart-bet-belgrade",
+      "title": {
+        "en": "Partizan Mozzart Bet Belgrade",
+        "el": "Partizan Mozzart Bet Belgrade"
+      }
+    },
+    {
+      "key": "real-madrid",
+      "title": {
+        "en": "Real Madrid",
+        "el": "Real Madrid"
+      }
+    },
+    {
+      "key": "valencia-basket",
+      "title": {
+        "en": "Valencia Basket",
+        "el": "Valencia Basket"
+      }
+    },
+    {
+      "key": "virtus-bologna",
+      "title": {
+        "en": "Virtus Bologna",
+        "el": "Virtus Bologna"
+      }
+    },
+    {
+      "key": "zalgiris-kaunas",
+      "title": {
+        "en": "Zalgiris Kaunas",
+        "el": "Zalgiris Kaunas"
+      }
+    },
+    {
+      "key": "dream-team",
+      "title": {
+        "en": "Euro Insiders Dream Team",
+        "el": "Euro Insiders Dream Team"
+      }
+    },
+    {
+      "key": "guards",
+      "title": {
+        "en": "Then. Now. Next. – Guards",
+        "el": "Then. Now. Next. – Γκαρντ"
+      }
+    },
+    {
+      "key": "forwards",
+      "title": {
+        "en": "Then. Now. Next. – Forwards",
+        "el": "Then. Now. Next. – Φόργουορντ"
+      }
+    },
+    {
+      "key": "centers",
+      "title": {
+        "en": "Then. Now. Next. – Centers",
+        "el": "Then. Now. Next. – Σέντερ"
       }
     },
     {
@@ -31,8 +234,14 @@
         "url": "https://www.panini.it/shp_ita_it/euroleague-sticker-collection-2026-27-starter-pack-panini-005631spci-it.html",
         "accessed": "2026-12-17",
         "note": "\"album da 56 pagine e 468 figurine, di cui 144 su materiale speciale\", 20 teams, plus 20 rare and 20 super rare Extra Stickers: 508 in total. On sale from 18/12/26."
+      },
+      {
+        "title": "Figurines.gr: Panini EuroLeague 2026-27 checklist of all 468 stickers",
+        "url": "https://figurines.gr/en/albums/panini-euroleague-2026-27",
+        "accessed": "2026-12-17",
+        "note": "Codes 1-468 in 30 groups (EuroLeague, awards, All-EuroLeague, Magic Moments, Final Four, 20 teams of 18, Toon Stars, Euro Insiders Dream Team, Then. Now. Next.). Names are role descriptions (Club Logo, Coach, Player); the team is kept in its own column."
       }
     ],
-    "notes": "No checklist published yet. Codes 001-468 are the album stickers and 469-508 the 40 Extra Stickers, numbered in sequence by us; names, teams and sections to be added from the checklist without changing codes."
+    "notes": "Codes 001-468 follow the figurines.gr checklist, zero-padded like the 2025-26 album. Codes 469-508 are slots for the 40 Extra Stickers (20 rare, 20 super rare Toon Star variants per Panini), numbered by us. Player names can replace role descriptions later without changing codes."
   }
 }

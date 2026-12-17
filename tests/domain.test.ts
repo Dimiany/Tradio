@@ -461,13 +461,16 @@ test("catalogue: real albums keep their printed structure", () => {
   assert.equal(next.codes.length, 508);
   assert.equal(next.codes[0], "001");
   assert.equal(next.codes[507], "508");
-  assert.deepEqual(
-    next.sections.map((s) => [s.key, s.codes.length]),
-    [
-      ["album", 468],
-      ["extra", 40],
-    ],
+  // 30 printed groups, 20 of them teams of 18, then 40 Extra Sticker slots.
+  assert.equal(next.sections.length, 31);
+  const clubs = next.sections.filter(
+    (s) => next.sticker(s.codes[0] ?? "")?.kind === "badge",
   );
+  assert.equal(clubs.length, 20);
+  for (const c of clubs) assert.equal(c.codes.length, 18, c.key);
+  assert.equal(next.sticker("271")?.team, "Olympiacos Piraeus");
+  assert.equal(next.sticker("273")?.kind, "coach");
+  assert.deepEqual(next.sections.at(-1)?.codes.length, 40);
   assert.equal(next.sticker("469")?.kind, "special");
   assert.deepEqual(
     decode(JSON.stringify({ "euroleague-2026-27": { "508": 2 } })),
