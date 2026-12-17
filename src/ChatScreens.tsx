@@ -21,7 +21,7 @@ import {
 import { chatCopy } from "./chatCopy";
 import { errorCode } from "./accounts";
 import { Avatar } from "./Avatar";
-import { Button, Icon } from "./ui";
+import { BackButton, Button, Icon } from "./ui";
 import { styles as s, theme } from "./styles";
 import type { Language } from "./copy";
 
@@ -108,6 +108,7 @@ function Row({
 }
 
 export function ChatInbox({
+  requests,
   owner,
   lang,
   chat,
@@ -116,6 +117,7 @@ export function ChatInbox({
   owner: string;
   lang: Language;
   chat: ReturnType<typeof useChat>;
+  requests: boolean;
   open: (partner: string) => void;
 }) {
   const t = chatCopy[lang];
@@ -140,33 +142,48 @@ export function ChatInbox({
         {failed && <Button label={t.retry} action={refresh} />}
       </View>
     );
+  if (requests)
+    return (
+      <View style={s.card}>
+        <Text accessibilityRole="header" style={s.section}>
+          {t.requests}
+        </Text>
+        {friends?.incoming.map((f) => (
+          <View key={f.id} style={[s.row, { flexWrap: "nowrap" }]}>
+            <Avatar id={f.avatar} name={f.alias} size={44} />
+            <Text style={[s.strong, { flex: 1 }]} numberOfLines={1}>
+              {f.alias}
+            </Text>
+            <Button
+              active
+              label={t.accept}
+              disabled={busy === f.id}
+              action={() => void answer(f.id, true)}
+            />
+            <Button
+              label={t.decline}
+              disabled={busy === f.id}
+              action={() => void answer(f.id, false)}
+            />
+          </View>
+        ))}
+        {!friends?.incoming.length && (
+          <Text style={s.muted}>
+            {lang === "el"
+              ? "Δεν υπάρχουν εκκρεμή αιτήματα."
+              : "No pending requests."}
+          </Text>
+        )}
+      </View>
+    );
   return (
     <>
       {!!friends?.incoming.length && (
-        <View style={s.card}>
-          <Text accessibilityRole="header" style={s.section}>
-            {t.requests}
-          </Text>
-          {friends.incoming.map((f) => (
-            <View key={f.id} style={[s.row, { flexWrap: "nowrap" }]}>
-              <Avatar id={f.avatar} name={f.alias} size={44} />
-              <Text style={[s.strong, { flex: 1 }]} numberOfLines={1}>
-                {f.alias}
-              </Text>
-              <Button
-                active
-                label={t.accept}
-                disabled={busy === f.id}
-                action={() => void answer(f.id, true)}
-              />
-              <Button
-                label={t.decline}
-                disabled={busy === f.id}
-                action={() => void answer(f.id, false)}
-              />
-            </View>
-          ))}
-        </View>
+        <Button
+          icon="friend"
+          label={`${t.requests} (${friends.incoming.length})`}
+          action={() => open("requests")}
+        />
       )}
       <View style={[s.card, { padding: 8, gap: 0 }]}>
         {!inbox.conversations.length && (
@@ -368,7 +385,7 @@ export function ChatThread({
   if (!thread)
     return (
       <View style={s.card}>
-        <Button link icon="left" label={t.back} action={back} />
+        <BackButton lang={lang} action={back} />
         <Text style={s.muted}>{failed ? t.loadFailed : "…"}</Text>
         {failed && <Button label={t.retry} action={load} />}
       </View>
@@ -385,6 +402,7 @@ export function ChatThread({
           : t.addFriend;
   return (
     <View style={[s.card, { padding: 0, gap: 0, overflow: "hidden" }]}>
+      <BackButton lang={lang} action={back} />
       <View
         style={[
           s.row,
@@ -396,14 +414,6 @@ export function ChatThread({
           },
         ]}
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t.back}
-          onPress={back}
-          style={{ padding: 8 }}
-        >
-          <Icon name="left" color={theme.brand} />
-        </Pressable>
         <Avatar id={p.avatar} name={p.alias} size={44} />
         <View style={{ flex: 1 }}>
           <Text accessibilityRole="header" style={s.strong} numberOfLines={1}>

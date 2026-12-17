@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BackHandler, Platform, Pressable, Text, View } from "react-native";
 import { expo } from "../app.json";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,33 +24,62 @@ const parse = (): Route => {
     return { tab: "home" };
   const [name, param] = window.location.hash.slice(1).split("/");
   const tab = routes.find((r) => r === name) ?? "home";
-  return { tab, param: param ? decodeURIComponent(param) : undefined };
+  try {
+    return { tab, param: param ? decodeURIComponent(param) : undefined };
+  } catch {
+    return { tab };
+  }
 };
 const hash = ({ tab, param }: Route) =>
   "#" + tab + (param ? "/" + encodeURIComponent(param) : "");
 
 export function useNavigation() {
   const [route, setRoute] = useState<Route>(parse);
+  const stack = useRef<Route[]>([]);
   function go(tab: Tab, param?: string) {
     const next = { tab, param };
-    if (Platform.OS === "web" && window.location.hash !== hash(next))
-      window.location.hash = hash(next);
+    if (hash(next) === hash(route)) return;
+    if (Platform.OS === "web") {
+      // Only our own pushes have a known in-app predecessor. A pasted
+      // deep link can have arbitrary external browser history behind it.
+      window.history.pushState({ tradioBack: true }, "", hash(next));
+    } else stack.current.push(route);
     setRoute(next);
+  }
+  function back() {
+    const parent: Route = {
+      tab:
+        route.param && (route.tab === "chat" || route.tab === "trades")
+          ? route.tab
+          : "home",
+    };
+    if (Platform.OS === "web") {
+      if (window.history.state?.tradioBack === true) {
+        window.history.back();
+        return;
+      }
+      window.history.replaceState(null, "", hash(parent));
+    }
+    setRoute(stack.current.pop() ?? parent);
   }
   useEffect(() => {
     if (Platform.OS === "web") {
       const sync = () => setRoute(parse());
+      window.addEventListener("popstate", sync);
       window.addEventListener("hashchange", sync);
-      return () => window.removeEventListener("hashchange", sync);
+      return () => {
+        window.removeEventListener("popstate", sync);
+        window.removeEventListener("hashchange", sync);
+      };
     }
     const listener = BackHandler.addEventListener("hardwareBackPress", () => {
       if (route.tab === "home") return false;
-      setRoute(route.param ? { tab: route.tab } : { tab: "home" });
+      back();
       return true;
     });
     return () => listener.remove();
   }, [route]);
-  return { ...route, go };
+  return { ...route, go, back };
 }
 
 export function Navigation({

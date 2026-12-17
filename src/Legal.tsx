@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import { legalCopy, type LegalDoc } from "./legalCopy";
-import { Button, Icon } from "./ui";
+import { BackButton, Button, Icon } from "./ui";
 import { styles as s, theme } from "./styles";
 import type { Language } from "./copy";
 
@@ -99,6 +99,7 @@ export function LegalPage({
 }) {
   return (
     <View style={s.card}>
+      {back && <BackButton lang={lang} action={back} />}
       <LegalHeader doc={doc} lang={lang} close={back} />
       <LegalContent doc={doc} lang={lang} />
       {back && <Button active label={legalCopy[lang].close} action={back} />}
@@ -171,6 +172,7 @@ export function LegalDialog({
                 borderBottomColor: theme.line,
               }}
             >
+              <BackButton lang={lang} action={close} />
               <LegalHeader doc={doc} lang={lang} close={close} />
             </View>
             <ScrollView contentContainerStyle={{ padding: 20 }}>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -29,7 +29,7 @@ import { TradesScreen } from "./TradeScreens";
 import { LegalDialog, LegalLinks, LegalPage } from "./Legal";
 import { legalCopy, type LegalDoc } from "./legalCopy";
 import { Overview, Selector } from "./Overview";
-import { Badge, Button, Icon } from "./ui";
+import { BackButton, Badge, Button, Icon } from "./ui";
 import {
   Access,
   Onboarding,
@@ -72,7 +72,11 @@ export default function App() {
 
 function Dashboard({ owner }: { owner?: string }) {
   const { width } = useWindowDimensions();
-  const { tab, param, go } = useNavigation();
+  const { tab, param, go, back } = useNavigation();
+  const content = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    content.current?.scrollTo({ y: 0, animated: false });
+  }, [tab, param]);
   const [cloud, setCloud] = useState<CloudProfile | null>(null);
   // Terms and privacy open over the current screen from the footer.
   const [reading, read] = useState<LegalDoc | null>(null);
@@ -140,10 +144,16 @@ function Dashboard({ owner }: { owner?: string }) {
     setFilter("all");
     go(next, value);
   }
+  function returnToPrevious() {
+    choose(false);
+    setFilter("all");
+    back();
+  }
   const signOut = () => void accounts?.auth.signOut({ scope: "local" });
   const user =
     owner && cloud?.alias ? (
       <UserMenu
+        lang={lang}
         t={{ ...t, signOut: accountCopy[lang].signOut }}
         alias={cloud.alias}
         avatar={cloud.avatar}
@@ -185,7 +195,7 @@ function Dashboard({ owner }: { owner?: string }) {
         t={t}
         bar={bar}
         tab={tab}
-        go={navigate}
+        go={tab === "terms" || tab === "privacy" ? returnToPrevious : navigate}
         toggle={toggle}
       />
     ) : (
@@ -212,7 +222,7 @@ function Dashboard({ owner }: { owner?: string }) {
         {bar}
         {tab === "terms" || tab === "privacy" ? (
           <View style={s.body}>
-            <LegalPage doc={tab} lang={lang} back={() => navigate("home")} />
+            <LegalPage doc={tab} lang={lang} back={returnToPrevious} />
           </View>
         ) : (
           <Onboarding
@@ -266,10 +276,23 @@ function Dashboard({ owner }: { owner?: string }) {
         </View>
       )}
       <ScrollView
+        ref={content}
         key={tab + album.id}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[s.body, { paddingBottom: 54 + clearance }]}
       >
+        {(choosing ||
+          tab === "profile" ||
+          tab === "settings" ||
+          tab === "albums" ||
+          tab === "scan" ||
+          (tab === "trades" && param) ||
+          (tab === "chat" && param && (!owner || param === "requests"))) && (
+          <BackButton
+            lang={lang}
+            action={choosing ? () => choose(false) : returnToPrevious}
+          />
+        )}
         <View style={s.between}>
           <Text
             accessibilityRole="header"
@@ -386,6 +409,8 @@ function Dashboard({ owner }: { owner?: string }) {
           (owner ? (
             <>
               <TradesScreen
+                screen={param}
+                open={(screen) => navigate("trades", screen)}
                 owner={owner}
                 lang={lang}
                 album={album}
@@ -394,12 +419,14 @@ function Dashboard({ owner }: { owner?: string }) {
                 changed={chat.refresh}
                 message={(partner) => navigate("chat", partner)}
               />
-              <CollectorMatches
-                owner={owner}
-                album={album}
-                lang={lang}
-                profile={() => navigate("profile")}
-              />
+              {!param && (
+                <CollectorMatches
+                  owner={owner}
+                  album={album}
+                  lang={lang}
+                  profile={() => navigate("profile")}
+                />
+              )}
             </>
           ) : (
             <SignInPrompt
@@ -411,17 +438,18 @@ function Dashboard({ owner }: { owner?: string }) {
           ))}
         {tab === "chat" &&
           (owner ? (
-            param ? (
+            param && param !== "requests" ? (
               <ChatThread
                 key={param}
                 owner={owner}
                 lang={lang}
                 partner={param}
-                back={() => navigate("chat")}
+                back={returnToPrevious}
                 changed={chat.refresh}
               />
             ) : (
               <ChatInbox
+                requests={param === "requests"}
                 owner={owner}
                 lang={lang}
                 chat={chat}
@@ -465,7 +493,7 @@ function Dashboard({ owner }: { owner?: string }) {
           <SettingsPanel owner={owner} lang={lang} setLanguage={setLanguage} />
         )}
         {(tab === "terms" || tab === "privacy") && (
-          <LegalPage doc={tab} lang={lang} back={() => navigate("home")} />
+          <LegalPage doc={tab} lang={lang} back={returnToPrevious} />
         )}
         <View style={{ gap: 6, paddingTop: 8 }}>
           <LegalLinks lang={lang} open={read} />
