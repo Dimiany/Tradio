@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 96 96">
+  <defs>
+    <linearGradient id="foil" x2="100%" y2="100%">
+      <stop stop-color="#ff6b4a"/>
+      <stop offset=".45" stop-color="#ffb14a"/>
+      <stop offset=".55" stop-color="#ffd36b"/>
+      <stop offset="1" stop-color="#e8452c"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#101b40" stroke-width="3" stroke-linejoin="round">
+    <g transform="rotate(-24 29 28)">
+      <rect x="12" y="7" width="34" height="43" rx="5" fill="#fffdf8"/>
+      <rect x="17" y="12" width="24" height="28" rx="2" fill="#7ae6c3" stroke="none"/>
+      <path d="m29 14 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z" fill="#101b40" stroke="none"/>
+    </g>
+    <g transform="rotate(14 60 24)">
+      <rect x="42" y="3" width="36" height="43" rx="5" fill="#fffdf8"/>
+      <rect x="47" y="8" width="26" height="29" rx="2" fill="#ffc53d" stroke="none"/>
+      <circle cx="60" cy="21" r="10" fill="#ff7747" stroke-width="2"/>
+      <path d="M50 21h20M60 11v20M53 14q8 7 0 14M67 14q-8 7 0 14" fill="none" stroke-width="1.6"/>
+    </g>
+    <g transform="rotate(-6 48 59)">
+      <path d="M12 30l9-5 9 6 9-6 9 6 9-6 9 6 9-6 9 5v59H12Z" fill="url(#foil)" stroke-width="4"/>
+      <path d="M26 82 54 30l3-2 5 4-27 50Zm15 0 26-49 6-4-27 53Z" fill="white" opacity=".3" stroke="none"/>
+      <path d="M14 81h68v6H14Z" fill="#bc381f" stroke="none"/>
+      <path d="M14 81h68" stroke="#ffe093" stroke-width="2"/>
+      <path d="M25 43h29v-7l17 12-17 12v-7H25ZM71 62H42v-7L25 67l17 12v-7h29Z" fill="#101b40" stroke="none"/>
+    </g>
+  </g>
+</svg>
