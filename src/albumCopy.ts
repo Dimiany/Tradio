@@ -1,13 +1,18 @@
 import type { Language } from "./copy";
 
 const en = {
-  search: "Number, player or team",
-  clear: "Clear search",
-  quick: "Quick add",
-  quickHint: "e.g. 1, 5, 12-18",
-  quickAdd: (n: number) => (n === 1 ? "Add 1 sticker" : `Add ${n} stickers`),
-  quickRemove: "Remove these",
-  unknown: "Not in this album",
+  search: "Find or add",
+  clear: "Clear",
+  clearSearch: "Clear search",
+  bulk: "Use Add a pack for lists and ranges.",
+  empty: {
+    all: "No stickers",
+    owned: "No collected stickers",
+    missing: "No missing stickers",
+    duplicates: "No duplicates",
+  },
+  noMatch: (category: string, query: string) =>
+    query ? `${category} match "${query}"` : category,
   have: "Stuck in the album!",
   missing: "Missing",
   spare: (n: number) => (n === 1 ? "+1 spare" : `+${n} spares`),
@@ -19,7 +24,6 @@ const en = {
   next: "Next section",
   position: (n: number, total: number) => `Section ${n} of ${total}`,
   results: (n: number) => (n === 1 ? "1 sticker found" : `${n} stickers found`),
-  none: "No stickers match.",
   badge: "Team badge",
   team: "Team photo",
   coach: "Coach",
@@ -29,14 +33,18 @@ const en = {
 };
 type AlbumStrings = typeof en;
 const el: AlbumStrings = {
-  search: "Αριθμός, παίκτης ή ομάδα",
-  clear: "Καθαρισμός αναζήτησης",
-  quick: "Γρήγορη καταχώριση",
-  quickHint: "π.χ. 1, 5, 12-18",
-  quickAdd: (n) =>
-    n === 1 ? "Προσθήκη 1 αυτοκόλλητου" : `Προσθήκη ${n} αυτοκόλλητων`,
-  quickRemove: "Αφαίρεση αυτών",
-  unknown: "Δεν υπάρχουν σε αυτό το άλμπουμ",
+  search: "Βρες ή πρόσθεσε",
+  clear: "Καθαρισμός",
+  clearSearch: "Καθαρισμός αναζήτησης",
+  bulk: "Για λίστες και εύρη αριθμών επίλεξε «Νέο πακετάκι».",
+  empty: {
+    all: "Δεν βρέθηκαν αυτοκόλλητα",
+    owned: "Δεν βρέθηκαν συλλεγμένα αυτοκόλλητα",
+    missing: "Δεν βρέθηκαν αυτοκόλλητα που λείπουν",
+    duplicates: "Δεν βρέθηκαν διπλά",
+  },
+  noMatch: (category, query) =>
+    query ? `${category} για "${query}"` : category,
   have: "Κολλημένο στο άλμπουμ!",
   missing: "Λείπει",
   spare: (n) => (n === 1 ? "+1 διπλό" : `+${n} διπλά`),
@@ -49,7 +57,6 @@ const el: AlbumStrings = {
   position: (n, total) => `Ενότητα ${n} από ${total}`,
   results: (n) =>
     n === 1 ? "Βρέθηκε 1 αυτοκόλλητο" : `Βρέθηκαν ${n} αυτοκόλλητα`,
-  none: "Κανένα αυτοκόλλητο δεν ταιριάζει.",
   badge: "Σήμα ομάδας",
   team: "Φωτογραφία ομάδας",
   coach: "Προπονητής",

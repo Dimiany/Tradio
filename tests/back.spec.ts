@@ -10,13 +10,16 @@ for (const width of [375, 1280]) {
       const back = button("Back");
       await page.goto("/en/");
       await button("Open album").click();
+      await expect(button("Change album")).toBeVisible();
+      await expect(back).toHaveCount(0);
+      await button("Sign in or create an account").click();
       await expect(back).toBeVisible();
       expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await back.focus();
       await expect(back).toBeFocused();
       await expect(back).toHaveCSS("outline-style", "solid");
       await page.keyboard.press("Enter");
-      await expect(button("Open album")).toBeVisible();
+      await expect(button("Change album")).toBeVisible();
       await button("Trades").click();
       await button("Sign in or create an account").click();
       await back.click();
@@ -42,3 +45,28 @@ for (const width of [375, 1280]) {
     },
   );
 }
+
+test("main tabs keep their content above the phone bar without Back", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/en/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const bar = button("Home").locator("..");
+  const footer = page.getByText("Saved on this device", { exact: true });
+  for (const name of ["Home", "My Albums", "Scan", "Trades", "Messages"]) {
+    await button(name).click();
+    await expect(button("Back")).toHaveCount(0);
+    await footer.evaluate((e) => e.scrollIntoView({ block: "end" }));
+    const last = (await footer.boundingBox())!;
+    expect(last.y + last.height).toBeLessThanOrEqual(
+      (await bar.boundingBox())!.y,
+    );
+  }
+  await button("My Albums").click();
+  await button("Change album").click();
+  await expect(button("Back")).toHaveCount(0);
+  await button("Close list").click();
+  await expect(button("Change album")).toBeVisible();
+});
