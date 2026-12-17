@@ -69,7 +69,6 @@ export const accountCopy = {
     consent: "Save this area for local matching",
     privacy:
       "Optional. Enable matching separately in Trades for each album. Changing or removing your area turns off matching for all albums. No GPS is used.",
-    name: "Use 2–30 characters. A display name is required.",
     conflict: "That name is taken. Please choose another.",
     session:
       "Your profile and collection sync with your account. You stay signed in on this device until you sign out.",
@@ -83,8 +82,6 @@ export const accountCopy = {
     copied: "Guest collection copied.",
     signOut: "Sign out",
     username: "Username",
-    usernameHelp:
-      "2–30 characters. Other collectors see this name. Offensive or misleading names are not allowed.",
     welcome: "Welcome!",
     welcomeText:
       "Choose the username other collectors will see. You can change it later in your profile.",
@@ -187,7 +184,6 @@ export const accountCopy = {
     consent: "Αποθήκευση περιοχής για τοπικές ανταλλαγές",
     privacy:
       "Προαιρετικό. Ενεργοποίησε τις προτάσεις για κάθε άλμπουμ στις Ανταλλαγές. Η αλλαγή ή η αφαίρεση περιοχής απενεργοποιεί τις προτάσεις για όλα τα άλμπουμ. Δεν χρησιμοποιείται GPS.",
-    name: "Γράψε 2–30 χαρακτήρες. Το όνομα είναι υποχρεωτικό.",
     conflict: "Το όνομα χρησιμοποιείται. Διάλεξε άλλο.",
     session:
       "Το προφίλ και η συλλογή συγχρονίζονται με τον λογαριασμό σου. Μένεις συνδεδεμένος σε αυτή τη συσκευή μέχρι να αποσυνδεθείς.",
@@ -201,8 +197,6 @@ export const accountCopy = {
     copied: "Η συλλογή αντιγράφηκε.",
     signOut: "Αποσύνδεση",
     username: "Όνομα χρήστη",
-    usernameHelp:
-      "2–30 χαρακτήρες. Το βλέπουν οι άλλοι συλλέκτες. Δεν επιτρέπονται προσβλητικά ή παραπλανητικά ονόματα.",
     welcome: "Καλώς ήρθες!",
     welcomeText:
       "Διάλεξε το όνομα που θα βλέπουν οι άλλοι συλλέκτες. Μπορείς να το αλλάξεις αργότερα στο προφίλ σου.",

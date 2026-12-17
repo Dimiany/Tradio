@@ -846,7 +846,6 @@ export function Onboarding({
               onChangeText={setAlias}
               onSubmitEditing={() => valid && !busy && save({}, 1)}
             />
-            <Text style={s.muted}>{t.usernameHelp}</Text>
           </>
         )}
         {step === 1 && (
@@ -1054,7 +1053,6 @@ export function ProfilePanel({
             setMessage("");
           }}
         />
-        <Text style={s.muted}>{valid ? t.usernameHelp : t.name}</Text>
         <Text style={s.strong}>{t.area}</Text>
         <AreaPicker
           value={area}
