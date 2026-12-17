@@ -43,7 +43,7 @@ export function Contact({ lang, back }: { lang: Language; back: () => void }) {
   );
 }
 
-type FormProps = { lang: Language } & (
+type FormProps = { lang: Language; albumName?: string } & (
   | { kind: "contact" }
   | { kind: "incident" | "album"; owner: string; sent: () => void }
 );
@@ -52,7 +52,7 @@ function RequestForm(props: FormProps) {
   const t = requestCopy[lang];
   const album = kind === "album";
   const [email, setEmail] = useState("");
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(props.albumName ?? "");
   const [count, setCount] = useState("");
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
@@ -180,7 +180,17 @@ function RequestForm(props: FormProps) {
   );
 }
 
-export function Support({ lang, owner }: { lang: Language; owner: string }) {
+export function Support({
+  lang,
+  owner,
+  albumOnly,
+  albumName,
+}: {
+  lang: Language;
+  owner: string;
+  albumOnly?: boolean;
+  albumName?: string;
+}) {
   const t = requestCopy[lang];
   const [version, setVersion] = useState(0);
   const refresh = () => setVersion((v) => v + 1);
@@ -204,8 +214,16 @@ export function Support({ lang, owner }: { lang: Language; owner: string }) {
   }, [owner, version]);
   return (
     <View style={column}>
-      <RequestForm lang={lang} owner={owner} kind="incident" sent={refresh} />
-      <RequestForm lang={lang} owner={owner} kind="album" sent={refresh} />
+      {!albumOnly && (
+        <RequestForm lang={lang} owner={owner} kind="incident" sent={refresh} />
+      )}
+      <RequestForm
+        lang={lang}
+        owner={owner}
+        kind="album"
+        albumName={albumName}
+        sent={refresh}
+      />
       <View style={s.card}>
         <View style={s.between}>
           <Text accessibilityRole="header" style={s.section}>

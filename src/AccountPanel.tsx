@@ -1,3 +1,5 @@
+import { AlbumPicker } from "./Overview";
+import { defaultAlbum } from "./catalogue";
 import { useEffect, useRef, useState } from "react";
 import {
   Modal,
@@ -758,14 +760,20 @@ function useTask(lang: Language) {
 // Wizard step per account, kept across remounts (e.g. a language switch).
 const resumeStep = new Map<string, number>();
 
-/** First sign-in wizard: username, optional area, terms, then a welcome. */
+/** First sign-in wizard: username, albums, optional area, terms, then a welcome. */
 export function Onboarding({
   owner,
+  followed,
+  saveAlbums,
+  request,
   lang,
   profile,
   done,
 }: {
   owner: string;
+  followed: string[];
+  saveAlbums: (ids: string[]) => Promise<void>;
+  request: (name: string) => void;
   lang: Language;
   profile: CloudProfile;
   done: (profile: CloudProfile) => void;
@@ -778,7 +786,14 @@ export function Onboarding({
   const [current, setCurrent] = useState(profile);
   const [step, setStep] = useState(resumeStep.get(owner) ?? 0);
   const { busy, run, status } = useTask(lang);
-  const steps = profile.termsAccepted ? 2 : 3;
+  const [picked, pick] = useState(followed);
+  const proceed = (ids: string[]) =>
+    run(async () => {
+      await saveAlbums(ids);
+      pick(ids);
+      go(2);
+    });
+  const steps = profile.termsAccepted ? 3 : 4;
   const go = (next: number) => {
     resumeStep.set(owner, next);
     setStep(next);
@@ -801,9 +816,9 @@ export function Onboarding({
     run(async () => {
       if (!profile.termsAccepted) await acceptTerms(owner);
       setCurrent((c) => ({ ...c, termsAccepted: true }));
-      go(3);
+      go(4);
     });
-  const back = step > 0 && step < 3 && (
+  const back = step > 0 && step < 4 && (
     <Button
       link
       icon="left"
@@ -812,11 +827,17 @@ export function Onboarding({
       action={() => go(step - 1)}
     />
   );
-  const title = [t.nameTitle, t.areaTitle, t.termsTitle, t.joinedTitle][step];
+  const title = [
+    t.nameTitle,
+    copy[lang].collect,
+    t.areaTitle,
+    t.termsTitle,
+    t.joinedTitle,
+  ][step];
   return (
     <View style={[s.body, { maxWidth: 560 }]}>
       <View style={[s.card, { gap: 20, padding: 24 }]}>
-        {step < 3 && (
+        {step < 4 && (
           <View style={{ gap: 10 }}>
             <View
               accessibilityRole="progressbar"
@@ -842,14 +863,14 @@ export function Onboarding({
             </Text>
           </View>
         )}
-        {step === 3 && (
+        {step === 4 && (
           <View style={{ alignItems: "center", paddingTop: 8 }}>
             <Avatar id={current.avatar} name={name} size={84} />
           </View>
         )}
         <Text
           accessibilityRole="header"
-          style={[s.title, step === 3 && { textAlign: "center" }]}
+          style={[s.title, step === 4 && { textAlign: "center" }]}
         >
           {title}
         </Text>
@@ -871,6 +892,24 @@ export function Onboarding({
         )}
         {step === 1 && (
           <>
+            <Text style={s.muted}>{copy[lang].chooseAlbums}</Text>
+            <AlbumPicker
+              multi
+              lang={lang}
+              followed={picked}
+              change={pick}
+              request={request}
+            />
+            <Button
+              link
+              disabled={busy}
+              label={copy[lang].skipAlbums}
+              action={() => proceed([defaultAlbum.id])}
+            />
+          </>
+        )}
+        {step === 2 && (
+          <>
             <Text style={[s.strong, { color: theme.brand }]}>{t.areaHint}</Text>
             <AreaPicker
               value={area}
@@ -891,7 +930,7 @@ export function Onboarding({
             </Text>
           </>
         )}
-        {step === 2 && (
+        {step === 3 && (
           <>
             <Check
               label={t.terms}
@@ -902,7 +941,7 @@ export function Onboarding({
             <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
           </>
         )}
-        {step === 3 && (
+        {step === 4 && (
           <Text
             style={[
               s.muted,
@@ -916,8 +955,8 @@ export function Onboarding({
         <View
           style={[
             s.between,
-            { flexWrap: "nowrap" },
-            step === 3 && { justifyContent: "center" },
+            { flexWrap: "wrap" },
+            step === 4 && { justifyContent: "center" },
           ]}
         >
           {back || <View />}
@@ -935,11 +974,20 @@ export function Onboarding({
               active
               trailing="arrow"
               label={t.next}
-              disabled={busy}
-              action={() => save({ area }, profile.termsAccepted ? 3 : 2)}
+              disabled={busy || !picked.length}
+              action={() => proceed(picked)}
             />
           )}
           {step === 2 && (
+            <Button
+              active
+              trailing="arrow"
+              label={t.next}
+              disabled={busy}
+              action={() => save({ area }, profile.termsAccepted ? 4 : 3)}
+            />
+          )}
+          {step === 3 && (
             <Button
               active
               trailing="arrow"
@@ -948,7 +996,7 @@ export function Onboarding({
               action={finish}
             />
           )}
-          {step === 3 && (
+          {step === 4 && (
             <Button
               active
               wide
@@ -961,7 +1009,7 @@ export function Onboarding({
             />
           )}
         </View>
-        {step < 3 && (
+        {step < 4 && (
           <View style={{ alignItems: "center" }}>
             <Button
               link

@@ -1,9 +1,11 @@
+import { readFollowed } from "./followed";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { defaultAlbum, findAlbum } from "./domain";
 import type { Language } from "./copy";
 import { readPages } from "./albumPages";
 
 export interface Preferences {
+  followed?: string[];
   pages: Record<string, number>;
   alias: string;
   lang: Language;
@@ -21,6 +23,7 @@ export async function readPreferences(owner?: string): Promise<Preferences> {
     value = {};
   }
   return {
+    followed: readFollowed(value?.followed),
     pages: readPages(value?.pages),
     alias: typeof value?.alias === "string" ? value.alias.slice(0, 30) : "",
     lang:

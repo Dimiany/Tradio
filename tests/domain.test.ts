@@ -677,3 +677,34 @@ test("request limits count Unicode characters and enforce email and sticker form
   for (const count of ["", "0", "-1", "1.2", "1e3", "100001"])
     assert.equal(stickerCount(count), null);
 });
+
+import {
+  activeAlbum,
+  defaultFollowed,
+  readFollowed,
+  toggleAlbum,
+} from "../src/followed";
+test("follow defaults use positive stock, then the default edition", () => {
+  assert.deepEqual(defaultFollowed({ "special-demo": { "1": 0 } }), [
+    "fifa-world-cup-2026",
+  ]);
+  assert.deepEqual(
+    defaultFollowed({ "special-demo": { "001": 1 }, "hoops-demo": { "1": 2 } }),
+    ["hoops-demo", "special-demo"],
+  );
+});
+test("follow preferences drop retired IDs and keep upcoming editions out of checklists", () => {
+  const soon = "euroleague-2026-27";
+  assert.equal(readFollowed("invalid"), undefined);
+  assert.equal(readFollowed(["retired"]), undefined);
+  assert.deepEqual(readFollowed([]), []);
+  const ids = readFollowed([soon, null, "retired", soon, "hoops-demo"])!;
+  assert.deepEqual(ids, ["hoops-demo", soon]);
+  assert.equal(activeAlbum(ids, "special-demo")?.id, "hoops-demo");
+  const removed = toggleAlbum(ids, "hoops-demo");
+  assert.equal(activeAlbum(removed, "hoops-demo"), undefined);
+  assert.equal(
+    activeAlbum(toggleAlbum(removed, "special-demo"), soon)?.id,
+    "special-demo",
+  );
+});

@@ -67,6 +67,8 @@ test("scan drafts stay with their album and pack commit is explicit", async ({
   await codes.fill("MEX 1, mex1, MEX 2");
   await expect(page.getByText("New numbers · 2")).toBeVisible();
   await button("Change album").click();
+  await button("Add album").click();
+  await button("Follow Sample special edition 2026").click();
   await button("Sample special edition 2026").click();
   await expect(codes).toHaveValue("");
   await button("Change album").click();

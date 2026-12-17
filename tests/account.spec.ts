@@ -66,7 +66,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   // Signed-out visitors only see the welcome page: no tabs, no collection.
   const welcome = async () => {
     await expect(page.getByText("Welcome to Tradio")).toBeVisible();
-    await expect(btn("Albums")).toHaveCount(0);
+    await expect(btn("My Albums")).toHaveCount(0);
     await expect(page.getByText(/ \/ 980/)).toHaveCount(0);
   };
   const menu = async (item: string) => {
@@ -150,11 +150,26 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await expect(btn("Create account")).toBeEnabled();
   await btn("Create account").click();
   await getCode("Confirm");
-  // First sign-in wizard: username, optional area, welcome. Terms were
+  // First sign-in wizard: username, albums, optional area, welcome. Terms were
   // accepted at sign-up, so there is no terms step.
-  await expect(page.getByText("Step 1 of 2")).toBeVisible();
+  await expect(page.getByText("Step 1 of 3")).toBeVisible();
   await expect(btn("Next")).toBeDisabled();
   await field("Username").fill(alias);
+  await btn("Next").click();
+  await expect(page.getByText("Which albums do you collect?")).toBeVisible();
+  const firstAlbum = page.getByRole("checkbox", {
+    name: "Panini FIFA World Cup 2026",
+  });
+  await field("Search albums").fill("Missing edition");
+  await page
+    .getByRole("link", { name: "Can't find your album?" })
+    .press("Enter");
+  await expect(field("Album name")).toHaveValue("Missing edition");
+  await btn("Back").click();
+  await field("Search albums").fill("");
+  await firstAlbum.click();
+  await expect(btn("Next")).toBeDisabled();
+  await firstAlbum.click();
   await btn("Next").click();
   await field("Country").selectOption("cy");
   await field("City").selectOption("limassol");
@@ -162,8 +177,11 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
     page.getByText("Members near Limassol will find you."),
   ).toBeVisible();
   await btn("Back").click();
+  await expect(firstAlbum).toBeChecked();
+  await btn("Back").click();
   await expect(field("Username")).toHaveValue(alias);
   await btn("Next").click();
+  await btn("Skip").click();
   await btn("Next").click();
   await expect(
     page.getByText("Welcome to the biggest and most modern swap community!"),
@@ -188,7 +206,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
     page.getByText("No reciprocal trades for this album yet."),
   ).toBeVisible();
   await expect(page.getByText("Demo", { exact: true })).toHaveCount(0);
-  await btn("Albums").click();
+  await btn("My Albums").click();
   await expect(page.getByText("0 / 980")).toBeVisible();
   // Quick add works whatever section is open.
   const quick = async (target: Page, code: string) => {
@@ -214,7 +232,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   ).toBeVisible();
   const other = (name: string) =>
     second.getByRole("button", { name, exact: true }).first();
-  await other("Albums").click();
+  await other("My Albums").click();
   await expect(second.getByText("1 / 980")).toBeVisible();
   await quick(page, "FWC 1");
   await expect(page.getByText("2 / 980")).toBeVisible();
@@ -250,7 +268,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
       "Save an alias and a swap area in Profile to enable matching.",
     ),
   ).toBeVisible();
-  await btn("Albums").click();
+  await btn("My Albums").click();
   await expect(page.getByText("2 / 980")).toBeVisible();
   // The session survives a reload. Signing out returns to the welcome page.
   await page.reload();
