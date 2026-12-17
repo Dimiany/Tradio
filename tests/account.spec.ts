@@ -168,15 +168,23 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await expect(firstAlbum).not.toBeChecked();
   await expect(btn("Next")).toBeDisabled();
   await firstAlbum.click();
-  await secondAlbum.click();
+  await secondAlbum.press("Space");
   await expect(firstAlbum).toBeChecked();
   await expect(secondAlbum).toBeChecked();
+  await page.setViewportSize({ width: 320, height: 780 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
   await btn("Ελληνικά").click();
   await expect(
     page.getByRole("checkbox", { name: "Panini Παγκόσμιο Κύπελλο FIFA 2026" }),
   ).toBeChecked();
   await expect(secondAlbum).toBeChecked();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
   await btn("English").click();
+  await page.setViewportSize({ width: 1280, height: 720 });
   // The request route unmounts the wizard before the picks have been saved.
   await field("Search albums").fill("Missing edition");
   await page

@@ -223,6 +223,7 @@ export function AlbumPicker({
         .filter((a) => multi || !followed.includes(a.id))
         .map((a) => {
           const checked = followed.includes(a.id);
+          const toggle = () => change(toggleAlbum(followed, a.id));
           const title =
             albumTitle(a, lang) +
             (a.status === "coming-soon" ? " · " + t.comingSoon : "");
@@ -233,7 +234,18 @@ export function AlbumPicker({
               accessibilityState={multi ? { checked } : undefined}
               aria-checked={multi ? checked : undefined}
               accessibilityLabel={multi ? title : t.follow + " " + title}
-              onPress={() => change(toggleAlbum(followed, a.id))}
+              // React Native Web only handles Enter for role="checkbox".
+              onKeyDown={(event) => {
+                if (
+                  !multi ||
+                  Platform.OS !== "web" ||
+                  event.nativeEvent.key !== " "
+                )
+                  return;
+                event.preventDefault();
+                if (!event.nativeEvent.repeat) toggle();
+              }}
+              onPress={toggle}
               style={({ pressed }) => [
                 s.tile,
                 {
