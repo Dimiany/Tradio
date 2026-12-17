@@ -136,7 +136,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await field("Password").fill(password);
   // The terms open over the form without losing what was typed.
   await btn("Terms of use").click();
-  await btn("Back").click();
+  await btn("Close").click();
   await expect(field("Email")).toHaveValue(email);
   // Sign-up waits for a matching confirmation and accepted terms.
   await field("Confirm password").fill(password + "x");

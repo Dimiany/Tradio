@@ -15,7 +15,8 @@ import {
 import { expo } from "../app.json";
 import { Access } from "./AccountPanel";
 import type { Language, Strings } from "./copy";
-import { LegalLinks, LegalPage } from "./Legal";
+import { LegalDialog, LegalLinks, LegalPage } from "./Legal";
+import type { LegalDoc } from "./legalCopy";
 import type { Tab } from "./Navigation";
 import { album, styles as s, theme } from "./styles";
 import { TradeScene } from "./TradeScene";
@@ -382,14 +383,14 @@ function Eyebrow({ text }: { text: string }) {
 function FormPane({
   lang,
   t,
-  go,
   wide,
 }: {
   lang: Language;
   t: Strings;
-  go: (tab: Tab) => void;
   wide: boolean;
 }) {
+  // The documents open over the form, so nothing typed is lost.
+  const [reading, read] = useState<LegalDoc | null>(null);
   return (
     <View
       style={{ gap: 22, width: "100%", maxWidth: 420, alignSelf: "center" }}
@@ -407,8 +408,9 @@ function FormPane({
       </View>
       <Access lang={lang} plain />
       <View style={{ gap: 6 }}>
-        <LegalLinks lang={lang} open={go} />
+        <LegalLinks lang={lang} open={read} />
       </View>
+      <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
     </View>
   );
 }
@@ -541,7 +543,7 @@ export function Welcome({
             <View
               style={{ flex: 1, justifyContent: "center", paddingVertical: 24 }}
             >
-              <FormPane lang={lang} t={t} go={go} wide />
+              <FormPane lang={lang} t={t} wide />
             </View>
           </View>
         </View>
@@ -606,7 +608,7 @@ export function Welcome({
           elevation: 4,
         }}
       >
-        <FormPane lang={lang} t={t} go={go} wide={false} />
+        <FormPane lang={lang} t={t} wide={false} />
       </View>
       <View
         style={{

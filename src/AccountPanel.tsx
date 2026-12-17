@@ -32,7 +32,7 @@ import {
 import { readLibrary } from "./storage";
 import { type Library, summarize } from "./domain";
 import { Avatar, AvatarPicker } from "./Avatar";
-import { LegalLinks, LegalPage } from "./Legal";
+import { LegalDialog, LegalLinks } from "./Legal";
 import { passwordChecks, passwordOk } from "./password";
 import { AreaPicker } from "./AreaPicker";
 import { areaName } from "./areas";
@@ -384,40 +384,10 @@ export function Access({
             checked={terms}
             toggle={() => acceptTermsBox(!terms)}
           />
-          {/* The texts open over the form, so nothing typed is lost. */}
-          <LegalLinks lang={lang} open={read} />
-          <Modal
-            visible={!!reading}
-            animationType="slide"
-            transparent
-            onRequestClose={() => read(null)}
-          >
-            <View
-              style={{
-                flex: 1,
-                backgroundColor: "rgba(15,27,61,0.55)",
-                justifyContent: "center",
-                padding: 16,
-              }}
-            >
-              <ScrollView
-                style={{
-                  maxWidth: 760,
-                  width: "100%",
-                  alignSelf: "center",
-                  maxHeight: "90%",
-                }}
-              >
-                {reading && (
-                  <LegalPage
-                    doc={reading}
-                    lang={lang}
-                    back={() => read(null)}
-                  />
-                )}
-              </ScrollView>
-            </View>
-          </Modal>
+          {/* The texts open over the form, so nothing typed is lost. The
+              welcome page shows the links once, under the form. */}
+          {!plain && <LegalLinks lang={lang} open={read} />}
+          <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
         </>
       )}
       {verify && emailLinks && (
@@ -651,7 +621,7 @@ function useTask(lang: Language) {
 }
 
 /** First sign-in: choose a username and accept the terms before using the app. */
-// Wizard step per account, kept when a legal page briefly replaces the wizard.
+// Wizard step per account, kept across remounts (e.g. a language switch).
 const resumeStep = new Map<string, number>();
 
 /** First sign-in wizard: username, optional area, terms, then a welcome. */
@@ -660,15 +630,14 @@ export function Onboarding({
   lang,
   profile,
   done,
-  read,
 }: {
   owner: string;
   lang: Language;
   profile: CloudProfile;
   done: (profile: CloudProfile) => void;
-  read: (doc: LegalDoc) => void;
 }) {
   const t = accountCopy[lang];
+  const [reading, read] = useState<LegalDoc | null>(null);
   const [alias, setAlias] = useState(profile.alias ?? "");
   const [area, setArea] = useState<Area>(profile.area);
   const [agreed, agree] = useState(profile.termsAccepted);
@@ -799,6 +768,7 @@ export function Onboarding({
               toggle={() => agree(!agreed)}
             />
             <LegalLinks lang={lang} open={read} />
+            <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
           </>
         )}
         {step === 3 && (
