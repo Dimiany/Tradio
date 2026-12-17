@@ -33,8 +33,12 @@ export function layout(page: Page, lang: Language) {
     );
   }
   async function screen(last: Locator) {
-    await last.evaluate((e) => e.scrollIntoView({ block: "end" }));
-    await visible(last);
+    // Panels can grow after the first paint (for example the profile's local
+    // stock section), so scroll again until the layout settles.
+    await expect(async () => {
+      await last.evaluate((e) => e.scrollIntoView({ block: "end" }));
+      await visible(last);
+    }).toPass({ timeout: 15_000 });
     const box = await bounds(bar);
     expect(box.y + box.height).toBeLessThanOrEqual(
       page.viewportSize()!.height - 34,
