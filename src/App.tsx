@@ -52,7 +52,6 @@ import {
   type Preferences,
 } from "./preferences";
 
-type Activity = { album: Album; items: string[]; delta: 1 | -1 };
 /**
  * Device-only guest collections exist for automated browser tests only.
  * Public builds show the welcome page until the visitor signs in.
@@ -91,7 +90,6 @@ function Dashboard({ owner }: { owner?: string }) {
   const [packets, setPackets] = useState<Partial<Record<Album["id"], string>>>(
     {},
   );
-  const [activity, log] = useState<Activity[]>([]);
   const { lang } = prefs;
   const t = copy[lang];
   const album = findAlbum(prefs.album) ?? defaultAlbum;
@@ -228,7 +226,6 @@ function Dashboard({ owner }: { owner?: string }) {
   async function adjust(items: string[], delta: 1 | -1) {
     const next = change(album, stock, items, delta);
     if (!(await commit({ ...library, [album.id]: next }))) return false;
-    log((previous) => [{ album, items, delta }, ...previous].slice(0, 5));
     return true;
   }
   function select(a: Album, f: Filter = "all") {
@@ -320,43 +317,6 @@ function Dashboard({ owner }: { owner?: string }) {
                 </View>
               )}
             </View>
-            <View style={s.card}>
-              <View style={s.between}>
-                <Text style={s.section}>{t.history}</Text>
-                <Text style={s.muted}>{t.now}</Text>
-              </View>
-              {!activity.length && (
-                <View style={s.row}>
-                  <Badge name="history" />
-                  <View style={{ flex: 1, gap: 3 }}>
-                    <Text style={s.strong}>
-                      {Object.keys(library).length ? t.idle : t.start}
-                    </Text>
-                    <Text style={s.muted}>
-                      {Object.keys(library).length ? t.idleTip : t.tip}
-                    </Text>
-                  </View>
-                </View>
-              )}
-              {activity.map(({ album: a, items, delta }, i) => (
-                <View key={i} style={s.row}>
-                  <Badge name={delta === 1 ? "plus" : "missing"} />
-                  <View style={{ flex: 1, gap: 4 }}>
-                    <Text style={s.strong}>
-                      {delta === 1 ? t.saved : t.removed} · {items.length} ·{" "}
-                      {a[lang]}
-                    </Text>
-                    <Text style={s.muted} numberOfLines={1}>
-                      {items
-                        .slice(0, 12)
-                        .map((code) => "#" + code)
-                        .join(", ")}
-                      {items.length > 12 ? "…" : ""}
-                    </Text>
-                  </View>
-                </View>
-              ))}
-            </View>
           </>
         )}
         {(tab === "albums" ||
@@ -409,7 +369,7 @@ function Dashboard({ owner }: { owner?: string }) {
             undo={
               undo
                 ? async () => {
-                    if (await commit(undo, false)) log((prev) => prev.slice(1));
+                    await commit(undo, false);
                   }
                 : undefined
             }
