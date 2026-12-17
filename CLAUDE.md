@@ -53,7 +53,7 @@ CI (`.github/workflows/`) runs gitleaks, `npm audit --audit-level=high`, format,
 
 - Display brand **Tradio** (`tradio.gr`); package names and slugs stay unchanged.
 - **No age limit** (17 December 2026). Minors (under-15 consent, DSA) are a question for the legal review in `docs/legal-review.md`; do not reintroduce an age gate.
-- The league name in the basketball album title is accepted by the owner.
+- The league name in the basketball album title is accepted by the owner. Catalogue sticker names are shown as printed, publisher names included (owner, 17 December 2026).
 - The non-affiliation statement stays in the terms and the sign-up checkbox; the footer line was removed at the owner's request.
 - Planned: admin cockpit as a separate site at `admin.tradio.gr` (aggregates only, plus report moderation), SEO for the welcome page, custom SMTP, a `tradio-staging` Worker.
 
