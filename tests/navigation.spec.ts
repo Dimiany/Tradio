@@ -76,13 +76,27 @@ test("scan drafts stay with their album, pack commit is explicit, undo restores 
 });
 test("terms and privacy are readable without an account", async ({ page }) => {
   await page.goto("/");
+  // From the welcome page the documents open in a dialog over the form.
   await page.getByRole("button", { name: "Privacy notice" }).click();
-  await expect(page).toHaveURL(/#privacy$/);
   await expect(
     page.getByText(/Hellenic Data Protection Authority/),
   ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Close", exact: true })
+    .first()
+    .click();
+  await expect(
+    page.getByText(/Hellenic Data Protection Authority/),
+  ).toBeHidden();
   await page.getByRole("button", { name: "Terms of use" }).click();
+  await expect(page.getByText(/one account per person/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByText(/one account per person/)).toBeHidden();
+  // Direct links stay readable as pages, with a way back.
+  await page.goto("/#terms");
   await expect(page.getByText(/one account per person/)).toBeVisible();
   await page.getByRole("button", { name: "Ελληνικά" }).first().click();
   await expect(page.getByText(/Ένας λογαριασμός ανά άτομο/)).toBeVisible();
+  await page.getByRole("button", { name: "Κλείσιμο" }).first().click();
+  await expect(page.getByText(/Ένας λογαριασμός ανά άτομο/)).toBeHidden();
 });

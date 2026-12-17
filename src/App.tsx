@@ -17,8 +17,8 @@ import { AlbumGrid, type Filter } from "./AlbumGrid";
 import { Pack } from "./Screens";
 import { CollectorMatches } from "./CollectorMatches";
 import { TradesScreen } from "./TradeScreens";
-import { LegalLinks, LegalPage } from "./Legal";
-import { legalCopy } from "./legalCopy";
+import { LegalDialog, LegalLinks, LegalPage } from "./Legal";
+import { legalCopy, type LegalDoc } from "./legalCopy";
 import { Overview, Selector } from "./Overview";
 import { Badge, Button, Icon } from "./ui";
 import {
@@ -66,6 +66,8 @@ function Dashboard({ owner }: { owner?: string }) {
   const { width } = useWindowDimensions();
   const { tab, param, go } = useNavigation();
   const [cloud, setCloud] = useState<CloudProfile | null>(null);
+  // Terms and privacy open over the current screen from the footer.
+  const [reading, read] = useState<LegalDoc | null>(null);
   const [email, setEmail] = useState("");
   const chat = useChat(owner);
   const [prefs, setPrefs] = useState<Preferences>({
@@ -210,7 +212,6 @@ function Dashboard({ owner }: { owner?: string }) {
             lang={lang}
             profile={cloud}
             done={setCloud}
-            read={navigate}
           />
         )}
       </ScrollView>
@@ -505,10 +506,11 @@ function Dashboard({ owner }: { owner?: string }) {
           <SettingsPanel owner={owner} lang={lang} setLanguage={setLanguage} />
         )}
         {(tab === "terms" || tab === "privacy") && (
-          <LegalPage doc={tab} lang={lang} />
+          <LegalPage doc={tab} lang={lang} back={() => navigate("home")} />
         )}
         <View style={{ gap: 6, paddingTop: 8 }}>
-          <LegalLinks lang={lang} open={navigate} />
+          <LegalLinks lang={lang} open={read} />
+          <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
           <Text style={[s.muted, { textAlign: "center", fontSize: 12 }]}>
             {owner ? t.cloud : t.localOnly}
           </Text>

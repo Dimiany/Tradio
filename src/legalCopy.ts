@@ -10,10 +10,15 @@ type Page = { title: string; updated: string; sections: Section[] };
 const controller = "[Controller legal name and address]";
 const contact = "[privacy@tradio.gr]";
 
-const en: Record<LegalDoc, Page> & { draft: string; back: string } = {
+const en: Record<LegalDoc, Page> & {
+  draft: string;
+  back: string;
+  close: string;
+} = {
   draft:
     "Draft for legal review. Bracketed details are placeholders and the text may change before launch.",
   back: "Back",
+  close: "Close",
   terms: {
     title: "Terms of use",
     updated: "Version 1 · 17 December 2026",
@@ -137,6 +142,7 @@ const el: typeof en = {
   draft:
     "Προσχέδιο προς νομικό έλεγχο. Τα στοιχεία σε αγκύλες είναι προσωρινά και το κείμενο μπορεί να αλλάξει πριν από την κυκλοφορία.",
   back: "Πίσω",
+  close: "Κλείσιμο",
   terms: {
     title: "Όροι χρήσης",
     updated: "Έκδοση 1 · 17 Δεκεμβρίου 2026",
