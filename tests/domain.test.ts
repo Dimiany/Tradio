@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { albums, change, summarize, decode, reciprocal } from "../src/domain";
 import { inventoryPatch, snapshot } from "../src/inventoryPatch";
+import { stripOAuthError } from "../src/oauthReturn";
 test("sync preserves edition codes and sends only absolute changes", () => {
   const before = {
     "hoops-demo": { "1": 1 },
@@ -351,4 +352,29 @@ test("areas: countries own their cities and every code exists in the database", 
     .join("\n");
   for (const code of areaCodes)
     assert.match(sql, new RegExp(`\\('${code}'\\)`));
+});
+
+test("a failed Google return loses its error parameters and keeps the rest", () => {
+  assert.deepEqual(stripOAuthError("/", "", "#albums"), {
+    failed: false,
+    address: "",
+  });
+  assert.deepEqual(stripOAuthError("/", "?code=abc", ""), {
+    failed: false,
+    address: "",
+  });
+  assert.deepEqual(
+    stripOAuthError(
+      "/",
+      "?error=access_denied&error_code=403&error_description=Denied&ref=x",
+      "#albums",
+    ),
+    { failed: true, address: "/?ref=x#albums" },
+  );
+  assert.deepEqual(
+    stripOAuthError("/", "", "#error=server_error&error_description=Oops"),
+    { failed: true, address: "/" },
+  );
+  // App routes that merely contain the word are not errors.
+  assert.equal(stripOAuthError("/", "", "#chat/errors").failed, false);
 });

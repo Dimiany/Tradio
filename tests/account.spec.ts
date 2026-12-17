@@ -120,6 +120,17 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   }
   await page.goto("/#albums");
   await welcome();
+  if (process.env.EXPO_PUBLIC_AUTH_GOOGLE === "1") {
+    // The local stack has no Google provider: check only that the button
+    // starts a PKCE authorization, then come back.
+    const authorize = page.waitForRequest(/\/auth\/v1\/authorize\?/);
+    await btn("Continue with Google").click();
+    const started = new URL((await authorize).url());
+    expect(started.searchParams.get("provider")).toBe("google");
+    expect(started.searchParams.get("code_challenge")).toBeTruthy();
+    await page.goto("/#albums");
+    await welcome();
+  }
   await page.getByRole("tab", { name: "Create account" }).click();
   await field("Email").fill(email);
   await field("Password").fill(password);

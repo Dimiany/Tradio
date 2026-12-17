@@ -14,6 +14,9 @@ export const accountCopy = {
     offline: "Guest mode. Accounts are available when Supabase is configured.",
     invalid: "Account configuration is invalid. Guest mode is still available.",
     login: "Sign in",
+    or: "or",
+    google: "Continue with Google",
+    googleFailed: "Google sign-in did not finish. Try again or use your email.",
     signup: "Create account",
     modes: "Sign in or create an account",
     show: "Show password",
@@ -127,6 +130,10 @@ export const accountCopy = {
     invalid:
       "Σφάλμα ρυθμίσεων λογαριασμού. Η λειτουργία επισκέπτη παραμένει διαθέσιμη.",
     login: "Σύνδεση",
+    or: "ή",
+    google: "Συνέχεια με Google",
+    googleFailed:
+      "Η σύνδεση με Google δεν ολοκληρώθηκε. Δοκίμασε ξανά ή χρησιμοποίησε το email σου.",
     signup: "Δημιουργία λογαριασμού",
     modes: "Σύνδεση ή δημιουργία λογαριασμού",
     show: "Εμφάνιση κωδικού",

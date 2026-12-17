@@ -8,6 +8,15 @@ The server keeps email in Auth. The profile functions `collector_profile` and `s
 
 Sessions persist on the device (localStorage on the web, AsyncStorage on phones), so collectors stay signed in across reloads and restarts. **Sign out** removes the stored session. See [the decision record](../docs/decisions/2026-12-16-persistent-sessions.md). On account changes the app discards editing state, drafts, undo and activity. Guest and legacy inventory data remain unencrypted on the device. Encrypted native persistence and shared-device cleanup are future work.
 
+## Google sign-in
+
+The web app shows **Continue with Google** when it is built with `EXPO_PUBLIC_AUTH_GOOGLE=1`. Native apps do not offer it yet. The button starts a PKCE authorization and returns to the site root, so the return address (`https://tradio.gr/`) must match the allowed redirects. A cancelled or failed return shows a message and removes the error parameters from the address.
+
+- Google sends no terms acceptance, so a new Google account opens the first-sign-in wizard with the terms step. Search, trades and chat stay closed until the terms are accepted and a username is chosen.
+- Enable the provider in Auth with the OAuth client ID and secret. The secret stays outside Git: pass it as `env(...)` in the configuration used for `config push`. Each project needs its own OAuth client, with the redirect URI `https://<project ref>.supabase.co/auth/v1/callback`.
+- In Google Cloud, the consent screen links to `https://tradio.gr/#privacy` and `https://tradio.gr/#terms`, and lists `tradio.gr` and the Supabase project domain as authorized domains.
+- Supabase Auth stores what Google returns: email, Google account ID, name and picture link. The app does not show the name or the picture.
+
 ## Inventory sync
 
 - Apply the migrations in order. The second seeds codes for the two demo editions. Keep these aligned with the app until a catalogue importer replaces the fixtures.

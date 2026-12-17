@@ -4,12 +4,30 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 import type { Language } from "./copy";
+import { stripOAuthError } from "./oauthReturn";
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const emailLinks = process.env.EXPO_PUBLIC_AUTH_EMAIL_MODE === "link";
 const web = Platform.OS === "web" && typeof window !== "undefined";
+/** Google sign-in: web only, switched on per build with EXPO_PUBLIC_AUTH_GOOGLE=1. */
+export const googleSignIn = web && process.env.EXPO_PUBLIC_AUTH_GOOGLE === "1";
 const linkBrowser = emailLinks && web;
+// Email links and Google both return to the web app with a one-time code that
+// the client exchanges for a session (PKCE).
+const pkceBrowser = linkBrowser || googleSignIn;
+/**
+ * True when the browser came back from a cancelled or failed Google sign-in.
+ * The error parameters are removed from the address before the client starts,
+ * so they are shown once and not kept in history.
+ */
+export const oauthFailed = googleSignIn && takeOAuthError();
+function takeOAuthError() {
+  const { pathname, search, hash } = window.location;
+  const { failed, address } = stripOAuthError(pathname, search, hash);
+  if (failed) window.history.replaceState(null, "", address);
+  return failed;
+}
 // Sessions persist so collectors stay signed in across reloads and restarts:
 // localStorage on the web, AsyncStorage on phones. Signing out clears them.
 // Trade-off recorded in docs/decisions/2026-12-16-persistent-sessions.md.
@@ -29,8 +47,8 @@ export const accounts =
         auth: {
           persistSession: true,
           storage: web ? window.localStorage : AsyncStorage,
-          ...(linkBrowser ? { flowType: "pkce" as const } : {}),
-          detectSessionInUrl: linkBrowser,
+          ...(pkceBrowser ? { flowType: "pkce" as const } : {}),
+          detectSessionInUrl: pkceBrowser,
           autoRefreshToken: true,
         },
       })
@@ -141,6 +159,18 @@ export const saveAvatar = (owner: string, avatar: string | null) =>
 export async function deleteAccount(owner: string) {
   await call("delete_account", { p_owner: owner });
   await accounts?.auth.signOut({ scope: "local" });
+}
+/**
+ * Leaves the page for Google and comes back to the app root with a PKCE code.
+ * The return address must be allowed in the Supabase Auth redirect list.
+ */
+export async function signInWithGoogle() {
+  if (!accounts || !googleSignIn) throw new Error("Google sign-in is off");
+  const { error } = await accounts.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: window.location.origin + "/" },
+  });
+  if (error) throw error;
 }
 export async function accountEmail() {
   const { data } = (await accounts?.auth.getSession()) ?? { data: null };
