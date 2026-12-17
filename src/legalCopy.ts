@@ -96,6 +96,7 @@ const en: Record<LegalDoc, Page> & {
           "Trades: proposals, reservations, confirmations, cancellations, ratings and reports.",
           "Chat: messages, friend requests, blocks and message reports. A report keeps a copy of the reported text for moderators.",
           "Security: timestamps of recent requests to enforce rate limits, and request IDs that prevent duplicate actions.",
+          "Activity: the dates (not times) on which you changed your collection, acted on a trade or sent a message. The app sends nothing extra for this: the server notes the date when it saves your action.",
         ],
       },
       {
@@ -104,6 +105,7 @@ const en: Record<LegalDoc, Page> & {
           "To provide your account, collection sync, search, trades and chat (performance of our agreement with you).",
           "To show your area and approximate distance for matching, only with your consent. You can remove the area at any time in Profile.",
           "To keep collectors safe and prevent abuse through rate limits, blocks, reports and moderation (our legitimate interest).",
+          "To count how many collectors use Tradio each day, week and month, and how many sign up, trade and chat, so we can run and improve the service (our legitimate interest). These counts are daily totals that do not identify anyone. We do not build individual activity profiles or use them for advertising.",
         ],
       },
       {
@@ -118,6 +120,7 @@ const en: Record<LegalDoc, Page> & {
         title: "How long we keep it",
         body: [
           "Chat messages are deleted after 90 days unless the two collectors have an open trade or report. Request IDs are deleted after seven days.",
+          "Activity dates are deleted after 30 days, and at once when you delete your account. The daily totals made from them contain no personal data and are kept.",
           "When you delete your account, we erase your email, username, avatar, area, collection, friends, blocks and conversations. Completed trades, ratings and reports stay so the other collector keeps their history. They show you as “Deleted collector”.",
         ],
       },
@@ -220,6 +223,7 @@ const el: typeof en = {
           "Ανταλλαγές: προτάσεις, δεσμεύσεις, επιβεβαιώσεις, ακυρώσεις, βαθμολογίες και αναφορές.",
           "Chat: μηνύματα, αιτήματα φιλίας, αποκλεισμοί και αναφορές μηνυμάτων. Μια αναφορά κρατά αντίγραφο του κειμένου για τους συντονιστές.",
           "Ασφάλεια: χρόνοι πρόσφατων αιτημάτων για τα όρια χρήσης και αναγνωριστικά αιτημάτων που αποτρέπουν διπλές ενέργειες.",
+          "Δραστηριότητα: οι ημερομηνίες (όχι οι ώρες) στις οποίες άλλαξες τη συλλογή σου, έκανες κάτι σε μια ανταλλαγή ή έστειλες μήνυμα. Η εφαρμογή δεν στέλνει τίποτα επιπλέον γι' αυτό: ο server σημειώνει την ημερομηνία όταν αποθηκεύει την ενέργειά σου.",
         ],
       },
       {
@@ -228,6 +232,7 @@ const el: typeof en = {
           "Για τον λογαριασμό, τον συγχρονισμό της συλλογής, την αναζήτηση, τις ανταλλαγές και το chat (εκτέλεση της συμφωνίας μας μαζί σου).",
           "Για να εμφανίζουμε την περιοχή και την κατά προσέγγιση απόσταση στις προτάσεις, μόνο με τη συγκατάθεσή σου. Μπορείς να αφαιρέσεις την περιοχή οποτεδήποτε από το Προφίλ.",
           "Για την ασφάλεια των συλλεκτών και την αποτροπή καταχρήσεων, με όρια χρήσης, αποκλεισμούς, αναφορές και συντονισμό (έννομο συμφέρον).",
+          "Για να μετράμε πόσοι συλλέκτες χρησιμοποιούν το Tradio κάθε ημέρα, εβδομάδα και μήνα, και πόσοι εγγράφονται, ανταλλάσσουν και συνομιλούν, ώστε να λειτουργούμε και να βελτιώνουμε την υπηρεσία (έννομο συμφέρον). Οι μετρήσεις αυτές είναι ημερήσια σύνολα που δεν ταυτοποιούν κανέναν. Δεν φτιάχνουμε ατομικά προφίλ δραστηριότητας ούτε τα χρησιμοποιούμε για διαφήμιση.",
         ],
       },
       {
@@ -242,6 +247,7 @@ const el: typeof en = {
         title: "Πόσο τα κρατάμε",
         body: [
           "Τα μηνύματα διαγράφονται μετά από 90 ημέρες, εκτός αν οι δύο συλλέκτες έχουν ανοιχτή ανταλλαγή ή αναφορά. Τα αναγνωριστικά αιτημάτων διαγράφονται μετά από επτά ημέρες.",
+          "Οι ημερομηνίες δραστηριότητας διαγράφονται μετά από 30 ημέρες, και αμέσως όταν διαγράφεις τον λογαριασμό σου. Τα ημερήσια σύνολα που προκύπτουν από αυτές δεν περιέχουν προσωπικά δεδομένα και διατηρούνται.",
           "Όταν διαγράφεις τον λογαριασμό σου, σβήνουμε το email, το όνομα χρήστη, το avatar, την περιοχή, τη συλλογή, τους φίλους, τους αποκλεισμούς και τις συνομιλίες σου. Οι ολοκληρωμένες ανταλλαγές, οι βαθμολογίες και οι αναφορές μένουν, ώστε ο άλλος συλλέκτης να κρατά το ιστορικό του. Εμφανίζεσαι ως «Διαγραμμένος συλλέκτης».",
         ],
       },
