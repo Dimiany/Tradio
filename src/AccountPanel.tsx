@@ -260,7 +260,7 @@ export function Access({
           accessibilityLabel={t.modes}
           style={{
             flexDirection: "row",
-            backgroundColor: theme.brandSoft,
+            backgroundColor: plain ? theme.welcome.soft : theme.brandSoft,
             borderRadius: 14,
             padding: 4,
             gap: 4,
@@ -432,6 +432,7 @@ export function Access({
         <Button
           active
           wide={plain}
+          colors={plain ? { bg: theme.welcome.brand, fg: "white" } : undefined}
           trailing={mode === "signup" ? "arrow" : undefined}
           disabled={disabled}
           label={
@@ -457,6 +458,11 @@ export function Access({
             <Button
               link
               disabled={busy}
+              colors={
+                plain
+                  ? { bg: "transparent", fg: theme.welcome.brand }
+                  : undefined
+              }
               label={t.reset}
               action={() => switchTo("send")}
             />

@@ -3,6 +3,17 @@ import { StyleSheet } from "react-native";
 // for primary actions, sunflower for highlights and mint for success. The
 // album keeps its own palette below. Every text pairing is at least 4.5:1.
 export const theme = {
+  // Public welcome page only. Keep the signed-in palette unchanged.
+  welcome: {
+    brand: "#6036c9",
+    soft: "#efeaff",
+    surface: "#f7f6fc",
+    line: "#e5e2ef",
+    lime: "#b9ed62",
+    success: "#376111",
+    have: "#f1fbe2",
+    haveEdge: "#cce8a6",
+  },
   brand: "#c8371d",
   // Bright coral for large shapes and illustration only, never body text.
   coral: "#ff6b4a",

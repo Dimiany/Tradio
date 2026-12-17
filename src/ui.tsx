@@ -57,7 +57,10 @@ export function Icon({
     </Svg>
   );
 }
-export function Mark() {
+export function Mark({
+  front = blue,
+  back = album.lime,
+}: { front?: string; back?: string } = {}) {
   return (
     <Svg width={38} height={38} viewBox="0 0 40 40">
       <Rect
@@ -68,7 +71,7 @@ export function Mark() {
         rx="6"
         rotation={-12}
         origin="17,21"
-        fill={album.lime}
+        fill={back}
       />
       <Rect
         x="10"
@@ -78,7 +81,7 @@ export function Mark() {
         rx="6"
         rotation={8}
         origin="23,19"
-        fill={blue}
+        fill={front}
       />
       <Path
         d="M16 15h14l-4-4M30 22H16l4 4"

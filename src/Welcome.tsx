@@ -1,451 +1,138 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
-  AccessibilityInfo,
-  Animated,
-  Easing,
-  Platform,
   Pressable,
   ScrollView,
   Text,
   View,
   useWindowDimensions,
-  type StyleProp,
-  type ViewStyle,
+  type PressableStateCallbackType,
 } from "react-native";
 import { expo } from "../app.json";
 import { Access } from "./AccountPanel";
+import { SectionProgress, StickerFace } from "./AlbumView";
+import { CollectorResult, TradeSummary } from "./TradeScreens";
+import { tradeCopy } from "./tradeCopy";
 import type { Language, Strings } from "./copy";
 import { LegalDialog, LegalLinks, LegalPage } from "./Legal";
 import type { LegalDoc } from "./legalCopy";
 import type { Tab } from "./Navigation";
-import { album, styles as s, theme } from "./styles";
-import { TradeScene } from "./TradeScene";
-import { Badge, Icon, Mark, type Glyph } from "./ui";
+import { styles as s, theme } from "./styles";
+import { Badge, Icon, Mark } from "./ui";
 
-const native = Platform.OS !== "web";
+const palette = theme.welcome;
+const focus = (state: PressableStateCallbackType) =>
+  (state as { focused?: boolean }).focused
+    ? {
+        outlineWidth: 3,
+        outlineStyle: "solid" as const,
+        outlineColor: palette.brand,
+        outlineOffset: 3,
+      }
+    : null;
 
-/** True when the person asked the system for less motion. */
-function useReducedMotion() {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    let live = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then(
-      (on) => live && setReduced(on),
-    );
-    const sub = AccessibilityInfo.addEventListener(
-      "reduceMotionChanged",
-      setReduced,
-    );
-    return () => {
-      live = false;
-      sub.remove();
-    };
-  }, []);
-  return reduced;
-}
+// These numbers describe one example from both sides. Only presentation
+// components are mounted, with no account, edit or proposal handlers.
+const stickers = [
+  ["041", 1],
+  ["042", 2],
+  ["043", 0],
+  ["044", 0],
+  ["045", 1],
+  ["046", 2],
+] as const;
+const give = stickers.filter(([, n]) => n > 1).map(([code]) => code);
+const receive = stickers.filter(([, n]) => !n).map(([code]) => code);
+const result = {
+  id: "example",
+  alias: "PixelMint",
+  avatar: null,
+  area: null,
+  band: null,
+  give,
+  receive,
+  canGive: give.length,
+  canReceive: receive.length,
+  mutual: Math.min(give.length, receive.length),
+  reputation: {
+    verified: false,
+    completed: 12,
+    cancelled: 0,
+    rating: 4.9,
+    ratings: 8,
+    newCollector: false,
+  },
+};
+const line = (code: string) => ({ code, units: 1 });
+const proposal = { give: give.map(line), receive: receive.map(line) };
 
-/** Slides in after `delay`, then bobs gently. Static with reduced motion. */
-function Float({
-  delay = 0,
-  drift = 6,
-  still,
-  style,
-  children,
-}: {
-  delay?: number;
-  drift?: number;
-  still: boolean;
-  style?: StyleProp<ViewStyle>;
-  children: React.ReactNode;
-}) {
-  const enter = useRef(new Animated.Value(still ? 1 : 0)).current;
-  const bob = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (still) {
-      enter.setValue(1);
-      return;
-    }
-    const wave = Animated.loop(
-      Animated.sequence([
-        Animated.timing(bob, {
-          toValue: 1,
-          duration: 2600,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: native,
-        }),
-        Animated.timing(bob, {
-          toValue: 0,
-          duration: 2600,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: native,
-        }),
-      ]),
-    );
-    const run = Animated.sequence([
-      Animated.delay(delay),
-      Animated.spring(enter, {
-        toValue: 1,
-        friction: 7,
-        tension: 50,
-        useNativeDriver: native,
-      }),
-    ]);
-    run.start(() => wave.start());
-    return () => {
-      run.stop();
-      wave.stop();
-    };
-  }, [still, delay, enter, bob]);
+function Preview({ lang, t }: { lang: Language; t: Strings }) {
+  const trade = tradeCopy[lang];
+  const owned = stickers.length - receive.length;
   return (
-    <Animated.View
+    <View
       style={[
-        style,
+        s.card,
         {
-          opacity: enter,
-          transform: [
-            {
-              translateY: Animated.add(
-                enter.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }),
-                bob.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [0, -drift],
-                }),
-              ),
-            },
-          ],
+          borderColor: palette.line,
+          padding: 18,
+          gap: 16,
+          shadowOpacity: 0.09,
+          shadowRadius: 28,
+          shadowOffset: { width: 0, height: 12 },
         },
       ]}
     >
-      {children}
-    </Animated.View>
-  );
-}
-
-/** A notification card used as decoration in the illustration. */
-function Toast({
-  initials,
-  tint,
-  icon,
-  text,
-  time,
-}: {
-  initials?: string;
-  tint: string;
-  icon?: Glyph;
-  text: string;
-  time: string;
-}) {
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
-        backgroundColor: "white",
-        borderRadius: 16,
-        paddingVertical: 10,
-        paddingLeft: 10,
-        paddingRight: 14,
-        maxWidth: 330,
-        shadowColor: "#060d22",
-        shadowOpacity: 0.28,
-        shadowRadius: 18,
-        shadowOffset: { width: 0, height: 8 },
-        elevation: 6,
-      }}
-    >
-      <View
-        style={{
-          width: 36,
-          height: 36,
-          borderRadius: 18,
-          backgroundColor: tint,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {icon ? (
-          <Icon name={icon} color={theme.brandDark} size={18} />
-        ) : (
-          <Text style={{ color: theme.brandDark, fontWeight: "800" }}>
-            {initials}
-          </Text>
-        )}
+      <View style={s.between}>
+        <View style={s.row}>
+          <Icon name="albums" color={palette.brand} />
+          <Text style={s.section}>{t.welcomeAlbum}</Text>
+        </View>
+        <Text style={{ color: theme.muted, fontSize: 13 }}>
+          {t.welcomeSample}
+        </Text>
       </View>
-      <Text
-        style={{
-          flexShrink: 1,
-          color: theme.ink,
-          fontWeight: "700",
-          fontSize: 13,
-          lineHeight: 18,
-        }}
-      >
-        {text}
-      </Text>
-      <Text style={{ color: theme.muted, fontSize: 11 }}>{time}</Text>
-    </View>
-  );
-}
-
-/** Illustration with floating notifications. Decorative: hidden from screen readers. */
-function Scene({
-  t,
-  size,
-  frame,
-  still,
-  compact,
-}: {
-  t: Strings;
-  size: number;
-  /** Width of the area the notifications spread across, if wider. */
-  frame?: number;
-  still: boolean;
-  compact: boolean;
-}) {
-  return (
-    <View
-      aria-hidden
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{
-        width: frame ?? size,
-        alignSelf: compact ? "center" : "flex-start",
-        alignItems: compact ? "center" : "flex-start",
-        paddingVertical: compact ? 0 : 30,
-        paddingLeft: compact ? 0 : 20,
-      }}
-    >
-      <Float still={still} drift={4} delay={0}>
-        <TradeScene width={size} />
-      </Float>
-      <Float
-        still={still}
-        delay={500}
-        style={{
-          position: "absolute",
-          top: compact ? -6 : 0,
-          left: compact ? -4 : 0,
-        }}
-      >
-        <Toast
-          initials={t.toastOfferInitial}
-          tint={theme.sun}
-          text={t.toastOffer}
-          time={t.toastNow}
+      <View style={[s.row, { flexWrap: "nowrap" }]}>
+        <SectionProgress
+          owned={owned}
+          total={stickers.length}
+          color={palette.lime}
         />
-      </Float>
-      {!compact && (
-        <Float
-          still={still}
-          delay={1100}
-          drift={8}
-          style={{ position: "absolute", top: 44, right: 0 }}
-        >
-          <Toast
-            initials={t.toastMatchInitial}
-            tint={theme.coral}
-            text={t.toastMatch}
-            time={t.toastAgo}
-          />
-        </Float>
-      )}
-      <Float
-        still={still}
-        delay={compact ? 1000 : 1700}
-        style={{
-          position: "absolute",
-          bottom: compact ? -4 : 0,
-          right: compact ? -4 : undefined,
-          left: compact ? undefined : 36,
-        }}
-      >
-        <Toast
-          icon="check"
-          tint={album.lime}
-          text={t.toastDone}
-          time={t.toastNow}
-        />
-      </Float>
-    </View>
-  );
-}
-
-/** Soft colour blobs behind the navy hero. */
-function Glow() {
-  const blob = (style: ViewStyle) => (
-    <View
-      pointerEvents="none"
-      style={[{ position: "absolute", borderRadius: 999 }, style]}
-    />
-  );
-  return (
-    <>
-      {blob({
-        width: 420,
-        height: 420,
-        top: -160,
-        right: -140,
-        backgroundColor: "#24357a",
-        opacity: 0.55,
-      })}
-      {blob({
-        width: 360,
-        height: 360,
-        bottom: -170,
-        left: -130,
-        backgroundColor: album.lime,
-        opacity: 0.07,
-      })}
-    </>
-  );
-}
-
-function Logo({ size = 22 }: { size?: number }) {
-  return (
-    <View style={[s.row, { gap: 8, flexWrap: "nowrap" }]}>
-      <Mark />
-      <Text style={[s.logo, { fontSize: size, color: "white" }]}>
-        {expo.name}
-      </Text>
-    </View>
-  );
-}
-
-function LanguagePill({
-  t,
-  toggle,
-  dark,
-}: {
-  t: Strings;
-  toggle: () => void;
-  dark?: boolean;
-}) {
-  const color = dark ? "white" : theme.ink;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t.otherLanguage}
-      onPress={toggle}
-      style={({ pressed }) => [
-        s.pill,
-        !dark && { borderColor: theme.brandLine, backgroundColor: "white" },
-        pressed && { opacity: 0.6 },
-      ]}
-    >
-      <Icon name="globe" size={16} color={color} />
-      <Text style={{ color, fontWeight: "700", fontSize: 13 }}>
-        {t.shortLanguage}
-      </Text>
-    </Pressable>
-  );
-}
-
-function Eyebrow({ text }: { text: string }) {
-  return (
-    <View
-      style={{
-        alignSelf: "flex-start",
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-        borderRadius: 999,
-        paddingVertical: 6,
-        paddingHorizontal: 12,
-        backgroundColor: "rgba(255,197,61,0.14)",
-        borderWidth: 1,
-        borderColor: "rgba(255,197,61,0.4)",
-      }}
-    >
-      <View
-        style={{
-          width: 8,
-          height: 8,
-          borderRadius: 4,
-          backgroundColor: theme.sun,
-        }}
-      />
-      <Text
-        style={{
-          color: theme.sun,
-          fontWeight: "800",
-          fontSize: 12,
-          letterSpacing: 0.3,
-        }}
-      >
-        {text}
-      </Text>
-    </View>
-  );
-}
-
-/** Welcome heading, the sign-in form and the legal footer. */
-function FormPane({
-  lang,
-  t,
-  wide,
-}: {
-  lang: Language;
-  t: Strings;
-  wide: boolean;
-}) {
-  // The documents open over the form, so nothing typed is lost.
-  const [reading, read] = useState<LegalDoc | null>(null);
-  return (
-    <View
-      style={{ gap: 22, width: "100%", maxWidth: 420, alignSelf: "center" }}
-    >
+        <Text style={s.strong}>
+          {owned}/{stickers.length}
+        </Text>
+      </View>
       <View style={{ gap: 8 }}>
-        <Text
-          accessibilityRole="header"
-          style={[s.title, { fontSize: wide ? 34 : 26, letterSpacing: -1 }]}
-        >
-          {t.welcomeTitle}
-        </Text>
-        <Text style={[s.muted, { fontSize: 16, lineHeight: 23 }]}>
-          {t.welcomeAccount}
-        </Text>
+        {[stickers.slice(0, 3), stickers.slice(3)].map((row, i) => (
+          <View key={i} style={{ flexDirection: "row", gap: 8 }}>
+            {row.map(([code, n]) => (
+              <View key={code} style={{ flex: 1 }}>
+                <StickerFace code={code} n={n} lang={lang} preview />
+              </View>
+            ))}
+          </View>
+        ))}
       </View>
-      <Access lang={lang} plain />
-      <View style={{ gap: 6 }}>
-        <LegalLinks lang={lang} open={read} />
-      </View>
-      <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
-    </View>
-  );
-}
-
-function Features({ t, dark }: { t: Strings; dark?: boolean }) {
-  const points: [Glyph, string][] = [
-    ["albums", t.welcomeAlbums],
-    ["trades", t.welcomeTrades],
-    ["chat", t.welcomeChat],
-  ];
-  return (
-    <View style={{ gap: 12 }}>
-      {points.map(([icon, text]) => (
-        <View key={icon} style={[s.row, { flexWrap: "nowrap" }]}>
-          <Badge
-            name={icon}
-            color={dark ? theme.sun : theme.brand}
-            bg={dark ? "rgba(255,255,255,0.08)" : theme.brandSoft}
-          />
-          <Text
-            style={[
-              s.strong,
-              { flex: 1, fontWeight: "500" },
-              dark && { color: theme.onDark },
-            ]}
-          >
-            {text}
+      <CollectorResult r={result} t={trade} />
+      <View
+        style={{
+          backgroundColor: palette.surface,
+          borderRadius: 12,
+          padding: 14,
+          gap: 5,
+        }}
+      >
+        <View style={s.row}>
+          <Icon name="trades" size={18} color={palette.brand} />
+          <Text style={[s.strong, { color: palette.brand }]}>
+            {trade.states.proposed}
           </Text>
         </View>
-      ))}
+        <TradeSummary trade={proposal} t={trade} />
+      </View>
     </View>
   );
 }
 
-/** Signed-out landing page: what Tradio does, then sign in or sign up. */
 export function Welcome({
   lang,
   t,
@@ -461,9 +148,24 @@ export function Welcome({
   go: (tab: Tab) => void;
   toggle: () => void;
 }) {
-  const { width, height } = useWindowDimensions();
-  const still = useReducedMotion();
+  const { width } = useWindowDimensions();
   const wide = width >= 960;
+  const [reading, read] = useState<LegalDoc | null>(null);
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const sectionY = useRef(0);
+  const formY = useRef(0);
+  function showForm() {
+    if (typeof document !== "undefined") {
+      const form = document.getElementById("welcome-access");
+      form?.focus({ preventScroll: true });
+      form?.scrollIntoView({ block: "start" });
+    } else {
+      scroll.current?.scrollTo({
+        y: sectionY.current + formY.current,
+        animated: false,
+      });
+    }
+  }
   if (tab === "terms" || tab === "privacy")
     return (
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
@@ -474,156 +176,219 @@ export function Welcome({
         </View>
       </ScrollView>
     );
-  if (wide) {
-    const half = width * 0.52;
-    // Wide enough to spread three notifications around the illustration.
-    const roomy = half >= 680;
-    return (
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ flexGrow: 1 }}
-      >
-        <View style={{ flexDirection: "row", minHeight: height, flexGrow: 1 }}>
-          <View
-            style={{
-              width: half,
-              backgroundColor: theme.brandDark,
-              overflow: "hidden",
-              paddingHorizontal: 56,
-              paddingVertical: 40,
-              gap: 24,
-              justifyContent: "space-between",
-            }}
-          >
-            <Glow />
-            <Logo />
-            <View style={{ gap: 16, maxWidth: 640 }}>
-              <Eyebrow text={t.welcomeEyebrow} />
-              <Text
-                style={{
-                  color: "white",
-                  fontSize: width > 1280 ? 44 : 36,
-                  lineHeight: width > 1280 ? 50 : 42,
-                  fontWeight: "800",
-                  letterSpacing: -1.4,
-                }}
-              >
-                {t.welcomeHeadline}
-              </Text>
-              <Text
-                style={{ color: theme.onDark, fontSize: 17, lineHeight: 25 }}
-              >
-                {t.welcomeIntro}
-              </Text>
-            </View>
-            <Scene
-              t={t}
-              still={still}
-              compact={!roomy}
-              size={
-                roomy
-                  ? Math.min(440, half - 300, height * 0.42)
-                  : Math.min(half - 112, 340, height * 0.4)
-              }
-              frame={roomy ? Math.min(half - 112, 680) : undefined}
-            />
-            {height >= 820 && <Features t={t} dark />}
-          </View>
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: theme.bg,
-              paddingHorizontal: 48,
-              paddingVertical: 32,
-            }}
-          >
-            <View style={{ alignItems: "flex-end" }}>
-              <LanguagePill t={t} toggle={toggle} />
-            </View>
-            <View
-              style={{ flex: 1, justifyContent: "center", paddingVertical: 24 }}
-            >
-              <FormPane lang={lang} t={t} wide />
-            </View>
-          </View>
-        </View>
-      </ScrollView>
-    );
-  }
-  const scene = Math.min(width - 56, 360);
+  const frame = {
+    width: "100%" as const,
+    maxWidth: wide ? 1160 : 610,
+    alignSelf: "center" as const,
+    paddingHorizontal: wide ? 36 : 20,
+  };
+  const split = {
+    flexDirection: wide ? ("row" as const) : ("column" as const),
+    gap: wide ? 52 : 32,
+  };
+  const size = wide ? Math.min(58, width * 0.046) : Math.min(43, width * 0.093);
   return (
     <ScrollView
+      ref={scroll}
       keyboardShouldPersistTaps="handled"
-      style={{ backgroundColor: theme.bg }}
-      contentContainerStyle={{ flexGrow: 1 }}
+      style={{ backgroundColor: "white" }}
     >
-      <View
-        style={{
-          backgroundColor: theme.brandDark,
-          overflow: "hidden",
-          borderBottomLeftRadius: 32,
-          borderBottomRightRadius: 32,
-          paddingHorizontal: 20,
-          paddingTop: 14,
-          paddingBottom: 52,
-          gap: 18,
-        }}
-      >
-        <Glow />
-        <View style={s.between}>
-          <Logo size={20} />
-          <LanguagePill t={t} toggle={toggle} dark />
+      <View style={[frame, s.between, { paddingVertical: 14, gap: 6 }]}>
+        <View style={[s.row, { gap: 6 }]}>
+          <Mark front={palette.brand} back={palette.lime} />
+          <Text style={[s.logo, { fontSize: 24 }]}>{expo.name}</Text>
         </View>
-        <View style={{ gap: 12, maxWidth: 560 }}>
-          <Eyebrow text={t.welcomeEyebrow} />
-          <Text
-            style={{
-              color: "white",
-              fontSize: width < 380 ? 25 : 29,
-              lineHeight: width < 380 ? 31 : 35,
-              fontWeight: "800",
-              letterSpacing: -0.9,
+        <View style={[s.row, { gap: 6 }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.otherLanguage}
+            onPress={toggle}
+            style={(state) => [
+              s.button,
+              { borderColor: "transparent", paddingHorizontal: 6 },
+              focus(state),
+            ]}
+          >
+            <Icon name="globe" size={17} />
+            <Text style={s.strong}>{t.shortLanguage}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.accountHint}
+            onPress={showForm}
+            style={(state) => [
+              s.button,
+              {
+                borderColor: palette.line,
+                backgroundColor: state.pressed ? palette.soft : "white",
+              },
+              focus(state),
+            ]}
+          >
+            <Text style={[s.strong, { color: palette.brand }]}>
+              {t.account}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <View style={{ backgroundColor: palette.surface }}>
+        <View
+          style={[
+            frame,
+            split,
+            {
+              paddingVertical: wide ? 58 : 36,
+              alignItems: wide ? "center" : "stretch",
+            },
+          ]}
+        >
+          <View style={[wide && { flex: 1.13 }, { gap: 22 }]}>
+            <Text
+              accessibilityRole="header"
+              aria-level={1}
+              style={{
+                color: theme.ink,
+                fontWeight: "700",
+                fontSize: size,
+                lineHeight: Math.round(size * 1.14),
+                letterSpacing: -size * 0.035,
+              }}
+            >
+              {t.welcomeHeadline}
+              {"\n"}
+              <Text style={{ color: palette.brand }}>{t.welcomeAccent}</Text>
+            </Text>
+            <Text
+              style={{
+                fontSize: wide ? 20 : 17,
+                lineHeight: wide ? 30 : 26,
+                color: theme.muted,
+                maxWidth: 480,
+              }}
+            >
+              {t.welcomeIntro}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={showForm}
+              style={(state) => [
+                s.button,
+                {
+                  alignSelf: wide ? "flex-start" : "stretch",
+                  paddingHorizontal: 24,
+                  minHeight: 54,
+                  gap: 14,
+                  borderWidth: 0,
+                  backgroundColor: state.pressed ? theme.ink : palette.brand,
+                },
+                focus(state),
+              ]}
+            >
+              <Text
+                style={{
+                  fontSize: 17,
+                  fontWeight: "700",
+                  color: "white",
+                  flexShrink: 1,
+                }}
+              >
+                {t.welcomeStart}
+              </Text>
+              <Icon name="arrow" color="white" />
+            </Pressable>
+          </View>
+          <View style={wide ? { flex: 1 } : null}>
+            <Preview lang={lang} t={t} />
+          </View>
+        </View>
+      </View>
+
+      <View style={[frame, split, { paddingVertical: wide ? 56 : 36 }]}>
+        {(["albums", "trades", "owned"] as const).map((icon, i) => {
+          const [title, description] = t.welcomeFeatures[i]!;
+          return (
+            <View key={icon} style={[wide && { flex: 1 }, { gap: 10 }]}>
+              <Badge name={icon} color={palette.brand} bg={palette.soft} />
+              <Text accessibilityRole="header" style={s.section}>
+                {title}
+              </Text>
+              <Text style={[s.muted, { fontSize: 16, lineHeight: 24 }]}>
+                {description}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+
+      <View
+        onLayout={(e) => {
+          sectionY.current = e.nativeEvent.layout.y;
+        }}
+        style={{ backgroundColor: palette.surface }}
+      >
+        <View style={[frame, split, { paddingVertical: wide ? 64 : 36 }]}>
+          <View style={[wide && { flex: 1.13, paddingTop: 24 }, { gap: 28 }]}>
+            <Text accessibilityRole="header" style={s.title}>
+              {t.welcomeHow}
+            </Text>
+            {t.welcomeSteps.map(([title, description], i) => (
+              <View key={i} style={{ flexDirection: "row", gap: 16 }}>
+                <View
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 18,
+                    backgroundColor: palette.soft,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Text style={[s.strong, { color: palette.brand }]}>
+                    {i + 1}
+                  </Text>
+                </View>
+                <View style={{ flex: 1, gap: 6 }}>
+                  <Text style={s.section}>{title}</Text>
+                  <Text
+                    style={[
+                      s.muted,
+                      { fontSize: 16, lineHeight: 24, maxWidth: 380 },
+                    ]}
+                  >
+                    {description}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
+          <View
+            style={[wide && { flex: 1 }, { paddingTop: 8 }]}
+            nativeID="welcome-access"
+            tabIndex={-1}
+            onLayout={(e) => {
+              formY.current = e.nativeEvent.layout.y;
             }}
           >
-            {t.welcomeHeadline}
-          </Text>
+            <View
+              style={[
+                s.card,
+                { padding: wide ? 28 : 18, gap: 20, borderColor: palette.line },
+              ]}
+            >
+              <View style={{ gap: 6 }}>
+                <Text accessibilityRole="header" style={s.title}>
+                  {t.welcomeTitle}
+                </Text>
+                <Text style={s.muted}>{t.welcomeAccount}</Text>
+              </View>
+              <Access lang={lang} plain />
+              <LegalLinks lang={lang} open={read} accent={palette.brand} />
+            </View>
+          </View>
         </View>
-        <Scene t={t} still={still} compact size={scene} />
       </View>
-      <View
-        style={{
-          marginTop: -32,
-          marginHorizontal: 12,
-          backgroundColor: "white",
-          borderRadius: 28,
-          paddingHorizontal: 20,
-          paddingVertical: 26,
-          maxWidth: 520,
-          width: width - 24,
-          alignSelf: "center",
-          shadowColor: theme.brandDark,
-          shadowOpacity: 0.12,
-          shadowRadius: 24,
-          shadowOffset: { width: 0, height: 10 },
-          elevation: 4,
-        }}
-      >
-        <FormPane lang={lang} t={t} wide={false} />
-      </View>
-      <View
-        style={{
-          paddingHorizontal: 24,
-          paddingTop: 28,
-          paddingBottom: 40,
-          gap: 14,
-          maxWidth: 520,
-          width: "100%",
-          alignSelf: "center",
-        }}
-      >
-        <Text style={s.section}>{t.welcomeFeatures}</Text>
-        <Features t={t} />
-      </View>
+      <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
     </ScrollView>
   );
 }

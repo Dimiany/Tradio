@@ -118,8 +118,15 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
       page.getByRole("button", { name: /^(Sign out|Account menu)$/ }).first(),
     ).toBeVisible();
   }
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "el");
+  await expect(btn("Ξεκίνα δωρεάν")).toBeVisible();
   await page.goto("/en/#albums");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByText("PixelMint")).toBeVisible();
   await welcome();
+  await btn("Get started for free").press("Enter");
+  await expect(field("Email")).toBeInViewport();
   if (process.env.EXPO_PUBLIC_AUTH_GOOGLE === "1") {
     // The local stack has no Google provider: check only that the button
     // starts a PKCE authorization, then come back.

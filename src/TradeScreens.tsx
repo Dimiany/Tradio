@@ -366,12 +366,7 @@ function TradeItem({
           />
         )}
       </View>
-      <Text style={s.muted}>
-        {t.give} · {codes(trade.give, t)}
-      </Text>
-      <Text style={s.muted}>
-        {t.receive} · {codes(trade.receive, t)}
-      </Text>
+      <TradeSummary trade={trade} t={t} />
       {status.map((line) => (
         <Text key={line} style={[s.muted, { color: theme.ink }]}>
           {line}
@@ -485,6 +480,86 @@ function TradeItem({
   );
 }
 
+export function CollectorResult({
+  r,
+  t,
+  open,
+}: {
+  r: SearchResult & { trustSource?: unknown };
+  t: TradeStrings;
+  open?: (id: string) => void;
+}) {
+  return (
+    <View
+      style={[
+        s.row,
+        {
+          flexWrap: "nowrap",
+          paddingTop: 12,
+          borderTopWidth: 1,
+          borderColor: open ? theme.line : theme.welcome.line,
+        },
+      ]}
+    >
+      <Avatar
+        id={r.avatar}
+        name={r.alias}
+        size={44}
+        accent={open ? undefined : theme.welcome}
+      />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={s.strong} numberOfLines={1}>
+          {r.alias}
+          {r.reputation.verified ? " ✓" : ""}
+        </Text>
+        <Text style={[s.muted, { color: theme.limeInk }]}>
+          {[
+            r.mutual ? t.mutual(r.mutual) : null,
+            t.canReceive(r.canReceive),
+            t.canGive(r.canGive),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </Text>
+        <ReputationLine
+          trustSource={r.trustSource}
+          reputation={r.reputation}
+          t={t}
+        />
+        {!!place(r.area, r.band, t) && (
+          <Text style={s.muted}>{place(r.area, r.band, t)}</Text>
+        )}
+      </View>
+      {open && (
+        <Button
+          label={t.view}
+          hint={`${t.view} · ${r.alias}`}
+          action={() => open(r.id)}
+        />
+      )}
+    </View>
+  );
+}
+
+export function TradeSummary({
+  trade,
+  t,
+}: {
+  trade: Pick<Trade, "give" | "receive">;
+  t: TradeStrings;
+}) {
+  return (
+    <>
+      <Text style={s.muted}>
+        {t.give} · {codes(trade.give, t)}
+      </Text>
+      <Text style={s.muted}>
+        {t.receive} · {codes(trade.receive, t)}
+      </Text>
+    </>
+  );
+}
+
 function CollectorSearch({
   owner,
   lang,
@@ -528,48 +603,7 @@ function CollectorSearch({
       {!results && busy && <Text style={s.muted}>{t.loading}</Text>}
       {results && !results.length && <Text style={s.muted}>{t.noResults}</Text>}
       {results?.map((r) => (
-        <View
-          key={r.id}
-          style={[
-            s.row,
-            {
-              flexWrap: "nowrap",
-              paddingTop: 12,
-              borderTopWidth: 1,
-              borderColor: theme.line,
-            },
-          ]}
-        >
-          <Avatar id={r.avatar} name={r.alias} size={44} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={s.strong} numberOfLines={1}>
-              {r.alias}
-              {r.reputation.verified ? " ✓" : ""}
-            </Text>
-            <Text style={[s.muted, { color: theme.limeInk }]}>
-              {[
-                r.mutual ? t.mutual(r.mutual) : null,
-                t.canReceive(r.canReceive),
-                t.canGive(r.canGive),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </Text>
-            <ReputationLine
-              trustSource={r.trustSource}
-              reputation={r.reputation}
-              t={t}
-            />
-            {!!place(r.area, r.band, t) && (
-              <Text style={s.muted}>{place(r.area, r.band, t)}</Text>
-            )}
-          </View>
-          <Button
-            label={t.view}
-            hint={`${t.view} · ${r.alias}`}
-            action={() => open(r.id)}
-          />
-        </View>
+        <CollectorResult key={r.id} r={r} t={t} open={open} />
       ))}
       {(hasMore || (!results && !busy)) && (
         <Button

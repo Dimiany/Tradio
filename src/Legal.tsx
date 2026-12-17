@@ -195,17 +195,30 @@ export function LegalDialog({
 
 /** Footer and onboarding links to both documents. */
 export function LegalLinks({
+  accent,
   lang,
   open,
 }: {
   lang: Language;
+  accent?: string;
   open: (doc: LegalDoc) => void;
 }) {
+  const colors = accent ? { bg: "transparent", fg: accent } : undefined;
   const t = legalCopy[lang];
   return (
     <View style={[s.row, { justifyContent: "center", flexWrap: "wrap" }]}>
-      <Button link label={t.terms.title} action={() => open("terms")} />
-      <Button link label={t.privacy.title} action={() => open("privacy")} />
+      <Button
+        link
+        colors={colors}
+        label={t.terms.title}
+        action={() => open("terms")}
+      />
+      <Button
+        link
+        colors={colors}
+        label={t.privacy.title}
+        action={() => open("privacy")}
+      />
     </View>
   );
 }

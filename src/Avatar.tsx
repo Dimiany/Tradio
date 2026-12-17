@@ -21,10 +21,12 @@ export function Avatar({
   id,
   name,
   size = 40,
+  accent,
 }: {
   id?: string | null;
   name?: string | null;
   size?: number;
+  accent?: { brand: string; soft: string };
 }) {
   const preset = avatars.find(([key]) => key === id);
   const initial = (name ?? "").trim().charAt(0).toLocaleUpperCase() || "?";
@@ -35,7 +37,7 @@ export function Avatar({
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: preset ? preset[2] : theme.brandSoft,
+        backgroundColor: preset ? preset[2] : (accent?.soft ?? theme.brandSoft),
         alignItems: "center",
         justifyContent: "center",
         borderWidth: 2,
@@ -46,7 +48,7 @@ export function Avatar({
         style={{
           fontSize: size * (preset ? 0.5 : 0.42),
           fontWeight: "800",
-          color: preset ? "white" : theme.brand,
+          color: preset ? "white" : (accent?.brand ?? theme.brand),
         }}
       >
         {preset ? preset[1] : initial}

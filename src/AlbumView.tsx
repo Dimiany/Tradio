@@ -41,6 +41,117 @@ function label(sticker: Sticker, a: Copy) {
   return "";
 }
 
+/** Read-only face shared with the public example, without edit controls. */
+export function StickerFace({
+  code,
+  n,
+  lang,
+  name,
+  team,
+  preview = false,
+}: {
+  code: string;
+  n: number;
+  lang: Language;
+  name?: string;
+  team?: string;
+  preview?: boolean;
+}) {
+  const a = albumCopy[lang];
+  const state = n > 1 ? a.spare(n - 1) : n ? a.have : a.missing;
+  const palette = theme.welcome;
+  const have = preview ? palette.have : tone.haveBg;
+  const edge = preview ? palette.haveEdge : tone.haveEdge;
+  const spare = preview ? palette.brand : tone.spare;
+  const collected = preview ? palette.success : theme.limeInk;
+  const shadeSpare = preview && n > 1;
+  const padding = preview ? 10 : 8;
+  return (
+    <View
+      style={{
+        flexGrow: 1,
+        minHeight: preview ? 68 : 96,
+        borderRadius: 10,
+        borderWidth: 1,
+        padding,
+        paddingRight: n && !preview ? 30 : padding,
+        gap: 2,
+        backgroundColor: shadeSpare ? palette.soft : n ? have : "white",
+        borderColor: shadeSpare ? palette.soft : n ? edge : theme.brandLine,
+        borderStyle: n ? "solid" : "dashed",
+      }}
+    >
+      <Text
+        style={{
+          fontSize: preview ? 18 : 15,
+          fontWeight: "800",
+          color: theme.ink,
+        }}
+      >
+        {code}
+      </Text>
+      {!!name && (
+        <Text
+          numberOfLines={2}
+          style={{ fontSize: 12.5, lineHeight: 16, color: theme.ink }}
+        >
+          {name}
+        </Text>
+      )}
+      {!!team && (
+        <Text
+          numberOfLines={1}
+          style={{ fontSize: 11.5, lineHeight: 15, color: theme.muted }}
+        >
+          {team}
+        </Text>
+      )}
+      <Text
+        style={{
+          marginTop: "auto",
+          fontSize: 12,
+          fontWeight: "700",
+          color: n > 1 ? spare : n ? collected : theme.muted,
+        }}
+      >
+        {n === 1 ? "✓ " : ""}
+        {state}
+      </Text>
+    </View>
+  );
+}
+
+export function SectionProgress({
+  owned,
+  total,
+  color = theme.limeInk,
+}: {
+  owned: number;
+  total: number;
+  color?: string;
+}) {
+  return (
+    <View
+      style={{
+        height: 6,
+        borderRadius: 3,
+        backgroundColor: theme.line,
+        overflow: "hidden",
+        flex: 1,
+        minWidth: 32,
+      }}
+    >
+      <View
+        style={{
+          width: `${total ? (owned * 100) / total : 0}%`,
+          height: "100%",
+          backgroundColor: color,
+        }}
+      />
+    </View>
+  );
+}
+
 export function AlbumView({
   album,
   stock,
@@ -102,7 +213,6 @@ export function AlbumView({
     if (!sticker) return null;
     const n = stock[code] ?? 0;
     const name = label(sticker, a);
-    const state = n > 1 ? a.spare(n - 1) : n ? a.have : a.missing;
     const section = album.sections.find((x) => x.key === sticker.section);
     const team =
       sticker.team && sticker.team !== section?.en ? sticker.team : "";
@@ -115,51 +225,12 @@ export function AlbumView({
             if (!busy) void adjust([code], 1);
           }}
           style={(state) => [
-            {
-              minHeight: 96,
-              borderRadius: 10,
-              borderWidth: 1,
-              padding: 8,
-              paddingRight: n ? 30 : 8,
-              gap: 2,
-              backgroundColor: n ? tone.haveBg : "white",
-              borderColor: n ? tone.haveEdge : theme.brandLine,
-              borderStyle: n ? "solid" : "dashed",
-            },
+            { flexGrow: 1, borderRadius: 10 },
             state.pressed && { opacity: 0.7 },
             focusRing(state) as object,
           ]}
         >
-          <Text style={{ fontSize: 15, fontWeight: "800", color: theme.ink }}>
-            {code}
-          </Text>
-          {!!name && (
-            <Text
-              numberOfLines={2}
-              style={{ fontSize: 12.5, lineHeight: 16, color: theme.ink }}
-            >
-              {name}
-            </Text>
-          )}
-          {!!team && (
-            <Text
-              numberOfLines={1}
-              style={{ fontSize: 11.5, lineHeight: 15, color: theme.muted }}
-            >
-              {team}
-            </Text>
-          )}
-          <Text
-            style={{
-              marginTop: "auto",
-              fontSize: 12,
-              fontWeight: "700",
-              color: n > 1 ? tone.spare : n ? theme.limeInk : theme.muted,
-            }}
-          >
-            {n === 1 ? "✓ " : ""}
-            {state}
-          </Text>
+          <StickerFace code={code} n={n} name={name} team={team} lang={lang} />
         </Pressable>
         {n > 0 && (
           <Pressable
@@ -206,27 +277,6 @@ export function AlbumView({
   const grid = (codes: readonly string[]) => (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
       {codes.map(tile)}
-    </View>
-  );
-
-  const progress = (owned: number, total: number) => (
-    <View
-      style={{
-        height: 6,
-        borderRadius: 3,
-        backgroundColor: theme.line,
-        overflow: "hidden",
-        flex: 1,
-        minWidth: 32,
-      }}
-    >
-      <View
-        style={{
-          width: `${total ? (owned * 100) / total : 0}%`,
-          height: "100%",
-          backgroundColor: theme.limeInk,
-        }}
-      />
     </View>
   );
 
@@ -300,7 +350,7 @@ export function AlbumView({
               marginRight: 4,
             }}
           >
-            {progress(owned, total)}
+            <SectionProgress owned={owned} total={total} />
             <Text
               style={{
                 fontSize: 13,
