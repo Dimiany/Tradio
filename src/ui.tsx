@@ -217,8 +217,14 @@ export function Button({
       accessibilityState={{ disabled, selected: active }}
       disabled={disabled}
       onPress={action}
-      style={({ pressed }) => [
+      style={(state) => [
         s.button,
+        { maxWidth: "100%" },
+        (state as { focused?: boolean }).focused && {
+          outlineWidth: 2,
+          outlineStyle: "solid",
+          outlineColor: theme.ink,
+        },
         active && s.primary,
         link && s.link,
         colors && {
@@ -226,11 +232,17 @@ export function Button({
           borderColor: colors.border ?? colors.bg,
         },
         wide && { alignSelf: "stretch", minHeight: 52, borderRadius: 14 },
-        (pressed || disabled) && { opacity: 0.55 },
+        (state.pressed || disabled) && { opacity: 0.55 },
       ]}
     >
       {icon && <Icon name={icon} color={fg} size={18} />}
-      <Text style={[s.strong, { color: fg }, wide && { fontSize: 16 }]}>
+      <Text
+        style={[
+          s.strong,
+          { color: fg, flexShrink: 1, textAlign: "center" },
+          wide && { fontSize: 16 },
+        ]}
+      >
         {label}
       </Text>
       {trailing && <Icon name={trailing} color={fg} size={18} />}

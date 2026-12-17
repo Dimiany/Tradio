@@ -57,6 +57,7 @@ function Check({
       accessibilityRole="checkbox"
       accessibilityLabel={label}
       accessibilityState={{ checked }}
+      aria-checked={checked}
       onPress={toggle}
       style={[s.row, { minHeight: 44 }]}
     >
@@ -699,13 +700,23 @@ function Field(
   props: React.ComponentProps<typeof TextInput> & { label: string },
 ) {
   const { label, ...rest } = props;
+  const [focused, focus] = useState(false);
   return (
     <View style={s.input}>
       <Text style={s.strong}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={theme.muted}
-        style={s.field}
+        style={[
+          s.field,
+          focused && {
+            outlineWidth: 2,
+            outlineColor: theme.ink,
+            outlineStyle: "solid",
+          },
+        ]}
+        onFocus={() => focus(true)}
+        onBlur={() => focus(false)}
         {...rest}
       />
     </View>
@@ -753,7 +764,14 @@ function useTask(lang: Language) {
       )}
     </>
   );
-  return { busy, run, setMessage, status };
+  return {
+    busy,
+    run,
+    setMessage,
+    status,
+    error,
+    clearError: () => setError(""),
+  };
 }
 
 // Owned by the account-keyed Dashboard so step and draft share one lifetime.
@@ -1054,7 +1072,7 @@ export function ProfilePanel({
   // Keep the section until then so the confirmation stays visible.
   const [copied, setCopied] = useState(false);
   const [legacy, setLegacy] = useState<Library>();
-  const { busy, run, setMessage, status } = useTask(lang);
+  const { busy, run, setMessage, status, error, clearError } = useTask(lang);
   const avatar = useTask(lang);
   const copyTask = useTask(lang);
   useEffect(() => {
@@ -1122,9 +1140,16 @@ export function ProfilePanel({
           value={alias}
           onChangeText={(v) => {
             setAlias(v);
+            clearError();
             setMessage("");
           }}
         />
+        {!valid && (
+          <Text accessibilityRole="alert" style={s.error}>
+            {t.shortName}
+          </Text>
+        )}
+        {error && status}
         <Text style={s.strong}>{t.area}</Text>
         <AreaPicker
           value={area}
@@ -1147,7 +1172,7 @@ export function ProfilePanel({
             }}
           />
         )}
-        {status}
+        {!error && status}
         <View style={s.row}>
           <Button
             active
@@ -1247,6 +1272,7 @@ export function SettingsPanel({
           {(["el", "en"] as const).map((l) => (
             <Button
               key={l}
+              icon={lang === l ? "check" : undefined}
               active={lang === l}
               label={l === "el" ? "Ελληνικά" : "English"}
               action={() => setLanguage(l)}
@@ -1264,8 +1290,13 @@ export function SettingsPanel({
               editable={!pass.busy}
               autoComplete="new-password"
               value={password}
-              onChangeText={setPassword}
+              onChangeText={(v) => {
+                pass.clearError();
+                pass.setMessage("");
+                setPassword(v);
+              }}
             />
+            {pass.error && pass.status}
             <PasswordTips password={password} lang={lang} />
             <Field
               label={t.repeat}
@@ -1273,14 +1304,18 @@ export function SettingsPanel({
               editable={!pass.busy}
               autoComplete="new-password"
               value={repeat}
-              onChangeText={setRepeat}
+              onChangeText={(v) => {
+                pass.clearError();
+                pass.setMessage("");
+                setRepeat(v);
+              }}
             />
             {!!repeat && repeat !== password && (
               <Text accessibilityLiveRegion="polite" style={s.error}>
                 {t.mismatch}
               </Text>
             )}
-            {pass.status}
+            {!pass.error && pass.status}
             <View style={s.row}>
               <Button
                 icon="key"
@@ -1329,7 +1364,10 @@ export function SettingsPanel({
               autoCapitalize="characters"
               autoCorrect={false}
               editable={!del.busy}
-              onChangeText={setWord}
+              onChangeText={(v) => {
+                del.clearError();
+                setWord(v);
+              }}
             />
             {del.status}
             <View style={s.row}>

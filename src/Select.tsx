@@ -32,7 +32,9 @@ export function Select({
         onPress={() => setOpen(!open)}
         style={[s.field, s.between, { flexWrap: "nowrap" }]}
       >
-        <Text style={{ color: theme.ink, fontSize: 16 }}>{current?.label}</Text>
+        <Text style={{ color: theme.ink, fontSize: 16, flexShrink: 1 }}>
+          {current?.label}
+        </Text>
         <Icon name="down" color={theme.muted} size={18} />
       </Pressable>
       {open && (

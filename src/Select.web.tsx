@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { View } from "react-native";
 import type { SelectProps } from "./Select";
 import { theme } from "./styles";
@@ -11,15 +12,19 @@ export function Select({
   onChange,
   disabled,
 }: SelectProps) {
+  const [focused, focus] = useState(false);
   return (
     <View style={{ justifyContent: "center" }}>
       <select
         aria-label={label}
+        onFocus={() => focus(true)}
+        onBlur={() => focus(false)}
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
         style={{
           appearance: "none",
+          outline: focused ? `2px solid ${theme.ink}` : undefined,
           WebkitAppearance: "none",
           width: "100%",
           minHeight: 52,

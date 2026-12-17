@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import {
   blockCollector,
   clientId,
@@ -149,9 +157,13 @@ export function ChatInbox({
           {t.requests}
         </Text>
         {friends?.incoming.map((f) => (
-          <View key={f.id} style={[s.row, { flexWrap: "nowrap" }]}>
+          <View key={f.id} style={s.row}>
             <Avatar id={f.avatar} name={f.alias} size={44} />
-            <Text style={[s.strong, { flex: 1 }]} numberOfLines={1}>
+            <Text
+              style={[s.strong, { flex: 1, minWidth: "60%" }]}
+              numberOfLines={1}
+              accessibilityLabel={f.alias}
+            >
               {f.alias}
             </Text>
             <Button
@@ -211,7 +223,7 @@ export function ChatInbox({
               <Avatar id={c.partner.avatar} name={c.partner.alias} size={48} />
               <View style={{ flex: 1, gap: 3 }}>
                 <View style={[s.between, { flexWrap: "nowrap" }]}>
-                  <Text style={s.strong} numberOfLines={1}>
+                  <Text style={[s.strong, { flex: 1 }]} numberOfLines={1}>
                     {c.partner.alias}
                     {c.partner.verified ? " ✓" : ""}
                   </Text>
@@ -285,6 +297,43 @@ export function ChatInbox({
   );
 }
 
+// Mobile Safari pans and shrinks the visual viewport while the layout
+// viewport stays tall. Keep the whole thread, including the tabs, inside it.
+export function ThreadViewport({ children }: { children: React.ReactNode }) {
+  const [insets, setInsets] = useState({ paddingTop: 0, paddingBottom: 0 });
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined") return;
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    function fit() {
+      if (!viewport) return;
+      const top = viewport.scale === 1 ? Math.max(0, viewport.offsetTop) : 0;
+      const bottom =
+        viewport.scale === 1
+          ? Math.max(0, window.innerHeight - viewport.height - top)
+          : 0;
+      setInsets({ paddingTop: top, paddingBottom: bottom });
+    }
+    fit();
+    viewport.addEventListener("resize", fit);
+    viewport.addEventListener("scroll", fit);
+    return () => {
+      viewport.removeEventListener("resize", fit);
+      viewport.removeEventListener("scroll", fit);
+    };
+  }, []);
+  return (
+    <KeyboardAvoidingView
+      style={[{ flex: 1 }, insets]}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      {children}
+    </KeyboardAvoidingView>
+  );
+}
+
+const wrapMessage =
+  Platform.OS === "web" ? ({ overflowWrap: "anywhere" } as const) : {};
 type Pending = { clientId: string; body: string; failed?: boolean };
 
 export function ChatThread({
@@ -312,6 +361,13 @@ export function ChatThread({
   const [confirmBlock, setConfirmBlock] = useState(false);
   const [friendBusy, setFriendBusy] = useState(false);
   const lastRead = useRef(0);
+  const input = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const history = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const [focused, focus] = useState(false);
+  const atEnd = useRef(true);
+  function showLatest() {
+    if (atEnd.current) history.current?.scrollToEnd({ animated: false });
+  }
 
   const load = useCallback(() => {
     fetchThread(owner, partner)
@@ -338,7 +394,9 @@ export function ChatThread({
 
   async function send(retry?: Pending) {
     const item = retry ?? { clientId: clientId(), body: text.trim() };
-    if (!item.body) return;
+    if (!item.body || (pending && !pending.failed)) return;
+    if (!retry) input.current?.focus();
+    atEnd.current = true;
     setPending(item);
     setNotice("");
     if (!retry) setText("");
@@ -384,7 +442,7 @@ export function ChatThread({
 
   if (!thread)
     return (
-      <View style={s.card}>
+      <View style={[s.card, { flex: 1 }]}>
         <BackButton lang={lang} action={back} />
         <Text style={s.muted}>{failed ? t.loadFailed : "…"}</Text>
         {failed && <Button label={t.retry} action={load} />}
@@ -401,193 +459,268 @@ export function ChatThread({
           ? t.acceptFriend
           : t.addFriend;
   return (
-    <View style={[s.card, { padding: 0, gap: 0, overflow: "hidden" }]}>
-      <BackButton lang={lang} action={back} />
-      <View
-        style={[
-          s.row,
-          {
-            padding: 12,
-            borderBottomWidth: 1,
-            borderColor: theme.line,
-            flexWrap: "nowrap",
-          },
-        ]}
+    <View
+      style={{
+        flex: 1,
+        width: "100%",
+        maxWidth: 820,
+        alignSelf: "center",
+        paddingHorizontal: 10,
+      }}
+    >
+      <View style={[s.row, { flexWrap: "nowrap" }]}>
+        <BackButton lang={lang} action={back} />
+        <Avatar id={p.avatar} name={p.alias} size={36} />
+        <Text
+          accessibilityRole="header"
+          accessibilityLabel={p.alias}
+          style={[s.strong, { flex: 1 }]}
+          numberOfLines={1}
+        >
+          {p.alias}
+        </Text>
+      </View>
+      <ScrollView
+        ref={history}
+        style={{ flex: 1, minHeight: 0 }}
+        keyboardShouldPersistTaps="handled"
+        onContentSizeChange={showLatest}
+        onLayout={showLatest}
+        scrollEventThrottle={64}
+        onScroll={(e) => {
+          const { contentOffset, layoutMeasurement, contentSize } =
+            e.nativeEvent;
+          atEnd.current =
+            contentOffset.y + layoutMeasurement.height >=
+            contentSize.height - 40;
+        }}
       >
-        <Avatar id={p.avatar} name={p.alias} size={44} />
-        <View style={{ flex: 1 }}>
-          <Text accessibilityRole="header" style={s.strong} numberOfLines={1}>
-            {p.alias}
-          </Text>
+        <View
+          style={[
+            s.row,
+            {
+              padding: 12,
+              borderBottomWidth: 1,
+              borderColor: theme.line,
+              flexWrap: "wrap",
+            },
+          ]}
+        >
           {p.verified && (
             <Text style={[s.muted, { fontSize: 12, color: theme.limeInk }]}>
               ✓ {t.verified}
             </Text>
           )}
+          <Button
+            icon={thread.friend === "friends" ? "close" : "friend"}
+            label={friendLabel}
+            active={thread.friend === "incoming"}
+            disabled={friendBusy}
+            action={() => void friend()}
+          />
         </View>
-        <Button
-          icon={thread.friend === "friends" ? "close" : "friend"}
-          label={friendLabel}
-          active={thread.friend === "incoming"}
-          disabled={friendBusy}
-          action={() => void friend()}
-        />
-      </View>
-      <View
-        style={{
-          backgroundColor: theme.warnSoft,
-          paddingHorizontal: 16,
-          paddingVertical: 10,
-        }}
-      >
-        <Text style={{ color: theme.warn, fontSize: 13, lineHeight: 19 }}>
-          ⚠ {t.warning}
-        </Text>
-      </View>
-      <View style={{ padding: 14, gap: 8, backgroundColor: theme.bg }}>
-        {thread.hasMore && (
-          <View style={{ alignItems: "center" }}>
-            <Button link label={t.older} action={() => void loadOlder()} />
-          </View>
-        )}
-        {messages.map((m) =>
-          m.kind === "system" ? (
-            <Text
-              key={m.id}
-              style={[
-                s.muted,
-                {
-                  alignSelf: "center",
-                  fontSize: 12,
-                  backgroundColor: theme.brandSoft,
-                  color: theme.brand,
-                  paddingHorizontal: 12,
-                  paddingVertical: 4,
-                  borderRadius: 12,
-                  overflow: "hidden",
-                },
-              ]}
-            >
-              {t.events[m.body]} · {when(m.createdAt, lang)}
-            </Text>
+        <View
+          style={{
+            backgroundColor: theme.warnSoft,
+            paddingHorizontal: 16,
+            paddingVertical: 10,
+          }}
+        >
+          <Text style={{ color: theme.warn, fontSize: 13, lineHeight: 19 }}>
+            ⚠ {t.warning}
+          </Text>
+        </View>
+        <View
+          style={[
+            s.row,
+            {
+              paddingHorizontal: 12,
+              paddingBottom: 12,
+              justifyContent: "flex-end",
+            },
+          ]}
+        >
+          {confirmBlock ? (
+            <>
+              <Text style={[s.muted, { flex: 1 }]}>{t.blockConfirm}</Text>
+              <Button
+                label={t.block}
+                colors={{ bg: theme.dangerStrong, fg: "white" }}
+                action={() =>
+                  blockCollector(owner, partner).then(
+                    () => {
+                      changed();
+                      back();
+                    },
+                    () => setNotice(t.failed),
+                  )
+                }
+              />
+              <Button
+                link
+                label={t.cancel}
+                action={() => setConfirmBlock(false)}
+              />
+            </>
           ) : (
-            <View
-              key={m.id}
-              style={{
-                alignSelf: m.from === "me" ? "flex-end" : "flex-start",
-                maxWidth: "82%",
-                gap: 4,
-              }}
-            >
+            <Button
+              link
+              icon="block"
+              label={t.block}
+              colors={{ bg: "transparent", fg: theme.danger }}
+              action={() => setConfirmBlock(true)}
+            />
+          )}
+        </View>
+        <View style={{ padding: 14, gap: 8, backgroundColor: theme.bg }}>
+          {thread.hasMore && (
+            <View style={{ alignItems: "center" }}>
+              <Button link label={t.older} action={() => void loadOlder()} />
+            </View>
+          )}
+          {messages.map((m) =>
+            m.kind === "system" ? (
+              <Text
+                key={m.id}
+                style={[
+                  s.muted,
+                  {
+                    alignSelf: "center",
+                    fontSize: 12,
+                    backgroundColor: theme.brandSoft,
+                    color: theme.brand,
+                    paddingHorizontal: 12,
+                    paddingVertical: 4,
+                    borderRadius: 12,
+                    overflow: "hidden",
+                  },
+                ]}
+              >
+                {t.events[m.body]} · {when(m.createdAt, lang)}
+              </Text>
+            ) : (
+              <View
+                key={m.id}
+                style={{
+                  alignSelf: m.from === "me" ? "flex-end" : "flex-start",
+                  maxWidth: "82%",
+                  gap: 4,
+                }}
+              >
+                <View
+                  style={{
+                    backgroundColor:
+                      m.from === "me" ? theme.brand : theme.surfaceStrong,
+                    borderWidth: m.from === "me" ? 0 : 1,
+                    borderColor: theme.line,
+                    borderRadius: 18,
+                    borderBottomRightRadius: m.from === "me" ? 4 : 18,
+                    borderBottomLeftRadius: m.from === "me" ? 18 : 4,
+                    paddingHorizontal: 14,
+                    paddingVertical: 9,
+                  }}
+                >
+                  <Text
+                    selectable
+                    style={{
+                      ...wrapMessage,
+                      color: m.from === "me" ? theme.onBrand : theme.ink,
+                      fontSize: 15,
+                      lineHeight: 21,
+                      fontStyle: m.hidden ? "italic" : "normal",
+                    }}
+                  >
+                    {m.hidden || m.body === null ? t.hidden : m.body}
+                  </Text>
+                </View>
+                <View
+                  style={[
+                    s.row,
+                    {
+                      gap: 8,
+                      alignSelf: m.from === "me" ? "flex-end" : "flex-start",
+                    },
+                  ]}
+                >
+                  <Text style={[s.muted, { fontSize: 12 }]}>
+                    {when(m.createdAt, lang)}
+                  </Text>
+                  {m.from === "partner" && !m.hidden && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t.report}
+                      onPress={() => setReporting(m.id)}
+                      hitSlop={8}
+                    >
+                      <Icon name="flag" size={13} color={theme.muted} />
+                    </Pressable>
+                  )}
+                </View>
+                {reporting === m.id && (
+                  <View style={[s.card, { padding: 12, gap: 8 }]}>
+                    <Text style={s.strong}>{t.reportReason}</Text>
+                    <View style={s.row}>
+                      {(["spam", "abuse", "scam", "other"] as const).map(
+                        (r) => (
+                          <Button
+                            key={r}
+                            label={t.reasons[r]}
+                            action={() => {
+                              setReporting(undefined);
+                              reportMessage(owner, m.id, r).then(
+                                () => setNotice(t.reported),
+                                () => setNotice(t.failed),
+                              );
+                            }}
+                          />
+                        ),
+                      )}
+                      <Button
+                        link
+                        label={t.cancel}
+                        action={() => setReporting(undefined)}
+                      />
+                    </View>
+                  </View>
+                )}
+              </View>
+            ),
+          )}
+          {pending && (
+            <View style={{ alignSelf: "flex-end", maxWidth: "82%", gap: 4 }}>
               <View
                 style={{
-                  backgroundColor:
-                    m.from === "me" ? theme.brand : theme.surfaceStrong,
-                  borderWidth: m.from === "me" ? 0 : 1,
-                  borderColor: theme.line,
+                  backgroundColor: pending.failed
+                    ? theme.dangerSoft
+                    : theme.brand,
+                  opacity: pending.failed ? 1 : 0.6,
                   borderRadius: 18,
-                  borderBottomRightRadius: m.from === "me" ? 4 : 18,
-                  borderBottomLeftRadius: m.from === "me" ? 18 : 4,
+                  borderBottomRightRadius: 4,
                   paddingHorizontal: 14,
                   paddingVertical: 9,
                 }}
               >
                 <Text
-                  selectable
                   style={{
-                    color: m.from === "me" ? theme.onBrand : theme.ink,
+                    ...wrapMessage,
+                    color: pending.failed ? theme.danger : theme.onBrand,
                     fontSize: 15,
-                    lineHeight: 21,
-                    fontStyle: m.hidden ? "italic" : "normal",
                   }}
                 >
-                  {m.hidden || m.body === null ? t.hidden : m.body}
+                  {pending.body}
                 </Text>
               </View>
-              <View
-                style={[
-                  s.row,
-                  {
-                    gap: 8,
-                    alignSelf: m.from === "me" ? "flex-end" : "flex-start",
-                  },
-                ]}
-              >
-                <Text style={[s.muted, { fontSize: 11 }]}>
-                  {when(m.createdAt, lang)}
-                </Text>
-                {m.from === "partner" && !m.hidden && (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t.report}
-                    onPress={() => setReporting(m.id)}
-                    hitSlop={8}
-                  >
-                    <Icon name="flag" size={13} color={theme.muted} />
-                  </Pressable>
-                )}
-              </View>
-              {reporting === m.id && (
-                <View style={[s.card, { padding: 12, gap: 8 }]}>
-                  <Text style={s.strong}>{t.reportReason}</Text>
-                  <View style={s.row}>
-                    {(["spam", "abuse", "scam", "other"] as const).map((r) => (
-                      <Button
-                        key={r}
-                        label={t.reasons[r]}
-                        action={() => {
-                          setReporting(undefined);
-                          reportMessage(owner, m.id, r).then(
-                            () => setNotice(t.reported),
-                            () => setNotice(t.failed),
-                          );
-                        }}
-                      />
-                    ))}
-                    <Button
-                      link
-                      label={t.cancel}
-                      action={() => setReporting(undefined)}
-                    />
-                  </View>
-                </View>
+              {pending.failed && (
+                <Button
+                  link
+                  label={t.retry}
+                  action={() => void send({ ...pending, failed: false })}
+                />
               )}
             </View>
-          ),
-        )}
-        {pending && (
-          <View style={{ alignSelf: "flex-end", maxWidth: "82%", gap: 4 }}>
-            <View
-              style={{
-                backgroundColor: pending.failed
-                  ? theme.dangerSoft
-                  : theme.brand,
-                opacity: pending.failed ? 1 : 0.6,
-                borderRadius: 18,
-                borderBottomRightRadius: 4,
-                paddingHorizontal: 14,
-                paddingVertical: 9,
-              }}
-            >
-              <Text
-                style={{
-                  color: pending.failed ? theme.danger : theme.onBrand,
-                  fontSize: 15,
-                }}
-              >
-                {pending.body}
-              </Text>
-            </View>
-            {pending.failed && (
-              <Button
-                link
-                label={t.retry}
-                action={() => void send({ ...pending, failed: false })}
-              />
-            )}
-          </View>
-        )}
-      </View>
+          )}
+        </View>
+      </ScrollView>
       {!!notice && (
         <Text
           accessibilityLiveRegion="polite"
@@ -610,6 +743,13 @@ export function ChatThread({
           ]}
         >
           <TextInput
+            ref={input}
+            onFocus={() => {
+              focus(true);
+              atEnd.current = true;
+              showLatest();
+            }}
+            onBlur={() => focus(false)}
             accessibilityLabel={t.placeholder}
             placeholder={t.placeholder}
             placeholderTextColor={theme.muted}
@@ -618,17 +758,30 @@ export function ChatThread({
             value={text}
             onChangeText={setText}
             onKeyPress={(e) => {
-              const key = e.nativeEvent as { key: string; shiftKey?: boolean };
-              if (key.key === "Enter" && !key.shiftKey) {
+              const key = e.nativeEvent as {
+                key: string;
+                shiftKey?: boolean;
+                isComposing?: boolean;
+              };
+              if (key.key === "Enter" && !key.shiftKey && !key.isComposing) {
                 e.preventDefault();
                 void send();
               }
             }}
-            style={[s.field, { flex: 1, maxHeight: 120, borderRadius: 22 }]}
+            style={[
+              s.field,
+              { flex: 1, minWidth: 0, maxHeight: 88, borderRadius: 22 },
+              focused && {
+                outlineWidth: 2,
+                outlineStyle: "solid",
+                outlineColor: theme.ink,
+              },
+            ]}
           />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t.send}
+            onPressIn={() => input.current?.focus()}
             disabled={!text.trim() || (!!pending && !pending.failed)}
             onPress={() => void send()}
             style={({ pressed }) => ({
@@ -647,48 +800,6 @@ export function ChatThread({
       ) : (
         <Text style={[s.muted, { padding: 16 }]}>{t.closed}</Text>
       )}
-      <View
-        style={[
-          s.row,
-          {
-            paddingHorizontal: 12,
-            paddingBottom: 12,
-            justifyContent: "flex-end",
-          },
-        ]}
-      >
-        {confirmBlock ? (
-          <>
-            <Text style={[s.muted, { flex: 1 }]}>{t.blockConfirm}</Text>
-            <Button
-              label={t.block}
-              colors={{ bg: theme.dangerStrong, fg: "white" }}
-              action={() =>
-                blockCollector(owner, partner).then(
-                  () => {
-                    changed();
-                    back();
-                  },
-                  () => setNotice(t.failed),
-                )
-              }
-            />
-            <Button
-              link
-              label={t.cancel}
-              action={() => setConfirmBlock(false)}
-            />
-          </>
-        ) : (
-          <Button
-            link
-            icon="block"
-            label={t.block}
-            colors={{ bg: "transparent", fg: theme.danger }}
-            action={() => setConfirmBlock(true)}
-          />
-        )}
-      </View>
     </View>
   );
 }

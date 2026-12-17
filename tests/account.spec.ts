@@ -1,5 +1,10 @@
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { layout, phones, languages, phoneInsets } from "./socialLayout";
+import { copy } from "../src/copy";
+import { accountCopy } from "../src/accountCopy";
+import { tradeCopy } from "../src/tradeCopy";
+import { chatCopy } from "../src/chatCopy";
 import type { Page } from "@playwright/test";
 
 // Sync trace for the cross-device steps, printed only when the test fails.
@@ -50,7 +55,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
     process.env.LOCAL_ACCOUNTS_TEST !== "1",
     "Requires a disposable Supabase stack",
   );
-  test.setTimeout(60000);
+  test.setTimeout(180000);
   record("first", page);
   if (process.env.EXPO_PUBLIC_SUPABASE_URL !== "http://127.0.0.1:54321")
     throw Error("Local Supabase only");
@@ -303,6 +308,11 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   // The session survives a reload. Signing out returns to the welcome page.
   await page.reload();
   await expect(page.getByText("2 / 980")).toBeVisible();
+  // Give each disposable account two spare copies of a different sticker.
+  for (let i = 0; i < 2; i++) {
+    await quick(page, "00");
+    await expect(field("Find or add")).toHaveValue("");
+  }
   await menu("Sign out");
   await welcome();
   await btn("Forgot password?").click();
@@ -341,6 +351,130 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await btn("Home").click();
   await expect(shelf).toHaveCount(1);
   await expect(btn("Unfollow Panini FIFA World Cup 2026")).toBeVisible();
+  await btn("My Albums").click();
+  for (let i = 0; i < 3; i++) {
+    await quick(page, "FWC 2");
+    await expect(field("Find or add")).toHaveValue("");
+  }
+  await phoneInsets(page);
+  const route = async (hash: string) => {
+    await page.goto(new URL("#" + hash, page.url()).href);
+  };
+  for (const lang of languages) {
+    const t = copy[lang],
+      a = accountCopy[lang],
+      tr = tradeCopy[lang];
+    if (lang === "el") await btn("Ελληνικά").click();
+    const { screen, tabTo, visible } = layout(page, lang);
+    const footer = page.getByText(t.cloud, { exact: true });
+    for (const phone of phones) {
+      await test.step(`signed-in profile, settings and proposal ${lang} ${phone.width}`, async () => {
+        await page.setViewportSize(phone);
+        await route("profile");
+        await expect(field(a.username)).toBeVisible();
+        await screen(footer);
+        await btn(t.back).focus();
+        await tabTo(field(a.username));
+        await page.keyboard.press("Control+a");
+        await page.keyboard.type("X");
+        await expect(page.getByRole("alert")).toBeVisible();
+        await expect(btn(t.apply)).toBeDisabled();
+        await page.keyboard.press("Control+a");
+        await page.keyboard.type(links ? "IrisLinks" : "Iris");
+        await tabTo(field(a.country));
+        await tabTo(btn(t.apply));
+        await page.keyboard.press("Enter");
+        await expect(page.getByText(t.updated, { exact: true })).toBeVisible();
+
+        await route("settings");
+        await field(a.newPassword).fill("Example8!");
+        await field(a.repeat).fill("Example9!");
+        await expect(page.getByText(a.mismatch)).toBeVisible();
+        await screen(btn(a.change));
+        await screen(btn(a.deleteButton));
+        await screen(footer);
+
+        await route("trades");
+        await visible(btn(tr.find));
+        await screen(footer);
+        await btn(tr.find).click();
+        const view = btn(tr.view + " · " + alias);
+        await expect(view).toBeVisible();
+        await screen(view);
+        await screen(footer);
+        await view.click();
+        await visible(btn(tr.propose));
+        await screen(footer);
+        await btn(tr.propose).press("Enter");
+        await visible(btn(tr.send));
+        await expect(btn(tr.send)).toBeDisabled();
+        await btn(t.back).focus();
+        for (const code of ["FWC 2", "00"]) {
+          const plus = btn(tr.add(code));
+          await tabTo(plus);
+          await page.keyboard.press("Enter");
+          for (const step of [plus, btn(tr.remove(code))]) {
+            const box = (await step.boundingBox())!;
+            expect(box.width).toBeGreaterThanOrEqual(44);
+            expect(box.height).toBeGreaterThanOrEqual(44);
+          }
+        }
+        await expect(btn(tr.send)).toBeEnabled();
+        await screen(btn(tr.add("00")));
+        await screen(footer);
+        await tabTo(btn(tr.send), true);
+        if (lang === "el" && phone.width === 320) {
+          await page.keyboard.press("Enter");
+          await expect(page.getByText(tr.sent, { exact: true })).toBeVisible();
+        }
+      });
+    }
+  }
+  for (const lang of languages) {
+    const t = copy[lang],
+      chat = chatCopy[lang];
+    await btn(lang === "el" ? "Ελληνικά" : "English").click();
+    const { screen, visible } = layout(page, lang);
+    for (const phone of phones) {
+      await test.step(`signed-in chat ${lang} ${phone.width}`, async () => {
+        await page.setViewportSize(phone);
+        await route("chat");
+        const conversation = page.getByRole("button", {
+          name: new RegExp("^" + alias + "(,|$)"),
+        });
+        await screen(conversation);
+        await screen(page.getByText(t.cloud, { exact: true }));
+        await conversation.click();
+        const box = field(chat.placeholder);
+        await visible(box);
+        await box.focus();
+        // Simulate reduced usable height, without assuming the keyboard size on a device.
+        await page.setViewportSize({
+          width: phone.width,
+          height: phone.height - 250,
+        });
+        await visible(box);
+        const body = lang + phone.width + "x".repeat(165);
+        await box.fill(body);
+        const sent = page.waitForResponse("**/rpc/send_message*");
+        await btn(chat.send).click();
+        expect((await sent).ok()).toBeTruthy();
+        await expect(box).toBeFocused();
+        await expect(box).toHaveValue("");
+        await visible(box);
+        const bubble = page.getByText(body, { exact: true });
+        await expect(bubble).toBeVisible();
+        expect(
+          await bubble.evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
+        ).toBeTruthy();
+        await screen(btn(chat.send));
+        await visible(box);
+        await page.setViewportSize(phone);
+        await expect(box).toBeFocused();
+        await visible(box);
+      });
+    }
+  }
 });
 
 test("public contact preserves a rate-limited message and sends only the three fields", async ({

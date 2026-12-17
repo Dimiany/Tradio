@@ -80,6 +80,7 @@ export const accountCopy = {
     copied: "Guest collection copied.",
     signOut: "Sign out",
     username: "Username",
+    shortName: "Use at least two characters.",
     welcome: "Welcome!",
     welcomeText:
       "Choose the username other collectors will see. You can change it later in your profile.",
@@ -192,6 +193,7 @@ export const accountCopy = {
     copied: "Η συλλογή αντιγράφηκε.",
     signOut: "Αποσύνδεση",
     username: "Όνομα χρήστη",
+    shortName: "Χρησιμοποίησε τουλάχιστον δύο χαρακτήρες.",
     welcome: "Καλώς ήρθες!",
     welcomeText:
       "Διάλεξε το όνομα που θα βλέπουν οι άλλοι συλλέκτες. Μπορείς να το αλλάξεις αργότερα στο προφίλ σου.",

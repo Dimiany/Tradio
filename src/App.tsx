@@ -44,7 +44,7 @@ import { NotificationBell } from "./NotificationBell";
 import { useNotifications } from "./notifications";
 import { Support } from "./RequestScreens";
 import { Welcome } from "./Welcome";
-import { ChatInbox, ChatThread, useChat } from "./ChatScreens";
+import { ChatInbox, ChatThread, ThreadViewport, useChat } from "./ChatScreens";
 import {
   accounts,
   accountEmail,
@@ -348,6 +348,28 @@ function Dashboard({ owner }: { owner?: string }) {
   };
   const compact = width < 780;
   const phoneAlbum = compact && tab === "albums";
+  const phoneSocial =
+    compact &&
+    (tab === "trades" ||
+      tab === "chat" ||
+      tab === "profile" ||
+      tab === "settings");
+  if (owner && tab === "chat" && param && param !== "requests") {
+    return (
+      <ThreadViewport>
+        {bar}
+        <ChatThread
+          key={param}
+          owner={owner}
+          lang={lang}
+          partner={param}
+          back={returnToPrevious}
+          changed={chat.refresh}
+        />
+        {bottom}
+      </ThreadViewport>
+    );
+  }
   const add = () => navigate("scan");
   return (
     <>
@@ -366,7 +388,7 @@ function Dashboard({ owner }: { owner?: string }) {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           s.body,
-          phoneAlbum && { gap: 10, paddingTop: 10 },
+          (phoneAlbum || phoneSocial) && { gap: 10, paddingTop: 10 },
         ]}
       >
         {(tab === "profile" ||
@@ -432,13 +454,16 @@ function Dashboard({ owner }: { owner?: string }) {
           <Selector {...props} />
         )}
         {((active && (tab === "albums" || tab === "scan")) ||
-          (tab === "trades" && owner)) && (
+          (tab === "trades" && owner && (!compact || !param))) && (
           <>
             <View
-              style={[s.between, phoneAlbum && { flexWrap: "nowrap", gap: 6 }]}
+              style={[
+                s.between,
+                (phoneAlbum || phoneSocial) && { flexWrap: "nowrap", gap: 6 },
+              ]}
             >
               <View style={{ gap: 6, flexShrink: 1 }}>
-                <Text style={phoneAlbum ? s.strong : s.section}>
+                <Text style={phoneAlbum || phoneSocial ? s.strong : s.section}>
                   {albumTitle(album, lang)}
                 </Text>
                 <View style={[s.row, phoneAlbum && { gap: 4 }]}>
@@ -452,7 +477,7 @@ function Dashboard({ owner }: { owner?: string }) {
               </View>
               <Button
                 label={choosing ? t.hideAlbums : t.choose}
-                icon={phoneAlbum ? undefined : "albums"}
+                icon={phoneAlbum || phoneSocial ? undefined : "albums"}
                 action={() => choose(!choosing)}
               />
             </View>
@@ -539,24 +564,13 @@ function Dashboard({ owner }: { owner?: string }) {
           ))}
         {tab === "chat" &&
           (owner ? (
-            param && param !== "requests" ? (
-              <ChatThread
-                key={param}
-                owner={owner}
-                lang={lang}
-                partner={param}
-                back={returnToPrevious}
-                changed={chat.refresh}
-              />
-            ) : (
-              <ChatInbox
-                requests={param === "requests"}
-                owner={owner}
-                lang={lang}
-                chat={chat}
-                open={(partner) => navigate("chat", partner)}
-              />
-            )
+            <ChatInbox
+              requests={param === "requests"}
+              owner={owner}
+              lang={lang}
+              chat={chat}
+              open={(partner) => navigate("chat", partner)}
+            />
           ) : (
             <SignInPrompt
               icon="chat"

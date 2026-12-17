@@ -90,9 +90,9 @@ export function NotificationBell({
               position: "absolute",
               top: -3,
               right: -4,
-              minWidth: 18,
-              height: 18,
-              borderRadius: 9,
+              minWidth: 20,
+              height: 20,
+              borderRadius: 10,
               paddingHorizontal: 4,
               backgroundColor: theme.dangerStrong,
               borderWidth: 2,
@@ -101,7 +101,7 @@ export function NotificationBell({
               justifyContent: "center",
             }}
           >
-            <Text style={{ color: "white", fontSize: 10, fontWeight: "800" }}>
+            <Text style={{ color: "white", fontSize: 12, fontWeight: "800" }}>
               {unread > 99 ? "99+" : unread}
             </Text>
           </View>
