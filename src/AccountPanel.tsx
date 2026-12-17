@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Modal,
   Platform,
@@ -19,11 +19,13 @@ import {
   deleteAccount,
   emailLinks,
   errorCode,
+  googleClientId,
   googleSignIn,
   misconfigured,
   oauthFailed,
   remoteProfile,
   signInWithGoogle,
+  signInWithGoogleToken,
   termsVersion,
   saveAvatar,
   type Area,
@@ -37,6 +39,7 @@ import { passwordChecks, passwordOk } from "./password";
 import { AreaPicker } from "./AreaPicker";
 import { areaName } from "./areas";
 import type { LegalDoc } from "./legalCopy";
+import { renderGoogleButton } from "./googleIdentity";
 
 function Check({
   label,
@@ -223,6 +226,19 @@ export function Access({
       if (mode === "send") switchTo("recovery");
     } catch {
       fail(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function googleToken(token: string, rawNonce: string) {
+    setBusy(true);
+    fail(false);
+    setGoogleFailed(false);
+    try {
+      // The session arrives through onAuthStateChange.
+      await signInWithGoogleToken(token, rawNonce);
+    } catch {
+      setGoogleFailed(true);
     } finally {
       setBusy(false);
     }
@@ -485,7 +501,23 @@ export function Access({
             <Text style={s.muted}>{t.or}</Text>
             <View style={{ flex: 1, height: 1, backgroundColor: theme.line }} />
           </View>
-          <GoogleButton label={t.google} disabled={busy} action={google} />
+          {googleClientId ? (
+            <GoogleIdentity
+              clientId={googleClientId}
+              lang={lang}
+              disabled={busy}
+              signIn={(token, rawNonce) => void googleToken(token, rawNonce)}
+              unavailable={
+                <GoogleButton
+                  label={t.google}
+                  disabled={busy}
+                  action={google}
+                />
+              }
+            />
+          ) : (
+            <GoogleButton label={t.google} disabled={busy} action={google} />
+          )}
         </>
       )}
       {googleFailed && (
@@ -494,6 +526,58 @@ export function Access({
         </Text>
       )}
     </View>
+  );
+}
+
+/**
+ * Google's own button, drawn by Google Identity Services in a frame. If the
+ * script is blocked (extension, network) the redirect button stands in.
+ */
+function GoogleIdentity({
+  clientId,
+  lang,
+  disabled,
+  signIn,
+  unavailable,
+}: {
+  clientId: string;
+  lang: Language;
+  disabled: boolean;
+  signIn: (token: string, rawNonce: string) => void;
+  unavailable: React.ReactNode;
+}) {
+  const host = useRef<unknown>(null);
+  const [blocked, setBlocked] = useState(false);
+  const latest = useRef(signIn);
+  latest.current = signIn;
+  useEffect(() => {
+    // On the web a View renders as a div.
+    const parent = host.current as HTMLElement | null;
+    if (!parent) return;
+    let stop: (() => void) | undefined;
+    let live = true;
+    renderGoogleButton(parent, clientId, lang, (token, rawNonce) =>
+      latest.current(token, rawNonce),
+    ).then(
+      (cleanup) => (live ? (stop = cleanup) : cleanup()),
+      () => live && setBlocked(true),
+    );
+    return () => {
+      live = false;
+      stop?.();
+    };
+  }, [clientId, lang]);
+  if (blocked) return <>{unavailable}</>;
+  return (
+    <View
+      ref={host as React.Ref<never>}
+      pointerEvents={disabled ? "none" : "auto"}
+      style={{
+        minHeight: 44,
+        alignItems: "center",
+        opacity: disabled ? 0.55 : 1,
+      }}
+    />
   );
 }
 

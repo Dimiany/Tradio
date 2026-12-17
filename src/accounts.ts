@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 import type { Language } from "./copy";
 import { stripOAuthError } from "./oauthReturn";
+import { identityOrigins } from "./googleIdentity";
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -12,6 +13,18 @@ export const emailLinks = process.env.EXPO_PUBLIC_AUTH_EMAIL_MODE === "link";
 const web = Platform.OS === "web" && typeof window !== "undefined";
 /** Google sign-in: web only, switched on per build with EXPO_PUBLIC_AUTH_GOOGLE=1. */
 export const googleSignIn = web && process.env.EXPO_PUBLIC_AUTH_GOOGLE === "1";
+const clientId = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ?? "";
+/**
+ * The public Google OAuth client ID when this page may use Google's own button
+ * (EXPO_PUBLIC_GOOGLE_CLIENT_ID set and the origin registered with Google);
+ * otherwise empty, and Google sign-in falls back to the redirect flow.
+ */
+export const googleClientId =
+  googleSignIn &&
+  /^\d+-[a-z\d]+\.apps\.googleusercontent\.com$/.test(clientId) &&
+  identityOrigins.includes(window.location.origin)
+    ? clientId
+    : "";
 const linkBrowser = emailLinks && web;
 // Email links and Google both return to the web app with a one-time code that
 // the client exchanges for a session (PKCE).
@@ -169,6 +182,16 @@ export async function signInWithGoogle() {
   const { error } = await accounts.auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: window.location.origin + "/" },
+  });
+  if (error) throw error;
+}
+/** Exchanges an ID token from Google's button for a Supabase session. */
+export async function signInWithGoogleToken(token: string, rawNonce: string) {
+  if (!accounts || !googleClientId) throw new Error("Google sign-in is off");
+  const { error } = await accounts.auth.signInWithIdToken({
+    provider: "google",
+    token,
+    nonce: rawNonce,
   });
   if (error) throw error;
 }
