@@ -57,7 +57,7 @@ test("legacy stock, filters, guest trades prompt, no guest name and local langua
     ),
   ).toEqual({ "hoops-demo": { "1": 2, "7": 1 } });
 });
-test("scan drafts stay with their album, pack commit is explicit, undo restores counts", async ({
+test("scan drafts stay with their album and pack commit is explicit", async ({
   page,
 }) => {
   await page.goto("/en/#scan");
@@ -74,12 +74,9 @@ test("scan drafts stay with their album, pack commit is explicit, undo restores 
   await expect(codes).toHaveValue("MEX 1, mex1, MEX 2");
   await button("Add stickers (3)").click();
   await button("Home").click();
-  await expect(page.getByText(/Added · 3/)).toBeVisible();
   await button("Open album").click();
-  await button("↶ Undo").click();
-  await expect(page.getByText("0 / 980")).toBeVisible();
-  await page.goBack();
-  await expect(button("Duplicates 0")).toBeVisible();
+  await expect(page.getByText("2 / 980")).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Duplicates 1" })).toBeVisible();
 });
 test("terms and privacy are readable without an account", async ({ page }) => {
   await page.goto("/en/");

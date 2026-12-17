@@ -81,7 +81,7 @@ function Dashboard({ owner }: { owner?: string }) {
     lang: deviceLanguage(),
     album: defaultAlbum.id,
   });
-  const { library, commit, retry, problem, busy, saving, undo, forget } =
+  const { library, commit, retry, problem, busy, saving, forget } =
     useInventory(owner);
   const [ready, setReady] = useState(false);
   const [prefsError, setPrefsError] = useState(false);
@@ -366,13 +366,6 @@ function Dashboard({ owner }: { owner?: string }) {
             initial={filter}
             busy={busy}
             adjust={adjust}
-            undo={
-              undo
-                ? async () => {
-                    await commit(undo, false);
-                  }
-                : undefined
-            }
           />
         )}
         {tab === "scan" && (
