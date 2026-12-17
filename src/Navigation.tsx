@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { BackHandler, Platform, Pressable, Text, View } from "react-native";
 import { expo } from "../app.json";
-import { styles as s, theme, album } from "./styles";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { styles as s, theme, glass, motion } from "./styles";
 import { Icon, Mark } from "./ui";
 import type { Strings } from "./copy";
 
@@ -73,18 +74,12 @@ export function Navigation({
   /** Logo and language only, for the signed-out welcome page. */
   bare?: boolean;
 }) {
+  const insets = useSafeAreaInsets();
   const tabs = mainTabs.map((name) => {
     const active = name === tab;
     const label = t[name];
     const count = name === "chat" && unread > 0 ? unread : 0;
-    const desktop = !compact;
-    const color = desktop
-      ? active
-        ? album.lime
-        : theme.onDark
-      : active
-        ? theme.brand
-        : theme.muted;
+    const color = active ? theme.ink : theme.muted;
     return (
       <Pressable
         key={name}
@@ -92,32 +87,33 @@ export function Navigation({
         accessibilityState={{ selected: active }}
         accessibilityLabel={count ? `${label}, ${count} ${t.unread}` : label}
         onPress={() => go(name)}
-        style={({ pressed }) => [
+        style={({
+          pressed,
+          hovered,
+        }: {
+          pressed: boolean;
+          hovered?: boolean;
+        }) => [
           s.nav,
           compact
-            ? { flex: 1 }
-            : { paddingHorizontal: 12, flexDirection: "row" },
-          desktop && active && { backgroundColor: "rgba(255,255,255,0.12)" },
-          pressed && { opacity: 0.6 },
+            ? { flex: 1, borderRadius: 24, gap: 3, paddingVertical: 7 }
+            : {
+                paddingHorizontal: 14,
+                flexDirection: "row",
+                borderRadius: 999,
+              },
+          { borderWidth: 1, borderColor: "transparent", ...motion },
+          hovered && !active && { backgroundColor: theme.brandSoft },
+          active && {
+            backgroundColor: "rgba(255,255,255,0.13)",
+            borderColor: "rgba(255,255,255,0.14)",
+            borderTopColor: theme.edgeTop,
+          },
+          pressed && { transform: [{ scale: 0.94 }] },
         ]}
       >
         <View>
-          {compact && active && (
-            <View
-              style={{
-                position: "absolute",
-                top: -4,
-                left: -14,
-                right: -14,
-                bottom: -4,
-                borderRadius: 14,
-                backgroundColor: theme.brandSoft,
-              }}
-            />
-          )}
-          <View style={{ zIndex: 1 }}>
-            <Icon name={name} size={compact ? 22 : 18} color={color} />
-          </View>
+          <Icon name={name} size={compact ? 22 : 18} color={color} />
           {!!count && (
             <View
               style={{
@@ -128,7 +124,7 @@ export function Navigation({
                 height: 18,
                 borderRadius: 9,
                 paddingHorizontal: 4,
-                backgroundColor: theme.danger,
+                backgroundColor: theme.dangerStrong,
                 alignItems: "center",
                 justifyContent: "center",
               }}
@@ -140,6 +136,7 @@ export function Navigation({
           )}
         </View>
         <Text
+          numberOfLines={1}
           style={{
             color,
             fontSize: compact ? 11 : 15,
@@ -153,38 +150,64 @@ export function Navigation({
     );
   });
   const bar = (
-    <View style={s.header}>
+    <View
+      style={[
+        s.header,
+        {
+          borderBottomWidth: 1,
+          borderColor: theme.line,
+          backgroundColor: "rgba(10,20,36,0.72)",
+          zIndex: 5,
+          ...glass,
+        },
+      ]}
+    >
       <View
         style={[
           s.body,
           s.between,
-          { paddingVertical: compact ? 8 : 12, flexWrap: "nowrap" },
+          {
+            paddingTop: compact ? 10 : 14,
+            paddingBottom: compact ? 10 : 14,
+            flexWrap: "nowrap",
+          },
         ]}
       >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={expo.name}
           onPress={() => go("home")}
-          style={[s.row, { gap: 8, flexWrap: "nowrap", flexShrink: 1 }]}
+          style={[s.row, { gap: 10, flexWrap: "nowrap", flexShrink: 1 }]}
         >
           <Mark />
           <Text
             numberOfLines={1}
-            style={[s.logo, { fontSize: compact ? 18 : 21, color: "white" }]}
+            style={[s.logo, { fontSize: compact ? 19 : 21 }]}
           >
             {expo.name}
           </Text>
         </Pressable>
-        {!compact && !bare && <View style={[s.row, { gap: 2 }]}>{tabs}</View>}
+        {!compact && !bare && <View style={[s.row, { gap: 4 }]}>{tabs}</View>}
         <View style={[s.row, { gap: 8, flexWrap: "nowrap" }]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t.otherLanguage}
             onPress={toggle}
-            style={({ pressed }) => [s.pill, pressed && { opacity: 0.6 }]}
+            style={({
+              pressed,
+              hovered,
+            }: {
+              pressed: boolean;
+              hovered?: boolean;
+            }) => [
+              s.pill,
+              motion,
+              hovered && { backgroundColor: theme.brandSoft },
+              pressed && { opacity: 0.6 },
+            ]}
           >
-            <Icon name="globe" size={16} color="white" />
-            <Text style={{ color: "white", fontWeight: "700", fontSize: 13 }}>
+            <Icon name="globe" size={16} color={theme.ink} />
+            <Text style={{ color: theme.ink, fontWeight: "700", fontSize: 13 }}>
               {t.shortLanguage}
             </Text>
           </Pressable>
@@ -195,6 +218,13 @@ export function Navigation({
   );
   return {
     bar,
-    bottom: compact && !bare ? <View style={s.menu}>{tabs}</View> : null,
+    bottom:
+      compact && !bare ? (
+        <View style={[s.menu, { bottom: Math.max(insets.bottom, 10) + 6 }]}>
+          {tabs}
+        </View>
+      ) : null,
+    /** Space to keep under scrolling content so the floating bar never covers it. */
+    clearance: compact && !bare ? Math.max(insets.bottom, 10) + 96 : 0,
   };
 }

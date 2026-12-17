@@ -155,7 +155,11 @@ export function CollectorMatches({
         <Button link label={t.see} icon="trades" action={open} />
       ) : (
         <>
-          {error && <Text accessibilityRole="alert">{m[error]}</Text>}
+          {error && (
+            <Text accessibilityRole="alert" style={s.text}>
+              {m[error]}
+            </Text>
+          )}
           {notice && <Text accessibilityLiveRegion="polite">{m[notice]}</Text>}
           {busy && (
             <Text style={s.muted} accessibilityLiveRegion="polite">
@@ -170,10 +174,10 @@ export function CollectorMatches({
                   {list.maxBand === null ? (
                     <Text style={s.muted}>{m.intro}</Text>
                   ) : (
-                    <Text>{m.bands[list.maxBand]}</Text>
+                    <Text style={s.text}>{m.bands[list.maxBand]}</Text>
                   )}
                   {list.maxBand !== null && !list.fresh && (
-                    <Text>{m.expired}</Text>
+                    <Text style={s.text}>{m.expired}</Text>
                   )}
                   <View style={[s.row, { flexWrap: "wrap" }]}>
                     {list.maxBand !== 0 && (
@@ -257,7 +261,9 @@ export function CollectorMatches({
                       </Text>
                       {expanded && (
                         <>
-                          {blocking && <Text>{m.blockPrompt}</Text>}
+                          {blocking && (
+                            <Text style={s.text}>{m.blockPrompt}</Text>
+                          )}
                           <View style={[s.row, { flexWrap: "wrap" }]}>
                             <Button
                               label={m.block}

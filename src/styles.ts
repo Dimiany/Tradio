@@ -1,48 +1,75 @@
 import { StyleSheet } from "react-native";
-// App theme: warm cream surfaces, midnight navy for structure and text, coral
-// for primary actions, sunflower for highlights and mint for success. The
-// album keeps its own palette below. Every text pairing is at least 4.5:1.
+// App theme: deep navy with frosted glass surfaces, white for primary
+// actions and text, mint for success and coral for duplicates. Text pairings
+// on the navy background are at least 4.5:1. The album keeps its own palette.
 export const theme = {
-  brand: "#c8371d",
-  // Bright coral for large shapes and illustration only, never body text.
-  coral: "#ff6b4a",
-  brandDark: "#0f1b3d",
-  brandSoft: "#fdece6",
-  brandLine: "#e6dccd",
-  bg: "#fbf7f2",
-  ink: "#0f1b3d",
-  muted: "#5b6178",
-  line: "#ece4d8",
+  // Primary action background and link text. Text on it uses onBrand.
+  brand: "#ffffff",
+  onBrand: "#0a1424",
+  coral: "#ff8a6b",
+  // Darkest surface: header, hero and the offline shell.
+  brandDark: "#0a1424",
+  // Tinted chips and selected rows.
+  brandSoft: "rgba(255,255,255,0.09)",
+  brandLine: "rgba(255,255,255,0.16)",
+  bg: "#0a1424",
+  // Frosted glass: card and raised surfaces, with a brighter top edge.
+  surface: "rgba(255,255,255,0.055)",
+  surfaceStrong: "rgba(255,255,255,0.09)",
+  // Opaque fallbacks where glass would show text through (menus, dialogs).
+  solid: "#132038",
+  solidStrong: "#1a2a47",
+  edgeTop: "rgba(255,255,255,0.26)",
+  field: "rgba(0,0,0,0.25)",
+  ink: "#ffffff",
+  muted: "#a9b6cc",
+  faint: "#7d8aa3",
+  line: "rgba(255,255,255,0.12)",
   sun: "#ffc53d",
-  // Success text on white.
-  limeInk: "#0d7a5c",
-  limeSoft: "#e2f6ee",
-  danger: "#be123c",
-  dangerSoft: "#fdecef",
-  warn: "#8a4b00",
-  warnSoft: "#fff3e0",
-  magenta: "#c8371d",
-  magentaSoft: "#fdece6",
-  // Light text on the navy header and hero.
-  onDark: "#c3c9e0",
+  // Success text on the navy background.
+  limeInk: "#5ee6a8",
+  limeSoft: "rgba(94,230,168,0.14)",
+  danger: "#ff7a8a",
+  // Destructive button background with white text (4.5:1).
+  dangerStrong: "#d9344a",
+  dangerSoft: "rgba(255,122,138,0.14)",
+  warn: "#ffc35c",
+  warnSoft: "rgba(255,195,92,0.14)",
+  magenta: "#ff8a6b",
+  magentaSoft: "rgba(255,138,107,0.14)",
+  // Secondary text on the navy header and hero.
+  onDark: "#a9b6cc",
 };
 export const blue = theme.brand,
   ink = theme.ink,
   line = theme.line;
-// Album palette: midnight pages, mint for collected, coral for duplicates.
+/** Web-only glass blur. Ignored by native styles. */
+export const glass = {
+  backdropFilter: "blur(24px) saturate(160%)",
+  WebkitBackdropFilter: "blur(24px) saturate(160%)",
+} as unknown as object;
+/** Web-only short transitions for hover, press and selection. The global
+ * stylesheet turns them off when the system asks for reduced motion. */
+export const motion = {
+  transitionProperty:
+    "background-color, border-color, box-shadow, transform, opacity",
+  transitionDuration: "220ms",
+  transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)",
+} as unknown as object;
+// Album palette: navy pages, mint for collected, coral for duplicates.
 // Colours only. No third-party marks, logos or artwork.
 export const album = {
-  page: "#14224d",
-  pageEdge: "#0b1430",
-  empty: "#22305e",
-  emptyEdge: "#3b4c85",
-  emptyText: "#d5dbf0",
-  lime: "#7ae6c3",
-  limeEdge: "#45c9a0",
-  magenta: "#ff6b4a",
-  magentaEdge: "#ff9478",
+  page: "#0f1d35",
+  pageEdge: "#1f3050",
+  empty: "#152540",
+  emptyEdge: "#2d4066",
+  emptyText: "#a9b6cc",
+  lime: "#7ee2b8",
+  limeEdge: "#4fc995",
+  magenta: "#ff8a6b",
+  magentaEdge: "#ffab94",
   // Duplicate counts on the mint tile. Contrast with mint is above 4.5:1.
-  red: "#9b1030",
+  red: "#8a1029",
   yellow: "#ffc53d",
 };
 export const styles = StyleSheet.create({
@@ -56,8 +83,10 @@ export const styles = StyleSheet.create({
     paddingBottom: 54,
     gap: 20,
   },
-  logo: { fontSize: 20, fontWeight: "800", letterSpacing: -0.8, color: ink },
+  logo: { fontSize: 20, fontWeight: "800", letterSpacing: -0.6, color: ink },
   muted: { color: theme.muted, fontSize: 14, lineHeight: 21 },
+  // Plain body text. React Native Web defaults to black, so set it explicitly.
+  text: { color: ink, fontSize: 15, lineHeight: 22 },
   title: { fontSize: 28, fontWeight: "800", color: ink, letterSpacing: -0.8 },
   section: {
     fontSize: 19,
@@ -81,7 +110,7 @@ export const styles = StyleSheet.create({
     gap: 10,
   },
   button: {
-    backgroundColor: "white",
+    backgroundColor: theme.surfaceStrong,
     borderRadius: 12,
     paddingHorizontal: 13,
     borderWidth: 1,
@@ -107,16 +136,18 @@ export const styles = StyleSheet.create({
     overflow: "hidden",
   },
   card: {
-    borderRadius: 18,
+    borderRadius: 22,
     padding: 20,
-    backgroundColor: "white",
+    backgroundColor: theme.surface,
     borderWidth: 1,
     borderColor: line,
+    borderTopColor: theme.edgeTop,
     gap: 16,
-    shadowColor: theme.brandDark,
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
+    shadowColor: "#000",
+    shadowOpacity: 0.35,
+    shadowRadius: 30,
+    shadowOffset: { width: 0, height: 16 },
+    ...glass,
   },
   badge: {
     width: 44,
@@ -126,35 +157,52 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
   },
   field: {
-    backgroundColor: "white",
+    backgroundColor: theme.field,
     color: ink,
     fontSize: 16,
     paddingHorizontal: 14,
     minHeight: 46,
     paddingVertical: 10,
     borderColor: theme.brandLine,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
   },
   tile: {
-    borderRadius: 16,
-    backgroundColor: "white",
+    borderRadius: 18,
+    backgroundColor: theme.surface,
     borderColor: line,
     borderWidth: 1,
     paddingVertical: 13,
     alignItems: "center",
     gap: 7,
   },
-  number: { fontWeight: "800", fontSize: 23 },
-  tileNumber: { fontWeight: "800", fontSize: 21, textAlign: "center" },
+  number: { fontWeight: "800", fontSize: 23, color: ink },
+  tileNumber: {
+    fontWeight: "800",
+    fontSize: 21,
+    textAlign: "center",
+    color: ink,
+  },
   numberLabel: { fontWeight: "600", fontSize: 12 },
   header: { backgroundColor: theme.brandDark },
+  // Floating glass tab bar on phones.
   menu: {
-    backgroundColor: "white",
-    borderTopWidth: 1,
+    position: "absolute",
+    left: 12,
+    right: 12,
+    backgroundColor: "rgba(10,20,36,0.62)",
+    borderWidth: 1,
     borderColor: line,
+    borderTopColor: theme.edgeTop,
+    borderRadius: 30,
     flexDirection: "row",
-    paddingVertical: 8,
+    padding: 6,
+    shadowColor: "#000",
+    shadowOpacity: 0.45,
+    shadowRadius: 30,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 12,
+    ...glass,
   },
   nav: {
     alignItems: "center",
@@ -173,9 +221,14 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.35)",
+    borderColor: theme.line,
+    borderTopColor: theme.edgeTop,
+    backgroundColor: theme.surface,
   },
-  danger: { backgroundColor: theme.danger, borderColor: theme.danger },
+  danger: {
+    backgroundColor: theme.dangerStrong,
+    borderColor: theme.dangerStrong,
+  },
   input: { gap: 6 },
   error: { color: theme.danger, fontWeight: "600" },
   success: { color: theme.limeInk, fontWeight: "600" },

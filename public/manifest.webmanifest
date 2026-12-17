@@ -5,8 +5,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "theme_color": "#0f1b3d",
-  "background_color": "#fbf7f2",
+  "theme_color": "#0a1424",
+  "background_color": "#0a1424",
   "icons": [
     {
       "src": "/tradio-192.png",

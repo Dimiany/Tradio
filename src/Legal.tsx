@@ -140,7 +140,7 @@ export function LegalDialog({
       <View
         style={{
           flex: 1,
-          backgroundColor: "rgba(15,27,61,0.55)",
+          backgroundColor: "rgba(3,8,18,0.7)",
           justifyContent: "center",
           padding: 16,
         }}
@@ -158,7 +158,7 @@ export function LegalDialog({
               width: "100%",
               maxHeight: "90%",
               alignSelf: "center",
-              backgroundColor: "white",
+              backgroundColor: theme.solid,
               borderRadius: 18,
               overflow: "hidden",
             }}

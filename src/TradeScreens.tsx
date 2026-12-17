@@ -401,7 +401,9 @@ function TradeItem({
       )}
       {(prompt === "confirm" || prompt === "cancel") && (
         <View style={{ gap: 8 }}>
-          <Text>{prompt === "confirm" ? t.confirmPrompt : t.cancelPrompt}</Text>
+          <Text style={s.text}>
+            {prompt === "confirm" ? t.confirmPrompt : t.cancelPrompt}
+          </Text>
           <View style={s.row}>
             <Button
               active
@@ -606,7 +608,7 @@ function Stepper({
           borderRadius: 14,
           borderWidth: 1,
           borderColor: value ? theme.brand : theme.line,
-          backgroundColor: value ? theme.brandSoft : "white",
+          backgroundColor: value ? theme.brandSoft : theme.surface,
         },
       ]}
     >

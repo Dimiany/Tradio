@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { Button, Icon } from "./ui";
-import { styles as s, blue, theme } from "./styles";
+import { styles as s, blue, theme, motion } from "./styles";
 import { copy, type Language } from "./copy";
 import { accountCopy } from "./accountCopy";
 import {
@@ -62,12 +62,12 @@ function Check({
           borderRadius: 7,
           borderWidth: 2,
           borderColor: checked ? blue : theme.muted,
-          backgroundColor: checked ? blue : "white",
+          backgroundColor: checked ? blue : "transparent",
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        {checked && <Icon name="check" color="white" size={16} />}
+        {checked && <Icon name="check" color={theme.onBrand} size={16} />}
       </View>
       <Text style={[s.strong, { flex: 1 }]}>{label}</Text>
     </Pressable>
@@ -260,8 +260,10 @@ export function Access({
           accessibilityLabel={t.modes}
           style={{
             flexDirection: "row",
-            backgroundColor: theme.brandSoft,
-            borderRadius: 14,
+            backgroundColor: "rgba(0,0,0,0.28)",
+            borderWidth: 1,
+            borderColor: theme.line,
+            borderRadius: 16,
             padding: 4,
             gap: 4,
           }}
@@ -283,13 +285,17 @@ export function Access({
                     alignItems: "center",
                     justifyContent: "center",
                     paddingHorizontal: 8,
+                    borderWidth: 1,
+                    borderColor: "transparent",
+                    ...motion,
                   },
                   on && {
-                    backgroundColor: "white",
-                    shadowColor: theme.brandDark,
-                    shadowOpacity: 0.1,
-                    shadowRadius: 6,
-                    shadowOffset: { width: 0, height: 2 },
+                    backgroundColor: theme.surfaceStrong,
+                    borderColor: theme.edgeTop,
+                    shadowColor: "#000",
+                    shadowOpacity: 0.4,
+                    shadowRadius: 10,
+                    shadowOffset: { width: 0, height: 4 },
                   },
                   pressed && { opacity: 0.7 },
                 ]}
@@ -302,7 +308,7 @@ export function Access({
                     textAlign: "center",
                   }}
                 >
-                  {t[m]}
+                  {m === "signup" ? t.signupTab : t[m]}
                 </Text>
               </Pressable>
             );
@@ -319,7 +325,7 @@ export function Access({
           editable={!busy && !verify}
           accessibilityLabel={t.email}
           placeholder={plain ? "name@example.com" : t.email}
-          placeholderTextColor="#8a8fa3"
+          placeholderTextColor={theme.faint}
           value={email}
           onChangeText={setEmail}
           style={[s.field, plain && { minHeight: 52 }]}
@@ -332,7 +338,7 @@ export function Access({
             <TextInput
               accessibilityLabel={t.password}
               placeholder={plain ? "••••••••••••" : t.password}
-              placeholderTextColor="#8a8fa3"
+              placeholderTextColor={theme.faint}
               value={password}
               editable={!busy}
               secureTextEntry={!reveal}
@@ -378,7 +384,7 @@ export function Access({
             <TextInput
               accessibilityLabel={t.repeat}
               placeholder={plain ? "••••••••••••" : t.repeat}
-              placeholderTextColor="#8a8fa3"
+              placeholderTextColor={theme.faint}
               value={repeat}
               editable={!busy}
               secureTextEntry={!reveal}
@@ -515,8 +521,8 @@ function GoogleButton({
         minHeight: 52,
         borderRadius: 14,
         borderWidth: 1,
-        borderColor: "#747775",
-        backgroundColor: "white",
+        borderColor: "#8e918f",
+        backgroundColor: "#131314",
         paddingHorizontal: 16,
         opacity: pressed || disabled ? 0.55 : 1,
       })}
@@ -544,7 +550,7 @@ function GoogleButton({
           d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
         />
       </Svg>
-      <Text style={[s.strong, { color: "#1f1f1f", fontSize: 16 }]}>
+      <Text style={[s.strong, { color: "#e3e3e3", fontSize: 16 }]}>
         {label}
       </Text>
     </Pressable>
@@ -1169,7 +1175,7 @@ export function SettingsPanel({
                 disabled={
                   del.busy || word.trim().toLocaleUpperCase() !== t.deleteWord
                 }
-                colors={{ bg: theme.danger, fg: "white" }}
+                colors={{ bg: theme.dangerStrong, fg: "white" }}
                 action={() => del.run(() => deleteAccount(owner))}
               />
             </View>

@@ -82,7 +82,7 @@ export function Mark() {
       />
       <Path
         d="M16 15h14l-4-4M30 22H16l4 4"
-        stroke="white"
+        stroke={theme.onBrand}
         fill="none"
         strokeWidth={2.6}
         strokeLinecap="round"
@@ -117,7 +117,7 @@ export function Button({
   /** Icon after the label, e.g. an arrow for "next". */
   trailing?: Glyph;
 }) {
-  const fg = colors?.fg ?? (active ? "white" : link ? blue : ink);
+  const fg = colors?.fg ?? (active ? theme.onBrand : link ? blue : ink);
   return (
     <Pressable
       accessibilityRole="button"

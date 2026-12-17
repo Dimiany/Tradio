@@ -1,15 +1,15 @@
 // Cache only a static, account-independent launch screen. Embedding it
 // avoids a same-origin API fetch under the production connect-src policy.
-const cacheName = "tradio-shell-v1";
+const cacheName = "tradio-shell-v2";
 const shell = `<!doctype html>
 <html lang="el"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tradio · Offline</title>
 <style>
-body{background:#fbf7f2;color:#0f1b3d;font:1.15rem/1.5 system-ui;margin:0}
-header{background:#0f1b3d;color:#fff;padding:1rem 5%;font-size:1.6rem;font-weight:bold}
+body{background:#0a1424;color:#fff;font:1.15rem/1.5 system-ui;margin:0}
+header{background:#0a1424;color:#fff;border-bottom:1px solid rgba(255,255,255,.12);padding:1rem 5%;font-size:1.6rem;font-weight:bold}
 main{margin:12vh auto;padding:1rem;max-width:28rem}
-a{color:#c8371d;font-weight:bold}
+p{color:#a9b6cc}a{color:#fff;font-weight:bold}
 </style>
 <header>Tradio</header>
 <main><h1>Εκτός σύνδεσης</h1>

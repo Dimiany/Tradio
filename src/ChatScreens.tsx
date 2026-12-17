@@ -229,7 +229,7 @@ export function ChatInbox({
                     >
                       <Text
                         style={{
-                          color: "white",
+                          color: theme.onBrand,
                           fontSize: 12,
                           fontWeight: "800",
                         }}
@@ -471,7 +471,8 @@ export function ChatThread({
             >
               <View
                 style={{
-                  backgroundColor: m.from === "me" ? theme.brand : "white",
+                  backgroundColor:
+                    m.from === "me" ? theme.brand : theme.surfaceStrong,
                   borderWidth: m.from === "me" ? 0 : 1,
                   borderColor: theme.line,
                   borderRadius: 18,
@@ -484,7 +485,7 @@ export function ChatThread({
                 <Text
                   selectable
                   style={{
-                    color: m.from === "me" ? "white" : theme.ink,
+                    color: m.from === "me" ? theme.onBrand : theme.ink,
                     fontSize: 15,
                     lineHeight: 21,
                     fontStyle: m.hidden ? "italic" : "normal",
@@ -560,7 +561,7 @@ export function ChatThread({
             >
               <Text
                 style={{
-                  color: pending.failed ? theme.danger : "white",
+                  color: pending.failed ? theme.danger : theme.onBrand,
                   fontSize: 15,
                 }}
               >
@@ -630,7 +631,7 @@ export function ChatThread({
               opacity: pressed || !text.trim() ? 0.5 : 1,
             })}
           >
-            <Icon name="send" color="white" size={20} />
+            <Icon name="send" color={theme.onBrand} size={20} />
           </Pressable>
         </View>
       ) : (
@@ -651,7 +652,7 @@ export function ChatThread({
             <Text style={[s.muted, { flex: 1 }]}>{t.blockConfirm}</Text>
             <Button
               label={t.block}
-              colors={{ bg: theme.danger, fg: "white" }}
+              colors={{ bg: theme.dangerStrong, fg: "white" }}
               action={() =>
                 blockCollector(owner, partner).then(
                   () => {

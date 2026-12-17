@@ -75,7 +75,7 @@ export function UserMenu({
         <Pressable
           accessibilityLabel={t.close}
           onPress={close}
-          style={{ flex: 1, backgroundColor: "rgba(20,8,40,0.35)" }}
+          style={{ flex: 1, backgroundColor: "rgba(3,8,18,0.55)" }}
         >
           <Pressable
             onPress={(e) => e.stopPropagation()}
@@ -87,6 +87,7 @@ export function UserMenu({
                 right: 12,
                 width: Math.min(300, width - 24),
                 padding: 8,
+                backgroundColor: theme.solid,
                 gap: 2,
               },
             ]}

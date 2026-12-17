@@ -167,7 +167,7 @@ function Dashboard({ owner }: { owner?: string }) {
         </Text>
       </Pressable>
     );
-  const { bar, bottom } = Navigation({
+  const { bar, bottom, clearance } = Navigation({
     tab,
     go: navigate,
     t,
@@ -193,7 +193,7 @@ function Dashboard({ owner }: { owner?: string }) {
   if (!library || !ready)
     return problem ? (
       <View style={s.card}>
-        <Text>{owner ? t.offline : t.storage}</Text>
+        <Text style={s.text}>{owner ? t.offline : t.storage}</Text>
         <Button label={t.reload} action={retry} />
         {owner && (
           <Button
@@ -264,7 +264,7 @@ function Dashboard({ owner }: { owner?: string }) {
       )}
       {problem && (
         <View style={s.card}>
-          <Text accessibilityRole="alert">
+          <Text accessibilityRole="alert" style={s.text}>
             {problem === "local" ? t.unsaved : t[problem]}
           </Text>
           <Button label={t.reload} action={retry} />
@@ -273,7 +273,7 @@ function Dashboard({ owner }: { owner?: string }) {
       <ScrollView
         key={tab + album.id}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={s.body}
+        contentContainerStyle={[s.body, { paddingBottom: 54 + clearance }]}
       >
         <View style={s.between}>
           <Text
@@ -288,7 +288,9 @@ function Dashboard({ owner }: { owner?: string }) {
         </View>
         {prefsError && (
           <View style={s.card}>
-            <Text accessibilityRole="alert">{t.unsaved}</Text>
+            <Text accessibilityRole="alert" style={s.text}>
+              {t.unsaved}
+            </Text>
             <Button
               label={t.retry}
               action={() => {
