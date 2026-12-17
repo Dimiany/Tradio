@@ -4,6 +4,7 @@ import {
   Animated,
   Easing,
   Platform,
+  StyleSheet,
   Pressable,
   ScrollView,
   Text,
@@ -66,6 +67,9 @@ function Float({
       enter.setValue(1);
       return;
     }
+    // On the web the bob runs as a CSS animation below: driving it from
+    // JavaScript rewrote the style every frame, and the frosted panels next to
+    // it flickered in Edge while the pointer moved over the page.
     const wave = Animated.loop(
       Animated.sequence([
         Animated.timing(bob, {
@@ -91,7 +95,9 @@ function Float({
         useNativeDriver: native,
       }),
     ]);
-    run.start(() => wave.start());
+    run.start(() => {
+      if (native) wave.start();
+    });
     return () => {
       run.stop();
       wave.stop();
@@ -117,9 +123,41 @@ function Float({
         },
       ]}
     >
-      {children}
+      {native || still || !drift ? (
+        children
+      ) : (
+        <View style={bobStyle(drift, delay)}>{children}</View>
+      )}
     </Animated.View>
   );
+}
+
+/**
+ * Web-only gentle float, run by the browser's compositor. Keyframes only work
+ * through StyleSheet.create in react-native-web, so one sheet per drift.
+ */
+const bobSheets = new Map<number, ViewStyle>();
+function bobStyle(drift: number, delay: number) {
+  let base = bobSheets.get(drift);
+  if (!base) {
+    base = StyleSheet.create({
+      bob: {
+        animationKeyframes: [
+          {
+            "0%": { transform: "translateY(0px)" },
+            "100%": { transform: `translateY(${-drift}px)` },
+          },
+        ],
+        animationDuration: "2600ms",
+        animationTimingFunction: "ease-in-out",
+        animationIterationCount: "infinite",
+        animationDirection: "alternate",
+        animationFillMode: "both",
+      } as unknown as ViewStyle,
+    }).bob;
+    bobSheets.set(drift, base);
+  }
+  return [base, { animationDelay: `${delay + 600}ms` } as unknown as ViewStyle];
 }
 
 /** Frosted glass panel with a brighter top edge. */
