@@ -4,6 +4,6 @@
     "slug": "sticker-exchange",
     "version": "0.1.0",
     "userInterfaceStyle": "light",
-    "web": {"bundler": "metro"}
+    "web": {"bundler": "metro", "favicon": "./assets/favicon.png"}
   }
 }
