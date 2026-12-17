@@ -463,14 +463,6 @@ export function Welcome({
 }) {
   const { width, height } = useWindowDimensions();
   const still = useReducedMotion();
-  // A direct visit to the English landing page overrides the device locale
-  // once. Subsequent language choices still belong to the visitor.
-  const initialLanding = useRef(true);
-  useEffect(() => {
-    if (!initialLanding.current || typeof document === "undefined") return;
-    initialLanding.current = false;
-    if (document.location.pathname === "/en/" && lang !== "en") toggle();
-  }, [lang, toggle]);
   const wide = width >= 960;
   if (tab === "terms" || tab === "privacy")
     return (

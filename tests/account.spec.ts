@@ -118,7 +118,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
       page.getByRole("button", { name: /^(Sign out|Account menu)$/ }).first(),
     ).toBeVisible();
   }
-  await page.goto("/#albums");
+  await page.goto("/en/#albums");
   await welcome();
   if (process.env.EXPO_PUBLIC_AUTH_GOOGLE === "1") {
     // The local stack has no Google provider: check only that the button
@@ -128,7 +128,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
     const started = new URL((await authorize).url());
     expect(started.searchParams.get("provider")).toBe("google");
     expect(started.searchParams.get("code_challenge")).toBeTruthy();
-    await page.goto("/#albums");
+    await page.goto("/en/#albums");
     await welcome();
   }
   await page.getByRole("tab", { name: "Create account" }).click();
@@ -201,7 +201,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await expect(page.getByText("1 / 980")).toBeVisible();
   const second = await browser.newPage({ locale: "en-US" });
   record("second", second);
-  await second.goto("http://127.0.0.1:4173/#profile");
+  await second.goto("http://127.0.0.1:4173/en/#profile");
   await second.getByLabel("Email", { exact: true }).fill(email);
   await second.getByLabel("Password", { exact: true }).fill(password);
   await second.getByRole("button", { name: "Sign in", exact: true }).click();

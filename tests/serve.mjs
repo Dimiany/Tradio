@@ -5,7 +5,11 @@ import { resolve, sep } from "node:path";
 const root = resolve("dist") + sep;
 createServer(async (req, res) => {
   const pathname = new URL(req.url, "http://127.0.0.1:4173").pathname;
-  const path = resolve(root, pathname === "/" ? "index.html" : "." + pathname);
+  // Directory addresses such as / and /en/ serve their index.html, as on the host.
+  const path = resolve(
+    root,
+    "." + (pathname.endsWith("/") ? pathname + "index.html" : pathname),
+  );
   if (!path.startsWith(root)) return res.writeHead(403).end();
   try {
     const data = await readFile(path);
