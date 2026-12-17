@@ -1,3 +1,4 @@
+import { requestCopy } from "./requestCopy";
 import { useEffect } from "react";
 import {
   Modal,
@@ -199,7 +200,9 @@ export function LegalDialog({
 export function LegalLinks({
   lang,
   open,
+  contact,
 }: {
+  contact?: () => void;
   lang: Language;
   open: (doc: LegalDoc) => void;
 }) {
@@ -208,6 +211,9 @@ export function LegalLinks({
     <View style={[s.row, { justifyContent: "center", flexWrap: "wrap" }]}>
       <Button link label={t.terms.title} action={() => open("terms")} />
       <Button link label={t.privacy.title} action={() => open("privacy")} />
+      {contact && (
+        <Button link label={requestCopy[lang].contact} action={contact} />
+      )}
     </View>
   );
 }
