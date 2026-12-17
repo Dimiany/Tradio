@@ -8,7 +8,14 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { albums, change, summarize, type Album } from "./domain";
+import {
+  albums,
+  change,
+  defaultAlbum,
+  findAlbum,
+  summarize,
+  type Album,
+} from "./domain";
 import { useInventory } from "./useInventory";
 import { copy, type Strings } from "./copy";
 import { styles as s, theme } from "./styles";
@@ -73,7 +80,7 @@ function Dashboard({ owner }: { owner?: string }) {
   const [prefs, setPrefs] = useState<Preferences>({
     alias: "",
     lang: deviceLanguage(),
-    album: albums[0].id,
+    album: defaultAlbum.id,
   });
   const { library, commit, retry, problem, busy, saving, undo, forget } =
     useInventory(owner);
@@ -87,7 +94,7 @@ function Dashboard({ owner }: { owner?: string }) {
   const [activity, log] = useState<Activity[]>([]);
   const { lang } = prefs;
   const t = copy[lang];
-  const album = albums.find((a) => a.id === prefs.album) ?? albums[0];
+  const album = findAlbum(prefs.album) ?? defaultAlbum;
   function load() {
     Promise.all([
       readPreferences(owner),

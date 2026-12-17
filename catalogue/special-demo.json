@@ -1,0 +1,17 @@
+{
+  "id": "special-demo",
+  "title": { "en": "Sample special edition", "el": "Δοκιμαστική ειδική έκδοση" },
+  "season": "2026",
+  "publisher": null,
+  "sport": "other",
+  "status": "demo",
+  "sections": [
+    { "key": "A", "title": { "en": "Series A", "el": "Σειρά A" } },
+    { "key": "B", "title": { "en": "Series B", "el": "Σειρά B" } },
+    { "key": "C", "title": { "en": "Series C", "el": "Σειρά C" } }
+  ],
+  "provenance": {
+    "sources": [],
+    "notes": "Synthetic fixture for printed-code edge cases: leading zeros, identical codes, letter prefixes."
+  }
+}

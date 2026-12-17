@@ -1,0 +1,449 @@
+code,name,section,kind,team
+001,EuroLeague Logo,intro,intro,
+002,Trophy,intro,intro,
+003,Official Ball,intro,intro,
+004,Shane Larkin,stars,special,Anadolu Efes Istanbul
+005,Nikola Mirotic,stars,special,AS Monaco
+006,Markus Howard,stars,special,Baskonia Vitoria-Gasteiz
+007,Chima Moneke,stars,special,Crvena Zvezda Meridianbet Belgrade
+008,Dzanan Musa,stars,special,Dubai Basketball
+009,Zach Leday,stars,special,EA7 Emporio Armani Milan
+010,Kevin Punter,stars,special,FC Barcelona
+011,Andreas Obst,stars,special,FC Bayern Munich
+012,Wade Baldwin IV,stars,special,Fenerbahce Beko Istanbul
+013,Vasilije Micic,stars,special,Hapoel IBI Tel Aviv
+014,Thomas Heurtel,stars,special,LDLC ASVEL Villeurbanne
+015,Jaylen Hoard,stars,special,Maccabi Rapyd Tel Aviv
+016,Sasha Vezenkov,stars,special,Olympiacos Piraeus
+017,Kendrick Nunn,stars,special,Panathinaikos AKTOR Athens
+018,Nadir Hifi,stars,special,Paris Basketball
+019,Carlik Jones,stars,special,Partizan Mozzart Bet Belgrade
+020,Walter Tavares,stars,special,Real Madrid
+021,Omari Moore,stars,special,Valencia Basket
+022,Carsen Edwards,stars,special,Virtus Bologna
+023,Nigel Williams-Goss,stars,special,Zalgiris Kaunas
+024,Mike James,matchups,special,AS Monaco
+025,Facundo Campazzo,matchups,special,Real Madrid
+026,Evan Fournier,matchups,special,Olympiacos Piraeus
+027,Marko Guduric,matchups,special,EA7 Emporio Armani Milan
+028,Tj Shorts,matchups,special,Panathinaikos AKTOR Athens
+029,Codi Miller-McIntyre,matchups,special,Crvena Zvezda Meridianbet Belgrade
+030,Nando De Colo,matchups,special,LDLC ASVEL Villeurbanne
+031,Sergio Llull,matchups,special,Real Madrid
+032,Tyrique Jones,matchups,special,Partizan Mozzart Bet Belgrade
+033,Mathias Lessort,matchups,special,Panathinaikos AKTOR Athens
+034,Saliou Niang,matchups,special,Virtus Bologna
+035,Sergio De Larrea,matchups,special,Valencia Basket
+036,Isaia Cordinier,matchups,special,Anadolu Efes Istanbul
+037,Sylvain Francisco,matchups,special,Zalgiris Kaunas
+038,Tornike Shengelia,matchups,special,FC Barcelona
+039,Jabari Parker,matchups,special,Partizan Mozzart Bet Belgrade
+040,Daniel Theis,matchups,special,AS Monaco
+041,Devin Booker,matchups,special,EA7 Emporio Armani Milan
+042,Mfiondu Kabengele,matchups,special,Dubai Basketball
+043,Johnathan Motley,matchups,special,Hapoel IBI Tel Aviv
+044,,anadolu-efes-istanbul,badge,Anadolu Efes Istanbul
+045,Igor Kokoskov,anadolu-efes-istanbul,coach,Anadolu Efes Istanbul
+046,Shane Larkin,anadolu-efes-istanbul,player,Anadolu Efes Istanbul
+047,Rodrigue Beaubois,anadolu-efes-istanbul,player,Anadolu Efes Istanbul
+048,Sehmus Hazer,anadolu-efes-istanbul,player,Anadolu Efes Istanbul
+049,Jordan Loyd,anadolu-efes-istanbul,player,Anadolu Efes Istanbul
+050,Nick Weiler-Babb,anadolu-efes-istanbul,player,Anadolu Efes Istanbul
+051,Isaia Cordinier,anadolu-efes-istanbul,player,Anadolu Efes Istanbul
+052,Pj Dozier,anadolu-efes-istanbul,player,Anadolu Efes Istanbul
+053,David Mutaf,anadolu-efes-istanbul,player,Anadolu Efes Istanbul
+054,Rolands Smits,anadolu-efes-istanbul,player,Anadolu Efes Istanbul
+055,Cole Swider,anadolu-efes-istanbul,player,Anadolu Efes Istanbul
+056,Ercan Osmani,anadolu-efes-istanbul,player,Anadolu Efes Istanbul
+057,Georgios Papagiannis,anadolu-efes-istanbul,player,Anadolu Efes Istanbul
+058,Brice Dessert,anadolu-efes-istanbul,player,Anadolu Efes Istanbul
+059,Vincent Poirier,anadolu-efes-istanbul,player,Anadolu Efes Istanbul
+060,Kai Jones,anadolu-efes-istanbul,player,Anadolu Efes Istanbul
+061,,as-monaco,badge,AS Monaco
+062,Vassilis Spanoulis,as-monaco,coach,AS Monaco
+063,Elie Okobo,as-monaco,player,AS Monaco
+064,David Michineau,as-monaco,player,AS Monaco
+065,Terry Tarpey,as-monaco,player,AS Monaco
+066,Nemanja Nedovic,as-monaco,player,AS Monaco
+067,Matthew Strazel,as-monaco,player,AS Monaco
+068,Mike James,as-monaco,player,AS Monaco
+069,Jaron Blossomgame,as-monaco,player,AS Monaco
+070,Alpha Diallo,as-monaco,player,AS Monaco
+071,Juhann Begarin,as-monaco,player,AS Monaco
+072,Yoan Makoundou,as-monaco,player,AS Monaco
+073,Daniel Theis,as-monaco,player,AS Monaco
+074,Kevarrius Hayes,as-monaco,player,AS Monaco
+075,Nikola Mirotic,as-monaco,player,AS Monaco
+076,Mike James,as-monaco,player,AS Monaco
+077,Daniel Theis,as-monaco,player,AS Monaco
+078,,baskonia-vitoria-gasteiz,badge,Baskonia Vitoria-Gasteiz
+079,Paolo Galbiati,baskonia-vitoria-gasteiz,coach,Baskonia Vitoria-Gasteiz
+080,Markus Howard,baskonia-vitoria-gasteiz,player,Baskonia Vitoria-Gasteiz
+081,Kobi Simmons,baskonia-vitoria-gasteiz,player,Baskonia Vitoria-Gasteiz
+082,Markquis Nowell,baskonia-vitoria-gasteiz,player,Baskonia Vitoria-Gasteiz
+083,Rafa Villar,baskonia-vitoria-gasteiz,player,Baskonia Vitoria-Gasteiz
+084,Matteo Spagnolo,baskonia-vitoria-gasteiz,player,Baskonia Vitoria-Gasteiz
+085,Trent Forrest,baskonia-vitoria-gasteiz,player,Baskonia Vitoria-Gasteiz
+086,Hamidou Diallo,baskonia-vitoria-gasteiz,player,Baskonia Vitoria-Gasteiz
+087,Rodions Kurucs,baskonia-vitoria-gasteiz,player,Baskonia Vitoria-Gasteiz
+088,Tadas Sedekerskis,baskonia-vitoria-gasteiz,player,Baskonia Vitoria-Gasteiz
+089,Timothe Luwawu-Cabarrot,baskonia-vitoria-gasteiz,player,Baskonia Vitoria-Gasteiz
+090,Clement Frisch,baskonia-vitoria-gasteiz,player,Baskonia Vitoria-Gasteiz
+091,Stefan Joksimovic,baskonia-vitoria-gasteiz,player,Baskonia Vitoria-Gasteiz
+092,Mamadi Diakite,baskonia-vitoria-gasteiz,player,Baskonia Vitoria-Gasteiz
+093,Khalifa Diop,baskonia-vitoria-gasteiz,player,Baskonia Vitoria-Gasteiz
+094,Juom Bol,baskonia-vitoria-gasteiz,player,Baskonia Vitoria-Gasteiz
+095,,crvena-zvezda-meridianbet-belgrade,badge,Crvena Zvezda Meridianbet Belgrade
+096,Sasa Obradovic,crvena-zvezda-meridianbet-belgrade,coach,Crvena Zvezda Meridianbet Belgrade
+097,Codi Miller-McIntyre,crvena-zvezda-meridianbet-belgrade,player,Crvena Zvezda Meridianbet Belgrade
+098,Isaiah Canaan,crvena-zvezda-meridianbet-belgrade,player,Crvena Zvezda Meridianbet Belgrade
+099,Devonte Graham,crvena-zvezda-meridianbet-belgrade,player,Crvena Zvezda Meridianbet Belgrade
+100,Tyson Carter,crvena-zvezda-meridianbet-belgrade,player,Crvena Zvezda Meridianbet Belgrade
+101,Yago Dos Santos,crvena-zvezda-meridianbet-belgrade,player,Crvena Zvezda Meridianbet Belgrade
+102,Dejan Davidovac,crvena-zvezda-meridianbet-belgrade,player,Crvena Zvezda Meridianbet Belgrade
+103,Nikola Kalinic,crvena-zvezda-meridianbet-belgrade,player,Crvena Zvezda Meridianbet Belgrade
+104,Ognjen Dobric,crvena-zvezda-meridianbet-belgrade,player,Crvena Zvezda Meridianbet Belgrade
+105,Jordan Nwora,crvena-zvezda-meridianbet-belgrade,player,Crvena Zvezda Meridianbet Belgrade
+106,Semi Ojeleye,crvena-zvezda-meridianbet-belgrade,player,Crvena Zvezda Meridianbet Belgrade
+107,Chima Moneke,crvena-zvezda-meridianbet-belgrade,player,Crvena Zvezda Meridianbet Belgrade
+108,Uros Plavsic,crvena-zvezda-meridianbet-belgrade,player,Crvena Zvezda Meridianbet Belgrade
+109,Jasiel Rivero,crvena-zvezda-meridianbet-belgrade,player,Crvena Zvezda Meridianbet Belgrade
+110,Ebuka Izundu,crvena-zvezda-meridianbet-belgrade,player,Crvena Zvezda Meridianbet Belgrade
+111,Donatas Motiejunas,crvena-zvezda-meridianbet-belgrade,player,Crvena Zvezda Meridianbet Belgrade
+112,,dubai-basketball,badge,Dubai Basketball
+113,Jurica Golemac,dubai-basketball,coach,Dubai Basketball
+114,Nate Mason,dubai-basketball,player,Dubai Basketball
+115,Aleksa Avramovic,dubai-basketball,player,Dubai Basketball
+116,Klemen Prepelic,dubai-basketball,player,Dubai Basketball
+117,Kosta Kondic,dubai-basketball,player,Dubai Basketball
+118,Dzanan Musa,dubai-basketball,player,Dubai Basketball
+119,Mckinley Wright IV,dubai-basketball,player,Dubai Basketball
+120,Nemanja Dangubic,dubai-basketball,player,Dubai Basketball
+121,Dwayne Bacon,dubai-basketball,player,Dubai Basketball
+122,Awudu Abass,dubai-basketball,player,Dubai Basketball
+123,Davis Bertans,dubai-basketball,player,Dubai Basketball
+124,Justin Anderson,dubai-basketball,player,Dubai Basketball
+125,Sertac Sanli,dubai-basketball,player,Dubai Basketball
+126,Mfiondu Kabengele,dubai-basketball,player,Dubai Basketball
+127,Filip Petrusev,dubai-basketball,player,Dubai Basketball
+128,Kenan Kamenjas,dubai-basketball,player,Dubai Basketball
+129,,ea7-emporio-armani-milan,badge,EA7 Emporio Armani Milan
+130,Ettore Messina,ea7-emporio-armani-milan,coach,EA7 Emporio Armani Milan
+131,Niccolo Mannion,ea7-emporio-armani-milan,player,EA7 Emporio Armani Milan
+132,Lorenzo Brown,ea7-emporio-armani-milan,player,EA7 Emporio Armani Milan
+133,Quinn Ellis,ea7-emporio-armani-milan,player,EA7 Emporio Armani Milan
+134,Stefano Tonut,ea7-emporio-armani-milan,player,EA7 Emporio Armani Milan
+135,Leandro Bolmaro,ea7-emporio-armani-milan,player,EA7 Emporio Armani Milan
+136,Armoni Brooks,ea7-emporio-armani-milan,player,EA7 Emporio Armani Milan
+137,Marko Guduric,ea7-emporio-armani-milan,player,EA7 Emporio Armani Milan
+138,Zach Leday,ea7-emporio-armani-milan,player,EA7 Emporio Armani Milan
+139,Giampaolo Ricci,ea7-emporio-armani-milan,player,EA7 Emporio Armani Milan
+140,Shavon Shields,ea7-emporio-armani-milan,player,EA7 Emporio Armani Milan
+141,Nathan Sestina,ea7-emporio-armani-milan,player,EA7 Emporio Armani Milan
+142,Devin Booker,ea7-emporio-armani-milan,player,EA7 Emporio Armani Milan
+143,Ousmane Diop,ea7-emporio-armani-milan,player,EA7 Emporio Armani Milan
+144,Josh Nebo,ea7-emporio-armani-milan,player,EA7 Emporio Armani Milan
+145,Bryant Dunston,ea7-emporio-armani-milan,player,EA7 Emporio Armani Milan
+146,,fc-barcelona,badge,FC Barcelona
+147,Joan Penarroya,fc-barcelona,coach,FC Barcelona
+148,Kevin Punter,fc-barcelona,player,FC Barcelona
+149,Juani Marcos,fc-barcelona,player,FC Barcelona
+150,Dario Brizuela,fc-barcelona,player,FC Barcelona
+151,Tomas Satoransky,fc-barcelona,player,FC Barcelona
+152,Juan Nunez,fc-barcelona,player,FC Barcelona
+153,Nicolas Laprovittola,fc-barcelona,player,FC Barcelona
+154,Myles Cale,fc-barcelona,player,FC Barcelona
+155,Miles Norris,fc-barcelona,player,FC Barcelona
+156,Will Clyburn,fc-barcelona,player,FC Barcelona
+157,Joel Parra,fc-barcelona,player,FC Barcelona
+158,Jan Vesely,fc-barcelona,player,FC Barcelona
+159,Willy Hernangomez,fc-barcelona,player,FC Barcelona
+160,Youssoupha Fall,fc-barcelona,player,FC Barcelona
+161,Tornike Shengelia,fc-barcelona,player,FC Barcelona
+162,Sayon Keita,fc-barcelona,player,FC Barcelona
+163,,fc-bayern-munich,badge,FC Bayern Munich
+164,Gordon Herbert,fc-bayern-munich,coach,FC Bayern Munich
+165,Xavier Rathan-Mayes,fc-bayern-munich,player,FC Bayern Munich
+166,Justinian Jessup,fc-bayern-munich,player,FC Bayern Munich
+167,Andreas Obst,fc-bayern-munich,player,FC Bayern Munich
+168,Stefan Jovic,fc-bayern-munich,player,FC Bayern Munich
+169,Justus Hollatz,fc-bayern-munich,player,FC Bayern Munich
+170,Spencer Dinwiddie,fc-bayern-munich,player,FC Bayern Munich
+171,Kamar Baldwin,fc-bayern-munich,player,FC Bayern Munich
+172,Oscar Da Silva,fc-bayern-munich,player,FC Bayern Munich
+173,Niels Giffey,fc-bayern-munich,player,FC Bayern Munich
+174,Vladimir Lucic,fc-bayern-munich,player,FC Bayern Munich
+175,Isiaha Mike,fc-bayern-munich,player,FC Bayern Munich
+176,Johannes Voigtmann,fc-bayern-munich,player,FC Bayern Munich
+177,Elias Harris,fc-bayern-munich,player,FC Bayern Munich
+178,Wenyen Gabriel,fc-bayern-munich,player,FC Bayern Munich
+179,David McCormack,fc-bayern-munich,player,FC Bayern Munich
+180,,fenerbahce-beko-istanbul,badge,Fenerbahce Beko Istanbul
+181,Saras Jasikevicius,fenerbahce-beko-istanbul,coach,Fenerbahce Beko Istanbul
+182,Wade Baldwin IV,fenerbahce-beko-istanbul,player,Fenerbahce Beko Istanbul
+183,Scottie Wilbekin,fenerbahce-beko-istanbul,player,Fenerbahce Beko Istanbul
+184,Talen Horton-Tucker,fenerbahce-beko-istanbul,player,Fenerbahce Beko Istanbul
+185,Melih Mahmutoglu,fenerbahce-beko-istanbul,player,Fenerbahce Beko Istanbul
+186,Brandon Boston Jr.,fenerbahce-beko-istanbul,player,Fenerbahce Beko Istanbul
+187,Devon Hall,fenerbahce-beko-istanbul,player,Fenerbahce Beko Istanbul
+188,Arturs Zagars,fenerbahce-beko-istanbul,player,Fenerbahce Beko Istanbul
+189,Metecan Birsen,fenerbahce-beko-istanbul,player,Fenerbahce Beko Istanbul
+190,Nicolo Melli,fenerbahce-beko-istanbul,player,Fenerbahce Beko Istanbul
+191,Tarik Biberovic,fenerbahce-beko-istanbul,player,Fenerbahce Beko Istanbul
+192,Onuralp Bitim,fenerbahce-beko-istanbul,player,Fenerbahce Beko Istanbul
+193,Mikael Jantunen,fenerbahce-beko-istanbul,player,Fenerbahce Beko Istanbul
+194,Bonzie Colson,fenerbahce-beko-istanbul,player,Fenerbahce Beko Istanbul
+195,Armando Bacot Jr.,fenerbahce-beko-istanbul,player,Fenerbahce Beko Istanbul
+196,Khem Birch,fenerbahce-beko-istanbul,player,Fenerbahce Beko Istanbul
+197,,hapoel-ibi-tel-aviv,badge,Hapoel IBI Tel Aviv
+198,Dimitris Itoudis,hapoel-ibi-tel-aviv,coach,Hapoel IBI Tel Aviv
+199,Chris Jones,hapoel-ibi-tel-aviv,player,Hapoel IBI Tel Aviv
+200,Antonio Blakeney,hapoel-ibi-tel-aviv,player,Hapoel IBI Tel Aviv
+201,Elijah Bryant,hapoel-ibi-tel-aviv,player,Hapoel IBI Tel Aviv
+202,Guy Palatin,hapoel-ibi-tel-aviv,player,Hapoel IBI Tel Aviv
+203,Bar Timor,hapoel-ibi-tel-aviv,player,Hapoel IBI Tel Aviv
+204,Tyler Ennis,hapoel-ibi-tel-aviv,player,Hapoel IBI Tel Aviv
+205,Vasilije Micic,hapoel-ibi-tel-aviv,player,Hapoel IBI Tel Aviv
+206,Yam Madar,hapoel-ibi-tel-aviv,player,Hapoel IBI Tel Aviv
+207,Collin Malcolm,hapoel-ibi-tel-aviv,player,Hapoel IBI Tel Aviv
+208,Ish Wainright,hapoel-ibi-tel-aviv,player,Hapoel IBI Tel Aviv
+209,Tomer Ginat,hapoel-ibi-tel-aviv,player,Hapoel IBI Tel Aviv
+210,Bruno Caboclo,hapoel-ibi-tel-aviv,player,Hapoel IBI Tel Aviv
+211,Johnathan Motley,hapoel-ibi-tel-aviv,player,Hapoel IBI Tel Aviv
+212,Tai Odiase,hapoel-ibi-tel-aviv,player,Hapoel IBI Tel Aviv
+213,Dan Oturu,hapoel-ibi-tel-aviv,player,Hapoel IBI Tel Aviv
+214,,ldlc-asvel-villeurbanne,badge,LDLC ASVEL Villeurbanne
+215,Pierric Poupet,ldlc-asvel-villeurbanne,coach,LDLC ASVEL Villeurbanne
+216,Adam Atamna,ldlc-asvel-villeurbanne,player,LDLC ASVEL Villeurbanne
+217,Thomas Heurtel,ldlc-asvel-villeurbanne,player,LDLC ASVEL Villeurbanne
+218,Nando De Colo,ldlc-asvel-villeurbanne,player,LDLC ASVEL Villeurbanne
+219,Mehdy Ngouama,ldlc-asvel-villeurbanne,player,LDLC ASVEL Villeurbanne
+220,Glynn Watson,ldlc-asvel-villeurbanne,player,LDLC ASVEL Villeurbanne
+221,Marvyn Wade,ldlc-asvel-villeurbanne,player,LDLC ASVEL Villeurbanne
+222,Shaquille Harrison,ldlc-asvel-villeurbanne,player,LDLC ASVEL Villeurbanne
+223,Melvin Ajinca,ldlc-asvel-villeurbanne,player,LDLC ASVEL Villeurbanne
+224,Edwin Jackson,ldlc-asvel-villeurbanne,player,LDLC ASVEL Villeurbanne
+225,David Lighty,ldlc-asvel-villeurbanne,player,LDLC ASVEL Villeurbanne
+226,Bodian Massa,ldlc-asvel-villeurbanne,player,LDLC ASVEL Villeurbanne
+227,Zachary Seljaas,ldlc-asvel-villeurbanne,player,LDLC ASVEL Villeurbanne
+228,Armel Traore,ldlc-asvel-villeurbanne,player,LDLC ASVEL Villeurbanne
+229,Mbaye Ndiaye,ldlc-asvel-villeurbanne,player,LDLC ASVEL Villeurbanne
+230,Bastien Vautier,ldlc-asvel-villeurbanne,player,LDLC ASVEL Villeurbanne
+231,,maccabi-rapyd-tel-aviv,badge,Maccabi Rapyd Tel Aviv
+232,Oded Kattash,maccabi-rapyd-tel-aviv,coach,Maccabi Rapyd Tel Aviv
+233,Jimmy Clark III,maccabi-rapyd-tel-aviv,player,Maccabi Rapyd Tel Aviv
+234,Uros Trifunovic,maccabi-rapyd-tel-aviv,player,Maccabi Rapyd Tel Aviv
+235,Lonnie Walker IV,maccabi-rapyd-tel-aviv,player,Maccabi Rapyd Tel Aviv
+236,John Dibartolomeo,maccabi-rapyd-tel-aviv,player,Maccabi Rapyd Tel Aviv
+237,Jeffrey Dowtin JR,maccabi-rapyd-tel-aviv,player,Maccabi Rapyd Tel Aviv
+238,Tamir Blatt,maccabi-rapyd-tel-aviv,player,Maccabi Rapyd Tel Aviv
+239,Jaylen Hoard,maccabi-rapyd-tel-aviv,player,Maccabi Rapyd Tel Aviv
+240,Gur Lavi,maccabi-rapyd-tel-aviv,player,Maccabi Rapyd Tel Aviv
+241,Roman Sorkin,maccabi-rapyd-tel-aviv,player,Maccabi Rapyd Tel Aviv
+242,O'Shae Brissett,maccabi-rapyd-tel-aviv,player,Maccabi Rapyd Tel Aviv
+243,William Rayman,maccabi-rapyd-tel-aviv,player,Maccabi Rapyd Tel Aviv
+244,Tamir Gold,maccabi-rapyd-tel-aviv,player,Maccabi Rapyd Tel Aviv
+245,Tj Leaf,maccabi-rapyd-tel-aviv,player,Maccabi Rapyd Tel Aviv
+246,Marcio Santos,maccabi-rapyd-tel-aviv,player,Maccabi Rapyd Tel Aviv
+247,Clifford Omoruyi,maccabi-rapyd-tel-aviv,player,Maccabi Rapyd Tel Aviv
+248,,olympiacos-piraeus,badge,Olympiacos Piraeus
+249,Georgios Bartzokas,olympiacos-piraeus,coach,Olympiacos Piraeus
+250,Thomas Walkup,olympiacos-piraeus,player,Olympiacos Piraeus
+251,Frank Ntilikina,olympiacos-piraeus,player,Olympiacos Piraeus
+252,Keenan Evans,olympiacos-piraeus,player,Olympiacos Piraeus
+253,Giannoulis Larentzakis,olympiacos-piraeus,player,Olympiacos Piraeus
+254,Saben Lee,olympiacos-piraeus,player,Olympiacos Piraeus
+255,Tyler Dorsey,olympiacos-piraeus,player,Olympiacos Piraeus
+256,Shaquielle Mckissic,olympiacos-piraeus,player,Olympiacos Piraeus
+257,Tyson Ward,olympiacos-piraeus,player,Olympiacos Piraeus
+258,Sasha Vezenkov,olympiacos-piraeus,player,Olympiacos Piraeus
+259,Kostas Papanikolaou,olympiacos-piraeus,player,Olympiacos Piraeus
+260,Alec Peters,olympiacos-piraeus,player,Olympiacos Piraeus
+261,Evan Fournier,olympiacos-piraeus,player,Olympiacos Piraeus
+262,Nikola Milutinov,olympiacos-piraeus,player,Olympiacos Piraeus
+263,Kostas Antetokounmpo,olympiacos-piraeus,player,Olympiacos Piraeus
+264,Donta Hall,olympiacos-piraeus,player,Olympiacos Piraeus
+265,,panathinaikos-aktor-athens,badge,Panathinaikos AKTOR Athens
+266,Ergin Ataman,panathinaikos-aktor-athens,coach,Panathinaikos AKTOR Athens
+267,Tj Shorts,panathinaikos-aktor-athens,player,Panathinaikos AKTOR Athens
+268,Panagiotis Kalaitzakis,panathinaikos-aktor-athens,player,Panathinaikos AKTOR Athens
+269,Kostas Sloukas,panathinaikos-aktor-athens,player,Panathinaikos AKTOR Athens
+270,Jerian Grant,panathinaikos-aktor-athens,player,Panathinaikos AKTOR Athens
+271,Kendrick Nunn,panathinaikos-aktor-athens,player,Panathinaikos AKTOR Athens
+272,Vassilis Toliopoulos,panathinaikos-aktor-athens,player,Panathinaikos AKTOR Athens
+273,Marius Grigonis,panathinaikos-aktor-athens,player,Panathinaikos AKTOR Athens
+274,Cedi Osman,panathinaikos-aktor-athens,player,Panathinaikos AKTOR Athens
+275,Nikolaos Rogkavopoulos,panathinaikos-aktor-athens,player,Panathinaikos AKTOR Athens
+276,Juancho Hernangomez,panathinaikos-aktor-athens,player,Panathinaikos AKTOR Athens
+277,Konstantinos Mitoglou,panathinaikos-aktor-athens,player,Panathinaikos AKTOR Athens
+278,Richaun Holmes,panathinaikos-aktor-athens,player,Panathinaikos AKTOR Athens
+279,Ioannis Kouzeloglou,panathinaikos-aktor-athens,player,Panathinaikos AKTOR Athens
+280,Mathias Lessort,panathinaikos-aktor-athens,player,Panathinaikos AKTOR Athens
+281,Omer Yurtseven,panathinaikos-aktor-athens,player,Panathinaikos AKTOR Athens
+282,,paris-basketball,badge,Paris Basketball
+283,Francesco Tabellini,paris-basketball,coach,Paris Basketball
+284,Nadir Hifi,paris-basketball,player,Paris Basketball
+285,Justin Robinson,paris-basketball,player,Paris Basketball
+286,Sebastian Herrera,paris-basketball,player,Paris Basketball
+287,Joel Ayayi,paris-basketball,player,Paris Basketball
+288,Yakuba Ouattara,paris-basketball,player,Paris Basketball
+289,Leopold Cavaliere,paris-basketball,player,Paris Basketball
+290,Lamar Stevens,paris-basketball,player,Paris Basketball
+291,Jeremy Morgan,paris-basketball,player,Paris Basketball
+292,Amath M'Baye,paris-basketball,player,Paris Basketball
+293,Daulton Hommes,paris-basketball,player,Paris Basketball
+294,Derek Willis,paris-basketball,player,Paris Basketball
+295,Allan Dokossi,paris-basketball,player,Paris Basketball
+296,Mouhamed Faye,paris-basketball,player,Paris Basketball
+297,Enzo Shahrvin,paris-basketball,player,Paris Basketball
+298,Ismael Bako,paris-basketball,player,Paris Basketball
+299,,partizan-mozzart-bet-belgrade,badge,Partizan Mozzart Bet Belgrade
+300,Zeljko Obradovic,partizan-mozzart-bet-belgrade,coach,Partizan Mozzart Bet Belgrade
+301,Carlik Jones,partizan-mozzart-bet-belgrade,player,Partizan Mozzart Bet Belgrade
+302,Shake Milton,partizan-mozzart-bet-belgrade,player,Partizan Mozzart Bet Belgrade
+303,Duane Washington,partizan-mozzart-bet-belgrade,player,Partizan Mozzart Bet Belgrade
+304,Nick Calathes,partizan-mozzart-bet-belgrade,player,Partizan Mozzart Bet Belgrade
+305,Miikka Muurinen,partizan-mozzart-bet-belgrade,player,Partizan Mozzart Bet Belgrade
+306,Dylan Osetkowski,partizan-mozzart-bet-belgrade,player,Partizan Mozzart Bet Belgrade
+307,Mario Nakic,partizan-mozzart-bet-belgrade,player,Partizan Mozzart Bet Belgrade
+308,Vanja Marinkovic,partizan-mozzart-bet-belgrade,player,Partizan Mozzart Bet Belgrade
+309,Aleksej Pokusevski,partizan-mozzart-bet-belgrade,player,Partizan Mozzart Bet Belgrade
+310,Sterling Brown,partizan-mozzart-bet-belgrade,player,Partizan Mozzart Bet Belgrade
+311,Isaac Bonga,partizan-mozzart-bet-belgrade,player,Partizan Mozzart Bet Belgrade
+312,Arijan Lakic,partizan-mozzart-bet-belgrade,player,Partizan Mozzart Bet Belgrade
+313,Jabari Parker,partizan-mozzart-bet-belgrade,player,Partizan Mozzart Bet Belgrade
+314,Bruno Fernando,partizan-mozzart-bet-belgrade,player,Partizan Mozzart Bet Belgrade
+315,Tyrique Jones,partizan-mozzart-bet-belgrade,player,Partizan Mozzart Bet Belgrade
+316,,real-madrid,badge,Real Madrid
+317,Sergio Scariolo,real-madrid,coach,Real Madrid
+318,Facundo Campazzo,real-madrid,player,Real Madrid
+319,Theo Maledon,real-madrid,player,Real Madrid
+320,Sergio Llull,real-madrid,player,Real Madrid
+321,Andres Feliz,real-madrid,player,Real Madrid
+322,Trey Lyles,real-madrid,player,Real Madrid
+323,David Kramer,real-madrid,player,Real Madrid
+324,Alberto Abalde,real-madrid,player,Real Madrid
+325,Gabriele Procida,real-madrid,player,Real Madrid
+326,Mario Hezonja,real-madrid,player,Real Madrid
+327,Izan Almansa,real-madrid,player,Real Madrid
+328,Gabriel Deck,real-madrid,player,Real Madrid
+329,Gunars Grinvalds,real-madrid,player,Real Madrid
+330,Chuma Okeke,real-madrid,player,Real Madrid
+331,Usman Garuba,real-madrid,player,Real Madrid
+332,Walter Tavares,real-madrid,player,Real Madrid
+333,,valencia-basket,badge,Valencia Basket
+334,Pedro Martinez,valencia-basket,coach,Valencia Basket
+335,Brancou Badio,valencia-basket,player,Valencia Basket
+336,Josep Puerto,valencia-basket,player,Valencia Basket
+337,Sergio De Larrea,valencia-basket,player,Valencia Basket
+338,Xabi Lopez-Arostegui,valencia-basket,player,Valencia Basket
+339,Jean Montero,valencia-basket,player,Valencia Basket
+340,Omari Moore,valencia-basket,player,Valencia Basket
+341,Darius Thompson,valencia-basket,player,Valencia Basket
+342,Isaac Nogues,valencia-basket,player,Valencia Basket
+343,Kameron Taylor,valencia-basket,player,Valencia Basket
+344,Nathan Reuvers,valencia-basket,player,Valencia Basket
+345,Jorge Carot,valencia-basket,player,Valencia Basket
+346,Jaime Pradilla,valencia-basket,player,Valencia Basket
+347,Yankuba Sima,valencia-basket,player,Valencia Basket
+348,Neal Sako,valencia-basket,player,Valencia Basket
+349,Matthew Costello,valencia-basket,player,Valencia Basket
+350,,virtus-bologna,badge,Virtus Bologna
+351,Dusko Ivanovic,virtus-bologna,coach,Virtus Bologna
+352,Luca Vildoza,virtus-bologna,player,Virtus Bologna
+353,Carsen Edwards,virtus-bologna,player,Virtus Bologna
+354,Alessandro Pajola,virtus-bologna,player,Virtus Bologna
+355,Matteo Accorsi,virtus-bologna,player,Virtus Bologna
+356,Brandon Taylor,virtus-bologna,player,Virtus Bologna
+357,Daniel Hackett,virtus-bologna,player,Virtus Bologna
+358,Matthew Morgan,virtus-bologna,player,Virtus Bologna
+359,Saliou Niang,virtus-bologna,player,Virtus Bologna
+360,Alen Smailagic,virtus-bologna,player,Virtus Bologna
+361,Derrick Alston Jr.,virtus-bologna,player,Virtus Bologna
+362,Abramo Canka,virtus-bologna,player,Virtus Bologna
+363,Karim Jallow,virtus-bologna,player,Virtus Bologna
+364,Nicola Akele,virtus-bologna,player,Virtus Bologna
+365,Aliou Diarra,virtus-bologna,player,Virtus Bologna
+366,Mouhamet Diouf,virtus-bologna,player,Virtus Bologna
+367,,zalgiris-kaunas,badge,Zalgiris Kaunas
+368,Tomas Masiulis,zalgiris-kaunas,coach,Zalgiris Kaunas
+369,Nigel Williams-Goss,zalgiris-kaunas,player,Zalgiris Kaunas
+370,Sylvain Francisco,zalgiris-kaunas,player,Zalgiris Kaunas
+371,Kajus Mikalauskas,zalgiris-kaunas,player,Zalgiris Kaunas
+372,Dovydas Giedraitis,zalgiris-kaunas,player,Zalgiris Kaunas
+373,Maodo Lo,zalgiris-kaunas,player,Zalgiris Kaunas
+374,Mantas Rubstavicius,zalgiris-kaunas,player,Zalgiris Kaunas
+375,Deividas Sirvydis,zalgiris-kaunas,player,Zalgiris Kaunas
+376,Ignas Brazdeikis,zalgiris-kaunas,player,Zalgiris Kaunas
+377,Azuolas Tubelis,zalgiris-kaunas,player,Zalgiris Kaunas
+378,Dustin Sleva,zalgiris-kaunas,player,Zalgiris Kaunas
+379,Arnas Butkevicius,zalgiris-kaunas,player,Zalgiris Kaunas
+380,Edgaras Ulanovas,zalgiris-kaunas,player,Zalgiris Kaunas
+381,Moses Wright,zalgiris-kaunas,player,Zalgiris Kaunas
+382,Laurynas Birutis,zalgiris-kaunas,player,Zalgiris Kaunas
+383,Ignas Stombergas,zalgiris-kaunas,player,Zalgiris Kaunas
+384,Kendrick Nunn,season,special,Panathinaikos AKTOR Athens
+385,Nigel Hayes-Davis,season,special,Fenerbahce Beko Istanbul
+386,Kendrick Nunn,season,special,Panathinaikos AKTOR Athens
+387,Tj Shorts,season,special,Paris Basketball
+388,Carsen Edwards,season,special,FC Bayern Munich
+389,Kendrick Nunn,season,special,Panathinaikos AKTOR Athens
+390,Sasha Vezenkov,season,special,Olympiacos Piraeus
+391,Nigel Hayes-Davis,season,special,Fenerbahce Beko Istanbul
+392,Mike James,season,special,AS Monaco
+393,Theo Maledon,season,special,LDLC ASVEL Villeurbanne
+394,Evan Fournier,season,special,Olympiacos Piraeus
+395,Juancho Hernangomez,season,special,Panathinaikos AKTOR Athens
+396,Walter Tavares,season,special,Real Madrid
+397,Nick Weiler-Babb,season,special,FC Bayern Munich
+398,Nadir Hifi,season,special,Paris Basketball
+399,Saras Jasikevicius,season,special,Fenerbahce Beko Istanbul
+400,Nando De Colo,legends,legend,CSKA Moscow
+401,Sergio Llull,legends,legend,Real Madrid
+402,Ramunas Siskauskas,legends,legend,CSKA Moscow
+403,Vassilis Spanoulis,legends,legend,Olympiacos Piraeus
+404,Nikola Vujcic,legends,legend,Maccabi Tel Aviv
+405,Dimitris Diamantidis,legends,legend,Panathinaikos Athens
+406,Mike James,legends,legend,AS Monaco
+407,Vasilije Micic,legends,legend,Anadolu Efes Istanbul
+408,Anthony Parker,legends,legend,Maccabi Tel Aviv
+409,Sergio Rodriguez,legends,legend,Real Madrid
+410,Luka Doncic,legends,legend,Real Madrid
+411,Milos Teodosic,legends,legend,CSKA Moscow
+412,Dejan Bodiroga,legends,legend,Virtus Roma
+413,Georgios Printezis,legends,legend,Olympiacos Piraeus
+414,Walter Tavares,legends,legend,Real Madrid
+415,Mike Batiste,legends,legend,Panathinaikos Athens
+416,Bogdan Bogdanovic,legends,legend,Fenerbahce Istanbul
+417,Kyle Hines,legends,legend,EA7 Emporio Armani Milan
+418,Juan Carlos Navarro,legends,legend,FC Barcelona
+419,Theo Papaloukas,legends,legend,CSKA Moscow
+420,Shane Larkin,legends,legend,Anadolu Efes Istanbul
+421,Manu Ginobili,legends,legend,Virtus Bologna
+422,Rudy Fernandez,legends,legend,Real Madrid
+423,Kostas Sloukas,legends,legend,Panathinaikos Athens
+424,Saras Jasikevicius,legends,legend,Zalgiris Kaunas
+425,Magic Mike Night,moments,history,AS Monaco
+426,Dominant Fenerbahce,moments,history,Fenerbahce Beko Istanbul
+427,Fenerbahce Worldwide Success,moments,history,Fenerbahce Beko Istanbul
+428,Fenerbahce Worldwide Success,moments,history,Fenerbahce Beko Istanbul
+429,Fenerbahce Worldwide Success,moments,history,Fenerbahce Beko Istanbul
+430,Greek Derby is Red,moments,history,Olympiacos Piraeus
+431,The Glory,moments,history,Fenerbahce Beko Istanbul
+432,Sloukas rules,moments,history,Panathinaikos AKTOR Athens
+433,LLULL!!,moments,history,Real Madrid
+434,Back-to-Back,moments,history,Anadolu Efes Istanbul
+435,First time for Efes,moments,history,Anadolu Efes Istanbul
+436,Clyburn's Night,moments,history,CSKA Moscow
+437,Luka Impact,moments,history,Real Madrid
+438,Fenerbahce Crowned,moments,history,Fenerbahce Istanbul
+439,CSKA breaks the curse,moments,history,CSKA Moscow
+440,The Real return,moments,history,Real Madrid
+441,Outstanding comeback in Milan,moments,history,Maccabi Electra Tel Aviv
+442,London c-OLY-ng,moments,history,Olympiacos Piraeus
+443,Shot that made history,moments,history,Olympiacos Piraeus
+444,Obradovic Again,moments,history,Panathinaikos Athens
+445,Bignight in Paris,moments,history,Regal FC Barcelona
+446,Always PAO,moments,history,Panathinaikos Athens
+447,CSKA triumphs in Madrid,moments,history,CSKA Moscow
+448,Athens has its King,moments,history,Panathinaikos Athens

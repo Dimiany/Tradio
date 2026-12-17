@@ -1,0 +1,13 @@
+{
+  "id": "hoops-demo",
+  "title": { "en": "Sample album", "el": "Δοκιμαστικό άλμπουμ" },
+  "season": "1-427",
+  "publisher": null,
+  "sport": "basketball",
+  "status": "demo",
+  "sections": [],
+  "provenance": {
+    "sources": [],
+    "notes": "Synthetic sample: numbers 1-427 with no names. Retire once the real checklist is in."
+  }
+}

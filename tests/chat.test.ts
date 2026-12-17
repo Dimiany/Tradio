@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
+import { migrations } from "./migrations";
 
 type Message = {
   id: number;
@@ -30,22 +31,6 @@ type Inbox = {
   }[];
 };
 
-const migrations = [
-  "000100_accounts",
-  "000200_inventory",
-  "000300_matching",
-  "000400_trades",
-  "000500_community",
-  "000600_chat",
-  "000700_catalogue_427",
-  "000800_account_erasure",
-  "000900_schedules",
-  "001000_alias_policy",
-  "001100_trade_rated",
-  "001200_definer_fixes",
-  "001300_more_areas",
-  "001400_no_age_limit",
-];
 const user = (index: number) =>
   "20000000-0000-4000-8000-" + String(index).padStart(12, "0");
 const [ana, bea, cal, dan] = [user(1), user(2), user(3), user(4)];
@@ -63,10 +48,7 @@ async function setup(t: { after: (close: () => Promise<void>) => void }) {
  create function auth.uid() returns uuid language sql stable as $$
  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema auth to authenticated;`);
-  for (const name of migrations)
-    await db.exec(
-      readFileSync(`supabase/migrations/20261216${name}.sql`, "utf8"),
-    );
+  for (const sql of migrations()) await db.exec(sql);
 
   const run = (sql: string) => db.exec(sql);
   const query = async <T>(sql: string, args: unknown[] = []) =>

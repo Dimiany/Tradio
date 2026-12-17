@@ -1,25 +1,15 @@
-export const albums = [
-  {
-    id: "hoops-demo",
-    // Display name only. The ID and the 427 codes stay synthetic until the real
-    // checklist and its provenance are recorded (AGENTS.md).
-    en: "Euroleague",
-    el: "Euroleague",
-    season: "2026–2027 Collection",
-    codes: Array.from({ length: 427 }, (_, i) => String(i + 1)),
-  },
-  {
-    id: "special-demo",
-    en: "Special edition",
-    el: "Ειδική έκδοση",
-    season: "2026",
-    codes: ["001", "1", "A1", "A2", "B1", "B2", "C1", "C2"],
-  },
-] as const;
+import { albums, findAlbum, type Album } from "./catalogue";
 
-export type Album = (typeof albums)[number];
+export {
+  albums,
+  findAlbum,
+  defaultAlbum,
+  catalogue,
+  upcoming,
+} from "./catalogue";
+export type { Album, Section, Sticker, Kind } from "./catalogue";
 export type Stock = Readonly<Record<string, number>>;
-export type Library = Readonly<Partial<Record<Album["id"], Stock>>>;
+export type Library = Readonly<Record<string, Stock>>;
 
 export function decode(raw: string | null): Library {
   if (raw === null) return {};
@@ -27,12 +17,14 @@ export function decode(raw: string | null): Library {
   if (!obj || typeof obj !== "object" || Array.isArray(obj))
     throw Error("Invalid library");
   for (const [id, stock] of Object.entries(obj)) {
-    const album = albums.find((a) => a.id === id);
+    // Unknown editions are rejected: a client must ship an album before the
+    // database can send it.
+    const album = findAlbum(id);
     if (!album || !stock || typeof stock !== "object" || Array.isArray(stock))
       throw Error("Invalid album");
     for (const [code, n] of Object.entries(stock)) {
       if (
-        !(album.codes as readonly string[]).includes(code) ||
+        !album.sticker(code) ||
         typeof n !== "number" ||
         !Number.isSafeInteger(n) ||
         n < 1

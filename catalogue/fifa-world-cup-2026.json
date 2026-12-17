@@ -1,0 +1,412 @@
+{
+  "id": "fifa-world-cup-2026",
+  "title": {
+    "en": "FIFA World Cup 2026",
+    "el": "Παγκόσμιο Κύπελλο FIFA 2026"
+  },
+  "season": "2026",
+  "publisher": "Panini",
+  "sport": "football",
+  "status": "live",
+  "sections": [
+    {
+      "key": "intro",
+      "title": {
+        "en": "Opening",
+        "el": "Εισαγωγή"
+      }
+    },
+    {
+      "key": "tournament",
+      "title": {
+        "en": "FIFA World Cup 2026",
+        "el": "Παγκόσμιο Κύπελλο FIFA 2026"
+      }
+    },
+    {
+      "key": "hosts",
+      "title": {
+        "en": "Host countries",
+        "el": "Διοργανώτριες χώρες"
+      }
+    },
+    {
+      "key": "MEX",
+      "title": {
+        "en": "Mexico",
+        "el": "Μεξικό"
+      }
+    },
+    {
+      "key": "RSA",
+      "title": {
+        "en": "South Africa",
+        "el": "Νότια Αφρική"
+      }
+    },
+    {
+      "key": "KOR",
+      "title": {
+        "en": "South Korea",
+        "el": "Νότια Κορέα"
+      }
+    },
+    {
+      "key": "CZE",
+      "title": {
+        "en": "Czechia",
+        "el": "Τσεχία"
+      }
+    },
+    {
+      "key": "CAN",
+      "title": {
+        "en": "Canada",
+        "el": "Καναδάς"
+      }
+    },
+    {
+      "key": "BIH",
+      "title": {
+        "en": "Bosnia and Herzegovina",
+        "el": "Βοσνία-Ερζεγοβίνη"
+      }
+    },
+    {
+      "key": "QAT",
+      "title": {
+        "en": "Qatar",
+        "el": "Κατάρ"
+      }
+    },
+    {
+      "key": "SUI",
+      "title": {
+        "en": "Switzerland",
+        "el": "Ελβετία"
+      }
+    },
+    {
+      "key": "BRA",
+      "title": {
+        "en": "Brazil",
+        "el": "Βραζιλία"
+      }
+    },
+    {
+      "key": "MAR",
+      "title": {
+        "en": "Morocco",
+        "el": "Μαρόκο"
+      }
+    },
+    {
+      "key": "HAI",
+      "title": {
+        "en": "Haiti",
+        "el": "Αϊτή"
+      }
+    },
+    {
+      "key": "SCO",
+      "title": {
+        "en": "Scotland",
+        "el": "Σκωτία"
+      }
+    },
+    {
+      "key": "USA",
+      "title": {
+        "en": "USA",
+        "el": "ΗΠΑ"
+      }
+    },
+    {
+      "key": "PAR",
+      "title": {
+        "en": "Paraguay",
+        "el": "Παραγουάη"
+      }
+    },
+    {
+      "key": "AUS",
+      "title": {
+        "en": "Australia",
+        "el": "Αυστραλία"
+      }
+    },
+    {
+      "key": "TUR",
+      "title": {
+        "en": "Türkiye",
+        "el": "Τουρκία"
+      }
+    },
+    {
+      "key": "GER",
+      "title": {
+        "en": "Germany",
+        "el": "Γερμανία"
+      }
+    },
+    {
+      "key": "CUW",
+      "title": {
+        "en": "Curaçao",
+        "el": "Κουρασάο"
+      }
+    },
+    {
+      "key": "CIV",
+      "title": {
+        "en": "Côte d'Ivoire",
+        "el": "Ακτή Ελεφαντοστού"
+      }
+    },
+    {
+      "key": "ECU",
+      "title": {
+        "en": "Ecuador",
+        "el": "Ισημερινός"
+      }
+    },
+    {
+      "key": "NED",
+      "title": {
+        "en": "Netherlands",
+        "el": "Ολλανδία"
+      }
+    },
+    {
+      "key": "JPN",
+      "title": {
+        "en": "Japan",
+        "el": "Ιαπωνία"
+      }
+    },
+    {
+      "key": "SWE",
+      "title": {
+        "en": "Sweden",
+        "el": "Σουηδία"
+      }
+    },
+    {
+      "key": "TUN",
+      "title": {
+        "en": "Tunisia",
+        "el": "Τυνησία"
+      }
+    },
+    {
+      "key": "BEL",
+      "title": {
+        "en": "Belgium",
+        "el": "Βέλγιο"
+      }
+    },
+    {
+      "key": "EGY",
+      "title": {
+        "en": "Egypt",
+        "el": "Αίγυπτος"
+      }
+    },
+    {
+      "key": "IRN",
+      "title": {
+        "en": "Iran",
+        "el": "Ιράν"
+      }
+    },
+    {
+      "key": "NZL",
+      "title": {
+        "en": "New Zealand",
+        "el": "Νέα Ζηλανδία"
+      }
+    },
+    {
+      "key": "ESP",
+      "title": {
+        "en": "Spain",
+        "el": "Ισπανία"
+      }
+    },
+    {
+      "key": "CPV",
+      "title": {
+        "en": "Cape Verde",
+        "el": "Πράσινο Ακρωτήριο"
+      }
+    },
+    {
+      "key": "KSA",
+      "title": {
+        "en": "Saudi Arabia",
+        "el": "Σαουδική Αραβία"
+      }
+    },
+    {
+      "key": "URU",
+      "title": {
+        "en": "Uruguay",
+        "el": "Ουρουγουάη"
+      }
+    },
+    {
+      "key": "FRA",
+      "title": {
+        "en": "France",
+        "el": "Γαλλία"
+      }
+    },
+    {
+      "key": "SEN",
+      "title": {
+        "en": "Senegal",
+        "el": "Σενεγάλη"
+      }
+    },
+    {
+      "key": "IRQ",
+      "title": {
+        "en": "Iraq",
+        "el": "Ιράκ"
+      }
+    },
+    {
+      "key": "NOR",
+      "title": {
+        "en": "Norway",
+        "el": "Νορβηγία"
+      }
+    },
+    {
+      "key": "ARG",
+      "title": {
+        "en": "Argentina",
+        "el": "Αργεντινή"
+      }
+    },
+    {
+      "key": "ALG",
+      "title": {
+        "en": "Algeria",
+        "el": "Αλγερία"
+      }
+    },
+    {
+      "key": "AUT",
+      "title": {
+        "en": "Austria",
+        "el": "Αυστρία"
+      }
+    },
+    {
+      "key": "JOR",
+      "title": {
+        "en": "Jordan",
+        "el": "Ιορδανία"
+      }
+    },
+    {
+      "key": "POR",
+      "title": {
+        "en": "Portugal",
+        "el": "Πορτογαλία"
+      }
+    },
+    {
+      "key": "COD",
+      "title": {
+        "en": "DR Congo",
+        "el": "ΛΔ Κονγκό"
+      }
+    },
+    {
+      "key": "UZB",
+      "title": {
+        "en": "Uzbekistan",
+        "el": "Ουζμπεκιστάν"
+      }
+    },
+    {
+      "key": "COL",
+      "title": {
+        "en": "Colombia",
+        "el": "Κολομβία"
+      }
+    },
+    {
+      "key": "ENG",
+      "title": {
+        "en": "England",
+        "el": "Αγγλία"
+      }
+    },
+    {
+      "key": "CRO",
+      "title": {
+        "en": "Croatia",
+        "el": "Κροατία"
+      }
+    },
+    {
+      "key": "GHA",
+      "title": {
+        "en": "Ghana",
+        "el": "Γκάνα"
+      }
+    },
+    {
+      "key": "PAN",
+      "title": {
+        "en": "Panama",
+        "el": "Παναμάς"
+      }
+    },
+    {
+      "key": "history",
+      "title": {
+        "en": "World Cup history",
+        "el": "Ιστορία του Μουντιάλ"
+      }
+    }
+  ],
+  "provenance": {
+    "sources": [
+      {
+        "title": "Panini Group: FIFA World Cup 2026 pack contents (structure only)",
+        "url": "https://www.paninigroup.com/en/wc26pack-contents",
+        "accessed": "2026-12-17",
+        "note": "980 stickers; 48 teams x 20 (18 players, team photo, badge); FWC specials; code format CAN 1."
+      },
+      {
+        "title": "Scanini: World Cup 2026 album and team pages",
+        "url": "https://scanini.app/albums/world-cup-2026",
+        "accessed": "2026-12-17",
+        "note": "All 980 codes with names."
+      },
+      {
+        "title": "Checklist Insider: 2026 Panini FIFA World Cup sticker checklist",
+        "url": "https://www.checklistinsider.com/2026-panini-fifa-world-cup-sticker",
+        "accessed": "2026-12-17",
+        "note": "All 980 codes with names; marked subject to change."
+      },
+      {
+        "title": "Football Cartophilic Info Exchange: Panini FIFA World Cup 2026 checklist",
+        "url": "https://cartophilic-info-exch.blogspot.com/2026/03/panini-fifa-world-cup-2026-mexusacan-09_030880692.html",
+        "accessed": "2026-12-17",
+        "note": "Independent list compiled from collectors photos; states the album is in group order."
+      },
+      {
+        "title": "Diamond Cards Online: 2026 Panini FIFA World Cup sticker checklist",
+        "url": "https://www.diamondcardsonline.com/blog/2026-panini-fifa-world-cup-sticker-collection-checklist/",
+        "accessed": "2026-12-17",
+        "note": "All 980 codes in group order (used for album order)."
+      }
+    ],
+    "notes": "Scanini, Checklist Insider and Diamond share one data lineage; Cartophilic is independent. 961 names agree across both lineages. 19 names rest on the shared lineage only (Cartophilic spelling in brackets): CZE 18 Vaclav Cerny (Vacilav), USA 2 Math Freese (Matt), USA 10 Weston McKenny (McKennie), USA 15 Malik Tillman (Malim), TUR 6 Caglar Soyuncu (Soyunku), TUR 15 Irfan Can Kahveci (Kahvecu), CIV 17 Simon Adingra (Adringa), NED 5 Jurrien Timber (Jurien), NED 8 Jeremie Frimpong (Jereme), TUN 4 Yan Valery (Van), EGY 20 Omar Marmoush (Marsmoush), IRN 2 Alireza Beiranvand (Alirez), SEN 2 Edouard Mendy (Eduardo), ALG 16 Said Benrahma (Benrhama), AUT 7 Stefan Posch (Bosch), AUT 10 Xaver Schlager (Xavier), JOR 15 Musa Al-Taamari (Mousa), COL 17 Jon Arias (Jhon), ENG 4 Marc Guehi (Maric). Code KSA 12 printed KAS 12 on three sites; SUI 9/20 printed SWI on one. Not included: 20 unnumbered Extra Stickers, Coca-Cola CC1-CC12, the 118-sticker Update set, colour parallels. Section titles are Tradio labels; team badge and team photo rows carry no name. Album order from Diamond, not checked against a physical album."
+  }
+}

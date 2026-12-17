@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { albums, change, summarize, decode, reciprocal } from "../src/domain";
+import {
+  change,
+  findAlbum,
+  summarize,
+  decode,
+  reciprocal,
+  type Album,
+} from "../src/domain";
 import { inventoryPatch, snapshot } from "../src/inventoryPatch";
 import { stripOAuthError } from "../src/oauthReturn";
 test("sync preserves edition codes and sends only absolute changes", () => {
@@ -32,7 +39,13 @@ import {
   parseThread,
 } from "../src/chatParse";
 
-const [basket, special] = albums;
+const album = (id: string): Album => {
+  const found = findAlbum(id);
+  if (!found) throw Error("missing album " + id);
+  return found;
+};
+const basket = album("hoops-demo"),
+  special = album("special-demo");
 test("pack preview counts new gaps once, including mixed-case and prefixed codes", () => {
   const preview = packPreview(special, { "1": 1 }, "001; a1, A1 1");
   assert.deepEqual(preview, {
@@ -377,4 +390,95 @@ test("a failed Google return loses its error parameters and keeps the rest", () 
   );
   // App routes that merely contain the word are not errors.
   assert.equal(stripOAuthError("/", "", "#chat/errors").failed, false);
+});
+
+import { loadCatalogue, parseCsv, renderTs } from "../scripts/catalogue";
+import { parseCodes, resolveCode } from "../src/preview";
+import { catalogue, upcoming } from "../src/domain";
+test("catalogue: the generated client file matches catalogue/ and the seed migration", () => {
+  const source = loadCatalogue();
+  assert.equal(
+    readFileSync("src/catalogue.generated.ts", "utf8"),
+    renderTs(source),
+    "run npm run catalogue",
+  );
+  const seed = readFileSync(
+    "supabase/migrations/20261217000200_catalogue_seed.sql",
+    "utf8",
+  );
+  for (const a of source)
+    for (const s of a.stickers)
+      assert.ok(
+        seed.includes(`('${a.id}','${s.code.replace(/'/g, "''")}',`),
+        `${a.id} ${s.code} is missing from the seed`,
+      );
+  assert.deepEqual(
+    catalogue.map((a) => a.id),
+    source.map((a) => a.id),
+  );
+});
+test("catalogue: real albums keep their printed structure", () => {
+  const wc = album("fifa-world-cup-2026");
+  assert.equal(wc.codes.length, 980);
+  const teams = wc.sections.filter((s) => /^[A-Z]{3}$/.test(s.key));
+  assert.equal(teams.length, 48);
+  for (const t of teams) {
+    assert.equal(t.codes.length, 20, t.key);
+    assert.equal(wc.sticker(t.key + " 1")?.kind, "badge");
+    assert.equal(wc.sticker(t.key + " 13")?.kind, "team");
+  }
+  assert.equal(wc.codes[0], "00");
+  const el = album("euroleague-2025-26");
+  assert.equal(el.codes.length, 448);
+  assert.equal(el.codes[0], "001");
+  assert.equal(el.sticker("046")?.name, "Shane Larkin");
+  assert.equal(el.sticker("046")?.team, "Anadolu Efes Istanbul");
+  assert.equal(
+    el.sections.filter((s) => el.sticker(s.codes[0] ?? "")?.kind === "badge")
+      .length,
+    20,
+  );
+  assert.deepEqual(
+    upcoming.map((a) => a.id),
+    ["euroleague-2026-27"],
+  );
+  // A coming-soon album has no codes, so stored data for it is rejected.
+  assert.throws(() => decode(JSON.stringify({ "euroleague-2026-27": {} })));
+});
+test("catalogue: CSV fields may hold commas, quotes and line breaks", () => {
+  assert.deepEqual(parseCsv('a,"b, ""c""",d\r\n"x\ny",,\n'), [
+    ["a", 'b, "c"', "d"],
+    ["x\ny", "", ""],
+  ]);
+  assert.throws(() => parseCsv('"open'));
+});
+test("bulk entry understands numbers, ranges, prefixes and padding", () => {
+  const wc = album("fifa-world-cup-2026"),
+    el = album("euroleague-2025-26");
+  assert.deepEqual(parseCodes(el, "1, 5 12-14").codes, [
+    "001",
+    "005",
+    "012",
+    "013",
+    "014",
+  ]);
+  assert.deepEqual(parseCodes(wc, "mex 3-5, ksa12 FWC 1 00").codes, [
+    "MEX 3",
+    "MEX 4",
+    "MEX 5",
+    "KSA 12",
+    "FWC 1",
+    "00",
+  ]);
+  assert.equal(resolveCode(wc, "bra-07"), "BRA 7");
+  assert.equal(resolveCode(wc, "MEX 21"), null);
+  assert.deepEqual(parseCodes(wc, "XYZ 1, 1-2000, 449").invalid, [
+    "XYZ 1",
+    "1-2000",
+    "449",
+  ]);
+  // Identical numbers in different albums never cross over.
+  assert.equal(resolveCode(basket, "001"), null);
+  assert.equal(resolveCode(special, "001"), "001");
+  assert.equal(resolveCode(special, "1"), "1");
 });
