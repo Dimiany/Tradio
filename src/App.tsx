@@ -1,6 +1,6 @@
 import { activeAlbum, defaultFollowed } from "./followed";
 import { requestCopy } from "./requestCopy";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -79,7 +79,7 @@ function Dashboard({ owner }: { owner?: string }) {
   const { width } = useWindowDimensions();
   const { tab, param, go, back } = useNavigation();
   const content = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     content.current?.scrollTo({ y: 0, animated: false });
   }, [tab, param]);
   const [draft, setDraft] = useState<OnboardingDraft>();

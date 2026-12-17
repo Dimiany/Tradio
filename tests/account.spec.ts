@@ -395,6 +395,10 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
         await screen(footer);
 
         await route("trades");
+        // The translated empty state replaces a shorter loading line.
+        await expect(
+          page.getByText(tr.noActive, { exact: true }),
+        ).toBeVisible();
         await visible(btn(tr.find));
         await screen(footer);
         await btn(tr.find).click();
