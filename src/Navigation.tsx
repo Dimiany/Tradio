@@ -8,9 +8,14 @@ import type { Strings } from "./copy";
 
 /** Tabs in the bottom bar (phones) and the header (desktop). */
 export const mainTabs = ["home", "albums", "scan", "trades", "chat"] as const;
-/** Every route. Profile and settings open from the user menu, terms and privacy from the footer. */
+/**
+ * Every route. Profile and settings open from the user menu, terms and privacy
+ * from the footer. Login and signup are the signed-out account screens.
+ */
 const routes = [
   ...mainTabs,
+  "login",
+  "signup",
   "profile",
   "settings",
   "support",

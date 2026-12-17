@@ -110,10 +110,10 @@ export const copy = {
     haveAccount: "Already a member?",
     signInShort: "Sign in",
     welcomeTagline: "Swap your spare stickers and cards with other collectors!",
-    welcomeHeadline: "Every gap in your album has a collector with a spare.",
+    welcomeHeadline: "Your spares are someone else's gaps.",
     welcomeFeatures: "What you can do",
-    welcomeHeadlineLead: "Every gap in your album has a collector",
-    welcomeHeadlineEnd: "with a spare.",
+    welcomeHeadlineLead: "Your spares are",
+    welcomeHeadlineEnd: "someone else's gaps.",
     welcomeAlbumsTitle: "Your albums, sticker by sticker",
     welcomeTradesTitle: "Collectors who fit",
     welcomeChatTitle: "Agree by chat",
@@ -144,10 +144,16 @@ export const copy = {
     navSpares: "Available spares",
     navContact: "Contact",
     aboutTitle: "About us",
-    aboutBody:
-      "Tradio is made by a small team of collectors in Greece. We built it so you can finish your albums by swapping spares with collectors near you.",
-    aboutBody2:
-      "Keep track of every album, find collectors whose spares fill your gaps and agree on the swap by chat.",
+    // Owner's text (17 December 2026), one entry per paragraph.
+    aboutBody: [
+      "Think back to when we were kids. How many of us ended up at the corner shop? Ice creams, chewing gum, chocolate. Yet nothing caught our eye like the sticker packets we loved, the “bits of paper”, as our parents called them.",
+      "Honestly, how many of us gave up our lunch at school just to buy our favourite packets? From Pokémon and Yu-Gi-Oh! to Champions League and World Cup footballers and EuroLeague basketball players, nothing beat the moment we tore a packet open. The smell of the plastic and the paper filled our noses and has stayed with us into adulthood.",
+      "“The same sticker again!” That sweet disappointment was gone the moment we swapped it for one we were missing, at the usual swaps with our friends in the neighbourhood park.",
+      "If any of this rings a bell, Tradio is the right place for you. It is today’s version of the park: an app where you keep track of your albums, find collectors whose spares fill your gaps and arrange the swap by chat.",
+      "Last year I finished an album for the first time, and it felt just as good as it did back then. My aim is easy swaps between members, and my goal is for as many of us as possible to finish our albums.",
+      "The more of us list our spares, the easier it gets for the system to find everyone’s “alter ego”, and we swap stickers and cards as we agree in the chat.",
+      "Have fun!",
+    ],
     sparesTitle: "Available spares",
     sparesIntro:
       "Spares other collectors have right now. A sticker appears once at least three collectors have it.",
@@ -162,6 +168,8 @@ export const copy = {
     sparesMore: "Show all {n}",
     sparesLess: "Show fewer",
     sparesCta: "Create a free account",
+    sparesLive: "Live",
+    sparesLiveSummary: "{n} stickers on offer from collectors",
     footerCreated: "Created by team Tradio",
     footerRights: "© 2026 Tradio. All rights reserved.",
     footerUnofficial:
@@ -278,10 +286,10 @@ export const copy = {
     signInShort: "Σύνδεση",
     welcomeTagline:
       "Αντάλλαξε τα διπλά σου αυτοκόλλητα και κάρτες με άλλους συλλέκτες!",
-    welcomeHeadline: "Για κάθε κενό στο άλμπουμ σου, κάποιος έχει το διπλό.",
+    welcomeHeadline: "Τα διπλά σου είναι τα κενά κάποιου άλλου.",
     welcomeFeatures: "Τι μπορείς να κάνεις",
-    welcomeHeadlineLead: "Για κάθε κενό στο άλμπουμ σου,",
-    welcomeHeadlineEnd: "κάποιος έχει το διπλό.",
+    welcomeHeadlineLead: "Τα διπλά σου είναι",
+    welcomeHeadlineEnd: "τα κενά κάποιου άλλου.",
     welcomeAlbumsTitle: "Τα άλμπουμ σου, ένα ένα",
     welcomeTradesTitle: "Συλλέκτες που ταιριάζουν",
     welcomeChatTitle: "Συμφωνία στο chat",
@@ -312,10 +320,15 @@ export const copy = {
     navSpares: "Διαθέσιμα διπλά",
     navContact: "Επικοινωνία",
     aboutTitle: "Ποιοι είμαστε",
-    aboutBody:
-      "Το Tradio το φτιάχνει μια μικρή ομάδα συλλεκτών στην Ελλάδα. Το φτιάξαμε για να τελειώνεις τα άλμπουμ σου ανταλλάσσοντας διπλά με συλλέκτες κοντά σου.",
-    aboutBody2:
-      "Κατέγραψε κάθε άλμπουμ σου, βρες συλλέκτες που τα διπλά τους καλύπτουν τα κενά σου και κανόνισε την ανταλλαγή στο chat.",
+    aboutBody: [
+      "Ας γυρίσουμε στα παιδικά μας χρόνια. Πόσοι από εμάς βρεθήκαμε στο ψιλικατζίδικο της γειτονιάς; Παγωτά, τσίχλες, σοκολάτες. Μα τίποτα δεν μας έκανε τόση εντύπωση όσο τα φακελάκια της καρδιάς μας, τα «χαρτάκια» όπως τα έλεγαν οι γονείς μας.",
+      "Αλήθεια, πόσοι από εμάς στερηθήκαμε το κολατσιό μας στο σχολείο, μόνο και μόνο για να αγοράσουμε τα αγαπημένα μας φακελάκια; Από Pokémon, Yu-Gi-Oh!, έως ποδοσφαιριστές του Champions League και Μουντιάλ και μπασκετμπολίστες της Euroleague, η ικανοποίηση δεν συγκρινόταν, τη στιγμή που σχίζαμε το φακελάκι. Η μυρωδιά του πλαστικού και του χαρτιού διαπερνούσε τη μύτη μας και έμεινε ανεξίτηλη μέχρι τα ενήλικα χρόνια μας.",
+      "«Πάλι πέτυχα το ίδιο αυτοκόλλητο!» Το γλυκό αυτό «ξενέρωμα» που ξεπερνιόταν μόλις το ανταλλάσσαμε με κάποιο που δεν είχαμε, στις καθιερωμένες ανταλλαγές με τους φίλους μας στο πάρκο της γειτονιάς.",
+      "Αν αυτές οι εικόνες σου θυμίζουν κάτι, το Tradio είναι το σωστό μέρος για σένα. Είναι η σημερινή εκδοχή του πάρκου: μια εφαρμογή όπου καταγράφεις τα άλμπουμ σου, βρίσκεις συλλέκτες που τα διπλά τους καλύπτουν τα κενά σου και κανονίζεις την ανταλλαγή στο chat.",
+      "Πέρυσι ολοκλήρωσα για πρώτη φορά ένα άλμπουμ και η ικανοποίηση ήταν ίδια με τότε. Στόχος μου είναι οι εύκολες ανταλλαγές μεταξύ των μελών και σκοπός, να τελειώνουν τα άλμπουμ όσο το δυνατόν περισσότεροι από εμάς.",
+      "Όσο περισσότεροι καταχωρούμε τα διπλά μας, τόσο πιο εύκολα θα βρίσκει το σύστημα το «alter ego» του καθενός και θα ανταλλάσσουμε αυτοκόλλητα και κάρτες, όπως συμφωνήσουμε στο chat.",
+      "Καλή διασκέδαση!",
+    ],
     sparesTitle: "Διαθέσιμα διπλά",
     sparesIntro:
       "Διπλά που έχουν τώρα άλλοι συλλέκτες. Ένα αυτοκόλλητο εμφανίζεται όταν το έχουν τουλάχιστον τρεις συλλέκτες.",
@@ -330,6 +343,8 @@ export const copy = {
     sparesMore: "Δείξε και τα {n}",
     sparesLess: "Δείξε λιγότερα",
     sparesCta: "Φτιάξε δωρεάν λογαριασμό",
+    sparesLive: "Live",
+    sparesLiveSummary: "{n} αυτοκόλλητα διαθέσιμα από συλλέκτες",
     footerCreated: "Δημιουργήθηκε από την ομάδα του Tradio",
     footerRights: "© 2026 Tradio. Με την επιφύλαξη παντός δικαιώματος.",
     footerUnofficial:

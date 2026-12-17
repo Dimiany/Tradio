@@ -183,6 +183,10 @@ function Dashboard({ owner }: { owner?: string }) {
     setFilter("all");
     back();
   }
+  // Signing in on #login or #signup returns to the page before it.
+  useEffect(() => {
+    if (owner && (tab === "login" || tab === "signup")) back();
+  }, [owner, tab]);
   const signOut = () => void accounts?.auth.signOut({ scope: "local" });
   const user =
     owner && cloud?.alias ? (
@@ -230,13 +234,15 @@ function Dashboard({ owner }: { owner?: string }) {
     unread: chat.inbox?.unread ?? 0,
     bare: !owner && !guestMode,
   });
-  if (!owner && (!guestMode || tab === "contact"))
+  const account = tab === "login" || tab === "signup";
+  if (!owner && (!guestMode || tab === "contact" || account))
     return ready ? (
       <Welcome
         lang={lang}
         t={t}
         bar={bar}
         tab={tab}
+        back={returnToPrevious}
         go={
           tab === "contact" || tab === "terms" || tab === "privacy"
             ? returnToPrevious
@@ -332,6 +338,9 @@ function Dashboard({ owner }: { owner?: string }) {
     chat: t.chat,
     profile: owner ? t.myProfile : t.account,
     settings: t.settings,
+    // Shown only for a moment: signed-in visitors leave these routes at once.
+    login: t.account,
+    signup: t.account,
     support: requestCopy[lang].support,
     contact: owner ? requestCopy[lang].support : requestCopy[lang].contact,
     terms: legalCopy[lang].terms.title,
