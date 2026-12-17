@@ -58,7 +58,7 @@ export const accountCopy = {
     nameTitle: "What should other members call you?",
     areaTitle: "Where are you based?",
     areaOptional:
-      "Optional! Tell us your city so other members can find you more easily :)",
+      "Optional! Tell us your city so other members can find you more easily 😊",
     areaChosen: "Members near {area} will find you.",
     areaPrivacy:
       "Choosing an area means you agree to save it. Change or remove it any time in your profile. No GPS is used.",
@@ -175,7 +175,7 @@ export const accountCopy = {
     nameTitle: "Πώς θέλεις να σε λένε τα υπόλοιπα μέλη;",
     areaTitle: "Πού βρίσκεσαι;",
     areaOptional:
-      "Προαιρετικό! Δήλωσέ μας την πόλη σου για να σε βρίσκουν πιο εύκολα τα υπόλοιπα μέλη :)",
+      "Προαιρετικό! Δήλωσέ μας την πόλη σου για να σε βρίσκουν πιο εύκολα τα υπόλοιπα μέλη 😊",
     areaChosen: "Θα σε βρίσκουν μέλη κοντά σε: {area}.",
     areaPrivacy:
       "Επιλέγοντας περιοχή συμφωνείς να αποθηκευτεί. Μπορείς να την αλλάξεις ή να τη σβήσεις όποτε θες από το προφίλ σου. Δεν χρησιμοποιούμε GPS.",

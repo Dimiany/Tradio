@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import "./pullToRefresh";
+import "./viewportReset";
 import {
   albumTitle,
   change,
@@ -85,6 +86,7 @@ function Dashboard({ owner }: { owner?: string }) {
   });
   const { library, commit, retry, problem, busy, saving, undo, forget } =
     useInventory(owner);
+  const slowSaving = useDelayed(saving, 400);
   const [ready, setReady] = useState(false);
   const [prefsError, setPrefsError] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
@@ -258,11 +260,6 @@ function Dashboard({ owner }: { owner?: string }) {
   return (
     <>
       {bar}
-      {saving && (
-        <Text accessibilityLiveRegion="polite" style={s.muted}>
-          {t.pending}
-        </Text>
-      )}
       {problem && (
         <View style={s.card}>
           <Text accessibilityRole="alert" style={s.text}>
@@ -525,9 +522,51 @@ function Dashboard({ owner }: { owner?: string }) {
           </Text>
         </View>
       </ScrollView>
+      {slowSaving && (
+        // Floats above the tab bar so the page never shifts while saving.
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: 66 + clearance,
+            alignItems: "center",
+          }}
+        >
+          <Text
+            accessibilityLiveRegion="polite"
+            style={{
+              color: theme.muted,
+              fontSize: 12,
+              fontWeight: "600",
+              paddingHorizontal: 12,
+              paddingVertical: 5,
+              borderRadius: 999,
+              backgroundColor: "rgba(3,8,18,0.72)",
+              borderWidth: 1,
+              borderColor: theme.line,
+              overflow: "hidden",
+            }}
+          >
+            {t.pending}
+          </Text>
+        </View>
+      )}
       {bottom}
     </>
   );
+}
+
+/** True once `on` has stayed true for `ms`, so quick saves show nothing. */
+function useDelayed(on: boolean, ms: number) {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    if (!on) return setLate(false);
+    const timer = setTimeout(() => setLate(true), ms);
+    return () => clearTimeout(timer);
+  }, [on, ms]);
+  return late;
 }
 
 function SignInPrompt({
