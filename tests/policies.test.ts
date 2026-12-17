@@ -730,3 +730,38 @@ test("demo retirement fails closed, preserves keys and leaves live RPCs working"
     await propose(edition, code, other);
   }
 });
+test("public spare counts require three active collectors with unreserved copies", async (t) => {
+  const db = await database(t);
+  const ids = Array.from(
+    { length: 6 },
+    (_, i) => "10000000-0000-4000-8000-00000000000" + i,
+  );
+  for (const id of ids)
+    await db.query("insert into auth.users(id) values($1)", [id]);
+  const edition = "euroleague-2025-26";
+  await db.exec(`
+ insert into private.inventory(user_id,edition,code,quantity,reserved)
+ select user_id,'${edition}','001',3,1 from private.profiles;
+ update private.profiles set active=false where user_id in ('${ids[4]}','${ids[5]}');
+ update private.profiles set deleted_at=now() where user_id='${ids[5]}';
+ update private.inventory set reserved=2 where user_id in ('${ids[2]}','${ids[3]}');
+ insert into private.collector_blocks(blocker,blocked) values ('${ids[0]}','${ids[1]}');
+ set role anon;`);
+  const read = async (album = edition) =>
+    (await db.query("select * from public.album_spares($1)", [album])).rows;
+  assert.deepEqual(await read(), []);
+  await db.exec(
+    `reset role; update private.inventory set quantity=6 where user_id='${ids[2]}'; set role anon`,
+  );
+  const expected = [{ code: "001", collectors: 3, spares: 5 }];
+  assert.deepEqual(await read(), expected);
+  assert.deepEqual(await read("unknown"), []);
+  await db.exec(
+    `reset role;set role authenticated;set request.jwt.claim.sub='${ids[0]}'`,
+  );
+  assert.deepEqual(await read(), expected);
+  await db.exec(
+    `reset role;update private.albums set status='retired' where id='${edition}';set role anon`,
+  );
+  assert.deepEqual(await read(), []);
+});
