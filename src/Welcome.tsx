@@ -964,8 +964,8 @@ export function Welcome({
       </ScrollView>
     );
   }
-  // Phones: the form sits below the artwork, so both a sign-in button at the
-  // top and a central "Start here" bring it into view on the right tab.
+  // Phones: the form sits below the artwork, so the sign-in button at the top
+  // and the link under the introduction bring it into view on the right tab.
   const start = (mode: "login" | "signup") => {
     setRequest((r) => ({ mode, n: (r?.n ?? 0) + 1 }));
     scroller.current?.scrollTo({
@@ -1024,37 +1024,6 @@ export function Welcome({
             {t.welcomeIntro}
           </Text>
           <View style={{ gap: 10, marginTop: 4 }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityHint={t.startHereHint}
-              onPress={() => start("signup")}
-              style={({ pressed }) => ({
-                backgroundColor: album.yellow,
-                borderRadius: 16,
-                minHeight: 56,
-                paddingHorizontal: 20,
-                paddingVertical: 10,
-                alignItems: "center",
-                justifyContent: "center",
-                opacity: pressed ? 0.8 : 1,
-              })}
-            >
-              <Text
-                style={{ color: "#1b1300", fontSize: 18, fontWeight: "800" }}
-              >
-                {t.startHere}
-              </Text>
-              <Text
-                style={{
-                  color: "#3d2e00",
-                  fontSize: 13,
-                  fontWeight: "600",
-                  textAlign: "center",
-                }}
-              >
-                {t.startHereHint}
-              </Text>
-            </Pressable>
             <View
               style={[
                 s.row,
