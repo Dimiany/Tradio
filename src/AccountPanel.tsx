@@ -128,13 +128,19 @@ function PasswordTips({
 export function Access({
   lang,
   plain = false,
+  request,
 }: {
   lang: Language;
   /** Borderless form with visible labels, for the welcome page. */
   plain?: boolean;
+  /** Opens a tab from outside the form; `n` changes on every request. */
+  request?: { mode: "login" | "signup"; n: number };
 }) {
   const t = accountCopy[lang];
-  const [mode, setMode] = useState<Mode>("login");
+  const [mode, setMode] = useState<Mode>(request?.mode ?? "login");
+  useEffect(() => {
+    if (request) setMode(request.mode);
+  }, [request]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
