@@ -1,0 +1,140 @@
+const url = document.documentElement.dataset.url!;
+const apikey = document.documentElement.dataset.key!;
+export type Session = { owner: string; token: string; expires: number };
+export const totals = [
+  "collectors",
+  "live_albums",
+  "inventory_rows",
+  "open_trades",
+  "completed_trades",
+  "open_reports",
+] as const;
+export const activity = ["dau", "wau", "mau"] as const;
+export const events = [
+  "registrations",
+  "trades_proposed",
+  "trades_accepted",
+  "trades_completed",
+  "messages_sent",
+] as const;
+type Counts<K extends string> = Record<K, number>;
+export type Day = Counts<
+  (typeof events)[number] | (typeof activity)[number]
+> & { day: string };
+export type Snapshot = {
+  counts: Counts<(typeof totals)[number]>;
+  rows: Day[];
+  from: string;
+  to: string;
+  days: number;
+};
+const record = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null;
+function counts<K extends string>(
+  v: unknown,
+  keys: readonly K[],
+): v is Counts<K> {
+  return (
+    record(v) &&
+    keys.every(
+      (k) =>
+        typeof v[k] === "number" && Number.isSafeInteger(v[k]) && v[k] >= 0,
+    )
+  );
+}
+async function post(
+  path: string,
+  body: object,
+  token?: string,
+): Promise<unknown> {
+  const response = await fetch(url + path, {
+    method: "POST",
+    headers: {
+      apikey,
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+    },
+    body: JSON.stringify(body),
+    cache: "no-store",
+    credentials: "omit",
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+  });
+  if (response.status === 204) return;
+  const data: unknown = await response.json();
+  if (!response.ok)
+    throw Error(
+      record(data) && data.code === "42501"
+        ? "denied"
+        : !token && response.status === 400
+          ? "invalid"
+          : token && response.status === 401
+            ? "expired"
+            : "failed",
+    );
+  return data;
+}
+export async function login(email: string, password: string): Promise<Session> {
+  const data = await post("/auth/v1/token?grant_type=password", {
+    email,
+    password,
+  });
+  if (
+    !record(data) ||
+    !record(data.user) ||
+    typeof data.user.id !== "string" ||
+    typeof data.access_token !== "string" ||
+    typeof data.expires_in !== "number" ||
+    data.expires_in <= 0
+  )
+    throw Error();
+  return {
+    owner: data.user.id,
+    token: data.access_token,
+    expires: Math.min(data.expires_in, 3600) * 1000,
+  };
+}
+export function logout(session: Session) {
+  void post("/auth/v1/logout?scope=local", {}, session.token).catch(() => {});
+}
+const iso = (time: number) => new Date(time).toISOString().slice(0, 10);
+export async function load(session: Session, days: number): Promise<Snapshot> {
+  const now = Date.now(),
+    from = iso(now - days * 86400000),
+    to = iso(now - 86400000);
+  const args = { p_owner: session.owner };
+  const [summary, history] = await Promise.all([
+    post("/rest/v1/rpc/admin_totals", args, session.token),
+    post(
+      "/rest/v1/rpc/admin_metrics",
+      { ...args, p_from: from, p_to: to },
+      session.token,
+    ),
+  ]);
+  if (
+    !Array.isArray(summary) ||
+    summary.length !== 1 ||
+    !counts(summary[0], totals) ||
+    !Array.isArray(history) ||
+    history.length > days
+  )
+    throw Error();
+  let previous = "";
+  const rows = history.map((row: unknown): Day => {
+    if (
+      !record(row) ||
+      typeof row.day !== "string" ||
+      !/^\d{4}-\d\d-\d\d$/.test(row.day) ||
+      iso(Date.parse(row.day)) !== row.day ||
+      row.day < from ||
+      row.day > to ||
+      row.day <= previous
+    )
+      throw Error();
+    const day = row.day;
+    if (!counts(row, [...activity, ...events])) throw Error();
+    previous = day;
+    return { ...row, day };
+  });
+  return { counts: summary[0], rows, from, to, days };
+}

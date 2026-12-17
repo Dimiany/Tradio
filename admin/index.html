@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="el">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Tradio</title>
+    <link rel="stylesheet" href="./admin.css" />
+    <script type="module" src="./main.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap row">
+        <strong class="brand"
+          ><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+            <rect width="32" height="32" rx="9" fill="#bba5ff" />
+            <path d="M7 8h18v5h-6v12h-6V13H7z" fill="#0a1424" /></svg
+          >Tradio</strong
+        ><span class="tag">ADMIN</span><button id="language"></button
+        ><button id="out" data-label="logout" hidden></button>
+      </div>
+    </header>
+    <main class="wrap">
+      <form hidden>
+        <h1 data-label="signin"></h1>
+        <p data-label="restricted"></p>
+        <label
+          ><span data-label="email"></span
+          ><input id="email" type="email" autocomplete="username" required
+        /></label>
+        <label
+          ><span data-label="password"></span
+          ><input
+            id="password"
+            type="password"
+            autocomplete="current-password"
+            required
+        /></label>
+        <button id="submit" data-label="enter"></button>
+      </form>
+      <p id="notice" role="status"></p>
+      <article hidden>
+        <div class="row heading">
+          <h1 data-label="overview"></h1>
+          <button id="refresh" data-label="refresh"></button>
+        </div>
+        <h2 data-label="now"></h2>
+        <dl id="counts"></dl>
+        <section>
+          <div class="row heading">
+            <h2 data-label="active"></h2>
+            <select id="range">
+              <option value="7"></option>
+              <option value="30" selected></option>
+              <option value="90"></option>
+              <option value="400"></option>
+            </select>
+          </div>
+          <p id="coverage"></p>
+          <div id="legend"></div>
+          <div id="chart"></div>
+        </section>
+        <h2 data-label="period"></h2>
+        <dl id="events"></dl>
+        <details>
+          <summary data-label="daily"></summary>
+          <div tabindex="0" class="scroll">
+            <table>
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </details>
+      </article>
+    </main>
+  </body>
+</html>
