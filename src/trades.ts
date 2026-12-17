@@ -34,25 +34,30 @@ export async function fetchTrades(owner: string) {
 }
 
 export async function searchCollectors(owner: string, album: Album, page = 0) {
-  return parseSearch(
-    album,
-    await tradeRequest("search_collectors", {
-      p_owner: owner,
-      p_edition: album.id,
-      p_page: page,
-    }),
-  );
+  const raw = await tradeRequest("search_collectors", {
+    p_owner: owner,
+    p_edition: album.id,
+    p_page: page,
+  });
+  const pageData = parseSearch(album, raw);
+  // parseSearch validates the array and preserves its order.
+  const rows = (raw as { results: unknown[] }).results;
+  return {
+    ...pageData,
+    results: pageData.results.map((row, i) => ({
+      ...row,
+      trustSource: rows[i],
+    })),
+  };
 }
 
 export async function fetchCard(owner: string, album: Album, id: string) {
-  return parseCard(
-    album,
-    await tradeRequest("collector_card", {
-      p_owner: owner,
-      p_id: id,
-      p_edition: album.id,
-    }),
-  );
+  const raw = await tradeRequest("collector_card", {
+    p_owner: owner,
+    p_id: id,
+    p_edition: album.id,
+  });
+  return { ...parseCard(album, raw), trustSource: raw };
 }
 
 /**
