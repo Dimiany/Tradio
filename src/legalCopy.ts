@@ -85,6 +85,7 @@ const en: Record<LegalDoc, Page> & { draft: string; back: string } = {
         title: "What we keep for an account",
         body: [
           "Account: email address, password (stored hashed by our authentication provider), the date you created the account and the date you confirmed your email.",
+          "If you sign in with Google: Google tells our authentication provider your email address, your Google account ID, your name and a link to your profile picture. We use the email and the ID to sign you in. Your Google name and picture are not shown in Tradio. Google learns that you signed in to Tradio. You can remove Tradio's access in your Google account settings.",
           "Profile: username, chosen avatar, language, accepted terms version and, only if you choose one, a broad swap area (a country, or a city from a fixed list) with a record of when you gave or withdrew consent. We never collect GPS location.",
           "Collection: how many copies of each sticker you have, and your matching settings per album.",
           "Trades: proposals, reservations, confirmations, cancellations, ratings and reports.",
@@ -207,6 +208,7 @@ const el: typeof en = {
         title: "Τι κρατάμε για έναν λογαριασμό",
         body: [
           "Λογαριασμός: διεύθυνση email, κωδικός (αποθηκεύεται κρυπτογραφημένος από τον πάροχο σύνδεσης), η ημερομηνία δημιουργίας του λογαριασμού και η ημερομηνία επιβεβαίωσης του email.",
+          "Αν συνδεθείς με Google: η Google στέλνει στον πάροχο σύνδεσης τη διεύθυνση email, το αναγνωριστικό του λογαριασμού Google, το όνομά σου και έναν σύνδεσμο προς τη φωτογραφία προφίλ. Χρησιμοποιούμε το email και το αναγνωριστικό για να σε συνδέσουμε. Το όνομα και η φωτογραφία Google δεν εμφανίζονται στο Tradio. Η Google μαθαίνει ότι συνδέθηκες στο Tradio. Μπορείς να αφαιρέσεις την πρόσβαση του Tradio από τις ρυθμίσεις του λογαριασμού σου Google.",
           "Προφίλ: όνομα χρήστη, avatar, γλώσσα, έκδοση όρων που αποδέχτηκες και, μόνο αν το επιλέξεις, μια ευρεία περιοχή ανταλλαγών (χώρα ή πόλη από σταθερή λίστα) μαζί με το πότε έδωσες ή ανακάλεσες τη συγκατάθεσή σου. Δεν συλλέγουμε ποτέ τοποθεσία GPS.",
           "Συλλογή: πόσα τεμάχια έχεις από κάθε αυτοκόλλητο και τις ρυθμίσεις προτάσεων ανά άλμπουμ.",
           "Ανταλλαγές: προτάσεις, δεσμεύσεις, επιβεβαιώσεις, ακυρώσεις, βαθμολογίες και αναφορές.",
