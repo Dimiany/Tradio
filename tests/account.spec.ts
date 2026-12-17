@@ -204,7 +204,11 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await second.goto("http://127.0.0.1:4173/en/#profile");
   await second.getByLabel("Email", { exact: true }).fill(email);
   await second.getByLabel("Password", { exact: true }).fill(password);
-  await second.getByRole("button", { name: "Sign in", exact: true }).click();
+  // The form's button comes first; the spares section has its own link.
+  await second
+    .getByRole("button", { name: "Sign in", exact: true })
+    .first()
+    .click();
   await expect(
     second.getByRole("button", { name: "Account menu" }),
   ).toBeVisible();
@@ -284,7 +288,11 @@ test("public contact preserves a rate-limited message and sends only the three f
     );
   });
   await page.goto("/en/");
-  await page.getByRole("button", { name: "Contact", exact: true }).click();
+  // The form's link comes first; the footer repeats it.
+  await page
+    .getByRole("button", { name: "Contact", exact: true })
+    .first()
+    .click();
   await expect(page).toHaveURL(/#contact$/);
   const email = page.getByLabel("Email", { exact: true });
   const body = page.getByLabel("Message", { exact: true });

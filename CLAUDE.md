@@ -56,7 +56,7 @@ CI (`.github/workflows/`) runs gitleaks, `npm audit --audit-level=high`, format,
 - Display brand **Tradio** (`tradio.gr`); package names and slugs stay unchanged.
 - **No age limit** (17 December 2026). Minors (under-15 consent, DSA) are a question for the legal review in `docs/legal-review.md`; do not reintroduce an age gate.
 - The league name in the basketball album title is accepted by the owner. Catalogue sticker names are shown as printed, publisher names included (owner, 17 December 2026).
-- The non-affiliation statement stays in the terms only; the footer line and the sign-up checkbox wording were removed at the owner's request (17 December 2026).
+- The non-affiliation statement is in the terms and, at the owner's request (17 December 2026, reversing the earlier removal), in the welcome page footer: "Not an official app of the leagues or the sticker publishers", next to "Created by team Tradio" and the copyright line. The sign-up checkbox does not carry it.
 - Planned: report moderation after the aggregate cockpit, a `tradio-staging` Worker, DMARC (and later BIMI for a sender logo).
 
 ## Database conventions
