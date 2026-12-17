@@ -752,11 +752,13 @@ function FormPane({
   t,
   wide,
   still,
+  request,
 }: {
   lang: Language;
   t: Strings;
   wide: boolean;
   still: boolean;
+  request?: { mode: "login" | "signup"; n: number };
 }) {
   // The documents open over the form, so nothing typed is lost.
   const [reading, read] = useState<LegalDoc | null>(null);
@@ -790,7 +792,7 @@ function FormPane({
             {t.welcomeAccount}
           </Text>
         </View>
-        <Access lang={lang} plain />
+        <Access lang={lang} plain request={request} />
         <View style={{ gap: 6 }}>
           <LegalLinks lang={lang} open={read} />
         </View>
@@ -868,6 +870,12 @@ export function Welcome({
   const { width } = useWindowDimensions();
   const still = useReducedMotion();
   const wide = width >= 960;
+  const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const formAt = useRef(0);
+  const [request, setRequest] = useState<{
+    mode: "login" | "signup";
+    n: number;
+  }>();
   if (tab === "terms" || tab === "privacy")
     return (
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
@@ -956,21 +964,124 @@ export function Welcome({
       </ScrollView>
     );
   }
+  // Phones: the form sits below the artwork, so both a sign-in button at the
+  // top and a central "Start here" bring it into view on the right tab.
+  const start = (mode: "login" | "signup") => {
+    setRequest((r) => ({ mode, n: (r?.n ?? 0) + 1 }));
+    scroller.current?.scrollTo({
+      y: Math.max(0, formAt.current - 12),
+      animated: !still,
+    });
+  };
   return (
     <ScrollView
+      ref={scroller}
       keyboardShouldPersistTaps="handled"
       style={{ backgroundColor: theme.bg }}
       contentContainerStyle={{ flexGrow: 1 }}
     >
       <Glow width={Math.max(width, 700)} />
       <View style={{ width: "100%", maxWidth: 560, alignSelf: "center" }}>
-        {top}
+        <View
+          style={[
+            s.between,
+            {
+              flexWrap: "nowrap",
+              paddingHorizontal: pad,
+              paddingVertical: 16,
+            },
+          ]}
+        >
+          <Logo size={19} />
+          <View style={[s.row, { gap: 8, flexWrap: "nowrap" }]}>
+            <LanguagePill t={t} toggle={toggle} />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => start("login")}
+              style={({ pressed }) => [
+                s.pill,
+                {
+                  paddingHorizontal: 13,
+                  backgroundColor: album.yellow,
+                  borderColor: album.yellow,
+                },
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <Icon name="profile" size={16} color="#1b1300" />
+              <Text
+                style={{ color: "#1b1300", fontWeight: "800", fontSize: 13 }}
+              >
+                {t.signInShort}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
         <View style={{ paddingHorizontal: pad, gap: 16, paddingTop: 4 }}>
           <Eyebrow text={t.welcomeEyebrow} />
           <Headline t={t} size={width < 380 ? 32 : 37} />
           <Text style={{ color: theme.muted, fontSize: 16, lineHeight: 24 }}>
             {t.welcomeIntro}
           </Text>
+          <View style={{ gap: 10, marginTop: 4 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint={t.startHereHint}
+              onPress={() => start("signup")}
+              style={({ pressed }) => ({
+                backgroundColor: album.yellow,
+                borderRadius: 16,
+                minHeight: 56,
+                paddingHorizontal: 20,
+                paddingVertical: 10,
+                alignItems: "center",
+                justifyContent: "center",
+                opacity: pressed ? 0.8 : 1,
+              })}
+            >
+              <Text
+                style={{ color: "#1b1300", fontSize: 18, fontWeight: "800" }}
+              >
+                {t.startHere}
+              </Text>
+              <Text
+                style={{
+                  color: "#3d2e00",
+                  fontSize: 13,
+                  fontWeight: "600",
+                  textAlign: "center",
+                }}
+              >
+                {t.startHereHint}
+              </Text>
+            </Pressable>
+            <View
+              style={[
+                s.row,
+                { justifyContent: "center", gap: 6, flexWrap: "wrap" },
+              ]}
+            >
+              <Text style={{ color: theme.muted, fontSize: 14.5 }}>
+                {t.haveAccount}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => start("login")}
+                hitSlop={10}
+              >
+                <Text
+                  style={{
+                    color: theme.ink,
+                    fontSize: 14.5,
+                    fontWeight: "800",
+                    textDecorationLine: "underline",
+                  }}
+                >
+                  {t.signInShort}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
           <Scene
             t={t}
             lang={lang}
@@ -979,8 +1090,17 @@ export function Welcome({
             compact
           />
         </View>
-        <View style={{ paddingHorizontal: 12, paddingTop: 20 }}>
-          <FormPane lang={lang} t={t} wide={false} still={still} />
+        <View
+          style={{ paddingHorizontal: 12, paddingTop: 20 }}
+          onLayout={(e) => (formAt.current = e.nativeEvent.layout.y)}
+        >
+          <FormPane
+            lang={lang}
+            t={t}
+            wide={false}
+            still={still}
+            request={request}
+          />
         </View>
         <View
           style={{
