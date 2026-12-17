@@ -39,6 +39,8 @@ import {
 } from "./AccountPanel";
 import { accountCopy } from "./accountCopy";
 import { UserMenu } from "./UserMenu";
+import { NotificationBell } from "./NotificationBell";
+import { useNotifications } from "./notifications";
 import { Support } from "./RequestScreens";
 import { Welcome } from "./Welcome";
 import { ChatInbox, ChatThread, useChat } from "./ChatScreens";
@@ -84,6 +86,7 @@ function Dashboard({ owner }: { owner?: string }) {
   const [reading, read] = useState<LegalDoc | null>(null);
   const [email, setEmail] = useState("");
   const chat = useChat(owner);
+  const notes = useNotifications(owner, chat.inbox);
   const [prefs, setPrefs] = useState<Preferences>({
     pages: {},
     alias: "",
@@ -155,15 +158,23 @@ function Dashboard({ owner }: { owner?: string }) {
   const signOut = () => void accounts?.auth.signOut({ scope: "local" });
   const user =
     owner && cloud?.alias ? (
-      <UserMenu
-        lang={lang}
-        t={{ ...t, signOut: accountCopy[lang].signOut }}
-        alias={cloud.alias}
-        avatar={cloud.avatar}
-        email={email}
-        go={navigate}
-        signOut={signOut}
-      />
+      <View style={[s.row, { gap: 10, flexWrap: "nowrap" }]}>
+        <NotificationBell
+          lang={lang}
+          data={notes.data}
+          markRead={() => void notes.markRead()}
+          open={navigate}
+        />
+        <UserMenu
+          lang={lang}
+          t={{ ...t, signOut: accountCopy[lang].signOut }}
+          alias={cloud.alias}
+          avatar={cloud.avatar}
+          email={email}
+          go={navigate}
+          signOut={signOut}
+        />
+      </View>
     ) : owner ? null : (
       <Pressable
         accessibilityRole="button"

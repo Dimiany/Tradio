@@ -537,3 +537,139 @@ test("reports, moderation, purge after 90 days and the deletion guard", async (t
     [["withdrawn", null]],
   );
 });
+
+type Notifications = {
+  unread: number;
+  hasMore: boolean;
+  items: {
+    id: number;
+    event: string;
+    tradeId: string | null;
+    edition: string | null;
+    read: boolean;
+    partner: { alias: string } | null;
+  }[];
+};
+
+test("notifications for trade events and friend requests", async (t) => {
+  const { run, query, admin, as, call, propose } = await setup(t);
+  const bell = async (actor: string, before?: number, limit?: number) => {
+    await as(actor);
+    return query<Notifications>(
+      "select public.my_notifications($1,$2::bigint,$3::int) as data",
+      [actor, before ?? null, limit ?? null],
+    );
+  };
+  const brief = (n: Notifications) =>
+    n.items.map((i) => [i.event, i.partner?.alias ?? null, i.read]);
+
+  // The recipient hears about a proposal; the proposer does not.
+  const trade = await propose(ana, bea);
+  const first = await bell(bea);
+  assert.deepEqual(brief(first), [["proposed", "Ana", false]]);
+  assert.equal(first.unread, 1);
+  assert.equal(first.items[0]!.tradeId, trade.id);
+  assert.equal(first.items[0]!.edition, "fixture-special");
+  assert.deepEqual((await bell(ana)).items, []);
+
+  await as(ana);
+  await query("select public.cancel_trade($1,$2,$3,$4)", [
+    ana,
+    randomUUID(),
+    trade.id,
+    trade.version,
+  ]);
+  assert.deepEqual(brief(await bell(bea)), [
+    ["withdrawn", "Ana", false],
+    ["proposed", "Ana", false],
+  ]);
+
+  // Scheduled expiry has no actor and notifies both sides.
+  const late = await propose(ana, bea);
+  await admin();
+  await run(
+    `update private.trades set expires_at=now()-interval '1 minute' where id='${late.id}'`,
+  );
+  await run("select private.expire_trades()");
+  assert.deepEqual(brief(await bell(ana)), [["expired", "Bea", false]]);
+  assert.deepEqual(brief(await bell(bea)).slice(0, 2), [
+    ["expired", "Ana", false],
+    ["proposed", "Ana", false],
+  ]);
+
+  // Friend requests notify the addressee, acceptance notifies the requester.
+  await call(cal, "request_friend", dan);
+  await call(cal, "request_friend", dan);
+  assert.deepEqual(brief(await bell(dan)), [["friend_request", "Cal", false]]);
+  await call(dan, "request_friend", cal);
+  assert.deepEqual(brief(await bell(cal)), [["friend_accepted", "Dan", false]]);
+  assert.equal((await bell(dan)).items.length, 1, "no echo for my acceptance");
+
+  // Paging and read markers.
+  const all = await bell(bea);
+  assert.equal(all.unread, 4);
+  const page = await bell(bea, undefined, 2);
+  assert.equal(page.items.length, 2);
+  assert.equal(page.hasMore, true);
+  const rest = await bell(bea, page.items.at(-1)!.id, 2);
+  assert.deepEqual(brief(rest), [
+    ["withdrawn", "Ana", false],
+    ["proposed", "Ana", false],
+  ]);
+  assert.equal(rest.hasMore, false);
+  await as(bea);
+  assert.equal(
+    await query<number>(
+      "select public.mark_notifications_read($1,$2) as data",
+      [bea, rest.items[0]!.id],
+    ),
+    2,
+  );
+  assert.equal(
+    await query<number>("select public.mark_notifications_read($1) as data", [
+      bea,
+    ]),
+    0,
+  );
+  assert.deepEqual(
+    (await bell(bea)).items.map((i) => i.read),
+    [true, true, true, true],
+  );
+
+  // Nobody else can read or mark them.
+  await as(cal);
+  await assert.rejects(
+    query("select public.my_notifications($1)", [bea]),
+    /Wrong or inactive session/,
+  );
+  await assert.rejects(
+    query("select public.mark_notifications_read($1)", [bea]),
+    /Wrong or inactive session/,
+  );
+  await assert.rejects(
+    run("select * from private.notifications"),
+    /permission denied/,
+  );
+  await run("reset role; set role anon");
+  await assert.rejects(
+    query("select public.my_notifications($1)", [bea]),
+    /permission denied/,
+  );
+
+  // Purge after 90 days, and deactivation deletes the rows at once.
+  await admin();
+  await run(
+    `update private.notifications set created_at=now()-interval '91 days' where user_id='${bea}'`,
+  );
+  assert.equal(
+    await query<number>("select private.purge_notifications() as data"),
+    4,
+  );
+  await run(`update private.profiles set active=false where user_id='${dan}'`);
+  assert.equal(
+    await query<number>(
+      `select count(*)::int as data from private.notifications where user_id='${dan}'`,
+    ),
+    0,
+  );
+});
