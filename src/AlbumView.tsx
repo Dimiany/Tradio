@@ -19,15 +19,21 @@ type Copy = (typeof albumCopy)[Language];
 const tone = {
   haveBg: "rgba(126,226,184,0.14)",
   haveEdge: "rgba(126,226,184,0.6)",
-  spare: "#ffab94",
   focus: "#8fb4ff",
 };
 const chunk = 60;
 const searchCap = 120;
 const fold = (v: string) =>
   v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+// The focus ring is for keyboard users. A tap also focuses the tile on the
+// web, and the ring then stayed on the last sticker touched.
+let keyboard = false;
+if (typeof document !== "undefined") {
+  document.addEventListener("keydown", () => (keyboard = true), true);
+  document.addEventListener("pointerdown", () => (keyboard = false), true);
+}
 const focusRing = (state: PressableStateCallbackType) =>
-  (state as { focused?: boolean }).focused
+  keyboard && (state as { focused?: boolean }).focused
     ? { outlineColor: tone.focus, outlineWidth: 2, outlineStyle: "solid" }
     : null;
 
@@ -100,7 +106,7 @@ export function AlbumView({
     if (!sticker) return null;
     const n = stock[code] ?? 0;
     const name = label(sticker, a);
-    const state = n > 1 ? a.spare(n - 1) : n ? a.have : a.missing;
+    const state = n ? a.have : a.missing;
     const section = album.sections.find((x) => x.key === sticker.section);
     const team =
       sticker.team && sticker.team !== section?.en ? sticker.team : "";
@@ -153,12 +159,24 @@ export function AlbumView({
               fontSize: 12,
               lineHeight: 15,
               fontWeight: "700",
-              color: n > 1 ? tone.spare : n ? theme.limeInk : theme.muted,
+              color: n ? theme.limeInk : theme.muted,
             }}
           >
-            {n === 1 ? "✓ " : ""}
+            {n ? "✓ " : ""}
             {state}
           </Text>
+          {n > 1 && (
+            <Text
+              style={{
+                fontSize: 12,
+                lineHeight: 15,
+                fontWeight: "700",
+                color: theme.limeInk,
+              }}
+            >
+              {a.spare(n - 1)}
+            </Text>
+          )}
         </Pressable>
         {n > 0 && (
           <Pressable
