@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { migrations } from "./migrations";
+import { fixtureMigrations } from "./migrations";
 import { PGlite } from "@electric-sql/pglite";
 
 const user = (index: number) =>
@@ -21,7 +21,7 @@ async function setup(t: { after: (close: () => Promise<void>) => void }) {
  create function auth.uid() returns uuid language sql stable as $$
  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema auth to authenticated;`);
-  for (const sql of migrations()) await db.exec(sql);
+  for (const sql of fixtureMigrations()) await db.exec(sql);
   const run = (sql: string) => db.exec(sql);
   const query = async <T>(sql: string, args: unknown[] = []) =>
     (await db.query<{ data: T }>(sql, args)).rows[0]?.data as T;
@@ -35,7 +35,7 @@ async function setup(t: { after: (close: () => Promise<void>) => void }) {
     query("select public.commit_inventory($1,$2,$3::jsonb) as data", [
       id,
       revision,
-      JSON.stringify([{ edition: "special-demo", code, quantity }]),
+      JSON.stringify([{ edition: "fixture-special", code, quantity }]),
     ]);
   for (const [id, alias] of [
     [ana, "Ana"],
@@ -80,7 +80,7 @@ test("activity days record collector actions once a day and never automated ones
   // A trade written without a request user (scheduled job) records nothing,
   // but opens the chat between the pair.
   await run(`insert into private.trades(edition,proposer,recipient,state,expires_at)
-    values('special-demo','${bea}','${cal}','proposed',now()+interval '1 day')`);
+    values('fixture-special','${bea}','${cal}','proposed',now()+interval '1 day')`);
   await run("update private.trades set state='expired' where state='proposed'");
   assert.deepEqual(await days(), [[ana, today]]);
 
@@ -133,7 +133,7 @@ test("daily totals carry no identities, old activity expires and erased accounts
     insert into private.activity_days values
       ('${ana}',current_date-3),('${cal}',current_date-10),('${cal}',current_date-31);
     insert into private.trades(edition,proposer,recipient,state,expires_at,accepted_at,completed_at)
-      values('special-demo','${ana}','${bea}','completed',now(),now(),now());`);
+      values('fixture-special','${ana}','${bea}','completed',now(),now(),now());`);
 
   await run(`select private.summarize_day(current_date)`);
   const row = await query<Record<string, unknown>>(

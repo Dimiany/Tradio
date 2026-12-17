@@ -69,7 +69,10 @@ export function Overview({ t, lang, album, library, select }: Props) {
             marginTop: small ? 0 : -size * 0.41,
           }}
         >
-          <Artwork width={size} special={album.id === "special-demo"} />
+          <Artwork
+            width={size}
+            special={album.status === "demo" && album.sport === "other"}
+          />
         </View>
         <View style={{ gap: small ? 14 : 20, padding: small ? 20 : 30 }}>
           <View style={{ marginRight: size * 0.88, gap: 10 }}>

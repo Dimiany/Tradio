@@ -183,6 +183,8 @@ export function renderTs(albums: SourceAlbum[]): string {
     "export const catalogueData: readonly AlbumSource[] = [",
   ];
   for (const a of albums) {
+    if (a.status === "demo")
+      out.push('  ...(process.env.EXPO_PUBLIC_GUEST_MODE === "1" ? [');
     const { stickers, ...rest } = a;
     out.push("  {");
     for (const [k, v] of Object.entries(rest))
@@ -195,6 +197,7 @@ export function renderTs(albums: SourceAlbum[]): string {
           ",",
       );
     out.push("    ],", "  },");
+    if (a.status === "demo") out.push("  ] satisfies AlbumSource[] : []),");
   }
   out.push("];", "");
   return out.join("\n");
@@ -261,6 +264,8 @@ if (process.argv[1]?.replace(/\\/g, "/").endsWith("scripts/catalogue.ts")) {
     const chosen = ids.map(
       (id) => albums.find((a) => a.id === id) ?? fail(`unknown album ${id}`),
     );
+    if (chosen.some((a) => a.status === "demo"))
+      fail("Demo albums are test fixtures only");
     const file = `supabase/migrations/${name}.sql`;
     if (existsSync(file))
       throw Error(file + " exists: migrations are immutable");

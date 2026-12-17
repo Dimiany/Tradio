@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
-import { migrations } from "./migrations";
+import { fixtureMigrations } from "./migrations";
 
 type Line = { code: string; units: number };
 type Trade = {
@@ -63,7 +63,7 @@ async function setup(t: { after: (close: () => Promise<void>) => void }) {
  create function auth.uid() returns uuid language sql stable as $$
  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema auth to authenticated;`);
-  for (const sql of migrations()) await db.exec(sql);
+  for (const sql of fixtureMigrations()) await db.exec(sql);
 
   const run = (sql: string) => db.exec(sql);
   const query = async <T>(sql: string, args: unknown[] = []) =>
@@ -79,7 +79,7 @@ async function setup(t: { after: (close: () => Promise<void>) => void }) {
       revision,
       JSON.stringify(
         Object.entries(codes).map(([code, quantity]) => ({
-          edition: "special-demo",
+          edition: "fixture-special",
           code,
           quantity,
         })),
@@ -115,14 +115,14 @@ async function setup(t: { after: (close: () => Promise<void>) => void }) {
   const search = async (viewer: string, page = 0) => {
     await as(viewer);
     return query<Search>(
-      "select public.search_collectors($1,'special-demo',$2) as data",
+      "select public.search_collectors($1,'fixture-special',$2) as data",
       [viewer, page],
     );
   };
   const card = async (viewer: string, id: string) => {
     await as(viewer);
     return query<Card>(
-      "select public.collector_card($1,$2,'special-demo') as data",
+      "select public.collector_card($1,$2,'fixture-special') as data",
       [viewer, id],
     );
   };
@@ -140,7 +140,7 @@ async function setup(t: { after: (close: () => Promise<void>) => void }) {
   ) => {
     await as(actor);
     return query<Trade>(
-      "select public.propose_trade($1,$2,'special-demo',$3,$4::jsonb,$5::jsonb) as data",
+      "select public.propose_trade($1,$2,'fixture-special',$3,$4::jsonb,$5::jsonb) as data",
       [actor, request, match, JSON.stringify(give), JSON.stringify(receive)],
     );
   };
@@ -248,7 +248,7 @@ test("signed-in collectors search and see public cards with verification", async
   await query("select public.save_avatar($1,'a07')", [eve]);
   await run("reset role; set role anon");
   await assert.rejects(
-    query("select public.search_collectors($1,'special-demo',0)", [ana]),
+    query("select public.search_collectors($1,'fixture-special',0)", [ana]),
     /permission denied/,
   );
 
@@ -299,7 +299,7 @@ test("signed-in collectors search and see public cards with verification", async
       "Extra " + i,
     ]);
     await query(
-      "insert into private.inventory(user_id,edition,code,quantity) values ($1,'special-demo','C1',2)",
+      "insert into private.inventory(user_id,edition,code,quantity) values ($1,'fixture-special','C1',2)",
       [id],
     );
   }
@@ -568,7 +568,7 @@ test("automatic completion, reports, blocks, limits and deletion guard", async (
   await admin();
   await run(`
     insert into private.trades(edition,proposer,recipient,expires_at,created_at)
-    select 'special-demo','${cal}','${eve}',now()+interval '1 day',now()-interval '2 days'
+    select 'fixture-special','${cal}','${eve}',now()+interval '1 day',now()-interval '2 days'
     from generate_series(1,10)`);
   await assert.rejects(
     propose(cal, calSees, line("B1"), line("A1")),

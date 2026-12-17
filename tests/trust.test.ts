@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { migrations } from "./migrations";
+import { fixtureMigrations } from "./migrations";
 import { parseTrust } from "../src/trustParse";
 import { PGlite } from "@electric-sql/pglite";
 
@@ -22,7 +22,7 @@ async function setup(t: { after: (close: () => Promise<void>) => void }) {
  create function auth.uid() returns uuid language sql stable as $$
  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema auth to authenticated;`);
-  for (const sql of migrations()) await db.exec(sql);
+  for (const sql of fixtureMigrations()) await db.exec(sql);
   const run = (sql: string) => db.exec(sql);
   const query = async <T>(sql: string, args: unknown[] = []) =>
     (await db.query<{ data: T }>(sql, args)).rows[0]?.data as T;
@@ -37,7 +37,7 @@ async function setup(t: { after: (close: () => Promise<void>) => void }) {
       revision,
       JSON.stringify(
         Object.entries(codes).map(([code, quantity]) => ({
-          edition: "special-demo",
+          edition: "fixture-special",
           code,
           quantity,
         })),
@@ -82,11 +82,11 @@ async function setup(t: { after: (close: () => Promise<void>) => void }) {
   ) {
     await as(ana);
     const card = await query(
-      "select public.collector_card($1,$2,'special-demo') as data",
+      "select public.collector_card($1,$2,'fixture-special') as data",
       [ana, match],
     );
     const search = await query<{ results: { id: string }[] }>(
-      "select public.search_collectors($1,'special-demo',0) as data",
+      "select public.search_collectors($1,'fixture-special',0) as data",
       [ana],
     );
     for (const entry of [card, search.results.find((r) => r.id === match)])
@@ -124,9 +124,9 @@ test("card and search agree on history, replies, thresholds and reports", async 
   await check("new", 0, null, null);
   await run(`
     insert into private.trades(edition,proposer,recipient,state,expires_at,accepted_at)
-      select 'special-demo','${ana}','${bea}','completed',now(),now() from generate_series(1,3);
+      select 'fixture-special','${ana}','${bea}','completed',now(),now() from generate_series(1,3);
     insert into private.trades(edition,proposer,recipient,state,expires_at)
-      values('special-demo','${bea}','${cal}','expired',now());
+      values('fixture-special','${bea}','${cal}','expired',now());
     insert into private.conversations(user_a,user_b) values
       ('${ana}','${bea}'),('${bea}','${cal}'),('${bea}','${dan}');
     insert into private.messages(conversation_id,sender,kind,client_id,body)
@@ -143,11 +143,11 @@ test("card and search agree on history, replies, thresholds and reports", async 
     select id,proposer,recipient,4,now()-interval '10 days' from private.trades where state='completed' limit 1`);
   await check("trusted", 3, 100, 67);
   await run(`insert into private.trades(edition,proposer,recipient,state,expires_at,accepted_at)
-    values('special-demo','${bea}','${cal}','cancelled',now(),now())`);
+    values('fixture-special','${bea}','${cal}','cancelled',now(),now())`);
   await check("new", 3, 75, 67);
   await run(`
     insert into private.trades(edition,proposer,recipient,state,expires_at,accepted_at)
-      select 'special-demo','${ana}','${bea}','completed',now(),now() from generate_series(1,17);
+      select 'fixture-special','${ana}','${bea}','completed',now(),now() from generate_series(1,17);
     insert into private.trade_ratings(trade_id,rater,ratee,stars,created_at)
       select id,proposer,recipient,5,now()-row_number() over()*interval '31 days'-interval '10 days'
       from private.trades where state='completed' and id not in(select trade_id from private.trade_ratings) limit 4;
@@ -170,7 +170,7 @@ test("card and search agree on history, replies, thresholds and reports", async 
   await check("trusted", 20, 91, 100);
   await as(cal);
   await assert.rejects(
-    query("select public.collector_card($1,$2,'special-demo') as data", [
+    query("select public.collector_card($1,$2,'fixture-special') as data", [
       ana,
       match,
     ]),
@@ -181,7 +181,7 @@ test("card and search agree on history, replies, thresholds and reports", async 
   });
   await run("reset role; set role anon");
   await assert.rejects(
-    query("select public.search_collectors($1,'special-demo',0) as data", [
+    query("select public.search_collectors($1,'fixture-special',0) as data", [
       ana,
     ]),
     { code: "42501" },
