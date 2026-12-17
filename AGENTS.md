@@ -1,6 +1,6 @@
 # Engineering guide for GPT 6.3 Astra
 
-Read [the implementation plan](IMPLEMENTATION_PLAN.md) for the architecture and [the business plan](BUSINESS_PLAN.md) for the pilot assumptions. Plans describe intended features. Check the code and tests before claiming a feature is shipped.
+Read [the implementation plan](IMPLEMENTATION_PLAN.md) for the architecture and [the business plan](BUSINESS_PLAN.md) for the pilot assumptions. Plans describe intended features. Check the code and tests before claiming a feature is shipped. Decisions in [docs/decisions](docs/decisions/) override the plans. [CLAUDE.md](CLAUDE.md) lists the commands, the code layout, the migrations and the environments.
 
 ## Change workflow
 
@@ -26,3 +26,12 @@ Read [the implementation plan](IMPLEMENTATION_PLAN.md) for the architecture and 
 - Keep exact addresses, camera frames, tokens and personal data out of logs, prompts, fixtures and screenshots. Use disposable local data for destructive tests.
 - Keep secrets outside Git and client bundles. Public client configuration is inspectable. Enforce least privilege with database policies and authenticated commands. Never use an administrative key to bypass a failing client permission test.
 - Review migrations for rollback, compatibility with installed clients and access grants. Use a separate staging environment. Never reset a shared database as part of tests.
+- Merging `main` deploys the web app to production at once. Apply a migration to staging and production before merging client code that needs it. Changes to hosted Supabase (migrations, Auth settings) need the owner's approval.
+
+## Current product decisions
+
+- Display brand Tradio at tradio.gr. Package names, slugs and album identifiers stay unchanged.
+- No age limit since 17 December 2026. Do not add an age gate. Questions about minors go to the legal review ([docs/legal-review.md](docs/legal-review.md)).
+- Sign-in: email and password with eight-digit email codes, and Google on the web behind `EXPO_PUBLIC_AUTH_GOOGLE=1`. Every new account chooses a username and accepts the current terms before search, trades and chat open. See [the decision](docs/decisions/2026-12-17-no-age-limit-google-sign-in.md).
+- Swap areas are a country or a city from a fixed list, saved only with consent. No GPS.
+- The admin cockpit will be a separate site at admin.tradio.gr. It shows aggregates only, except report moderation.
