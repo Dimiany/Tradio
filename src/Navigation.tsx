@@ -13,6 +13,8 @@ const routes = [
   ...mainTabs,
   "profile",
   "settings",
+  "support",
+  "contact",
   "terms",
   "privacy",
 ] as const;

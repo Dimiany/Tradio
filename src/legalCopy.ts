@@ -95,7 +95,7 @@ const en: Record<LegalDoc, Page> & {
           "Collection: how many copies of each sticker you have, and your matching settings per album.",
           "Trades: proposals, reservations, confirmations, cancellations, ratings and reports.",
           "Chat: messages, friend requests, blocks and message reports. A report keeps a copy of the reported text for moderators.",
-          "Requests: we store your account ID, subject, message, any album details and optional attachment, and the decision. The site owner can review requests and attachments to respond and investigate problems.",
+          "Requests: for contact and support messages, we store your email if signed out or your account ID if signed in, the request type, subject, message, any attachment, status, decision and submission and handling dates. For album requests we also store the album name and sticker count. The site owner can review requests and attachments to respond and investigate problems.",
           "Security: timestamps of recent requests to enforce rate limits, and request IDs that prevent duplicate actions.",
           "Activity: the dates (not times) on which you changed your collection, acted on a trade or sent a message. The app sends nothing extra for this: the server notes the date when it saves your action.",
         ],
@@ -120,7 +120,7 @@ const en: Record<LegalDoc, Page> & {
       {
         title: "How long we keep it",
         body: [
-          "Chat messages are deleted after 90 days unless the two collectors have an open trade or report. Request IDs are deleted after seven days.",
+          "Chat messages are deleted after 90 days unless the two collectors have an open trade or report. Trade command IDs are deleted after seven days.",
           "Activity dates are deleted after 30 days, and at once when you delete your account. The daily totals made from them contain no personal data and are kept.",
           "When you delete your account, we erase your email, username, avatar, area, collection, friends, blocks and conversations. Completed trades, ratings and reports stay so the other collector keeps their history. They show you as “Deleted collector”.",
         ],
@@ -223,7 +223,7 @@ const el: typeof en = {
           "Συλλογή: πόσα τεμάχια έχεις από κάθε αυτοκόλλητο και τις ρυθμίσεις προτάσεων ανά άλμπουμ.",
           "Ανταλλαγές: προτάσεις, δεσμεύσεις, επιβεβαιώσεις, ακυρώσεις, βαθμολογίες και αναφορές.",
           "Chat: μηνύματα, αιτήματα φιλίας, αποκλεισμοί και αναφορές μηνυμάτων. Μια αναφορά κρατά αντίγραφο του κειμένου για τους συντονιστές.",
-          "Αιτήματα: αποθηκεύουμε το αναγνωριστικό λογαριασμού, το θέμα, το μήνυμα, τυχόν στοιχεία άλμπουμ, το προαιρετικό συνημμένο και την απόφαση. Ο διαχειριστής του Tradio μπορεί να εξετάζει αιτήματα και συνημμένα για να απαντά και να διερευνά προβλήματα.",
+          "Αιτήματα: για μηνύματα επικοινωνίας και υποστήριξης αποθηκεύουμε το email σου αν δεν έχεις συνδεθεί ή το αναγνωριστικό του λογαριασμού σου αν έχεις συνδεθεί, τον τύπο αιτήματος, το θέμα, το μήνυμα, τυχόν συνημμένο, την κατάσταση, την απόφαση και τις ημερομηνίες υποβολής και διαχείρισης. Για προσθήκη άλμπουμ κρατάμε και το όνομα του άλμπουμ και τον αριθμό αυτοκόλλητων. Ο διαχειριστής του Tradio μπορεί να εξετάζει αιτήματα και συνημμένα για να απαντά και να διερευνά προβλήματα.",
           "Ασφάλεια: χρόνοι πρόσφατων αιτημάτων για τα όρια χρήσης και αναγνωριστικά αιτημάτων που αποτρέπουν διπλές ενέργειες.",
           "Δραστηριότητα: οι ημερομηνίες (όχι οι ώρες) στις οποίες άλλαξες τη συλλογή σου, έκανες κάτι σε μια ανταλλαγή ή έστειλες μήνυμα. Η εφαρμογή δεν στέλνει τίποτα επιπλέον γι' αυτό: ο server σημειώνει την ημερομηνία όταν αποθηκεύει την ενέργειά σου.",
         ],
@@ -248,7 +248,7 @@ const el: typeof en = {
       {
         title: "Πόσο τα κρατάμε",
         body: [
-          "Τα μηνύματα διαγράφονται μετά από 90 ημέρες, εκτός αν οι δύο συλλέκτες έχουν ανοιχτή ανταλλαγή ή αναφορά. Τα αναγνωριστικά αιτημάτων διαγράφονται μετά από επτά ημέρες.",
+          "Τα μηνύματα διαγράφονται μετά από 90 ημέρες, εκτός αν οι δύο συλλέκτες έχουν ανοιχτή ανταλλαγή ή αναφορά. Τα αναγνωριστικά εντολών ανταλλαγής διαγράφονται μετά από επτά ημέρες.",
           "Οι ημερομηνίες δραστηριότητας διαγράφονται μετά από 30 ημέρες, και αμέσως όταν διαγράφεις τον λογαριασμό σου. Τα ημερήσια σύνολα που προκύπτουν από αυτές δεν περιέχουν προσωπικά δεδομένα και διατηρούνται.",
           "Όταν διαγράφεις τον λογαριασμό σου, σβήνουμε το email, το όνομα χρήστη, το avatar, την περιοχή, τη συλλογή, τους φίλους, τους αποκλεισμούς και τις συνομιλίες σου. Οι ολοκληρωμένες ανταλλαγές, οι βαθμολογίες και οι αναφορές μένουν, ώστε ο άλλος συλλέκτης να κρατά το ιστορικό του. Εμφανίζεσαι ως «Διαγραμμένος συλλέκτης».",
         ],
