@@ -118,3 +118,15 @@ export function albumTitle(album: Album, lang: "en" | "el") {
 }
 // Production exports contain no demo data. Guest tests can select fixtures.
 export const shelf = albums;
+
+/** The season as printed in full: "2025-26" → "2025-2026"; a single year stays; anything else is empty. */
+export function seasonLabel(season: string) {
+  const range = season.match(/^(\d{4})-(\d{2})$/);
+  if (range) {
+    const start = Number(range[1]);
+    let end = start - (start % 100) + Number(range[2]);
+    if (end < start) end += 100;
+    return `${start}-${end}`;
+  }
+  return /^\d{4}(-\d{4})?$/.test(season) ? season : "";
+}

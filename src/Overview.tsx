@@ -69,10 +69,7 @@ export function Overview({ t, lang, album, library, select }: Props) {
             marginTop: small ? 0 : -size * 0.41,
           }}
         >
-          <Artwork
-            width={size}
-            special={album.status === "demo" && album.sport === "other"}
-          />
+          <Artwork width={size} album={album} />
         </View>
         <View style={{ gap: small ? 14 : 20, padding: small ? 20 : 30 }}>
           <View style={{ marginRight: size * 0.88, gap: 10 }}>
@@ -186,7 +183,7 @@ export function Selector({ library, select, lang, t }: Props) {
                 borderRadius: 8,
               }}
             >
-              <Artwork width={67} special={!!i} />
+              <Artwork width={67} album={a} />
             </View>
             <View style={{ flex: 1, gap: 6 }}>
               <Text style={s.strong}>{albumTitle(a, lang)}</Text>
