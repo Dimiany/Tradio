@@ -30,7 +30,15 @@ export function AreaPicker({
           onChange={(code) => onChange(code || null)}
           options={[
             { value: "", label: t.preferNot },
-            ...countries.map((c) => ({ value: c.code, label: c.name[lang] })),
+            ...countries
+              .map((c) => ({ value: c.code, label: c.name[lang] }))
+              .sort((a, b) =>
+                a.value === "other"
+                  ? 1
+                  : b.value === "other"
+                    ? -1
+                    : a.label.localeCompare(b.label, lang),
+              ),
           ]}
         />
       </View>
