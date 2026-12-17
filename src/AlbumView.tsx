@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import {
   type GestureResponderEvent,
   Platform,
@@ -71,15 +71,23 @@ export function AlbumView({
 }) {
   const a = albumCopy[lang];
   const [filter, setFilter] = useState<Filter>(initial);
-  // Keep the selected filter in view when the search chip narrows the row.
-  const strip = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const positions = useRef<Partial<Record<Filter, number>>>({});
-  function reveal(f: Filter) {
-    const x = positions.current[f];
-    if (x !== undefined)
-      strip.current?.scrollTo({ x: Math.max(0, x - 2), animated: false });
-  }
   const [query, setQuery] = useState("");
+  // Layout events can arrive after a different tab was chosen. Measure only
+  // in the callbacks and scroll to the current selection after rendering.
+  const strip = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const [stripWidth, setStripWidth] = useState(0);
+  const [positions, setPositions] = useState<Partial<Record<Filter, number>>>(
+    {},
+  );
+  useLayoutEffect(() => {
+    if (filter === "duplicates")
+      strip.current?.scrollToEnd({ animated: false });
+    else
+      strip.current?.scrollTo({
+        x: Math.max(0, (positions[filter] ?? 0) - 2),
+        animated: false,
+      });
+  }, [filter, query, stripWidth, positions]);
   const compact = useWindowDimensions().width < 780;
   const [focused, setFocused] = useState(false);
   const exact = resolveCode(album, query);
@@ -407,7 +415,7 @@ export function AlbumView({
         <ScrollView
           horizontal
           ref={strip}
-          onLayout={() => reveal(filter)}
+          onLayout={(e) => setStripWidth(e.nativeEvent.layout.width)}
           keyboardShouldPersistTaps="handled"
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ gap: 6, padding: 2 }}
@@ -421,13 +429,12 @@ export function AlbumView({
               aria-selected={filter === f}
               accessibilityLabel={`${name} ${n}`}
               onLayout={(e) => {
-                positions.current[f] = e.nativeEvent.layout.x;
-                if (f === filter) reveal(f);
+                const { x } = e.nativeEvent.layout;
+                setPositions((prev) =>
+                  prev[f] === x ? prev : { ...prev, [f]: x },
+                );
               }}
-              onPress={() => {
-                setFilter(f);
-                reveal(f);
-              }}
+              onPress={() => setFilter(f)}
               style={(state) => [
                 {
                   flexDirection: "row",
