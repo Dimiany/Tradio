@@ -47,3 +47,39 @@ The default Supabase sender only delivers to team members. Before inviting teste
 - The browser console shows no CSP violations when you sign in, open Trades and Chat, and wait for a Realtime update.
 - Sign-up and recovery emails come from `no-reply@tradio.gr` and the codes work on the site.
 - The terms still say the app is unofficial and not affiliated with any league, club or publisher.
+
+## 6. Emergency service worker removal
+
+If a faulty worker breaks launch, publish the following replacement at the **same**
+`/sw.js` URL and scope. In the same release replace `public/register-worker.js`
+with a no-op comment so new visits stop registering it. Keep both URLs available
+with revalidation, including for devices returning after a long absence. Deleting
+the file alone leaves installed workers in place.
+
+```js
+self.addEventListener("install", (event) => {
+  event.waitUntil(self.skipWaiting());
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        for (const key of await caches.keys()) {
+          if (key.startsWith("tradio-shell-")) await caches.delete(key);
+        }
+      } finally {
+        await self.registration.unregister();
+      }
+    })(),
+  );
+});
+```
+
+This version has no fetch handler. It takes effect on the next successful
+worker update. Ask affected users to reconnect and reopen the app. Avoid
+forcing a reload during unsaved edits. Verify the registration and Tradio
+shell caches disappear, other storage is intact and online sign-in loads.
+Offline launch is unavailable during recovery. After testing the fix against
+an existing installation, restore registration and the corrected worker with
+a fresh shell cache version together.
