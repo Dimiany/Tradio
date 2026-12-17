@@ -1637,7 +1637,7 @@ function Spares({
           }) => [
             motion,
             {
-              backgroundColor: album.yellow,
+              backgroundColor: theme.brand,
               borderRadius: 999,
               paddingVertical: 13,
               paddingHorizontal: 24,
@@ -1646,7 +1646,9 @@ function Spares({
             pressed && { opacity: 0.7 },
           ]}
         >
-          <Text style={{ color: "#1b1300", fontWeight: "800", fontSize: 15 }}>
+          <Text
+            style={{ color: theme.onBrand, fontWeight: "800", fontSize: 15 }}
+          >
             {t.sparesCta}
           </Text>
         </Pressable>
@@ -1831,7 +1833,7 @@ function LiveSpares({
   );
 }
 
-/** The yellow sign-up button. Full width on phones, never wider than its frame. */
+/** The sign-up button in the app's brand colours. Full width, never wider than its frame. */
 function PrimaryCta({
   label,
   onPress,
@@ -1859,7 +1861,7 @@ function PrimaryCta({
         {
           alignSelf: "stretch",
           alignItems: "center",
-          backgroundColor: album.yellow,
+          backgroundColor: theme.brand,
           borderRadius: 999,
           paddingVertical: 15,
           paddingHorizontal: 20,
@@ -1870,7 +1872,7 @@ function PrimaryCta({
     >
       <Text
         numberOfLines={1}
-        style={{ color: "#1b1300", fontWeight: "800", fontSize: 16 }}
+        style={{ color: theme.onBrand, fontWeight: "800", fontSize: 16 }}
       >
         {label}
       </Text>
@@ -1878,7 +1880,10 @@ function PrimaryCta({
   );
 }
 
+/** The owner's story: the first paragraph, then the rest on request. */
 function About({ t, wide }: { t: Strings; wide: boolean }) {
+  const [open, setOpen] = useState(false);
+  const shown = open ? t.aboutBody : t.aboutBody.slice(0, 1);
   return (
     <View
       style={[
@@ -1902,7 +1907,7 @@ function About({ t, wide }: { t: Strings; wide: boolean }) {
       >
         {t.aboutTitle}
       </Text>
-      {t.aboutBody.map((text) => (
+      {shown.map((text) => (
         <Text
           key={text}
           style={{
@@ -1916,6 +1921,27 @@ function About({ t, wide }: { t: Strings; wide: boolean }) {
           {text}
         </Text>
       ))}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((v) => !v)}
+        hitSlop={8}
+        style={({ pressed }) => [
+          { paddingVertical: 6 },
+          pressed && { opacity: 0.6 },
+        ]}
+      >
+        <Text
+          style={{
+            color: theme.ink,
+            fontWeight: "800",
+            fontSize: 15,
+            textDecorationLine: "underline",
+          }}
+        >
+          {open ? t.aboutLess : t.aboutMore}
+        </Text>
+      </Pressable>
     </View>
   );
 }

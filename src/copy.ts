@@ -144,6 +144,8 @@ export const copy = {
     navSpares: "Available spares",
     navContact: "Contact",
     aboutTitle: "About us",
+    aboutMore: "See more",
+    aboutLess: "Show less",
     // Owner's text (17 December 2026), one entry per paragraph.
     aboutBody: [
       "Think back to when we were kids. How many of us ended up at the corner shop? Ice creams, chewing gum, chocolate. Yet nothing caught our eye like the sticker packets we loved, the “bits of paper”, as our parents called them.",
@@ -320,6 +322,8 @@ export const copy = {
     navSpares: "Διαθέσιμα διπλά",
     navContact: "Επικοινωνία",
     aboutTitle: "Ποιοι είμαστε",
+    aboutMore: "Δες περισσότερα",
+    aboutLess: "Λιγότερα",
     aboutBody: [
       "Ας γυρίσουμε στα παιδικά μας χρόνια. Πόσοι από εμάς βρεθήκαμε στο ψιλικατζίδικο της γειτονιάς; Παγωτά, τσίχλες, σοκολάτες. Μα τίποτα δεν μας έκανε τόση εντύπωση όσο τα φακελάκια της καρδιάς μας, τα «χαρτάκια» όπως τα έλεγαν οι γονείς μας.",
       "Αλήθεια, πόσοι από εμάς στερηθήκαμε το κολατσιό μας στο σχολείο, μόνο και μόνο για να αγοράσουμε τα αγαπημένα μας φακελάκια; Από Pokémon, Yu-Gi-Oh!, έως ποδοσφαιριστές του Champions League και Μουντιάλ και μπασκετμπολίστες της Euroleague, η ικανοποίηση δεν συγκρινόταν, τη στιγμή που σχίζαμε το φακελάκι. Η μυρωδιά του πλαστικού και του χαρτιού διαπερνούσε τη μύτη μας και έμεινε ανεξίτηλη μέχρι τα ενήλικα χρόνια μας.",
