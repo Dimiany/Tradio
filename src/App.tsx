@@ -363,6 +363,7 @@ function Dashboard({ owner }: { owner?: string }) {
           owner={owner}
           lang={lang}
           partner={param}
+          inbox={chat.inbox}
           back={returnToPrevious}
           changed={chat.refresh}
         />

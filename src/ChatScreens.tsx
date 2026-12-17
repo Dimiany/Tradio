@@ -340,12 +340,14 @@ export function ChatThread({
   owner,
   lang,
   partner,
+  inbox,
   back,
   changed,
 }: {
   owner: string;
   lang: Language;
   partner: string;
+  inbox?: Inbox;
   back: () => void;
   /** Called after reading or sending, so the inbox and badge refresh. */
   changed: () => void;
@@ -382,15 +384,11 @@ export function ChatThread({
       })
       .catch(() => setFailed(true));
   }, [owner, partner, changed]);
+  // useChat owns the account's channel and fallback poll. Supabase reuses
+  // channels by topic and rejects a second listener after subscription.
   useEffect(() => {
     load();
-    const stop = watchChat(owner, load);
-    const timer = setInterval(load, 60000);
-    return () => {
-      stop();
-      clearInterval(timer);
-    };
-  }, [owner, load]);
+  }, [inbox, load]);
 
   async function send(retry?: Pending) {
     const item = retry ?? { clientId: clientId(), body: text.trim() };
