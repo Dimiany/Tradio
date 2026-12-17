@@ -669,12 +669,22 @@ function Logo({ size = 21 }: { size?: number }) {
   );
 }
 
-function LanguagePill({ t, toggle }: { t: Strings; toggle: () => void }) {
+function HeaderPill({
+  icon,
+  label,
+  accessibilityLabel,
+  onPress,
+}: {
+  icon: "globe" | "profile";
+  label: string;
+  accessibilityLabel?: string;
+  onPress: () => void;
+}) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t.otherLanguage}
-      onPress={toggle}
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
       style={({
         pressed,
         hovered,
@@ -689,11 +699,22 @@ function LanguagePill({ t, toggle }: { t: Strings; toggle: () => void }) {
         pressed && { opacity: 0.6 },
       ]}
     >
-      <Icon name="globe" size={16} color={theme.ink} />
+      <Icon name={icon} size={16} color={theme.ink} />
       <Text style={{ color: theme.ink, fontWeight: "700", fontSize: 13 }}>
-        {t.shortLanguage}
+        {label}
       </Text>
     </Pressable>
+  );
+}
+
+function LanguagePill({ t, toggle }: { t: Strings; toggle: () => void }) {
+  return (
+    <HeaderPill
+      icon="globe"
+      label={t.shortLanguage}
+      accessibilityLabel={t.otherLanguage}
+      onPress={toggle}
+    />
   );
 }
 
@@ -998,26 +1019,11 @@ export function Welcome({
           <Logo size={19} />
           <View style={[s.row, { gap: 8, flexWrap: "nowrap" }]}>
             <LanguagePill t={t} toggle={toggle} />
-            <Pressable
-              accessibilityRole="button"
+            <HeaderPill
+              icon="profile"
+              label={t.signInShort}
               onPress={() => start("login")}
-              style={({ pressed }) => [
-                s.pill,
-                {
-                  paddingHorizontal: 13,
-                  backgroundColor: album.yellow,
-                  borderColor: album.yellow,
-                },
-                pressed && { opacity: 0.7 },
-              ]}
-            >
-              <Icon name="profile" size={16} color="#1b1300" />
-              <Text
-                style={{ color: "#1b1300", fontWeight: "800", fontSize: 13 }}
-              >
-                {t.signInShort}
-              </Text>
-            </Pressable>
+            />
           </View>
         </View>
         <View style={{ paddingHorizontal: pad, gap: 16, paddingTop: 4 }}>
