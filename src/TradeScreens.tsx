@@ -1,3 +1,4 @@
+import { parseTrust } from "./trustParse";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { clientId } from "./chat";
@@ -86,18 +87,41 @@ function Notice({ text }: { text: string }) {
 }
 
 function ReputationLine({
+  trustSource,
   reputation: r,
   t,
 }: {
+  trustSource: unknown;
   reputation: Reputation;
   t: TradeStrings;
 }) {
+  const trust = parseTrust(trustSource);
   const parts = [
     r.rating !== null ? t.rating(r.rating, r.ratings) : null,
     t.completedCount(r.completed),
-    r.newCollector ? t.newCollector : null,
+    !trust && r.newCollector ? t.newCollector : null,
   ].filter(Boolean);
-  return <Text style={s.muted}>{parts.join(" · ")}</Text>;
+  return (
+    <>
+      {trust && (
+        <Text
+          style={[
+            s.strong,
+            {
+              alignSelf: "flex-start",
+              backgroundColor: theme.brandSoft,
+              color: theme.brandDark,
+              paddingHorizontal: 8,
+              borderRadius: 8,
+            },
+          ]}
+        >
+          {t.tiers[trust.tier]}
+        </Text>
+      )}
+      <Text style={s.muted}>{parts.join(" · ")}</Text>
+    </>
+  );
 }
 
 function place(
@@ -473,7 +497,8 @@ function CollectorSearch({
   open: (id: string) => void;
 }) {
   const t = tradeCopy[lang];
-  const [results, setResults] = useState<SearchResult[]>();
+  const [results, setResults] =
+    useState<(SearchResult & { trustSource: unknown })[]>();
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -530,7 +555,11 @@ function CollectorSearch({
                 .filter(Boolean)
                 .join(" · ")}
             </Text>
-            <ReputationLine reputation={r.reputation} t={t} />
+            <ReputationLine
+              trustSource={r.trustSource}
+              reputation={r.reputation}
+              t={t}
+            />
             {!!place(r.area, r.band, t) && (
               <Text style={s.muted}>{place(r.area, r.band, t)}</Text>
             )}
@@ -624,7 +653,7 @@ function CollectorPanel({
   proposed: (trade: Trade) => void;
 }) {
   const t = tradeCopy[lang];
-  const [card, setCard] = useState<CollectorCard>();
+  const [card, setCard] = useState<CollectorCard & { trustSource: unknown }>();
   const [give, setGive] = useState<Record<string, number>>({});
   const [receive, setReceive] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
@@ -700,7 +729,11 @@ function CollectorPanel({
               ✓ {t.verified}
             </Text>
           )}
-          <ReputationLine reputation={card.reputation} t={t} />
+          <ReputationLine
+            trustSource={card.trustSource}
+            reputation={card.reputation}
+            t={t}
+          />
           {!!place(card.area, card.band, t) && (
             <Text style={s.muted}>{place(card.area, card.band, t)}</Text>
           )}
