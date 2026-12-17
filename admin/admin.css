@@ -221,7 +221,7 @@ text {
   font-size: 12px;
   fill: var(--muted);
 }
-path {
+#chart path {
   stroke: var(--series);
   stroke-width: 2.5;
   stroke-linejoin: round;
@@ -283,6 +283,9 @@ th:first-child {
   }
   button {
     padding: 10px 8px;
+  }
+  #events div:last-child {
+    grid-column: 1 / -1;
   }
   .tag {
     display: none;
