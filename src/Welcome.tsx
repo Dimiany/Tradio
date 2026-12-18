@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Pressable,
   ScrollView,
+  TextInput,
   Text,
   View,
   useWindowDimensions,
@@ -18,6 +19,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { expo } from "../app.json";
 import { albumTitle, catalogue, shelf, type Album } from "./catalogue";
+import { foldSearch } from "./domain";
 import { Access } from "./AccountPanel";
 import type { Language, Strings } from "./copy";
 import { Contact } from "./RequestScreens";
@@ -1431,6 +1433,7 @@ function Spares({
   const [albumId, setAlbumId] = useState(liveAlbums[0]?.id);
   const [attempt, setAttempt] = useState(0);
   const [all, setAll] = useState(false);
+  const [query, setQuery] = useState("");
   const [gridWidth, setGridWidth] = useState(0);
   const [result, setResult] = useState<{
     id: string;
@@ -1462,7 +1465,31 @@ function Spares({
   const limit = wide ? 12 : 8;
   const cols = wide ? 4 : 2;
   const rows = ready?.rows ?? [];
-  const shown = all ? rows : rows.slice(0, limit);
+  const q = foldSearch(query.trim());
+  const spareByCode = new Map(rows.map((r) => [r.code, r]));
+  const searched = q
+    ? current.stickers
+        .filter((st) => {
+          const section = current.sections.find((x) => x.key === st.section);
+          return [
+            st.code,
+            st.name,
+            st.team,
+            section?.en ?? "",
+            section?.el ?? "",
+          ].some((v) => foldSearch(v).includes(q));
+        })
+        .slice(0, 24)
+        .map(
+          (st) =>
+            spareByCode.get(st.code) ?? {
+              code: st.code,
+              collectors: 0,
+              spares: 0,
+            },
+        )
+    : rows;
+  const shown = q ? searched : all ? rows : rows.slice(0, limit);
   const note = (text: string) => (
     <Text style={[s.muted, { fontSize: 14.5, textAlign: "center" }]}>
       {text}
@@ -1531,6 +1558,19 @@ function Spares({
           );
         })}
       </View>
+      <TextInput
+        accessibilityLabel={t.sparesSearch}
+        placeholder={t.sparesSearch}
+        placeholderTextColor={theme.muted}
+        value={query}
+        onChangeText={setQuery}
+        autoCorrect={false}
+        autoCapitalize="none"
+        style={[
+          s.field,
+          { alignSelf: "stretch", borderRadius: 999, paddingHorizontal: 18 },
+        ]}
+      />
       <View
         accessibilityLiveRegion="polite"
         style={[panel, { borderRadius: 22, padding: wide ? 22 : 14, gap: 14 }]}
@@ -1567,8 +1607,8 @@ function Spares({
               </Text>
             </Pressable>
           </View>
-        ) : !rows.length ? (
-          note(t.sparesEmpty)
+        ) : !shown.length ? (
+          note(q ? t.sparesNoMatch : t.sparesEmpty)
         ) : (
           <>
             <View
@@ -1577,9 +1617,11 @@ function Spares({
             >
               {shown.map((row) => {
                 const name = current.sticker(row.code)?.name ?? "";
-                const count = t.sparesCount
-                  .replace("{collectors}", String(row.collectors))
-                  .replace("{spares}", String(row.spares));
+                const count = row.collectors
+                  ? t.sparesCount
+                      .replace("{collectors}", String(row.collectors))
+                      .replace("{spares}", String(row.spares))
+                  : t.sparesNoneYet;
                 return (
                   <Pressable
                     key={row.code}
@@ -1626,6 +1668,9 @@ function Spares({
                       style={{ color: theme.muted, fontSize: 13 }}
                     >
                       {name}
+                      {current.sticker(row.code)?.team
+                        ? ` · ${current.sticker(row.code)?.team}`
+                        : ""}
                     </Text>
                     <Text
                       style={{ color: mint, fontSize: 12, fontWeight: "700" }}
