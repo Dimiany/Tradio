@@ -163,3 +163,25 @@ test("phones say there are no spares yet, without explaining a threshold", async
   await page.getByRole("tab", { name: /Euroleague 2025/ }).click();
   await expect(page.getByText("No spares yet", { exact: true })).toBeVisible();
 });
+
+for (const [lang, absent, kept] of [
+  ["en", "Collectors who fit", "Agree by chat"],
+  ["el", "Συλλέκτες που ταιριάζουν", "Συμφωνία στο chat"],
+] as const) {
+  for (const width of [320, 360, 390, 1280]) {
+    test(`welcome page has no matches card (${lang}, ${width}px)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${lang === "en" ? "/en" : ""}/#login`);
+      await page.waitForLoadState("networkidle");
+      await expect(page.getByText(absent)).toHaveCount(0);
+      if (kept && width >= 1000)
+        await expect(page.getByText(kept).first()).toBeAttached();
+      const scroll = await page.evaluate(
+        () => document.documentElement.scrollWidth,
+      );
+      expect(scroll).toBeLessThanOrEqual(width);
+    });
+  }
+}

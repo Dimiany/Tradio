@@ -1,4 +1,4 @@
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 // App theme: deep navy with frosted glass surfaces, white for primary
 // actions and text, mint for success and coral for duplicates. Text pairings on
 // the navy background are at least 4.5:1. The album keeps its own palette.
@@ -249,13 +249,34 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: theme.goldTo,
     borderWidth: 1,
+    // White means "active" only, so the inactive rim is gold on every edge.
     borderColor: theme.goldMid,
-    borderTopColor: theme.ink,
-    shadowColor: theme.onGold,
-    shadowOpacity: 0.4,
-    shadowRadius: 5,
-    shadowOffset: { width: 0, height: 3 },
+    shadowColor: theme.goldMid,
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 0 },
     elevation: 5,
+    ...Platform.select({
+      web: {
+        // Dark notch keeps the glass bar edge from cutting behind the disc,
+        // then a restrained gold glow and a soft drop shadow.
+        boxShadow:
+          "0 0 0 3px rgba(10,20,36,0.92), 0 0 10px rgba(233,196,106,0.25), 0 3px 6px rgba(0,0,0,0.4)",
+      } as object,
+      default: {},
+    }),
+  },
+  // 1 px inner highlight on the upper edge, above the gradient fill.
+  scanHighlight: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: scanSize / 2,
+    borderWidth: 1,
+    borderColor: "transparent",
+    borderTopColor: "rgba(255,255,255,0.45)",
   },
   // The gradient fill is absolutely positioned, so the icon needs its own
   // stacking level or the fill paints over it.
