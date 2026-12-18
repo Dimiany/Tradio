@@ -483,7 +483,7 @@ function AlbumCard({
               : fill(t.sampleStats, {
                   owned,
                   total: album.extraCodes.length
-                    ? `${total} + ${album.extraCodes.length} Extra`
+                    ? `${total} + ${album.extraCodes.length} ${t.extraTag}`
                     : total,
                   spares,
                 })}
@@ -1467,28 +1467,27 @@ function Spares({
   const rows = ready?.rows ?? [];
   const q = foldSearch(query.trim());
   const spareByCode = new Map(rows.map((r) => [r.code, r]));
-  const searched = q
-    ? current.stickers
-        .filter((st) => {
-          const section = current.sections.find((x) => x.key === st.section);
-          return [
-            st.code,
-            st.name,
-            st.team,
-            section?.en ?? "",
-            section?.el ?? "",
-          ].some((v) => foldSearch(v).includes(q));
-        })
-        .slice(0, 24)
-        .map(
-          (st) =>
-            spareByCode.get(st.code) ?? {
-              code: st.code,
-              collectors: 0,
-              spares: 0,
-            },
-        )
-    : rows;
+  const searchLimit = 24;
+  const matched = q
+    ? current.stickers.filter((st) => {
+        const section = current.sections.find((x) => x.key === st.section);
+        return [
+          st.code,
+          st.name,
+          st.team,
+          section?.en ?? "",
+          section?.el ?? "",
+        ].some((v) => foldSearch(v).includes(q));
+      })
+    : [];
+  const searched = matched.slice(0, searchLimit).map(
+    (st) =>
+      spareByCode.get(st.code) ?? {
+        code: st.code,
+        collectors: 0,
+        spares: 0,
+      },
+  );
   const shown = q ? searched : all ? rows : rows.slice(0, limit);
   const note = (text: string) => (
     <Text style={[s.muted, { fontSize: 14.5, textAlign: "center" }]}>
@@ -1681,7 +1680,18 @@ function Spares({
                 );
               })}
             </View>
-            {rows.length > limit && (
+            {q && matched.length > searchLimit && (
+              <Text
+                testID="spares-truncated"
+                style={[s.muted, { fontSize: 13.5, textAlign: "center" }]}
+              >
+                {t.sparesTruncated.replace(
+                  "{n}",
+                  String(matched.length - searchLimit),
+                )}
+              </Text>
+            )}
+            {!q && rows.length > limit && (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setAll((v) => !v)}

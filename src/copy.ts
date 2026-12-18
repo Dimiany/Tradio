@@ -82,6 +82,7 @@ export const copy = {
     reload: "Retry",
     codes: "Sticker codes",
     extras: "spares",
+    extraTag: "Extra",
     next: "Next page",
     page: "Page",
     back: "Back",
@@ -160,6 +161,7 @@ export const copy = {
     sparesTitle: "Find a sticker",
     sparesSearch: "Search by number, name or team…",
     sparesNoMatch: "No sticker matches your search.",
+    sparesTruncated: "and {n} more. Narrow your search.",
     sparesNoneYet: "No public spares yet",
     sparesIntro:
       "Spares other collectors have right now. A sticker appears once at least three collectors have it.",
@@ -264,6 +266,7 @@ export const copy = {
     reload: "Δοκιμή ξανά",
     codes: "Κωδικοί",
     extras: "διπλά",
+    extraTag: "Έξτρα",
     next: "Επόμενη σελίδα",
     page: "Σελίδα",
     back: "Πίσω",
@@ -341,6 +344,7 @@ export const copy = {
     sparesTitle: "Βρες αυτοκόλλητο",
     sparesSearch: "Αναζήτηση με αριθμό, όνομα ή ομάδα…",
     sparesNoMatch: "Κανένα αυτοκόλλητο δεν ταιριάζει με την αναζήτησή σου.",
+    sparesTruncated: "και {n} ακόμη. Περιόρισε την αναζήτηση.",
     sparesNoneYet: "Κανένα δημόσιο διπλό ακόμη",
     sparesIntro:
       "Διπλά που έχουν τώρα άλλοι συλλέκτες. Ένα αυτοκόλλητο εμφανίζεται όταν το έχουν τουλάχιστον τρεις συλλέκτες.",

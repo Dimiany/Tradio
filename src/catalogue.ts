@@ -138,15 +138,17 @@ export function seasonLabel(season: string) {
   return /^\d{4}(-\d{4})?$/.test(season) ? season : "";
 }
 
-/** "313 / 468 + 12/40 Extra" — Extra variants never inflate album completion. */
+/** "313 / 468 + 12/40 <extraTag>" — Extra variants never inflate album completion. */
 export function completionLabel(
   album: Album,
   stock: Readonly<Record<string, number>>,
+  /** Translated word for the Extra variants, e.g. "Extra" / "Έξτρα". */
+  extraTag: string,
 ) {
   const owned = album.baseCodes.filter((c) => stock[c]).length;
   const extra = album.extraCodes.filter((c) => stock[c]).length;
   return album.extraCodes.length
-    ? `${owned} / ${album.baseCodes.length} + ${extra}/${album.extraCodes.length} Extra`
+    ? `${owned} / ${album.baseCodes.length} + ${extra}/${album.extraCodes.length} ${extraTag}`
     : `${owned} / ${album.baseCodes.length}`;
 }
 export function completionPercent(

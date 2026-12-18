@@ -95,7 +95,7 @@ export function Overview({ t, lang, album, library, select }: Props) {
           <View style={{ gap: 9, marginRight: small ? 0 : size * 0.89 }}>
             <View style={s.between}>
               <Text style={[s.strong, s.white]}>
-                {completionLabel(album, stock)}
+                {completionLabel(album, stock, t.extraTag)}
               </Text>
               <View style={{ alignItems: "center", justifyContent: "center" }}>
                 <Svg width={54} height={54} viewBox="0 0 54 54">
