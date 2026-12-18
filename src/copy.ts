@@ -157,7 +157,10 @@ export const copy = {
       "The more of us list our spares, the easier it gets for the system to find everyone’s “alter ego”, and we swap stickers and cards as we agree in the chat.",
       "Have fun!",
     ],
-    sparesTitle: "Available spares",
+    sparesTitle: "Find a sticker",
+    sparesSearch: "Search by number, name or team…",
+    sparesNoMatch: "No sticker matches your search.",
+    sparesNoneYet: "No public spares yet",
     sparesIntro:
       "Spares other collectors have right now. A sticker appears once at least three collectors have it.",
     sparesAlbums: "Choose an album",
@@ -335,7 +338,10 @@ export const copy = {
       "Όσο περισσότεροι καταχωρούμε τα διπλά μας, τόσο πιο εύκολα θα βρίσκει το σύστημα το «alter ego» του καθενός και θα ανταλλάσσουμε αυτοκόλλητα και κάρτες, όπως συμφωνήσουμε στο chat.",
       "Καλή διασκέδαση!",
     ],
-    sparesTitle: "Διαθέσιμα διπλά",
+    sparesTitle: "Βρες αυτοκόλλητο",
+    sparesSearch: "Αναζήτηση με αριθμό, όνομα ή ομάδα…",
+    sparesNoMatch: "Κανένα αυτοκόλλητο δεν ταιριάζει με την αναζήτησή σου.",
+    sparesNoneYet: "Κανένα δημόσιο διπλό ακόμη",
     sparesIntro:
       "Διπλά που έχουν τώρα άλλοι συλλέκτες. Ένα αυτοκόλλητο εμφανίζεται όταν το έχουν τουλάχιστον τρεις συλλέκτες.",
     sparesAlbums: "Διάλεξε άλμπουμ",
