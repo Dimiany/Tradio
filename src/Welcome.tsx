@@ -1528,7 +1528,7 @@ function Spares({
               style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
                 s.pill,
                 motion,
-                { paddingHorizontal: 14 },
+                { paddingHorizontal: 14, minHeight: 44, borderRadius: 22 },
                 on && { backgroundColor: theme.ink, borderColor: theme.ink },
                 !on && hovered && { backgroundColor: theme.surfaceStrong },
               ]}
@@ -1548,7 +1548,7 @@ function Spares({
       </View>
       <TextInput
         accessibilityLabel={t.sparesSearch}
-        placeholder={t.sparesSearch}
+        placeholder={t.sparesSearchShort}
         placeholderTextColor={theme.muted}
         value={query}
         onChangeText={setQuery}
@@ -1583,7 +1583,7 @@ function Spares({
               }) => [
                 s.pill,
                 motion,
-                { paddingHorizontal: 16 },
+                { paddingHorizontal: 16, minHeight: 44, borderRadius: 22 },
                 hovered && { backgroundColor: theme.surfaceStrong },
                 pressed && { opacity: 0.6 },
               ]}
@@ -1657,7 +1657,12 @@ function Spares({
                         : ""}
                     </Text>
                     <Text
-                      style={{ color: mint, fontSize: 12, fontWeight: "700" }}
+                      style={{
+                        color: mint,
+                        fontSize: 13,
+                        lineHeight: 18,
+                        fontWeight: "700",
+                      }}
                     >
                       {count}
                     </Text>
@@ -1677,7 +1682,12 @@ function Spares({
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setAll((v) => !v)}
-                style={{ alignSelf: "center", padding: 6 }}
+                style={{
+                  alignSelf: "center",
+                  minHeight: 44,
+                  justifyContent: "center",
+                  paddingHorizontal: 12,
+                }}
               >
                 <Text
                   style={{

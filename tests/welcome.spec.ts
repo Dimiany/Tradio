@@ -164,6 +164,74 @@ test("phones say there are no spares yet, without explaining a threshold", async
   await expect(page.getByText("No spares yet", { exact: true })).toBeVisible();
 });
 
+// UI_REPORT_PR92 minors: album chips and the retry button are 44 px targets, and
+// the Greek placeholder is short enough not to be cut at 320 px.
+test("phones at 320px get 44px spares targets and an uncut Greek placeholder", async ({
+  page,
+}) => {
+  test.skip(
+    process.env.LOCAL_ACCOUNTS_TEST !== "1",
+    "Requires a build with accounts and no guest mode",
+  );
+  await mockSpares(page);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/");
+  const tab = page.getByRole("tab", { name: /Euroleague 2025/ });
+  await tab.scrollIntoViewIfNeeded();
+  for (const chip of await page.getByRole("tab").all()) {
+    const box = (await chip.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  const search = page.getByLabel("Αναζήτηση με αριθμό, όνομα ή ομάδα…");
+  await expect(search).toHaveAttribute(
+    "placeholder",
+    "Αριθμός, όνομα ή ομάδα…",
+  );
+  const fits = await search.evaluate((el) => {
+    const input = el as HTMLInputElement;
+    const style = getComputedStyle(input);
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const room =
+      input.clientWidth -
+      parseFloat(style.paddingLeft) -
+      parseFloat(style.paddingRight);
+    return ctx.measureText(input.placeholder).width <= room;
+  });
+  expect(fits).toBe(true);
+  await tab.click();
+  const label = page.getByText("Κάποιος το έχει διπλό").first();
+  await expect(label).toHaveCSS("font-size", "13px");
+});
+
+test("the spares retry button is a 44px target", async ({ page }) => {
+  test.skip(
+    process.env.LOCAL_ACCOUNTS_TEST !== "1",
+    "Requires a build with accounts and no guest mode",
+  );
+  await page.route("**/rest/v1/rpc/album_spares", (route) =>
+    route.request().method() === "OPTIONS"
+      ? route.fulfill({
+          status: 204,
+          headers: {
+            "access-control-allow-origin": "*",
+            "access-control-allow-headers": "*",
+          },
+        })
+      : route.fulfill({
+          status: 500,
+          headers: { "access-control-allow-origin": "*" },
+          body: "{}",
+        }),
+  );
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/en/");
+  const retry = page.getByRole("button", { name: "Try again" });
+  await retry.scrollIntoViewIfNeeded();
+  await expect(retry).toBeVisible();
+  expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+});
+
 for (const [lang, absent, kept] of [
   ["en", "Collectors who fit", "Agree by chat"],
   ["el", "Συλλέκτες που ταιριάζουν", "Συμφωνία στο chat"],
