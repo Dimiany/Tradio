@@ -107,15 +107,77 @@ const greekToLatin: Record<string, string> = {
   ψ: "ps",
   ω: "o",
 };
-/** Accent-insensitive, Greek/Greeklish-insensitive search folding. */
-export function foldSearch(value: string) {
+// Latin letters that NFD does not decompose into base letter + accent.
+const latinLetters: Record<string, string> = {
+  đ: "d",
+  ł: "l",
+  ø: "o",
+  ı: "i",
+  ß: "ss",
+  æ: "ae",
+  ð: "d",
+  þ: "th",
+  œ: "oe",
+};
+const latinLetterPattern = /[đłøıßæðþœ]/g;
+
+/**
+ * Accent-insensitive folding with Greek transliterated to Latin. Used for
+ * printed codes, where no phonetic guessing may happen ("A1", "MEX 3").
+ */
+export function foldPlain(value: string) {
   return value
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
+    .replace(latinLetterPattern, (c) => latinLetters[c] ?? c)
+    .replace(/ου/g, "ou")
     .split("")
     .map((c) => greekToLatin[c] ?? c)
     .join("")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+}
+
+/**
+ * Name search folding: foldPlain plus Greeklish spelling variants, so that
+ * "Γκραντ", "Grant" and "Gkrant" meet, as do "Olympiakos" and "Olimpiakos".
+ * The rules apply to the whole word and are deliberately approximate: use it
+ * only for names, teams and sections, never for codes or exact matches (see
+ * `searchMatcher`, which also limits where the fuzzy form may match).
+ */
+export function foldSearch(value: string) {
+  return foldPlain(value)
+    .replace(/ch/g, "h")
+    .replace(/y/g, "i")
+    .replace(/mp|mb/g, "b")
+    .replace(/nt|nd/g, "d")
+    .replace(/gk|gg/g, "g")
+    .replace(/ts/g, "c")
+    .replace(/c/g, "k")
+    .replace(/dj/g, "d");
+}
+
+/** Shortest query (after plain folding) that may use the fuzzy rules. */
+export const fuzzyMinLength = 4;
+
+/**
+ * Album search predicate, or null for an empty query. A sticker matches when
+ * the plain-folded query is inside any field (codes included), as before, or,
+ * for queries of at least `fuzzyMinLength` characters, when the fuzzy-folded
+ * query starts a word of a name field. Codes are never matched fuzzily and the
+ * fuzzy form never matches in the middle of a word, which keeps short queries
+ * such as "ant" or "ts" from matching most of the album.
+ */
+export function searchMatcher(query: string) {
+  const plain = foldPlain(query);
+  if (!plain) return null;
+  const fuzzy = plain.length >= fuzzyMinLength ? ` ${foldSearch(query)}` : null;
+  return (codes: readonly string[], names: readonly string[]) =>
+    codes.some((v) => foldPlain(v).includes(plain)) ||
+    names.some(
+      (v) =>
+        foldPlain(v).includes(plain) ||
+        (fuzzy !== null && ` ${foldSearch(v)}`.includes(fuzzy)),
+    );
 }
