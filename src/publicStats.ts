@@ -61,3 +61,8 @@ export function searchAlbum(album: Album, query: string, limit: number) {
     hidden: Math.max(0, matched.length - limit),
   };
 }
+
+/** Picks the singular template for exactly one item, the plural otherwise. */
+export function pluralText(n: number, one: string, many: string): string {
+  return n === 1 ? one : many;
+}

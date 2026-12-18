@@ -221,6 +221,21 @@ export function CtaGradient({ radius = 999 }: { radius?: number }) {
     </View>
   );
 }
+/**
+ * Keyboard focus ring for every button, link and tab on the web. The ring sits
+ * 3px off the control, so it is drawn on the navy page (white on #0a1424, 18:1)
+ * rather than on the control's own fill, whatever the fill colour.
+ */
+if (
+  typeof document !== "undefined" &&
+  !document.getElementById("tradio-focus")
+) {
+  const style = document.createElement("style");
+  style.id = "tradio-focus";
+  style.textContent = `[role="button"]:focus-visible,[role="tab"]:focus-visible,[role="link"]:focus-visible,a:focus-visible{outline:2px solid ${theme.ink} !important;outline-offset:3px !important}`;
+  document.head.appendChild(style);
+}
+
 export function Button({
   label,
   action,
@@ -251,9 +266,10 @@ export function Button({
   cta?: boolean;
 }) {
   const cta = Boolean((ctaProp || (active && wide)) && !colors);
-  const fg =
-    colors?.fg ??
-    (cta ? theme.onCta : active ? theme.onBrand : link ? blue : ink);
+  const fg = disabled
+    ? theme.disabledInk
+    : (colors?.fg ??
+      (cta ? theme.onCta : active ? theme.onBrand : link ? blue : ink));
   return (
     <Pressable
       accessibilityRole="button"
@@ -264,13 +280,6 @@ export function Button({
       style={(state) => [
         s.button,
         { maxWidth: "100%" },
-        (state as { focused?: boolean }).focused && {
-          outlineWidth: 2,
-          outlineStyle: "solid",
-          outlineColor: theme.ink,
-          // On the orange CTA the ring sits off the fill, on the navy page.
-          outlineOffset: cta ? 3 : 0,
-        },
         active && s.primary,
         cta && {
           backgroundColor: theme.ctaTo,
@@ -286,10 +295,15 @@ export function Button({
           borderColor: colors.border ?? colors.bg,
         },
         wide && { alignSelf: "stretch", minHeight: 52, borderRadius: 14 },
-        (state.pressed || disabled) && { opacity: 0.55 },
+        state.pressed && !disabled && { opacity: 0.55 },
+        disabled && {
+          backgroundColor: theme.disabledBg,
+          borderColor: theme.disabledBg,
+          shadowOpacity: 0,
+        },
       ]}
     >
-      {cta && <CtaGradient radius={wide ? 14 : 12} />}
+      {cta && !disabled && <CtaGradient radius={wide ? 14 : 12} />}
       {icon && <Icon name={icon} color={fg} size={18} />}
       <Text
         style={[

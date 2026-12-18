@@ -27,7 +27,12 @@ import { LegalDialog, LegalLinks, LegalPage } from "./Legal";
 import type { LegalDoc } from "./legalCopy";
 import type { Tab } from "./Navigation";
 import { PackScene } from "./PackScene";
-import { fetchAlbumSpares, searchAlbum, type PublicSpare } from "./publicStats";
+import {
+  fetchAlbumSpares,
+  pluralText,
+  searchAlbum,
+  type PublicSpare,
+} from "./publicStats";
 import { album, glass, motion, styles as s, theme } from "./styles";
 import { BackButton, CtaGradient, Icon, Mark, type Glyph } from "./ui";
 
@@ -1811,7 +1816,16 @@ function LiveSpares({
         </Text>
       </View>
       <Text style={[s.muted, { fontSize: 14.5 }]}>
-        {fill(t.sparesLiveSummary, { n: current.rows.length })}
+        {fill(
+          pluralText(
+            current.rows.length,
+            t.sparesLiveSummaryOne,
+            t.sparesLiveSummary,
+          ),
+          {
+            n: current.rows.length,
+          },
+        )}
       </Text>
       {data.length > 1 && (
         <View

@@ -178,6 +178,7 @@ export const copy = {
     sparesCta: "Create a free account",
     sparesLive: "Live",
     sparesLiveSummary: "{n} stickers on offer from collectors",
+    sparesLiveSummaryOne: "{n} sticker on offer from collectors",
     footerCreated: "Created by team Tradio",
     footerRights: "© 2026 Tradio. All rights reserved.",
     footerUnofficial:
@@ -361,6 +362,7 @@ export const copy = {
     sparesCta: "Φτιάξε δωρεάν λογαριασμό",
     sparesLive: "Live",
     sparesLiveSummary: "{n} αυτοκόλλητα διαθέσιμα από συλλέκτες",
+    sparesLiveSummaryOne: "{n} αυτοκόλλητο διαθέσιμο από συλλέκτες",
     footerCreated: "Δημιουργήθηκε από την ομάδα του Tradio",
     footerRights: "© 2026 Tradio. Με την επιφύλαξη παντός δικαιώματος.",
     footerUnofficial:
