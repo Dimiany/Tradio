@@ -513,7 +513,7 @@ test("public contact preserves a rate-limited message and sends only the three f
   await expect(page.getByLabel("Subject", { exact: true })).toBeFocused();
   await expect(page.getByLabel("Subject", { exact: true })).toHaveCSS(
     "border-top-color",
-    "rgb(255, 197, 61)",
+    "rgb(255, 255, 255)",
   );
   await page.keyboard.type("Catalogue");
   await body.fill("a".repeat(2001));

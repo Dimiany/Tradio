@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Pressable,
   ScrollView,
+  TextInput,
   Text,
   View,
   useWindowDimensions,
@@ -18,6 +19,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { expo } from "../app.json";
 import { albumTitle, catalogue, shelf, type Album } from "./catalogue";
+import { foldSearch } from "./domain";
 import { Access } from "./AccountPanel";
 import type { Language, Strings } from "./copy";
 import { Contact } from "./RequestScreens";
@@ -25,9 +27,14 @@ import { LegalDialog, LegalLinks, LegalPage } from "./Legal";
 import type { LegalDoc } from "./legalCopy";
 import type { Tab } from "./Navigation";
 import { PackScene } from "./PackScene";
-import { fetchAlbumSpares, type PublicSpare } from "./publicStats";
-import { album, motion, styles as s, theme } from "./styles";
-import { BackButton, Icon, Mark, type Glyph } from "./ui";
+import {
+  fetchAlbumSpares,
+  pluralText,
+  searchAlbum,
+  type PublicSpare,
+} from "./publicStats";
+import { album, glass, motion, styles as s, theme } from "./styles";
+import { BackButton, CtaGradient, Icon, Mark, type Glyph } from "./ui";
 
 const native = Platform.OS !== "web";
 
@@ -459,7 +466,7 @@ function AlbumCard({
   const gap = 7;
   const tile = Math.floor((width - 44 - gap * 5) / 6);
   const soon = album.status === "coming-soon";
-  const total = album.codes.length;
+  const total = album.baseCodes.length;
   const owned = Math.round(total * (0.72 - shift * 0.11));
   const spares = Math.round(total * 0.04);
   const pct = total ? Math.round((owned / total) * 100) : 0;
@@ -478,7 +485,13 @@ function AlbumCard({
           <Text style={{ color: theme.muted, fontSize: 12.5 }}>
             {soon
               ? t.comingSoonPreview
-              : fill(t.sampleStats, { owned, total, spares })}
+              : fill(t.sampleStats, {
+                  owned,
+                  total: album.extraCodes.length
+                    ? `${total} + ${album.extraCodes.length} ${t.extraTag}`
+                    : total,
+                  spares,
+                })}
           </Text>
         </View>
         {soon ? (
@@ -487,11 +500,15 @@ function AlbumCard({
               paddingHorizontal: 10,
               paddingVertical: 5,
               borderRadius: 999,
-              backgroundColor: theme.warnSoft,
+              backgroundColor: theme.noticeBg,
             }}
           >
             <Text
-              style={{ color: theme.warn, fontSize: 12, fontWeight: "700" }}
+              style={{
+                color: theme.noticeInk,
+                fontSize: 12,
+                fontWeight: "700",
+              }}
             >
               {t.comingSoon}
             </Text>
@@ -1421,6 +1438,7 @@ function Spares({
   const [albumId, setAlbumId] = useState(liveAlbums[0]?.id);
   const [attempt, setAttempt] = useState(0);
   const [all, setAll] = useState(false);
+  const [query, setQuery] = useState("");
   const [gridWidth, setGridWidth] = useState(0);
   const [result, setResult] = useState<{
     id: string;
@@ -1452,7 +1470,15 @@ function Spares({
   const limit = wide ? 12 : 8;
   const cols = wide ? 4 : 2;
   const rows = ready?.rows ?? [];
-  const shown = all ? rows : rows.slice(0, limit);
+  const q = foldSearch(query.trim());
+  const spareByCode = new Map(rows.map((r) => [r.code, r]));
+  const searchLimit = 24;
+  const found = searchAlbum(current, query, searchLimit);
+  const searched = found.stickers.map(
+    (st) =>
+      spareByCode.get(st.code) ?? { code: st.code, collectors: 0, spares: 0 },
+  );
+  const shown = q ? searched : all ? rows : rows.slice(0, limit);
   const note = (text: string) => (
     <Text style={[s.muted, { fontSize: 14.5, textAlign: "center" }]}>
       {text}
@@ -1521,6 +1547,19 @@ function Spares({
           );
         })}
       </View>
+      <TextInput
+        accessibilityLabel={t.sparesSearch}
+        placeholder={t.sparesSearch}
+        placeholderTextColor={theme.muted}
+        value={query}
+        onChangeText={setQuery}
+        autoCorrect={false}
+        autoCapitalize="none"
+        style={[
+          s.field,
+          { alignSelf: "stretch", borderRadius: 999, paddingHorizontal: 18 },
+        ]}
+      />
       <View
         accessibilityLiveRegion="polite"
         style={[panel, { borderRadius: 22, padding: wide ? 22 : 14, gap: 14 }]}
@@ -1557,8 +1596,8 @@ function Spares({
               </Text>
             </Pressable>
           </View>
-        ) : !rows.length ? (
-          note(t.sparesEmpty)
+        ) : !shown.length ? (
+          note(q ? t.sparesNoMatch : t.sparesEmpty)
         ) : (
           <>
             <View
@@ -1567,9 +1606,11 @@ function Spares({
             >
               {shown.map((row) => {
                 const name = current.sticker(row.code)?.name ?? "";
-                const count = t.sparesCount
-                  .replace("{collectors}", String(row.collectors))
-                  .replace("{spares}", String(row.spares));
+                const count = row.collectors
+                  ? t.sparesCount
+                      .replace("{collectors}", String(row.collectors))
+                      .replace("{spares}", String(row.spares))
+                  : t.sparesNoneYet;
                 return (
                   <Pressable
                     key={row.code}
@@ -1616,6 +1657,9 @@ function Spares({
                       style={{ color: theme.muted, fontSize: 13 }}
                     >
                       {name}
+                      {current.sticker(row.code)?.team
+                        ? ` · ${current.sticker(row.code)?.team}`
+                        : ""}
                     </Text>
                     <Text
                       style={{ color: mint, fontSize: 12, fontWeight: "700" }}
@@ -1626,7 +1670,15 @@ function Spares({
                 );
               })}
             </View>
-            {rows.length > limit && (
+            {q && found.hidden > 0 && (
+              <Text
+                testID="spares-truncated"
+                style={[s.muted, { fontSize: 13.5, textAlign: "center" }]}
+              >
+                {t.sparesTruncated.replace("{n}", String(found.hidden))}
+              </Text>
+            )}
+            {!q && rows.length > limit && (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setAll((v) => !v)}
@@ -1661,8 +1713,9 @@ function Spares({
           }) => [
             motion,
             {
-              backgroundColor: theme.brand,
+              backgroundColor: theme.ctaTo,
               borderRadius: 999,
+              overflow: "hidden",
               paddingVertical: 13,
               paddingHorizontal: 24,
             },
@@ -1670,9 +1723,8 @@ function Spares({
             pressed && { opacity: 0.7 },
           ]}
         >
-          <Text
-            style={{ color: theme.onBrand, fontWeight: "800", fontSize: 15 }}
-          >
+          <CtaGradient />
+          <Text style={{ color: theme.onCta, fontWeight: "800", fontSize: 15 }}>
             {t.sparesCta}
           </Text>
         </Pressable>
@@ -1764,7 +1816,16 @@ function LiveSpares({
         </Text>
       </View>
       <Text style={[s.muted, { fontSize: 14.5 }]}>
-        {fill(t.sparesLiveSummary, { n: current.rows.length })}
+        {fill(
+          pluralText(
+            current.rows.length,
+            t.sparesLiveSummaryOne,
+            t.sparesLiveSummary,
+          ),
+          {
+            n: current.rows.length,
+          },
+        )}
       </Text>
       {data.length > 1 && (
         <View
@@ -1885,8 +1946,9 @@ function PrimaryCta({
         {
           alignSelf: "stretch",
           alignItems: "center",
-          backgroundColor: theme.brand,
+          backgroundColor: theme.ctaTo,
           borderRadius: 999,
+          overflow: "hidden",
           paddingVertical: 15,
           paddingHorizontal: 20,
         },
@@ -1894,9 +1956,10 @@ function PrimaryCta({
         pressed && { opacity: 0.7 },
       ]}
     >
+      <CtaGradient />
       <Text
         numberOfLines={1}
-        style={{ color: theme.onBrand, fontWeight: "800", fontSize: 16 }}
+        style={{ color: theme.onCta, fontWeight: "800", fontSize: 16 }}
       >
         {label}
       </Text>
@@ -2344,7 +2407,8 @@ export function Welcome({
             paddingHorizontal: pad,
             paddingTop: 12,
             paddingBottom: 12 + insets.bottom,
-            backgroundColor: "rgba(9,14,26,0.94)",
+            backgroundColor: "rgba(9,14,26,0.72)",
+            ...(glass as object),
             borderTopWidth: 1,
             borderTopColor: theme.line,
           }}

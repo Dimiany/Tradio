@@ -8,9 +8,17 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useState } from "react";
+import Svg, { Circle } from "react-native-svg";
 import { choices, toggleAlbum } from "./followed";
 import { copy } from "./copy";
-import { albumTitle, summarize, type Album, type Library } from "./domain";
+import {
+  albumTitle,
+  completionLabel,
+  completionPercent,
+  summarize,
+  type Album,
+  type Library,
+} from "./domain";
 import { styles as s, blue, line, album as palette, theme } from "./styles";
 import type { Strings, Language } from "./copy";
 import { Artwork } from "./Artwork";
@@ -29,7 +37,8 @@ export function Overview({ t, lang, album, library, select }: Props) {
   const compact = width < 780;
   const small = width < 520;
   const { owned, spares } = summarize(library[album.id] ?? {});
-  const percent = Math.floor((owned * 100) / album.codes.length);
+  const stock = library[album.id] ?? {};
+  const percent = completionPercent(album, stock);
   const size = small
     ? Math.min(138, width * 0.32)
     : Math.min(330, width * 0.33);
@@ -86,9 +95,41 @@ export function Overview({ t, lang, album, library, select }: Props) {
           <View style={{ gap: 9, marginRight: small ? 0 : size * 0.89 }}>
             <View style={s.between}>
               <Text style={[s.strong, s.white]}>
-                {owned} / {album.codes.length}
+                {completionLabel(album, stock, t.extraTag)}
               </Text>
-              <Text style={[s.strong, s.white]}>{percent}%</Text>
+              <View style={{ alignItems: "center", justifyContent: "center" }}>
+                <Svg width={54} height={54} viewBox="0 0 54 54">
+                  <Circle
+                    cx={27}
+                    cy={27}
+                    r={23}
+                    stroke={theme.line}
+                    strokeWidth={5}
+                    fill="none"
+                  />
+                  <Circle
+                    cx={27}
+                    cy={27}
+                    r={23}
+                    stroke={palette.lime}
+                    strokeWidth={5}
+                    fill="none"
+                    strokeLinecap="round"
+                    strokeDasharray={`${(percent / 100) * 144.5} 144.5`}
+                    transform="rotate(-90 27 27)"
+                  />
+                </Svg>
+                <Text
+                  style={{
+                    position: "absolute",
+                    color: theme.ink,
+                    fontWeight: "800",
+                    fontSize: 13,
+                  }}
+                >
+                  {percent}%
+                </Text>
+              </View>
             </View>
             <View style={s.track}>
               <View
@@ -139,8 +180,8 @@ export function Overview({ t, lang, album, library, select }: Props) {
           >
             <Badge
               name={key}
-              bg={[theme.limeSoft, theme.warnSoft, theme.magentaSoft][i]}
-              color={[theme.limeInk, theme.warn, theme.magenta][i]}
+              bg={[theme.limeSoft, theme.noticeBg, theme.magentaSoft][i]}
+              color={[theme.limeInk, theme.noticeInk, theme.magenta][i]}
             />
             {compact && <Text style={s.number}>{counts[key]}</Text>}
             <Text style={[s.strong, compact ? { fontSize: 13 } : { flex: 1 }]}>

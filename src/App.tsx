@@ -17,6 +17,7 @@ import {
   change,
   defaultAlbum,
   summarize,
+  completionLabel,
   type Album,
 } from "./domain";
 import { useInventory } from "./useInventory";
@@ -214,7 +215,7 @@ function Dashboard({ owner }: { owner?: string }) {
         onPress={() => navigate("profile")}
         style={({ pressed }) => [
           s.pill,
-          { backgroundColor: theme.sun, borderColor: theme.sun },
+          { backgroundColor: theme.brand, borderColor: theme.brand },
           pressed && { opacity: 0.7 },
         ]}
       >
@@ -469,7 +470,7 @@ function Dashboard({ owner }: { owner?: string }) {
                 </Text>
                 <View style={[s.row, phoneAlbum && { gap: 4 }]}>
                   <Text style={s.strong}>
-                    {owned} / {album.codes.length}
+                    {completionLabel(album, stock, t.extraTag)}
                   </Text>
                   <Text style={s.muted}>
                     {spares} {t.extras}

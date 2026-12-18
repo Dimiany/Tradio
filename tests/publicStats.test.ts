@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { findAlbum } from "../src/catalogue";
-import { parseAlbumSpares } from "../src/publicStats";
+import { parseAlbumSpares, pluralText } from "../src/publicStats";
 
 test("public spares preserve printed codes and reject unsafe or identifying rows", () => {
   const album = findAlbum("euroleague-2025-26")!;
@@ -27,4 +27,10 @@ test("public spares preserve printed codes and reject unsafe or identifying rows
     ].map((change) => [{ ...row, ...change }]),
   ])
     assert.throws(() => parseAlbumSpares(album, value));
+});
+
+test("pluralText uses the singular only for exactly one", () => {
+  assert.equal(pluralText(1, "one", "many"), "one");
+  for (const n of [0, 2, 11, 424])
+    assert.equal(pluralText(n, "one", "many"), "many");
 });

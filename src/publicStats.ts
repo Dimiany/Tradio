@@ -1,4 +1,5 @@
-import type { Album } from "./catalogue";
+import type { Album, Sticker } from "./catalogue";
+import { foldSearch } from "./domain";
 
 export type PublicSpare = { code: string; collectors: number; spares: number };
 
@@ -36,4 +37,32 @@ export async function fetchAlbumSpares(album: Album) {
   });
   if (error) throw error;
   return parseAlbumSpares(album, data);
+}
+
+/**
+ * Accent- and Greeklish-insensitive search over an album by number, name, team
+ * or section. Returns at most `limit` stickers and how many more matched.
+ */
+export function searchAlbum(album: Album, query: string, limit: number) {
+  const q = foldSearch(query.trim());
+  if (!q) return { stickers: [] as Sticker[], hidden: 0 };
+  const matched = album.stickers.filter((st) => {
+    const section = album.sections.find((x) => x.key === st.section);
+    return [
+      st.code,
+      st.name,
+      st.team,
+      section?.en ?? "",
+      section?.el ?? "",
+    ].some((v) => foldSearch(v).includes(q));
+  });
+  return {
+    stickers: matched.slice(0, limit),
+    hidden: Math.max(0, matched.length - limit),
+  };
+}
+
+/** Picks the singular template for exactly one item, the plural otherwise. */
+export function pluralText(n: number, one: string, many: string): string {
+  return n === 1 ? one : many;
 }

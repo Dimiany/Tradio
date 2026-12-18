@@ -81,7 +81,7 @@ export function AvatarPicker({
             padding: 3,
             borderRadius: 30,
             borderWidth: 3,
-            borderColor: value === id ? theme.sun : "transparent",
+            borderColor: value === id ? theme.ink : "transparent",
             opacity: pressed ? 0.6 : 1,
           })}
         >

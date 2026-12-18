@@ -29,7 +29,7 @@ import {
 import { chatCopy } from "./chatCopy";
 import { errorCode } from "./accounts";
 import { Avatar } from "./Avatar";
-import { BackButton, Button, Icon } from "./ui";
+import { BackButton, Button, Icon, Notice } from "./ui";
 import { styles as s, theme } from "./styles";
 import type { Language } from "./copy";
 
@@ -517,16 +517,8 @@ export function ChatThread({
             action={() => void friend()}
           />
         </View>
-        <View
-          style={{
-            backgroundColor: theme.warnSoft,
-            paddingHorizontal: 16,
-            paddingVertical: 10,
-          }}
-        >
-          <Text style={{ color: theme.warn, fontSize: 13, lineHeight: 19 }}>
-            ⚠ {t.warning}
-          </Text>
+        <View style={{ paddingHorizontal: 12 }}>
+          <Notice text={t.warning} />
         </View>
         <View
           style={[

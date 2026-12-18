@@ -1,4 +1,5 @@
 import { Pressable, Text, View } from "react-native";
+import { useId } from "react";
 import Svg, {
   Circle,
   Defs,
@@ -42,6 +43,7 @@ const paths = {
   bell: "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zm4 4a2 2 0 0 0 4 0",
   down: "m6 9 6 6 6-6",
   eye: "M2 12q4-7 10-7t10 7q-4 7-10 7T2 12Zm7 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
+  info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13h.01M12 11v5",
   hide: "M2 12q4-7 10-7t10 7q-4 7-10 7T2 12Zm7 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0M4 4l16 16",
 };
 export type Glyph = keyof typeof paths;
@@ -183,6 +185,57 @@ export function BackButton({
   );
 }
 
+/** Orange gradient fill for primary CTAs, clipped to the button's own radius. */
+export function CtaGradient({ radius = 999 }: { radius?: number }) {
+  const id = useId().replace(/[^a-zA-Z0-9]/g, "");
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        borderRadius: radius,
+        overflow: "hidden",
+      }}
+    >
+      <Svg
+        width="100%"
+        height="100%"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+      >
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor={theme.ctaFrom} />
+            <Stop offset="0.55" stopColor={theme.ctaMid} />
+            <Stop offset="1" stopColor={theme.ctaTo} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100" height="100" fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
+}
+/**
+ * Keyboard focus ring for every button, link and tab on the web. The ring sits
+ * 3px off the control, so it is drawn on the navy page (white on #0a1424, 18:1)
+ * rather than on the control's own fill, whatever the fill colour.
+ */
+if (
+  typeof document !== "undefined" &&
+  !document.getElementById("tradio-focus")
+) {
+  const style = document.createElement("style");
+  style.id = "tradio-focus";
+  style.textContent = `[role="button"]:focus-visible,[role="tab"]:focus-visible,[role="link"]:focus-visible,a:focus-visible{outline:2px solid ${theme.ink} !important;outline-offset:3px !important}`;
+  document.head.appendChild(style);
+}
+
 export function Button({
   label,
   action,
@@ -194,6 +247,7 @@ export function Button({
   colors,
   wide = false,
   trailing,
+  cta: ctaProp = false,
 }: {
   label: string;
   action: () => void;
@@ -208,8 +262,14 @@ export function Button({
   wide?: boolean;
   /** Icon after the label, e.g. an arrow for "next". */
   trailing?: Glyph;
+  /** Orange gradient primary action, even when not full width. */
+  cta?: boolean;
 }) {
-  const fg = colors?.fg ?? (active ? theme.onBrand : link ? blue : ink);
+  const cta = Boolean((ctaProp || (active && wide)) && !colors);
+  const fg = disabled
+    ? theme.disabledInk
+    : (colors?.fg ??
+      (cta ? theme.onCta : active ? theme.onBrand : link ? blue : ink));
   return (
     <Pressable
       accessibilityRole="button"
@@ -220,21 +280,30 @@ export function Button({
       style={(state) => [
         s.button,
         { maxWidth: "100%" },
-        (state as { focused?: boolean }).focused && {
-          outlineWidth: 2,
-          outlineStyle: "solid",
-          outlineColor: theme.ink,
-        },
         active && s.primary,
+        cta && {
+          backgroundColor: theme.ctaTo,
+          borderColor: theme.ctaTo,
+          shadowColor: theme.ctaTo,
+          shadowOpacity: 0.35,
+          shadowRadius: 18,
+          shadowOffset: { width: 0, height: 8 },
+        },
         link && s.link,
         colors && {
           backgroundColor: colors.bg,
           borderColor: colors.border ?? colors.bg,
         },
         wide && { alignSelf: "stretch", minHeight: 52, borderRadius: 14 },
-        (state.pressed || disabled) && { opacity: 0.55 },
+        state.pressed && !disabled && { opacity: 0.55 },
+        disabled && {
+          backgroundColor: theme.disabledBg,
+          borderColor: theme.disabledBg,
+          shadowOpacity: 0,
+        },
       ]}
     >
+      {cta && !disabled && <CtaGradient radius={wide ? 14 : 12} />}
       {icon && <Icon name={icon} color={fg} size={18} />}
       <Text
         style={[
@@ -261,6 +330,37 @@ export function Badge({
   return (
     <View style={[s.badge, { backgroundColor: bg }]}>
       <Icon name={name} color={color} size={22} />
+    </View>
+  );
+}
+
+/** Neutral notice with an info glyph; replaces yellow warning banners. */
+export function Notice({ text }: { text: string }) {
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        gap: 10,
+        alignItems: "flex-start",
+        backgroundColor: theme.noticeBg,
+        borderWidth: 1,
+        borderColor: theme.line,
+        borderTopColor: theme.edgeTop,
+        padding: 12,
+        borderRadius: 12,
+      }}
+    >
+      <Icon name="info" color={theme.noticeInk} size={18} />
+      <Text
+        style={{
+          flex: 1,
+          color: theme.noticeInk,
+          fontSize: 13,
+          lineHeight: 19,
+        }}
+      >
+        {text}
+      </Text>
     </View>
   );
 }
