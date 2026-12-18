@@ -1,18 +1,22 @@
 import { StyleSheet } from "react-native";
 // App theme: deep navy with frosted glass surfaces, white for primary
-// actions and text, mint for success and coral for duplicates. No yellow. Text pairings
-// on the navy background are at least 4.5:1. The album keeps its own palette.
+// actions and text, mint for success and coral for duplicates. Text pairings on
+// the navy background are at least 4.5:1. The album keeps its own palette.
 export const theme = {
   // Primary action background and link text. Text on it uses onBrand.
   brand: "#ffffff",
   onBrand: "#0a1424",
   coral: "#ff8a6b",
-  // Primary CTA gradient, tied to the orange swap-pack logo. Orange only (hue 24-25),
-  // no yellow; onCta text is at least 6:1 on every stop.
+  // Primary CTA gradient, tied to the orange swap-pack logo.
   ctaFrom: "#ff9a52",
   ctaMid: "#ff8a3d",
   ctaTo: "#f97316",
   onCta: "#2a1400",
+  // Bottom Scan tab. The icon has at least 4.5:1 contrast at every stop.
+  goldFrom: "#a8741a",
+  goldMid: "#e9c46a",
+  goldTo: "#b8862b",
+  onGold: "#0a1424",
   // Darkest surface: header, hero and the offline shell.
   brandDark: "#0a1424",
   // Tinted chips and selected rows.
@@ -80,6 +84,9 @@ export const album = {
   // Duplicate counts on the mint tile. Contrast with mint is above 4.5:1.
   red: "#8a1029",
 };
+const scanSize = 56;
+// Align the Scan label with the other tabs' 22px icons and 8px top inset.
+const tabOffset = scanSize - 22 - 8;
 export const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
   body: {
@@ -193,24 +200,67 @@ export const styles = StyleSheet.create({
   },
   numberLabel: { fontWeight: "600", fontSize: 12 },
   header: { backgroundColor: theme.brandDark },
-  // In flow so the scroll viewport ends above the full tab bar at any text size.
+  // Keep the entire hit area in flow. Only the glass background starts lower.
   menu: {
     marginHorizontal: 12,
     marginVertical: 6,
+    flexDirection: "row",
+    paddingHorizontal: 7,
+    paddingBottom: 7,
+  },
+  menuSurface: {
+    position: "absolute",
+    top: tabOffset - 7,
+    bottom: 0,
+    left: 0,
+    right: 0,
     backgroundColor: "rgba(10,20,36,0.62)",
     borderWidth: 1,
     borderColor: line,
     borderTopColor: theme.edgeTop,
     borderRadius: 30,
-    flexDirection: "row",
-    padding: 6,
     shadowColor: "#000",
     shadowOpacity: 0.45,
     shadowRadius: 30,
     shadowOffset: { width: 0, height: 12 },
-    elevation: 12,
     ...glass,
   },
+  menuTab: {
+    flex: 1,
+    marginTop: tabOffset,
+    borderRadius: 24,
+    gap: 3,
+    paddingVertical: 7,
+  },
+  scanTab: {
+    flex: 1,
+    minWidth: scanSize,
+    borderRadius: scanSize / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 3,
+    paddingBottom: 8,
+  },
+  scanDisc: {
+    width: scanSize,
+    height: scanSize,
+    borderRadius: scanSize / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: theme.goldTo,
+    borderWidth: 1,
+    borderColor: theme.goldMid,
+    borderTopColor: theme.ink,
+    shadowColor: theme.onGold,
+    shadowOpacity: 0.4,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 5,
+  },
+  // The gradient fill is absolutely positioned, so the icon needs its own
+  // stacking level or the fill paints over it.
+  scanIcon: { zIndex: 1 },
+  scanSelected: { borderWidth: 4, borderColor: theme.ink },
   nav: {
     alignItems: "center",
     justifyContent: "center",
