@@ -1822,7 +1822,7 @@ function Spares({
   );
 }
 
-/** The sign-up button in the app's brand colours. Full width, never wider than its frame. */
+/** The sign-up button: flat deep orange with white text. Full width, never wider than its frame. */
 function PrimaryCta({
   label,
   onPress,
@@ -1850,9 +1850,9 @@ function PrimaryCta({
         {
           alignSelf: "stretch",
           alignItems: "center",
-          backgroundColor: theme.ctaTo,
+          backgroundColor: theme.signup,
           borderRadius: 999,
-          shadowColor: "#c8ced8",
+          shadowColor: theme.signup,
           shadowOpacity: 0.3,
           shadowRadius: 17,
           shadowOffset: { width: 0, height: 12 },
@@ -1864,10 +1864,9 @@ function PrimaryCta({
         pressed && { opacity: 0.7 },
       ]}
     >
-      <CtaGradient glass />
       <Text
         numberOfLines={1}
-        style={{ color: "#000000", fontWeight: "800", fontSize: 16 }}
+        style={{ color: "#ffffff", fontWeight: "800", fontSize: 16 }}
       >
         {label}
       </Text>
