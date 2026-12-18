@@ -9,6 +9,7 @@ async function ring(button: Locator) {
       width: parseFloat(css.outlineWidth),
       style: css.outlineStyle,
       color: css.outlineColor,
+      shadow: css.boxShadow,
       offset: parseFloat(css.outlineOffset),
       // The ring is drawn 3px off the control, so the colour it must stand out
       // from is the first opaque background behind the control.
@@ -23,12 +24,33 @@ async function ring(button: Locator) {
   });
 }
 
+function luminance(rgb: string) {
+  const [r = 0, g = 0, b = 0] = rgb.match(/\d+/g)!.slice(0, 3).map(Number);
+  const channel = (v: number) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+}
+function contrast(a: string, b: string) {
+  const [hi = 0, lo = 0] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+// Dual ring: burnt-orange outline plus a white outer shadow, so at least one
+// of the two clears 3:1 against whatever surface surrounds the control
+// (navy frame or paper sheet).
 function expectVisibleRing(r: Awaited<ReturnType<typeof ring>>) {
   expect(r.style).toBe("solid");
   expect(r.width).toBeGreaterThanOrEqual(2);
-  expect(r.offset).toBe(3);
-  expect(r.color).not.toBe(r.around);
-  expect(r.color).toBe("rgb(255, 255, 255)");
+  expect(r.offset).toBe(2);
+  expect(r.color).toBe("rgb(168, 78, 20)");
+  expect(r.shadow).toContain("rgb(255, 255, 255)");
+  expect(
+    Math.max(
+      contrast(r.color, r.around),
+      contrast("rgb(255, 255, 255)", r.around),
+    ),
+  ).toBeGreaterThanOrEqual(3);
 }
 
 test("the burnt-orange CTA and a white button show a focus ring on Tab", async ({
@@ -53,4 +75,37 @@ test("the burnt-orange CTA and a white button show a focus ring on Tab", async (
   expectVisibleRing(await ring(cta));
   if (process.env.FOCUS_SHOT_CTA)
     await page.screenshot({ path: process.env.FOCUS_SHOT_CTA });
+});
+
+test("paper-surface controls show the dual focus ring", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Άνοιγμα άλμπουμ" }).first().click();
+  // Share button sits on the paper sheet.
+  const share = page
+    .getByRole("button", { name: /Κοινοποίηση ελλείψεων/ })
+    .first();
+  await share.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(share).toBeFocused();
+  expectVisibleRing(await ring(share));
+  // Section select is a native <select> on paper.
+  const select = page.locator("select").first();
+  await select.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(select).toBeFocused();
+  const selectRing = await ring(select);
+  expect(selectRing.color).toBe("rgb(168, 78, 20)");
+  expect(contrast(selectRing.color, selectRing.around)).toBeGreaterThanOrEqual(
+    3,
+  );
+  // A sticker tile on the paper sheet.
+  const tile = page.getByRole("button", { name: /^\d+,/ }).first();
+  await tile.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(tile).toBeFocused();
+  expectVisibleRing(await ring(tile));
 });

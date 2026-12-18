@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useWindowDimensions } from "react-native";
 import { BackHandler, Platform, Pressable, Text, View } from "react-native";
 import { expo } from "../app.json";
 import { styles as s, theme, motion } from "./styles";
@@ -110,9 +111,11 @@ export function Navigation({
   bare?: boolean;
 }) {
   const [barHeight, setBarHeight] = useState(0);
+  const narrow = useWindowDimensions().width < 380;
   const tabs = mainTabs.map((name) => {
     const active = name === tab;
     const label = t[name];
+    const displayLabel = compact && name === "albums" ? t.albumsShort : label;
     const count = name === "chat" && unread > 0 ? unread : 0;
     const color = active ? theme.orange : theme.muted;
     const tabLabel = (
@@ -122,11 +125,12 @@ export function Navigation({
           maxWidth: "100%",
           color,
           fontSize: compact ? 12 : 15,
+          letterSpacing: narrow ? -0.4 : 0,
           fontWeight: active ? "700" : "500",
           textAlign: "center",
         }}
       >
-        {label}
+        {displayLabel}
       </Text>
     );
     if (compact && name === "scan") {

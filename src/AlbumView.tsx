@@ -30,7 +30,7 @@ import { Button, Icon } from "./ui";
 export type Filter = "all" | "owned" | "duplicates" | "missing";
 type Copy = (typeof albumCopy)[Language];
 
-const tone = { focus: "#9db4d0" };
+const tone = { focus: paper.orange };
 // The focus ring is for keyboard users. A tap also focuses the tile on the
 // web, and the ring then stayed on the last sticker touched.
 let keyboard = false;
@@ -187,7 +187,7 @@ export function AlbumView({
           : n > 1;
   };
 
-  const columns = Math.max(3, Math.floor((width + 8) / 124));
+  const columns = Math.max(width < 340 ? 2 : 3, Math.floor((width + 8) / 124));
   const tileWidth = width ? Math.floor((width + 8) / columns - 8) : 100;
 
   const tile = (code: string) => {
@@ -282,7 +282,7 @@ export function AlbumView({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={a.removeOne(code)}
-            hitSlop={8}
+            hitSlop={10}
             onPress={() => {
               if (!busy) void adjust([code], -1);
             }}
@@ -374,11 +374,19 @@ export function AlbumView({
         .map((row) => row.st)
     : [];
 
-  const filters: [Filter, string, number][] = [
-    ["all", t.all, album.codes.length],
-    ["owned", t.owned, totals.owned],
-    ["missing", t.missing, totals.missing],
-    ["duplicates", t.duplicates, totals.doubles],
+  // Counts keep the base + Extra split visible: never a bare total, and
+  // Missing shows base and Extra separately so it agrees with the home stats.
+  const countLabel = (base: number, extra: number) =>
+    summary.extra.total ? `${base} + ${extra} ${t.extraTag}` : `${base}`;
+  const filters: [Filter, string, string][] = [
+    ["all", t.all, countLabel(summary.base.total, summary.extra.total)],
+    ["owned", t.owned, countLabel(summary.base.owned, summary.extra.owned)],
+    [
+      "missing",
+      t.missing,
+      countLabel(summary.base.missing, summary.extra.missing),
+    ],
+    ["duplicates", t.duplicates, `${totals.doubles}`],
   ];
 
   const sheet = {
@@ -455,7 +463,7 @@ export function AlbumView({
               s.pill,
               {
                 maxWidth: "42%",
-                minHeight: 40,
+                minHeight: 44,
                 marginBottom: 4,
                 backgroundColor: theme.orangeSoft,
                 borderColor: theme.orange,
@@ -463,7 +471,7 @@ export function AlbumView({
               focusRing(state) as object,
             ]}
           >
-            <Text style={s.strong}>🔍</Text>
+            <Icon name="search" size={16} color={theme.orange} />
             <Text numberOfLines={1} style={[s.strong, { flexShrink: 1 }]}>
               {query.trim()}
             </Text>
@@ -500,7 +508,7 @@ export function AlbumView({
                     flexDirection: "row",
                     alignItems: "center",
                     gap: 6,
-                    minHeight: 42,
+                    minHeight: 44,
                     paddingHorizontal: 13,
                     borderTopLeftRadius: 9,
                     borderTopRightRadius: 9,

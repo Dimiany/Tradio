@@ -4,6 +4,8 @@
   "description": "An independent mobile and web project for collectors. Track how many copies you own, find nearby collectors who need your spares and arrange exchanges at public venues.",
   "main": "index.ts",
   "scripts": {
+    "prebuild:web": "node scripts/materialize-assets.mjs",
+    "preweb": "node scripts/materialize-assets.mjs",
     "postbuild:web": "node scripts/seo.mjs && node scripts/pwa.mjs",
     "start": "expo start",
     "web": "expo start --web",

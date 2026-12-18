@@ -45,3 +45,13 @@ test-results/
 *.ipa
 .DS_Store
 Thumbs.db
+
+# Brand/screen binaries are materialized from scripts/assets/*.mjs at build
+# time (scripts/materialize-assets.mjs); do not commit regenerated copies.
+assets/favicon.png
+assets/screens/*.webp
+public/og.png
+public/tradio-192.png
+public/tradio-512.png
+public/tradio-maskable-192.png
+public/tradio-maskable-512.png

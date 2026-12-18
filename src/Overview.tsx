@@ -41,6 +41,7 @@ export function Overview({ t, lang, album, library, select }: Props) {
   const { width } = useWindowDimensions();
   const compact = width < 780;
   const small = width < 520;
+  const tiny = width < 380;
   const stock = library[album.id] ?? {};
   const summary = summarizeAlbum(album, stock);
   const percent = summary.percent;
@@ -60,7 +61,7 @@ export function Overview({ t, lang, album, library, select }: Props) {
           <View
             style={{
               flexDirection: "row",
-              gap: small ? 14 : 22,
+              gap: tiny ? 10 : small ? 14 : 22,
               alignItems: "flex-start",
             }}
           >
@@ -69,8 +70,8 @@ export function Overview({ t, lang, album, library, select }: Props) {
               <Text
                 style={{
                   color: paper.ink,
-                  fontSize: small ? 23 : 32,
-                  lineHeight: small ? 28 : 37,
+                  fontSize: tiny ? 20 : small ? 23 : 32,
+                  lineHeight: tiny ? 25 : small ? 28 : 37,
                   fontWeight: "800",
                   letterSpacing: -0.6,
                 }}
@@ -92,7 +93,7 @@ export function Overview({ t, lang, album, library, select }: Props) {
               <CoverThumb
                 album={album}
                 lang={lang}
-                width={small ? 68 : 92}
+                width={tiny ? 54 : small ? 68 : 92}
                 caption={!!covers[album.id]}
               />
             </View>

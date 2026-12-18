@@ -25,7 +25,11 @@ export function Select({
         onChange={(e) => onChange(e.target.value)}
         style={{
           appearance: "none",
-          outline: focused ? `2px solid ${theme.ink}` : undefined,
+          outline: focused
+            ? `2px solid ${tone === "paper" ? paper.orange : "#a84e14"}`
+            : undefined,
+          outlineOffset: focused ? 2 : undefined,
+          boxShadow: focused ? "0 0 0 4px #ffffff" : undefined,
           WebkitAppearance: "none",
           width: "100%",
           minHeight: 52,
