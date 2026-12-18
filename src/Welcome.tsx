@@ -28,7 +28,17 @@ import type { LegalDoc } from "./legalCopy";
 import type { Tab } from "./Navigation";
 import { PackScene } from "./PackScene";
 import { fetchAlbumSpares, searchAlbum, type PublicSpare } from "./publicStats";
-import { album, glass, motion, styles as s, theme } from "./styles";
+import {
+  album,
+  motion,
+  paper,
+  printShadow,
+  radius,
+  styles as s,
+  theme,
+} from "./styles";
+import { covers } from "./covers";
+import { CoverThumb, Perforation, Stamp, StickerSlot } from "./paper";
 import { BackButton, Icon, Mark, type Glyph } from "./ui";
 
 const native = Platform.OS !== "web";
@@ -168,20 +178,22 @@ function bobStyle(drift: number, delay: number) {
 }
 
 /**
- * Solid panel with a brighter top edge. It used to be frosted glass
- * (backdrop-filter), which flashed light patches in Edge while the artwork
- * behind it moved; the solid fill is the glass colour over the page.
+ * Solid navy panel on the frame, with a hard print shadow. Paper sheets
+ * (the album card, spares, features, about) use `sheet` instead.
  */
 const panel: ViewStyle = {
-  backgroundColor: "#172233",
+  backgroundColor: "#12213c",
   borderWidth: 1,
   borderColor: theme.line,
-  borderTopColor: theme.edgeTop,
-  shadowColor: "#000",
-  shadowOpacity: 0.4,
-  shadowRadius: 40,
-  shadowOffset: { width: 0, height: 20 },
-  elevation: 8,
+  ...printShadow,
+};
+
+/** Warm paper album sheet inside the navy frame. */
+const sheet: ViewStyle = {
+  backgroundColor: paper.sheet,
+  borderWidth: 1,
+  borderColor: paper.line,
+  ...printShadow,
 };
 
 /** A notification card used as decoration in the illustration. */
@@ -206,12 +218,12 @@ function Toast({
           flexDirection: "row",
           alignItems: "center",
           gap: 11,
-          borderRadius: 18,
+          borderRadius: radius.card,
           paddingVertical: 11,
           paddingLeft: 11,
           paddingRight: 15,
           maxWidth: 300,
-          backgroundColor: "rgba(19,32,56,0.78)",
+          backgroundColor: "#132038",
         },
       ]}
     >
@@ -219,7 +231,7 @@ function Toast({
         style={{
           width: 34,
           height: 34,
-          borderRadius: 11,
+          borderRadius: 8,
           backgroundColor: tint,
           alignItems: "center",
           justifyContent: "center",
@@ -443,7 +455,7 @@ function sampleCodes(album: Album) {
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 
-/** One album page in a card: real codes, sample progress. */
+/** One album page as a paper sheet: small cover, real codes, sample progress. */
 function AlbumCard({
   t,
   lang,
@@ -459,7 +471,7 @@ function AlbumCard({
   width: number;
 }) {
   const gap = 7;
-  const tile = Math.floor((width - 44 - gap * 5) / 6);
+  const tile = Math.floor((width - 40 - gap * 5) / 6);
   const soon = album.status === "coming-soon";
   const total = album.baseCodes.length;
   const owned = Math.round(total * (0.72 - shift * 0.11));
@@ -468,16 +480,28 @@ function AlbumCard({
   // Albums without a checklist yet show placeholder numbers, not question marks.
   const codes = soon ? placeholderCodes : sampleCodes(album);
   return (
-    <View style={[panel, { width, borderRadius: 24, padding: 20, gap: 14 }]}>
-      <View style={[s.between, { flexWrap: "nowrap", minHeight: 48 }]}>
-        <View style={{ gap: 2, flexShrink: 1 }}>
+    <View
+      style={[
+        sheet,
+        { width, borderRadius: radius.sheet, padding: 20, gap: 14 },
+      ]}
+    >
+      <Perforation count={22} />
+      <View
+        style={[
+          s.between,
+          { flexWrap: "nowrap", minHeight: 48, alignItems: "flex-start" },
+        ]}
+      >
+        <CoverThumb album={album} lang={lang} width={42} />
+        <View style={{ gap: 2, flexShrink: 1, flex: 1 }}>
           <Text
-            numberOfLines={1}
-            style={{ color: theme.ink, fontWeight: "700", fontSize: 15 }}
+            numberOfLines={2}
+            style={{ color: paper.ink, fontWeight: "800", fontSize: 15 }}
           >
             {albumTitle(album, lang)}
           </Text>
-          <Text style={{ color: theme.muted, fontSize: 12.5 }}>
+          <Text style={{ color: paper.muted, fontSize: 12.5 }}>
             {soon
               ? t.comingSoonPreview
               : fill(t.sampleStats, {
@@ -490,64 +514,11 @@ function AlbumCard({
           </Text>
         </View>
         {soon ? (
-          <View
-            style={{
-              paddingHorizontal: 10,
-              paddingVertical: 5,
-              borderRadius: 999,
-              backgroundColor: theme.noticeBg,
-            }}
-          >
-            <Text
-              style={{
-                color: theme.noticeInk,
-                fontSize: 12,
-                fontWeight: "700",
-              }}
-            >
-              {t.comingSoon}
-            </Text>
-          </View>
+          <Stamp label={t.comingSoon.toLocaleUpperCase(lang)} />
         ) : fresh.has(album.id) ? (
-          <View
-            style={{
-              paddingHorizontal: 10,
-              paddingVertical: 5,
-              borderRadius: 999,
-              backgroundColor: theme.limeSoft,
-            }}
-          >
-            <Text
-              style={{ color: theme.limeInk, fontSize: 12, fontWeight: "800" }}
-            >
-              {t.newAlbum}
-            </Text>
-          </View>
+          <Stamp label={t.newAlbum.toLocaleUpperCase(lang)} />
         ) : (
-          <View
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: 24,
-              borderWidth: 5,
-              borderColor: theme.ink,
-              borderLeftColor: "rgba(255,255,255,0.14)",
-              alignItems: "center",
-              justifyContent: "center",
-              transform: [{ rotate: "-20deg" }],
-            }}
-          >
-            <Text
-              style={{
-                color: theme.ink,
-                fontSize: 11.5,
-                fontWeight: "800",
-                transform: [{ rotate: "20deg" }],
-              }}
-            >
-              {pct}%
-            </Text>
-          </View>
+          <Stamp label={`${pct}%`} tone="mint" rotate={5} />
         )}
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap }}>
@@ -556,20 +527,15 @@ function AlbumCard({
           const code = codes[i];
           const [, prefix, number] = code?.match(/^([A-Z]+)\s*(\d+)$/) ?? [];
           return (
-            <View
+            <StickerSlot
               key={i}
+              state={v === 2 ? "spare" : v ? "have" : "missing"}
+              spare={v === 2 ? 1 : 0}
               style={{
                 width: tile,
                 height: tile * 1.3,
-                borderRadius: 8,
                 alignItems: "center",
                 justifyContent: "center",
-                borderWidth: 1,
-                borderStyle: v ? "solid" : "dashed",
-                borderColor: v
-                  ? "rgba(255,255,255,0.32)"
-                  : "rgba(255,255,255,0.18)",
-                backgroundColor: v ? "rgba(255,255,255,0.13)" : "transparent",
               }}
             >
               {prefix && (
@@ -578,7 +544,7 @@ function AlbumCard({
                     fontSize: 8.5,
                     fontWeight: "700",
                     letterSpacing: 0.5,
-                    color: theme.faint,
+                    color: paper.faint,
                   }}
                 >
                   {prefix}
@@ -588,39 +554,21 @@ function AlbumCard({
                 numberOfLines={1}
                 style={{
                   fontSize: 11,
-                  fontWeight: "700",
-                  color: v ? theme.ink : theme.faint,
+                  fontWeight: "800",
+                  color: v ? paper.ink : paper.faint,
                 }}
               >
                 {number ?? code ?? ""}
               </Text>
-              {v === 2 && (
-                <View
-                  style={{
-                    position: "absolute",
-                    top: -7,
-                    right: -6,
-                    paddingHorizontal: 5,
-                    paddingVertical: 1,
-                    borderRadius: 6,
-                    backgroundColor: mint,
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontSize: 9.5,
-                      fontWeight: "800",
-                      color: "#06251a",
-                    }}
-                  >
-                    ×2
-                  </Text>
-                </View>
-              )}
-            </View>
+            </StickerSlot>
           );
         })}
       </View>
+      {!!covers[album.id] && (
+        <Text style={{ fontSize: 11, lineHeight: 15, color: paper.muted }}>
+          {t.coverCaption}
+        </Text>
+      )}
     </View>
   );
 }
@@ -743,7 +691,7 @@ function AlbumCarousel({
                   width: on ? 22 : 8,
                   height: 8,
                   borderRadius: 4,
-                  backgroundColor: on ? theme.ink : "rgba(255,255,255,0.28)",
+                  backgroundColor: on ? theme.orange : "rgba(255,255,255,0.28)",
                   ...(motion as ViewStyle),
                 }}
               />
@@ -751,6 +699,28 @@ function AlbumCarousel({
           })}
         </View>
       )}
+    </View>
+  );
+}
+
+/** The swap symbol: two arrows in an orange disc, between pack and album. */
+function SwapBadge({ size = 52 }: { size?: number }) {
+  return (
+    <View
+      {...hidden}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: theme.signup,
+        borderWidth: 3,
+        borderColor: paper.sheet,
+        alignItems: "center",
+        justifyContent: "center",
+        ...printShadow,
+      }}
+    >
+      <Icon name="trades" color="#ffffff" size={size * 0.52} />
     </View>
   );
 }
@@ -778,12 +748,17 @@ function Scene({
           </Float>
         </View>
         <Float still={still} delay={300} drift={0} style={{ marginTop: -26 }}>
-          <AlbumCarousel
-            t={t}
-            lang={lang}
-            width={Math.min(width, 380)}
-            still={still}
-          />
+          <View>
+            <AlbumCarousel
+              t={t}
+              lang={lang}
+              width={Math.min(width, 380)}
+              still={still}
+            />
+            <View style={{ position: "absolute", right: -6, top: -22 }}>
+              <SwapBadge size={48} />
+            </View>
+          </View>
         </Float>
         <View style={{ marginTop: 12, width: "100%" }}>
           <RotatingToast t={t} still={still} />
@@ -815,50 +790,9 @@ function Scene({
       >
         <AlbumCarousel t={t} lang={lang} width={card} still={still} />
       </Float>
-    </View>
-  );
-}
-
-/** Soft blurred light behind the page. */
-function Glow({ width }: { width: number }) {
-  const blob = (style: ViewStyle) => (
-    <View
-      pointerEvents="none"
-      style={[
-        { position: "absolute", borderRadius: 999 },
-        { filter: "blur(90px)" } as ViewStyle,
-        style,
-      ]}
-    />
-  );
-  return (
-    <View
-      pointerEvents="none"
-      style={{
-        position: "absolute",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        overflow: "hidden",
-      }}
-    >
-      {blob({
-        width: width * 0.55,
-        height: width * 0.45,
-        top: -width * 0.12,
-        right: -width * 0.1,
-        backgroundColor: "#3d6fd6",
-        opacity: 0.28,
-      })}
-      {blob({
-        width: width * 0.45,
-        height: width * 0.4,
-        top: width * 0.35,
-        left: -width * 0.15,
-        backgroundColor: "#2a4f9e",
-        opacity: 0.25,
-      })}
+      <View style={{ position: "absolute", left: card - 26, top: 6 }}>
+        <SwapBadge size={54} />
+      </View>
     </View>
   );
 }
@@ -948,7 +882,15 @@ function Headline({ t, size }: { t: Strings; size: number }) {
       }}
     >
       {t.welcomeHeadlineLead}{" "}
-      <Text style={{ color: theme.muted }}>{t.welcomeHeadlineEnd}</Text>
+      <Text
+        style={{
+          color: paper.sheet,
+          textDecorationLine: "underline",
+          textDecorationColor: paper.orangeBright,
+        }}
+      >
+        {t.welcomeHeadlineEnd}
+      </Text>
     </Text>
   );
 }
@@ -981,7 +923,7 @@ function FormPane({
             width: "100%",
             maxWidth: 460,
             alignSelf: "center",
-            borderRadius: 28,
+            borderRadius: radius.sheet,
             padding: wide ? 30 : 22,
           },
         ]}
@@ -1011,15 +953,45 @@ function FormPane({
   );
 }
 
+/** Editorial paper cards: numbered like album sections, slightly askew. */
 function Features({ t, row }: { t: Strings; row: boolean }) {
   const points: [Glyph, string, string][] = [
     ["trades", t.welcomeAlbumsTitle, t.welcomeAlbums],
     ["chat", t.welcomeChatTitle, t.welcomeChat],
   ];
-  // Phones: one card with a short row per point instead of three tall cards.
+  const number = (i: number) => (
+    <Text
+      {...hidden}
+      style={{
+        color: paper.orange,
+        fontSize: 13,
+        fontWeight: "800",
+        letterSpacing: 2,
+      }}
+    >
+      {`0${i + 1}`}
+    </Text>
+  );
+  const iconBox = (icon: Glyph) => (
+    <View
+      style={{
+        width: 40,
+        height: 40,
+        borderRadius: 8,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: paper.ink,
+      }}
+    >
+      <Icon name={icon} color={theme.orange} size={19} />
+    </View>
+  );
+  // Phones: one paper sheet with a short row per point.
   if (!row)
     return (
-      <View style={[panel, { borderRadius: 22, paddingHorizontal: 16 }]}>
+      <View
+        style={[sheet, { borderRadius: radius.sheet, paddingHorizontal: 16 }]}
+      >
         {points.map(([icon, title, text], i) => (
           <View
             key={title}
@@ -1028,33 +1000,22 @@ function Features({ t, row }: { t: Strings; row: boolean }) {
               gap: 14,
               paddingVertical: 16,
               borderTopWidth: i ? 1 : 0,
-              borderTopColor: theme.line,
+              borderTopColor: paper.line,
+              borderStyle: "dashed",
             }}
           >
-            {icon && (
-              <View
-                style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 12,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: theme.brandSoft,
-                  borderWidth: 1,
-                  borderColor: theme.line,
-                }}
-              >
-                <Icon name={icon} color={theme.ink} size={18} />
-              </View>
-            )}
+            {iconBox(icon)}
             <View style={{ flex: 1, gap: 3 }}>
+              {number(i)}
               <Text
                 accessibilityRole="header"
-                style={{ color: theme.ink, fontSize: 15.5, fontWeight: "700" }}
+                style={{ color: paper.ink, fontSize: 15.5, fontWeight: "800" }}
               >
                 {title}
               </Text>
-              <Text style={[s.muted, { fontSize: 14, lineHeight: 20 }]}>
+              <Text
+                style={{ color: paper.muted, fontSize: 14, lineHeight: 20 }}
+              >
                 {text}
               </Text>
             </View>
@@ -1063,44 +1024,35 @@ function Features({ t, row }: { t: Strings; row: boolean }) {
       </View>
     );
   return (
-    <View style={{ gap: 14, flexDirection: row ? "row" : "column" }}>
-      {points.map(([icon, title, text]) => (
+    <View style={{ gap: 18, flexDirection: "row", alignItems: "flex-start" }}>
+      {points.map(([icon, title, text], i) => (
         <View
           key={title}
           style={[
-            panel,
+            sheet,
             {
-              flex: row ? 1 : undefined,
-              borderRadius: 22,
-              padding: 22,
+              flex: i ? 1 : 1.25,
+              borderRadius: radius.sheet,
+              padding: 24,
               gap: 8,
+              marginTop: i ? 28 : 0,
+              transform: [{ rotate: i ? "0.6deg" : "-0.6deg" }],
             },
           ]}
         >
-          {icon && (
-            <View
-              style={{
-                width: 42,
-                height: 42,
-                borderRadius: 13,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: theme.brandSoft,
-                borderWidth: 1,
-                borderColor: theme.line,
-                marginBottom: 8,
-              }}
-            >
-              <Icon name={icon} color={theme.ink} size={20} />
-            </View>
-          )}
+          <View style={[s.between, { flexWrap: "nowrap" }]}>
+            {iconBox(icon)}
+            {number(i)}
+          </View>
           <Text
             accessibilityRole="header"
-            style={{ color: theme.ink, fontSize: 16.5, fontWeight: "700" }}
+            style={{ color: paper.ink, fontSize: 17, fontWeight: "800" }}
           >
             {title}
           </Text>
-          <Text style={[s.muted, { fontSize: 14.5 }]}>{text}</Text>
+          <Text style={{ color: paper.muted, fontSize: 14.5, lineHeight: 21 }}>
+            {text}
+          </Text>
         </View>
       ))}
     </View>
@@ -1483,7 +1435,14 @@ function Spares({
     return `${row.code} ${name}, ${count}. ${t.sparesAsk.replace("{code}", row.code)}`;
   };
   const note = (text: string) => (
-    <Text style={[s.muted, { fontSize: 14.5, textAlign: "center" }]}>
+    <Text
+      style={{
+        color: paper.muted,
+        fontSize: 14.5,
+        lineHeight: 21,
+        textAlign: "center",
+      }}
+    >
       {text}
     </Text>
   );
@@ -1532,14 +1491,17 @@ function Spares({
               style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
                 s.pill,
                 motion,
-                { paddingHorizontal: 14, minHeight: 44, borderRadius: 22 },
-                on && { backgroundColor: theme.ink, borderColor: theme.ink },
+                { paddingHorizontal: 14, minHeight: 44, borderRadius: 10 },
+                on && {
+                  backgroundColor: theme.signup,
+                  borderColor: theme.signup,
+                },
                 !on && hovered && { backgroundColor: theme.surfaceStrong },
               ]}
             >
               <Text
                 style={{
-                  color: on ? theme.bg : theme.ink,
+                  color: on ? "#ffffff" : theme.ink,
                   fontWeight: "700",
                   fontSize: 13,
                 }}
@@ -1550,22 +1512,55 @@ function Spares({
           );
         })}
       </View>
-      <TextInput
-        accessibilityLabel={t.sparesSearch}
-        placeholder={t.sparesSearchShort}
-        placeholderTextColor={theme.muted}
-        value={query}
-        onChangeText={setQuery}
-        autoCorrect={false}
-        autoCapitalize="none"
-        style={[
-          s.field,
-          { alignSelf: "stretch", borderRadius: 999, paddingHorizontal: 18 },
-        ]}
-      />
+      <View style={[s.row, { flexWrap: "nowrap", gap: 8 }]}>
+        <TextInput
+          accessibilityLabel={t.sparesSearch}
+          placeholder={t.sparesSearchShort}
+          placeholderTextColor={theme.muted}
+          value={query}
+          onChangeText={setQuery}
+          autoCorrect={false}
+          autoCapitalize="none"
+          style={[
+            s.field,
+            { flex: 1, minWidth: 0, borderRadius: 10, paddingHorizontal: 16 },
+          ]}
+        />
+        {!!query && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.clearSearch}
+            onPress={() => setQuery("")}
+            style={({ pressed }) => [
+              s.pill,
+              {
+                minHeight: 44,
+                paddingHorizontal: 14,
+                borderRadius: 10,
+                opacity: pressed ? 0.6 : 1,
+              },
+            ]}
+          >
+            <Text style={{ color: theme.ink, fontWeight: "700", fontSize: 13 }}>
+              {t.clearSearch} ✕
+            </Text>
+          </Pressable>
+        )}
+      </View>
+      {!!q && (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ color: theme.muted, fontSize: 13.5, fontWeight: "600" }}
+        >
+          {t.sparesResults(found.total)}
+        </Text>
+      )}
       <View
         accessibilityLiveRegion="polite"
-        style={[panel, { borderRadius: 22, padding: wide ? 22 : 14, gap: 14 }]}
+        style={[
+          sheet,
+          { borderRadius: radius.sheet, padding: wide ? 22 : 14, gap: 14 },
+        ]}
       >
         {!ready ? (
           note(t.sparesLoading)
@@ -1587,7 +1582,13 @@ function Spares({
               }) => [
                 s.pill,
                 motion,
-                { paddingHorizontal: 16, minHeight: 44, borderRadius: 22 },
+                {
+                  paddingHorizontal: 16,
+                  minHeight: 44,
+                  borderRadius: 10,
+                  backgroundColor: paper.ink,
+                  borderColor: paper.ink,
+                },
                 hovered && { backgroundColor: theme.surfaceStrong },
                 pressed && { opacity: 0.6 },
               ]}
@@ -1603,7 +1604,9 @@ function Spares({
           note(q ? t.sparesNoMatch : t.sparesEmpty)
         ) : !q ? (
           <>
-            <Text style={{ color: mint, fontSize: 13, fontWeight: "700" }}>
+            <Text
+              style={{ color: paper.mintInk, fontSize: 13, fontWeight: "700" }}
+            >
               {t.sparesLegend}
             </Text>
             <View
@@ -1628,23 +1631,25 @@ function Spares({
                       minWidth: 64,
                       minHeight: 44,
                       paddingHorizontal: 12,
-                      borderRadius: 12,
+                      borderRadius: radius.slot,
                       borderWidth: 1,
-                      borderColor: theme.line,
-                      backgroundColor: theme.surface,
+                      borderStyle: "dashed",
+                      borderColor: paper.dash,
+                      backgroundColor: paper.bright,
                       alignItems: "center",
                       justifyContent: "center",
                     },
                     hovered && {
-                      borderColor: mint,
-                      backgroundColor: theme.surfaceStrong,
+                      borderStyle: "solid",
+                      borderColor: paper.mintInk,
+                      backgroundColor: paper.mintBg,
                     },
                     pressed && { opacity: 0.7 },
                   ]}
                 >
                   <Text
                     style={{
-                      color: theme.ink,
+                      color: paper.ink,
                       fontWeight: "800",
                       fontSize: 15,
                     }}
@@ -1667,8 +1672,8 @@ function Spares({
                 <Text
                   testID="spares-more"
                   style={{
-                    color: theme.ink,
-                    fontWeight: "700",
+                    color: paper.orange,
+                    fontWeight: "800",
                     textDecorationLine: "underline",
                   }}
                 >
@@ -1707,23 +1712,25 @@ function Spares({
                         width: gridWidth
                           ? Math.floor((gridWidth - 10 * (cols - 1)) / cols)
                           : "45%",
-                        borderRadius: 16,
+                        borderRadius: radius.slot,
                         borderWidth: 1,
-                        borderColor: theme.line,
-                        backgroundColor: theme.surface,
+                        borderStyle: "dashed",
+                        borderColor: paper.dash,
+                        backgroundColor: paper.bright,
                         padding: 12,
                         gap: 3,
                       },
                       hovered && {
-                        borderColor: mint,
-                        backgroundColor: theme.surfaceStrong,
+                        borderStyle: "solid",
+                        borderColor: paper.mintInk,
+                        backgroundColor: paper.mintBg,
                       },
                       pressed && { opacity: 0.7 },
                     ]}
                   >
                     <Text
                       style={{
-                        color: theme.ink,
+                        color: paper.ink,
                         fontWeight: "800",
                         fontSize: 15,
                       }}
@@ -1732,7 +1739,7 @@ function Spares({
                     </Text>
                     <Text
                       numberOfLines={1}
-                      style={{ color: theme.muted, fontSize: 13 }}
+                      style={{ color: paper.muted, fontSize: 13 }}
                     >
                       {name}
                       {current.sticker(row.code)?.team
@@ -1741,7 +1748,7 @@ function Spares({
                     </Text>
                     <Text
                       style={{
-                        color: mint,
+                        color: paper.mintInk,
                         fontSize: 13,
                         lineHeight: 18,
                         fontWeight: "700",
@@ -1756,7 +1763,11 @@ function Spares({
             {q && found.hidden > 0 && (
               <Text
                 testID="spares-truncated"
-                style={[s.muted, { fontSize: 13.5, textAlign: "center" }]}
+                style={{
+                  color: paper.muted,
+                  fontSize: 13.5,
+                  textAlign: "center",
+                }}
               >
                 {t.sparesTruncated.replace("{n}", String(found.hidden))}
               </Text>
@@ -1778,11 +1789,11 @@ function Spares({
             motion,
             {
               backgroundColor: theme.signup,
-              borderRadius: 999,
-              shadowColor: theme.signup,
-              shadowOpacity: 0.3,
-              shadowRadius: 17,
-              shadowOffset: { width: 0, height: 12 },
+              borderRadius: 12,
+              shadowColor: "#000000",
+              shadowOpacity: 0.45,
+              shadowRadius: 0,
+              shadowOffset: { width: 4, height: 4 },
               overflow: "hidden",
               paddingVertical: 13,
               paddingHorizontal: 24,
@@ -1850,11 +1861,11 @@ function PrimaryCta({
           alignSelf: "stretch",
           alignItems: "center",
           backgroundColor: theme.signup,
-          borderRadius: 999,
-          shadowColor: theme.signup,
-          shadowOpacity: 0.3,
-          shadowRadius: 17,
-          shadowOffset: { width: 0, height: 12 },
+          borderRadius: 12,
+          shadowColor: "#000000",
+          shadowOpacity: 0.45,
+          shadowRadius: 0,
+          shadowOffset: { width: 4, height: 4 },
           overflow: "hidden",
           paddingVertical: 15,
           paddingHorizontal: 20,
@@ -1873,29 +1884,33 @@ function PrimaryCta({
   );
 }
 
-/** The owner's story: the first paragraph, then the rest on request. */
+/** The owner's story on a paper sheet: first paragraph, then the rest. */
 function About({ t, wide }: { t: Strings; wide: boolean }) {
   const [open, setOpen] = useState(false);
   const shown = open ? t.aboutBody : t.aboutBody.slice(0, 1);
   return (
     <View
       style={[
-        panel,
+        sheet,
         {
-          borderRadius: 26,
+          borderRadius: radius.sheet,
           padding: wide ? 40 : 22,
           gap: 12,
-          alignItems: wide ? "center" : "flex-start",
+          alignItems: "flex-start",
+          maxWidth: 820,
+          alignSelf: wide ? "center" : "stretch",
+          width: "100%",
         },
       ]}
     >
+      <Perforation count={wide ? 30 : 18} style={{ alignSelf: "stretch" }} />
       <Mark />
       <Text
         accessibilityRole="header"
         style={
           wide
-            ? { color: theme.ink, fontSize: 30, fontWeight: "800" }
-            : s.section
+            ? { color: paper.ink, fontSize: 30, fontWeight: "800" }
+            : { color: paper.ink, fontSize: 19, fontWeight: "800" }
         }
       >
         {t.aboutTitle}
@@ -1904,11 +1919,10 @@ function About({ t, wide }: { t: Strings; wide: boolean }) {
         <Text
           key={text}
           style={{
-            color: theme.muted,
+            color: paper.muted,
             fontSize: wide ? 17 : 15.5,
             lineHeight: wide ? 27 : 24,
             maxWidth: 680,
-            textAlign: wide ? "center" : "left",
           }}
         >
           {text}
@@ -1926,7 +1940,7 @@ function About({ t, wide }: { t: Strings; wide: boolean }) {
       >
         <Text
           style={{
-            color: theme.ink,
+            color: paper.orange,
             fontWeight: "800",
             fontSize: 15,
             textDecorationLine: "underline",
@@ -2085,9 +2099,11 @@ export function Welcome({
         style={{ backgroundColor: theme.bg }}
         contentContainerStyle={{ flexGrow: 1 }}
       >
-        <Glow width={width} />
         <View style={{ width: frame, alignSelf: "center" }}>
           {top}
+          <View style={{ paddingHorizontal: pad }}>
+            <Perforation count={44} hole={theme.bg} />
+          </View>
           <View
             style={{
               flexDirection: "row",
@@ -2198,7 +2214,6 @@ export function Welcome({
           paddingBottom: 24 + insets.bottom,
         }}
       >
-        <Glow width={Math.max(width, 700)} />
         <View style={{ width: "100%", maxWidth: 560, alignSelf: "center" }}>
           {phoneTop(false)}
           <View style={{ paddingHorizontal: 10, marginBottom: 6 }}>
@@ -2252,9 +2267,11 @@ export function Welcome({
         }}
         contentContainerStyle={{ flexGrow: 1 }}
       >
-        <Glow width={Math.max(width, 700)} />
         <View style={{ width: "100%", maxWidth: 560, alignSelf: "center" }}>
           {phoneTop(true)}
+          <View style={{ paddingHorizontal: pad }}>
+            <Perforation count={22} hole={theme.bg} />
+          </View>
           <View style={{ paddingHorizontal: pad, gap: 16, paddingTop: 10 }}>
             <Headline t={t} size={width < 380 ? 34 : 38} />
             <Text style={{ color: theme.muted, fontSize: 16, lineHeight: 24 }}>
@@ -2313,10 +2330,9 @@ export function Welcome({
             paddingHorizontal: pad,
             paddingTop: 12,
             paddingBottom: 12 + insets.bottom,
-            backgroundColor: "rgba(9,14,26,0.72)",
-            ...(glass as object),
-            borderTopWidth: 1,
-            borderTopColor: theme.line,
+            backgroundColor: theme.brandDark,
+            borderTopWidth: 2,
+            borderTopColor: "rgba(255,138,61,0.35)",
           }}
         >
           <View style={{ width: "100%", maxWidth: 520, alignSelf: "center" }}>

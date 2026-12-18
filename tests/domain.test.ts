@@ -18,6 +18,8 @@ import {
   searchMatcher,
   completionLabel,
   completionPercent,
+  summarizeAlbum,
+  searchScorer,
   type Album,
 } from "../src/domain";
 import { inventoryPatch, snapshot } from "../src/inventoryPatch";
@@ -60,12 +62,19 @@ const basket = album("hoops-demo"),
   special = album("special-demo");
 test("pack preview counts new gaps once, including mixed-case and prefixed codes", () => {
   const preview = packPreview(special, { "1": 1 }, "001; a1, A1 1");
-  assert.deepEqual(preview, {
-    input: ["001", "A1", "A1", "1"],
-    fresh: 2,
-    duplicates: 2,
-    invalid: [],
-  });
+  assert.deepEqual(preview.input, ["001", "A1", "A1", "1"]);
+  assert.equal(preview.fresh, 2);
+  assert.equal(preview.duplicates, 2);
+  assert.deepEqual(preview.invalid, []);
+  assert.deepEqual(
+    preview.entries.map((e) => [e.code, e.count, e.fresh]),
+    [
+      ["001", 1, true],
+      ["A1", 2, true],
+      ["1", 1, false],
+    ],
+  );
+  assert.ok(preview.entries.every((e) => typeof e.name === "string"));
   assert.deepEqual(packPreview(basket, {}, "001 428 428").invalid, [
     "001",
     "428",
@@ -894,11 +903,135 @@ test("public sticker search finds numbers and accented names and caps the list",
   assert.deepEqual(searchAlbum(album, "zzzzqq", 24), {
     stickers: [],
     hidden: 0,
+    total: 0,
   });
-  assert.deepEqual(searchAlbum(album, "   ", 24), { stickers: [], hidden: 0 });
+  assert.deepEqual(searchAlbum(album, "   ", 24), {
+    stickers: [],
+    hidden: 0,
+    total: 0,
+  });
   // Long result lists are capped and report how many were left out.
   const capped = searchAlbum(album, "a", 24);
   assert.equal(capped.stickers.length, 24);
   assert.ok(capped.hidden > 0);
   assert.equal(searchAlbum(album, "a", 100000).hidden, 0);
+});
+
+import { shareList, albumUrl } from "../src/shareList";
+test("summarizeAlbum is the one counts model for base, Extra and spares", () => {
+  const euro = album("euroleague-2026-27");
+  const stock = { "001": 1, "002": 3, "469": 2, "489": 1 };
+  assert.deepEqual(summarizeAlbum(euro, stock), {
+    base: { owned: 2, total: 468, missing: 466 },
+    extra: { owned: 2, total: 40, missing: 38 },
+    owned: 4,
+    missing: 504,
+    duplicateCodes: 2,
+    spareCopies: 3,
+    percent: 0,
+    complete: false,
+  });
+  const full = Object.fromEntries(euro.baseCodes.map((c) => [c, 1]));
+  const done = summarizeAlbum(euro, full);
+  assert.equal(done.percent, 100);
+  assert.equal(done.complete, true);
+  assert.equal(done.base.missing, 0);
+  // Extra alone never completes the album.
+  const extraOnly = Object.fromEntries(euro.extraCodes.map((c) => [c, 1]));
+  assert.equal(summarizeAlbum(euro, extraOnly).complete, false);
+  assert.equal(summarizeAlbum(euro, extraOnly).percent, 0);
+});
+
+test("shareList splits missing, Extra rarity and duplicates in el and en", () => {
+  const euro = album("euroleague-2026-27");
+  const stock = { "001": 1, "002": 3, "469": 2 };
+  const el = shareList(euro, stock, "el");
+  assert.match(el, /Tradio · Panini Euroleague 2026-2027/);
+  assert.match(el, /Πρόοδος: 2\/468 \+ 1\/40 Έξτρα \(0%\)/);
+  assert.match(el, /Μου λείπουν \(466\): 003, 004/);
+  assert.match(el, /Έξτρα που λείπουν · rare \(19\): 470/);
+  assert.match(el, /Έξτρα που λείπουν · super rare \(20\): 489/);
+  assert.match(
+    el,
+    /Διπλά για ανταλλαγή \(2 κωδικοί, 3 διπλά αντίτυπα\): 002 ×2, 469 ×1/,
+  );
+  assert.ok(el.endsWith("https://tradio.gr/albums/euroleague-2026-27/"));
+  const en = shareList(euro, stock, "en");
+  assert.match(en, /Missing \(466\)/);
+  assert.match(en, /Extra missing · super rare \(20\)/);
+  assert.match(en, /Duplicates to swap \(2 codes, 3 spare copies\)/);
+  assert.ok(en.endsWith("https://tradio.gr/en/albums/euroleague-2026-27/"));
+  assert.equal(
+    albumUrl(euro, "el"),
+    "https://tradio.gr/albums/euroleague-2026-27/",
+  );
+  const full = Object.fromEntries(euro.codes.map((c) => [c, 1]));
+  assert.match(shareList(euro, full, "el"), /Πλήρες άλμπουμ/);
+  assert.match(shareList(euro, full, "el"), /Μου λείπουν \(0\): κανένα/);
+});
+
+test("bulk parser: partial ranges, dashes, slashes, quantities, labels", () => {
+  const euro = album("euroleague-2026-27");
+  const partial = parseCodes(euro, "460-520");
+  assert.equal(partial.codes.length, 49);
+  assert.equal(partial.codes[0], "460");
+  assert.equal(partial.codes.at(-1), "508");
+  assert.deepEqual(partial.invalid, ["509-520"]);
+  assert.deepEqual(parseCodes(euro, "1–3").codes, ["001", "002", "003"]);
+  assert.deepEqual(parseCodes(euro, "1/5/12").codes, ["001", "005", "012"]);
+  assert.deepEqual(parseCodes(euro, "12x3, 5 x2, 7×2").codes, [
+    "012",
+    "012",
+    "012",
+    "005",
+    "005",
+    "007",
+    "007",
+  ]);
+  assert.deepEqual(parseCodes(euro, "12x0").invalid, ["12X0"]);
+  const wc = album("fifa-world-cup-2026");
+  assert.deepEqual(parseCodes(wc, "MEX 3x2").codes, ["MEX 3", "MEX 3"]);
+  assert.deepEqual(parseCodes(wc, "MEX 18-25").invalid, ["MEX 21-25"]);
+  // Labelled pastes, including a shared Tradio list, parse as codes only.
+  assert.deepEqual(parseCodes(euro, "Missing: 1, 5\nDuplicates: 12 ×2").codes, [
+    "001",
+    "005",
+    "012",
+    "012",
+  ]);
+  const shared = shareList(euro, { "001": 1, "002": 3 }, "el");
+  const reparsed = parseCodes(euro, shared);
+  assert.deepEqual(reparsed.invalid, []);
+  assert.ok(reparsed.codes.includes("003"));
+  assert.equal(reparsed.codes.filter((c) => c === "002").length, 2);
+});
+
+test("search: token-AND, Greek names and ranking", () => {
+  const euro = album("euroleague-2025-26");
+  const codes = (query: string) =>
+    searchAlbum(euro, query, 24).stickers.map((st) => st.code);
+  // Greek, Greeklish and Latin spellings of the same names meet.
+  for (const query of ["Σλούκας", "Sloukas", "sloukas"])
+    assert.ok(codes(query).includes("269"), query);
+  for (const query of ["Μπαρτζώκας", "Bartzokas", "Mpartzokas"])
+    assert.ok(codes(query).includes("249"), query);
+  for (const query of ["Βεζένκοφ", "Vezenkov", "Vezenkof"])
+    assert.ok(codes(query).includes("258"), query);
+  const scorer = searchScorer("Djordjevic")!;
+  assert.notEqual(scorer(["001"], ["Aleksandar Đorđević"]), null);
+  assert.notEqual(searchScorer("Đorđević")!(["001"], ["Djordjevic"]), null);
+  // Reversed tokens still match; an unrelated token blocks the match.
+  assert.ok(codes("Sloukas Kostas").includes("269"));
+  assert.ok(codes("Kostas Sloukas").includes("269"));
+  assert.deepEqual(codes("Sloukas Bartzokas"), []);
+  // Ranking: exact code, then name prefix, then substring.
+  assert.equal(codes("269")[0], "269");
+  const ranked = searchAlbum(euro, "vezenkov", 24).stickers;
+  assert.ok(ranked.length >= 3);
+  assert.ok(ranked.every((st) => st.name.includes("Vezenkov")));
+  const score = searchScorer("larkin")!;
+  assert.ok(
+    score(["046"], ["Shane Larkin"])! < score(["001"], ["Shanelarkin"])!,
+  );
+  assert.equal(searchScorer("269")!(["269"], ["Kostas Sloukas"]), 0);
 });

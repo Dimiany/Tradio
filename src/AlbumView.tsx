@@ -10,23 +10,27 @@ import {
   View,
   type PressableStateCallbackType,
 } from "react-native";
-import { searchMatcher, type Album, type Stock, type Sticker } from "./domain";
+import {
+  searchScorer,
+  summarizeAlbum,
+  type Album,
+  type Stock,
+  type Sticker,
+} from "./domain";
+import { ShareListButton } from "./ShareList";
 import type { Language, Strings } from "./copy";
 import { Select } from "./Select";
 import { pageIndex, swipeStep } from "./albumPages";
 import { albumCopy } from "./albumCopy";
 import { resolveCode } from "./preview";
-import { styles as s, theme } from "./styles";
+import { paper, printShadow, radius, styles as s, theme } from "./styles";
+import { Perforation, SlotStrip, StickerSlot } from "./paper";
 import { Button, Icon } from "./ui";
 
 export type Filter = "all" | "owned" | "duplicates" | "missing";
 type Copy = (typeof albumCopy)[Language];
 
-const tone = {
-  haveBg: "rgba(126,226,184,0.14)",
-  haveEdge: "rgba(126,226,184,0.6)",
-  focus: "#8fb4ff",
-};
+const tone = { focus: "#9db4d0" };
 // The focus ring is for keyboard users. A tap also focuses the tile on the
 // web, and the ring then stayed on the last sticker touched.
 let keyboard = false;
@@ -95,8 +99,8 @@ export function AlbumView({
     if (ok !== false) setQuery((value) => (value === query ? "" : value));
   }
   const [width, setWidth] = useState(0);
-  const matches = searchMatcher(query.trim());
-  const q = matches !== null;
+  const scorer = searchScorer(query.trim());
+  const q = scorer !== null;
   const browsing = !q && filter === "all";
   const sections = album.sections;
   const current = sections[page];
@@ -165,17 +169,13 @@ export function AlbumView({
       start.current = null;
     },
   };
-  const totals = useMemo(() => {
-    let owned = 0,
-      spares = 0,
-      doubles = 0;
-    for (const code of album.codes) {
-      const n = stock[code] ?? 0;
-      if (n) owned++;
-      if (n > 1) (doubles++, (spares += n - 1));
-    }
-    return { owned, spares, doubles, missing: album.codes.length - owned };
-  }, [album, stock]);
+  const summary = useMemo(() => summarizeAlbum(album, stock), [album, stock]);
+  const totals = {
+    owned: summary.owned,
+    spares: summary.spareCopies,
+    doubles: summary.duplicateCodes,
+    missing: summary.missing,
+  };
   const passes = (code: string) => {
     const n = stock[code] ?? 0;
     return filter === "all"
@@ -208,64 +208,75 @@ export function AlbumView({
             if (!busy) void adjust([code], 1);
           }}
           style={(state) => [
-            {
-              minHeight: 100,
-              borderRadius: 14,
-              borderWidth: 1,
-              padding: 8,
-              paddingRight: n ? 30 : 8,
-              gap: 2,
-              backgroundColor: n ? tone.haveBg : "transparent",
-              borderColor: n ? tone.haveEdge : theme.brandLine,
-              borderStyle: n ? "solid" : "dashed",
-            },
             state.pressed && { opacity: 0.7 },
             focusRing(state) as object,
           ]}
         >
-          <Text style={{ fontSize: 15, fontWeight: "800", color: theme.ink }}>
-            {code}
-          </Text>
-          {!!name && (
-            <Text
-              numberOfLines={2}
-              style={{ fontSize: 12.5, lineHeight: 16, color: theme.ink }}
-            >
-              {name}
-            </Text>
-          )}
-          {!!team && (
-            <Text
-              numberOfLines={1}
-              style={{ fontSize: 11.5, lineHeight: 15, color: theme.muted }}
-            >
-              {team}
-            </Text>
-          )}
-          <Text
+          <StickerSlot
+            state={n > 1 ? "spare" : n ? "have" : "missing"}
+            spare={n > 1 ? n - 1 : 0}
             style={{
-              marginTop: "auto",
-              fontSize: 12,
-              lineHeight: 15,
-              fontWeight: "700",
-              color: n ? theme.limeInk : theme.muted,
+              minHeight: 104,
+              padding: 8,
+              paddingRight: n ? 30 : 8,
+              gap: 2,
             }}
           >
-            {n ? "✓ " : ""}
-            {state}
-          </Text>
-          {n > 1 && (
             <Text
               style={{
+                fontSize: 16,
+                fontWeight: "800",
+                letterSpacing: 0.2,
+                color: n ? paper.ink : paper.faint,
+              }}
+            >
+              {code}
+            </Text>
+            {!!name && (
+              <Text
+                numberOfLines={2}
+                style={{
+                  fontSize: 12.5,
+                  lineHeight: 16,
+                  color: n ? paper.ink : paper.muted,
+                }}
+              >
+                {name}
+              </Text>
+            )}
+            {!!team && (
+              <Text
+                numberOfLines={1}
+                style={{ fontSize: 11.5, lineHeight: 15, color: paper.muted }}
+              >
+                {team}
+              </Text>
+            )}
+            <Text
+              style={{
+                marginTop: "auto",
                 fontSize: 12,
                 lineHeight: 15,
                 fontWeight: "700",
-                color: theme.limeInk,
+                color: n ? paper.mintInk : paper.faint,
               }}
             >
-              {a.spare(n - 1)}
+              {n ? "✓ " : ""}
+              {state}
             </Text>
-          )}
+            {n > 1 && (
+              <Text
+                style={{
+                  fontSize: 12,
+                  lineHeight: 15,
+                  fontWeight: "700",
+                  color: paper.coralInk,
+                }}
+              >
+                {a.spare(n - 1)}
+              </Text>
+            )}
+          </StickerSlot>
         </Pressable>
         {n > 0 && (
           <Pressable
@@ -283,9 +294,9 @@ export function AlbumView({
                 width: 26,
                 height: 26,
                 borderRadius: 13,
-                backgroundColor: theme.solidStrong,
+                backgroundColor: paper.bright,
                 borderWidth: 1,
-                borderColor: tone.haveEdge,
+                borderColor: paper.dash,
                 alignItems: "center",
                 justifyContent: "center",
               },
@@ -298,7 +309,7 @@ export function AlbumView({
                 fontSize: 17,
                 lineHeight: 19,
                 fontWeight: "700",
-                color: theme.ink,
+                color: paper.ink,
               }}
             >
               −
@@ -329,47 +340,38 @@ export function AlbumView({
           s.button,
           {
             minWidth: 44,
+            backgroundColor: paper.bright,
+            borderColor: paper.dash,
             opacity: disabled ? 0.35 : state.pressed ? 0.7 : 1,
           },
           focusRing(state) as object,
         ]}
       >
-        <Icon name={step < 0 ? "left" : "right"} color={theme.ink} />
+        <Icon name={step < 0 ? "left" : "right"} color={paper.ink} />
       </Pressable>
     );
   }
   const progress = (owned: number, total: number) => (
-    <View
-      style={{
-        height: 6,
-        borderRadius: 3,
-        backgroundColor: theme.line,
-        overflow: "hidden",
-        flex: 1,
-        minWidth: 32,
-      }}
-    >
-      <View
-        style={{
-          width: `${total ? (owned * 100) / total : 0}%`,
-          height: "100%",
-          backgroundColor: theme.limeInk,
-        }}
-      />
-    </View>
+    <SlotStrip percent={total ? (owned * 100) / total : 0} slots={16} />
   );
 
   // Search runs across the whole album: number, name, team and section.
   const found = !browsing
-    ? album.stickers.filter((st) => {
-        if (!passes(st.code)) return false;
-        if (!matches || st.code === exact) return true;
-        const section = album.sections.find((x) => x.key === st.section);
-        return matches!(
-          [st.code, st.code.replace(/\s/g, "")],
-          [st.name, st.team, section?.en ?? "", section?.el ?? ""],
-        );
-      })
+    ? album.stickers
+        .map((st, index) => {
+          if (!passes(st.code)) return null;
+          if (!scorer) return { st, index, score: 0 };
+          if (st.code === exact) return { st, index, score: -1 };
+          const section = album.sections.find((x) => x.key === st.section);
+          const score = scorer(
+            [st.code, st.code.replace(/\s/g, "")],
+            [st.name, st.team, section?.en ?? "", section?.el ?? ""],
+          );
+          return score === null ? null : { st, index, score };
+        })
+        .filter((row) => row !== null)
+        .sort((a, b) => a.score - b.score || a.index - b.index)
+        .map((row) => row.st)
     : [];
 
   const filters: [Filter, string, number][] = [
@@ -379,93 +381,22 @@ export function AlbumView({
     ["duplicates", t.duplicates, totals.doubles],
   ];
 
+  const sheet = {
+    backgroundColor: paper.sheet,
+    borderRadius: radius.sheet,
+    borderWidth: 1,
+    borderColor: paper.line,
+    padding: compact ? 12 : 16,
+    gap: 12,
+    ...printShadow,
+  } as const;
   return (
     <View
       style={{ gap: compact ? 8 : 14 }}
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width - 26)}
+      onLayout={(e) =>
+        setWidth(e.nativeEvent.layout.width - (compact ? 26 : 34))
+      }
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-        {!!q && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={a.clearSearch + " " + query.trim()}
-            onPress={() => setQuery("")}
-            style={(state) => [
-              s.pill,
-              {
-                maxWidth: "42%",
-                minHeight: 40,
-                backgroundColor: theme.brandSoft,
-              },
-              focusRing(state) as object,
-            ]}
-          >
-            <Text style={s.strong}>🔍</Text>
-            <Text numberOfLines={1} style={[s.strong, { flexShrink: 1 }]}>
-              {query.trim()}
-            </Text>
-            <Text style={s.strong}>✕</Text>
-          </Pressable>
-        )}
-        <ScrollView
-          horizontal
-          ref={strip}
-          onLayout={(e) => setStripWidth(e.nativeEvent.layout.width)}
-          keyboardShouldPersistTaps="handled"
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 6, padding: 2 }}
-          accessibilityRole="tablist"
-        >
-          {filters.map(([f, name, n]) => (
-            <Pressable
-              key={f}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: filter === f }}
-              aria-selected={filter === f}
-              accessibilityLabel={`${name} ${n}`}
-              onLayout={(e) => {
-                const { x } = e.nativeEvent.layout;
-                setPositions((prev) =>
-                  prev[f] === x ? prev : { ...prev, [f]: x },
-                );
-              }}
-              onPress={() => setFilter(f)}
-              style={(state) => [
-                {
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 6,
-                  minHeight: 40,
-                  paddingHorizontal: 12,
-                  borderRadius: 20,
-                  borderWidth: 1,
-                  borderColor: filter === f ? theme.ctaTo : theme.line,
-                  backgroundColor: filter === f ? theme.ctaMid : theme.surface,
-                },
-                focusRing(state) as object,
-              ]}
-            >
-              <Text
-                style={{
-                  fontSize: 14,
-                  fontWeight: "600",
-                  color: filter === f ? theme.onCta : theme.ink,
-                }}
-              >
-                {name}
-              </Text>
-              <Text
-                style={{
-                  fontSize: 13,
-                  color: filter === f ? theme.onCta : theme.muted,
-                }}
-              >
-                {n}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-      </View>
       <View style={{ flexDirection: "row", gap: 8 }}>
         <TextInput
           accessibilityLabel={a.search}
@@ -503,9 +434,116 @@ export function AlbumView({
       {!exact && /[,;]|\d\s*-\s*\d/.test(query) && (
         <Text style={s.muted}>{a.bulk}</Text>
       )}
+      <ShareListButton album={album} stock={stock} lang={lang} t={t} />
+      {/* Index tabs on the album sheet: the open tab is paper, the rest navy. */}
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "flex-end",
+          gap: 6,
+          marginBottom: -(compact ? 8 : 14) - 1,
+          paddingHorizontal: 10,
+          zIndex: 1,
+        }}
+      >
+        {!!q && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={a.clearSearch + " " + query.trim()}
+            onPress={() => setQuery("")}
+            style={(state) => [
+              s.pill,
+              {
+                maxWidth: "42%",
+                minHeight: 40,
+                marginBottom: 4,
+                backgroundColor: theme.orangeSoft,
+                borderColor: theme.orange,
+              },
+              focusRing(state) as object,
+            ]}
+          >
+            <Text style={s.strong}>🔍</Text>
+            <Text numberOfLines={1} style={[s.strong, { flexShrink: 1 }]}>
+              {query.trim()}
+            </Text>
+            <Text style={s.strong}>✕</Text>
+          </Pressable>
+        )}
+        <ScrollView
+          horizontal
+          ref={strip}
+          onLayout={(e) => setStripWidth(e.nativeEvent.layout.width)}
+          keyboardShouldPersistTaps="handled"
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 4, paddingTop: 2 }}
+          accessibilityRole="tablist"
+        >
+          {filters.map(([f, name, n]) => {
+            const on = filter === f;
+            return (
+              <Pressable
+                key={f}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+                aria-selected={on}
+                accessibilityLabel={`${name} ${n}`}
+                onLayout={(e) => {
+                  const { x } = e.nativeEvent.layout;
+                  setPositions((prev) =>
+                    prev[f] === x ? prev : { ...prev, [f]: x },
+                  );
+                }}
+                onPress={() => setFilter(f)}
+                style={(state) => [
+                  {
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 6,
+                    minHeight: 42,
+                    paddingHorizontal: 13,
+                    borderTopLeftRadius: 9,
+                    borderTopRightRadius: 9,
+                    borderWidth: 1,
+                    borderBottomWidth: 0,
+                    borderColor: on ? paper.line : theme.line,
+                    borderTopWidth: on ? 3 : 1,
+                    borderTopColor: on ? paper.orangeBright : theme.line,
+                    backgroundColor: on ? paper.sheet : theme.surfaceStrong,
+                  },
+                  focusRing(state) as object,
+                ]}
+              >
+                <Text
+                  style={{
+                    fontSize: 14,
+                    fontWeight: on ? "800" : "600",
+                    color: on ? paper.ink : theme.ink,
+                  }}
+                >
+                  {name}
+                </Text>
+                <Text
+                  style={{
+                    fontSize: 13,
+                    fontWeight: "700",
+                    color: on ? paper.orange : theme.muted,
+                  }}
+                >
+                  {n}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
       {!browsing ? (
-        <View style={{ gap: 10 }}>
-          <Text accessibilityLiveRegion="polite" style={s.muted}>
+        <View style={sheet}>
+          <Perforation count={compact ? 18 : 34} />
+          <Text
+            accessibilityLiveRegion="polite"
+            style={{ color: paper.muted, fontSize: 14, lineHeight: 21 }}
+          >
             {found.length
               ? a.results(found.length)
               : a.noMatch(a.empty[filter], query.trim())}
@@ -517,18 +555,17 @@ export function AlbumView({
         </View>
       ) : (
         <View style={{ gap: 8 }}>
-          {!compact && totals.owned === 0 && filter === "all" && (
-            <Text style={s.muted}>{a.tip}</Text>
-          )}
           {current && (
-            <View
-              style={[
-                s.tile,
-                { gap: 12, alignItems: "stretch", paddingHorizontal: 12 },
-              ]}
-            >
+            <View style={sheet}>
+              <Perforation count={compact ? 18 : 34} />
+              {!compact && totals.owned === 0 && filter === "all" && (
+                <Text style={{ color: paper.muted, fontSize: 14 }}>
+                  {a.tip}
+                </Text>
+              )}
               <Select
                 label={a.sections}
+                tone="paper"
                 value={String(page)}
                 onChange={(value) => jump(Number(value))}
                 options={sections.map((section, i) => ({
@@ -542,7 +579,12 @@ export function AlbumView({
                   <View style={{ flex: 1, gap: 8 }}>
                     <Text
                       accessibilityLiveRegion="polite"
-                      style={[s.strong, { textAlign: "center" }]}
+                      style={{
+                        textAlign: "center",
+                        color: paper.ink,
+                        fontSize: 15,
+                        fontWeight: "700",
+                      }}
                     >
                       {a.position(page + 1, sections.length)} · {owned}/
                       {current.codes.length}

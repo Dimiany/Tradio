@@ -5,13 +5,14 @@ export {
   albumTitle,
   completionLabel,
   completionPercent,
+  summarizeAlbum,
   shelf,
   findAlbum,
   defaultAlbum,
   catalogue,
   upcoming,
 } from "./catalogue";
-export type { Album, Section, Sticker, Kind } from "./catalogue";
+export type { Album, AlbumSummary, Section, Sticker, Kind } from "./catalogue";
 export type Stock = Readonly<Record<string, number>>;
 export type Library = Readonly<Record<string, Stock>>;
 
@@ -147,37 +148,95 @@ export function foldPlain(value: string) {
  * `searchMatcher`, which also limits where the fuzzy form may match).
  */
 export function foldSearch(value: string) {
-  return foldPlain(value)
-    .replace(/ch/g, "h")
-    .replace(/y/g, "i")
-    .replace(/mp|mb/g, "b")
-    .replace(/nt|nd/g, "d")
-    .replace(/gk|gg/g, "g")
-    .replace(/ts/g, "c")
-    .replace(/c/g, "k")
-    .replace(/dj/g, "d");
+  return (
+    foldPlain(value)
+      .replace(/ch/g, "h")
+      .replace(/y/g, "i")
+      .replace(/mp|mb/g, "b")
+      .replace(/nt|nd/g, "d")
+      .replace(/gk|gg/g, "g")
+      .replace(/ts/g, "c")
+      .replace(/c/g, "k")
+      .replace(/dj/g, "d")
+      // ου is "ou" in print but often "u" in Greeklish (Σλούκας / Slukas),
+      // and φ is "f" in print but "v" in many Latin spellings (Βεζένκοφ /
+      // Vezenkov). Folding both spellings together lets them meet.
+      .replace(/ou/g, "u")
+      .replace(/ph/g, "f")
+      .replace(/f/g, "v")
+  );
 }
 
 /** Shortest query (after plain folding) that may use the fuzzy rules. */
 export const fuzzyMinLength = 4;
 
 /**
- * Album search predicate, or null for an empty query. A sticker matches when
- * the plain-folded query is inside any field (codes included), as before, or,
- * for queries of at least `fuzzyMinLength` characters, when the fuzzy-folded
- * query starts a word of a name field. Codes are never matched fuzzily and the
- * fuzzy form never matches in the middle of a word, which keeps short queries
+ * Ranked album search, or null for an empty query. Every query token must
+ * match (token-AND, so "Sloukas Kostas" and "Kostas Sloukas" both work):
+ * a token matches plainly inside a name/team/section field, as a whole part
+ * of a printed code ("MEX 3" never matches "MEX 13"), or, for tokens of at
+ * least `fuzzyMinLength` characters, when its Greeklish-folded form starts
+ * a word of a name field. Codes are never matched fuzzily and the fuzzy
+ * form never matches in the middle of a word, which keeps short queries
  * such as "ant" or "ts" from matching most of the album.
+ *
+ * The score ranks exact code first, then code, name word-prefix, name
+ * substring, secondary fields and fuzzy matches last; lower is better and
+ * null means no match. `names[0]` is the sticker name, the rest are team
+ * and section titles.
  */
-export function searchMatcher(query: string) {
+export function searchScorer(query: string) {
   const plain = foldPlain(query);
   if (!plain) return null;
-  const fuzzy = plain.length >= fuzzyMinLength ? ` ${foldSearch(query)}` : null;
+  const tokens = plain.split(" ");
+  const fuzzyTokens = tokens.map((token) =>
+    token.length >= fuzzyMinLength ? foldSearch(token) : null,
+  );
+  const compact = plain.replace(/ /g, "");
+  return (
+    codes: readonly string[],
+    names: readonly string[],
+  ): number | null => {
+    const foldedCodes = codes.map(foldPlain);
+    if (foldedCodes.some((c) => c === plain || c.replace(/ /g, "") === compact))
+      return 0;
+    const foldedNames = names.map(foldPlain);
+    const fuzzyNames = names.map(foldSearch);
+    let score = 0;
+    for (let i = 0; i < tokens.length; i++) {
+      const token = tokens[i] as string;
+      const fuzzy = fuzzyTokens[i];
+      let best: number | null = null;
+      const consider = (tier: number) => {
+        if (best === null || tier < best) best = tier;
+      };
+      for (const code of foldedCodes) {
+        if (code === token || code.split(" ").includes(token)) consider(10);
+        else if (tokens.length === 1 && code.includes(token)) consider(12);
+        else if (code.startsWith(token)) consider(14);
+      }
+      foldedNames.forEach((field, index) => {
+        if (!field) return;
+        const primary = index === 0;
+        if (` ${field}`.includes(` ${token}`)) consider(primary ? 20 : 40);
+        else if (field.includes(token)) consider(primary ? 30 : 50);
+        else if (
+          fuzzy !== null &&
+          ` ${fuzzyNames[index]}`.includes(` ${fuzzy}`)
+        )
+          consider(primary ? 60 : 70);
+      });
+      if (best === null) return null;
+      score += best;
+    }
+    return score;
+  };
+}
+
+/** Boolean form of `searchScorer`, or null for an empty query. */
+export function searchMatcher(query: string) {
+  const scorer = searchScorer(query);
+  if (!scorer) return null;
   return (codes: readonly string[], names: readonly string[]) =>
-    codes.some((v) => foldPlain(v).includes(plain)) ||
-    names.some(
-      (v) =>
-        foldPlain(v).includes(plain) ||
-        (fuzzy !== null && ` ${foldSearch(v)}`.includes(fuzzy)),
-    );
+    scorer(codes, names) !== null;
 }

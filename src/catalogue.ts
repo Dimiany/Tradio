@@ -138,6 +138,65 @@ export function seasonLabel(season: string) {
   return /^\d{4}(-\d{4})?$/.test(season) ? season : "";
 }
 
+export interface AlbumSummary {
+  /** Album stickers proper: completion is measured on these alone. */
+  base: { owned: number; total: number; missing: number };
+  /** Extra variants, tracked separately so they never inflate completion. */
+  extra: { owned: number; total: number; missing: number };
+  /** Distinct codes owned / missing across base + Extra (album browsing). */
+  owned: number;
+  missing: number;
+  /** Distinct codes with at least one spare copy. */
+  duplicateCodes: number;
+  /** Spare copies in total: sum of (copies - 1) over owned codes. */
+  spareCopies: number;
+  /** Base completion, floored; 100 only at base.owned === base.total. */
+  percent: number;
+  complete: boolean;
+}
+
+/**
+ * The one counts model every screen reads, so the hero, the shelf, the
+ * album filters and the header can never disagree about an album.
+ */
+export function summarizeAlbum(
+  album: Album,
+  stock: Readonly<Record<string, number>>,
+): AlbumSummary {
+  const count = (codes: readonly string[]) =>
+    codes.filter((c) => (stock[c] ?? 0) > 0).length;
+  const baseOwned = count(album.baseCodes);
+  const extraOwned = count(album.extraCodes);
+  let duplicateCodes = 0;
+  let spareCopies = 0;
+  for (const code of album.codes) {
+    const n = stock[code] ?? 0;
+    if (n > 1) {
+      duplicateCodes++;
+      spareCopies += n - 1;
+    }
+  }
+  const baseTotal = album.baseCodes.length;
+  return {
+    base: {
+      owned: baseOwned,
+      total: baseTotal,
+      missing: baseTotal - baseOwned,
+    },
+    extra: {
+      owned: extraOwned,
+      total: album.extraCodes.length,
+      missing: album.extraCodes.length - extraOwned,
+    },
+    owned: baseOwned + extraOwned,
+    missing: album.codes.length - baseOwned - extraOwned,
+    duplicateCodes,
+    spareCopies,
+    percent: baseTotal ? Math.floor((baseOwned * 100) / baseTotal) : 0,
+    complete: baseTotal > 0 && baseOwned === baseTotal,
+  };
+}
+
 /** "313 / 468 + 12/40 <extraTag>" — Extra variants never inflate album completion. */
 export function completionLabel(
   album: Album,
@@ -145,17 +204,14 @@ export function completionLabel(
   /** Translated word for the Extra variants, e.g. "Extra" / "Έξτρα". */
   extraTag: string,
 ) {
-  const owned = album.baseCodes.filter((c) => stock[c]).length;
-  const extra = album.extraCodes.filter((c) => stock[c]).length;
-  return album.extraCodes.length
-    ? `${owned} / ${album.baseCodes.length} + ${extra}/${album.extraCodes.length} ${extraTag}`
-    : `${owned} / ${album.baseCodes.length}`;
+  const { base, extra } = summarizeAlbum(album, stock);
+  return extra.total
+    ? `${base.owned} / ${base.total} + ${extra.owned}/${extra.total} ${extraTag}`
+    : `${base.owned} / ${base.total}`;
 }
 export function completionPercent(
   album: Album,
   stock: Readonly<Record<string, number>>,
 ) {
-  if (!album.baseCodes.length) return 0;
-  const owned = album.baseCodes.filter((c) => stock[c]).length;
-  return Math.floor((owned * 100) / album.baseCodes.length);
+  return summarizeAlbum(album, stock).percent;
 }

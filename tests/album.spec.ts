@@ -146,7 +146,9 @@ test("follow, confirm removal and recover stock at 320px", async ({ page }) => {
   const title = "Sample special edition 2026";
   await button("Add album").press("Enter");
   await button("Follow Panini Euroleague 2026-2027").click();
-  await expect(page.getByText("0 / 508").first()).toBeVisible();
+  await expect(
+    page.getByText("0 / 468 + 0/40 Extra · 0%").first(),
+  ).toBeVisible();
   await button("Add album").click();
   await button("Follow " + title).press("Enter");
   await button(title).click();
@@ -194,7 +196,7 @@ test("a single-album shelf and an empty shelf survive reload in Greek", async ({
     await expect(button("Προσθήκη άλμπουμ")).toBeVisible();
   };
   await remove("2026");
-  await expect(page.getByText("0 / 508").first()).toBeVisible();
+  await expect(page.getByText(/0 \/ 468 \+ 0\/40 Έξτρα/).first()).toBeVisible();
   await remove("2027");
   await expect(button(/^Αφαίρεση /)).toHaveCount(0);
   await button("Προσθήκη άλμπουμ").click();
@@ -319,3 +321,28 @@ for (const [width, height] of [
     });
   }
 }
+
+test("tile changes offer undo and the missing list copies to the clipboard", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: undefined });
+  });
+  await page.setViewportSize({ width: 375, height: 820 });
+  await page.goto("/en/#albums");
+  const button = (name: string | RegExp) =>
+    page.getByRole("button", { name, exact: typeof name === "string" }).first();
+  await button(/^00,/).click();
+  await expect(page.getByText("1 / 980")).toBeVisible();
+  await expect(page.getByText("Change saved")).toBeVisible();
+  await button("Undo").click();
+  await expect(page.getByText("0 / 980")).toBeVisible();
+  await expect(page.getByText("Change undone")).toBeVisible();
+  await button("Share missing & duplicates").click();
+  await expect(page.getByText("List copied")).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain("Missing (980): 00");
+  expect(copied).toContain("https://tradio.gr/en/albums/fifa-world-cup-2026/");
+});

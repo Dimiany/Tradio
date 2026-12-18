@@ -1,69 +1,105 @@
 import { Platform, StyleSheet } from "react-native";
-// App theme: deep navy with frosted glass surfaces, white for primary
-// actions and text, mint for success and coral for duplicates. Text pairings on
-// the navy background are at least 4.5:1. The album keeps its own palette.
+// App theme: a deep ink-navy frame around warm paper album sheets. Navy
+// carries navigation and text on dark; paper (below) carries the album
+// itself — sticker slots, shelf rows and the welcome sheet — with navy ink
+// printed on it. The palette is deliberately sober (owner, 18 Dec 2026):
+// muted burnt orange is the only accent, deep mint means collected and a
+// restrained terracotta means a duplicate. Real album covers provide the
+// colour; the UI does not. No candy gradients, no neon, no cartoon tints.
+// Text pairings are at least 4.5:1 on their surface. No frosted glass:
+// surfaces are solid, corners stay tight and shadows are hard print
+// offsets, like a sheet lying on the table.
 export const theme = {
   // Primary action background and link text. Text on it uses onBrand.
   brand: "#ffffff",
   onBrand: "#0a1424",
-  coral: "#ff8a6b",
-  // Primary CTA gradient: the same gold as the Scan tab (owner, 18 Dec 2026).
-  // Navy text keeps at least 4.5:1 at the darkest stop.
-  ctaFrom: "#a8741a",
-  ctaMid: "#e9c46a",
-  ctaTo: "#b8862b",
-  onCta: "#0a1424",
-  // Welcome sign-up buttons: flat deep orange, white text at 4.5:1 (owner, 18 Dec 2026).
-  signup: "#c2560f",
-  // Bottom Scan tab. The icon has at least 4.5:1 contrast at every stop.
-  goldFrom: "#a8741a",
-  goldMid: "#e9c46a",
-  goldTo: "#b8862b",
-  onGold: "#0a1424",
+  coral: "#e08a5f",
+  // Muted burnt orange: active tabs and accents on navy (6:1 on the frame).
+  orange: "#d97a44",
+  orangeSoft: "rgba(217,122,68,0.14)",
+  // Primary CTA: a near-flat burnt orange (three close stops, no candy
+  // gradient). White text keeps at least 4.9:1 at the lightest stop.
+  ctaFrom: "#9c4711",
+  ctaMid: "#a84e14",
+  ctaTo: "#8f4210",
+  onCta: "#ffffff",
+  // Welcome sign-up buttons: flat burnt orange, white text at 5.6:1.
+  signup: "#a84e14",
+  // Bottom Scan tab: the same burnt orange as the CTA. The white icon has
+  // at least 4.9:1 contrast at every stop.
+  goldFrom: "#9c4711",
+  goldMid: "#b3551a",
+  goldTo: "#8f4210",
+  onGold: "#ffffff",
   // Darkest surface: header, hero and the offline shell.
   brandDark: "#0a1424",
   // Tinted chips and selected rows.
   brandSoft: "rgba(255,255,255,0.09)",
   brandLine: "rgba(255,255,255,0.16)",
   bg: "#0a1424",
-  // Frosted glass: card and raised surfaces, with a brighter top edge.
-  surface: "rgba(255,255,255,0.055)",
-  surfaceStrong: "rgba(255,255,255,0.09)",
-  // Opaque fallbacks where glass would show text through (menus, dialogs).
+  // Solid navy panels on the frame (no translucency, no blur).
+  surface: "#12213c",
+  surfaceStrong: "#1a2c4d",
   solid: "#132038",
   solidStrong: "#1a2a47",
   edgeTop: "rgba(255,255,255,0.26)",
-  field: "rgba(0,0,0,0.25)",
+  field: "#0c1830",
   ink: "#ffffff",
   // Neutral disabled controls: 5.8:1 text on a flat surface (no dimmed gradient).
   disabledBg: "#1f2b40",
   disabledInk: "#9aa8bf",
   muted: "#a9b6cc",
   faint: "#7d8aa3",
-  line: "rgba(255,255,255,0.12)",
+  line: "rgba(255,255,255,0.16)",
   // Neutral notice surface (replaces yellow warnings).
   noticeBg: "rgba(255,255,255,0.07)",
   noticeInk: "#c7d2e4",
-  // Success text on the navy background.
-  limeInk: "#5ee6a8",
-  limeSoft: "rgba(94,230,168,0.14)",
-  danger: "#ff7a8a",
+  // Restrained mint success text on the navy background (8.2:1).
+  limeInk: "#7fb99a",
+  limeSoft: "rgba(127,185,154,0.13)",
+  danger: "#e08a94",
   // Destructive button background with white text (4.5:1).
-  dangerStrong: "#d9344a",
-  dangerSoft: "rgba(255,122,138,0.14)",
-  magenta: "#ff8a6b",
-  magentaSoft: "rgba(255,138,107,0.14)",
+  dangerStrong: "#b03042",
+  dangerSoft: "rgba(224,138,148,0.13)",
+  magenta: "#e08a5f",
+  magentaSoft: "rgba(224,138,95,0.13)",
   // Secondary text on the navy header and hero.
   onDark: "#a9b6cc",
 };
 export const blue = theme.brand,
   ink = theme.ink,
   line = theme.line;
-/** Web-only glass blur. Ignored by native styles. */
-export const glass = {
-  backdropFilter: "blur(24px) saturate(160%)",
-  WebkitBackdropFilter: "blur(24px) saturate(160%)",
-} as unknown as object;
+/**
+ * Warm paper album sheets inside the navy frame. `ink`/`muted` are the print
+ * colours on paper; `dash` is the perforated slot outline. Mint means a
+ * sticker is stuck in, terracotta flags a duplicate, burnt orange accents.
+ */
+export const paper = {
+  sheet: "#f0e7d3",
+  bright: "#f8f2e4",
+  dim: "#e2d5ba",
+  ink: "#17233c",
+  muted: "#5d5542",
+  faint: "#6f6449",
+  line: "#d3c29e",
+  dash: "#9c885c",
+  orange: "#a84e14",
+  orangeBright: "#b3551a",
+  mintBg: "#dfe7dc",
+  mintInk: "#1d5c3d",
+  coralBg: "#ead9c8",
+  coralInk: "#7a3410",
+};
+/** Radius discipline: print corners stay tight; only pills are round. */
+export const radius = { slot: 6, control: 10, card: 12, sheet: 16, pill: 999 };
+/** Hard offset shadow, like a printed sheet lying on the navy frame. */
+export const printShadow = {
+  shadowColor: "#000000",
+  shadowOpacity: 0.45,
+  shadowRadius: 0,
+  shadowOffset: { width: 5, height: 5 },
+  elevation: 6,
+} as const;
 /** Web-only short transitions for hover, press and selection. The global
  * stylesheet turns them off when the system asks for reduced motion. */
 export const motion = {
@@ -72,18 +108,19 @@ export const motion = {
   transitionDuration: "220ms",
   transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)",
 } as unknown as object;
-// Album palette: navy pages, mint for collected, coral for duplicates.
+// Album palette: warm paper pages, deep mint for collected, terracotta
+// for duplicates.
 // Colours only. No third-party marks, logos or artwork.
 export const album = {
-  page: "#0f1d35",
-  pageEdge: "#1f3050",
-  empty: "#152540",
-  emptyEdge: "#2d4066",
-  emptyText: "#a9b6cc",
-  lime: "#7ee2b8",
-  limeEdge: "#4fc995",
-  magenta: "#ff8a6b",
-  magentaEdge: "#ffab94",
+  page: paper.sheet,
+  pageEdge: paper.line,
+  empty: paper.dim,
+  emptyEdge: paper.dash,
+  emptyText: paper.muted,
+  lime: "#8fb8a2",
+  limeEdge: "#3e7c5b",
+  magenta: "#e08a5f",
+  magentaEdge: "#c97a4e",
   // Duplicate counts on the mint tile. Contrast with mint is above 4.5:1.
   red: "#8a1029",
 };
@@ -129,7 +166,7 @@ export const styles = StyleSheet.create({
   },
   button: {
     backgroundColor: theme.surfaceStrong,
-    borderRadius: 12,
+    borderRadius: radius.control,
     paddingHorizontal: 13,
     borderWidth: 1,
     borderColor: line,
@@ -147,30 +184,31 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 0,
     borderWidth: 0,
   },
-  hero: { backgroundColor: album.page, borderRadius: 22, overflow: "hidden" },
+  // The paper sheet: warm album page on the navy frame.
+  hero: {
+    backgroundColor: paper.sheet,
+    borderRadius: radius.sheet,
+    overflow: "hidden",
+    ...printShadow,
+  },
   track: {
-    backgroundColor: album.emptyEdge,
-    borderRadius: 8,
+    backgroundColor: "rgba(23,35,60,0.16)",
+    borderRadius: 4,
     overflow: "hidden",
   },
   card: {
-    borderRadius: 22,
+    borderRadius: radius.card,
     padding: 20,
     backgroundColor: theme.surface,
     borderWidth: 1,
     borderColor: line,
-    borderTopColor: theme.edgeTop,
     gap: 16,
-    shadowColor: "#000",
-    shadowOpacity: 0.35,
-    shadowRadius: 30,
-    shadowOffset: { width: 0, height: 16 },
-    ...glass,
+    ...printShadow,
   },
   badge: {
     width: 44,
     height: 44,
-    borderRadius: 13,
+    borderRadius: radius.control,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -182,11 +220,11 @@ export const styles = StyleSheet.create({
     minHeight: 46,
     paddingVertical: 10,
     borderColor: theme.brandLine,
-    borderRadius: 14,
+    borderRadius: radius.control,
     borderWidth: 1,
   },
   tile: {
-    borderRadius: 18,
+    borderRadius: radius.control,
     backgroundColor: theme.surface,
     borderColor: line,
     borderWidth: 1,
@@ -203,7 +241,7 @@ export const styles = StyleSheet.create({
   },
   numberLabel: { fontWeight: "600", fontSize: 12 },
   header: { backgroundColor: theme.brandDark },
-  // Keep the entire hit area in flow. Only the glass background starts lower.
+  // Keep the entire hit area in flow. Only the solid bar starts lower.
   menu: {
     marginHorizontal: 12,
     marginVertical: 6,
@@ -217,21 +255,21 @@ export const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: "rgba(10,20,36,0.62)",
+    backgroundColor: "#0d1a30",
     borderWidth: 1,
     borderColor: line,
-    borderTopColor: theme.edgeTop,
-    borderRadius: 30,
+    borderTopColor: "rgba(217,122,68,0.5)",
+    borderRadius: 18,
     shadowColor: "#000",
-    shadowOpacity: 0.45,
-    shadowRadius: 30,
-    shadowOffset: { width: 0, height: 12 },
-    ...glass,
+    shadowOpacity: 0.5,
+    shadowRadius: 0,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
   },
   menuTab: {
     flex: 1,
     marginTop: tabOffset,
-    borderRadius: 24,
+    borderRadius: radius.card,
     gap: 3,
     paddingVertical: 7,
   },
@@ -252,7 +290,7 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: theme.goldTo,
     borderWidth: 1,
-    // White means "active" only, so the inactive rim is gold on every edge.
+    // White means "active" only, so the inactive rim is burnt orange.
     borderColor: theme.goldMid,
     shadowColor: theme.goldMid,
     shadowOpacity: 0.25,
@@ -261,10 +299,10 @@ export const styles = StyleSheet.create({
     elevation: 5,
     ...Platform.select({
       web: {
-        // Dark notch keeps the glass bar edge from cutting behind the disc,
-        // then a restrained gold glow and a soft drop shadow.
+        // Dark notch keeps the bar edge from cutting behind the disc,
+        // then a restrained burnt-orange glow and a soft drop shadow.
         boxShadow:
-          "0 0 0 3px rgba(10,20,36,0.92), 0 0 10px rgba(233,196,106,0.25), 0 3px 6px rgba(0,0,0,0.4)",
+          "0 0 0 3px rgba(10,20,36,0.92), 0 0 10px rgba(179,85,26,0.28), 0 3px 6px rgba(0,0,0,0.4)",
       } as object,
       default: {},
     }),
@@ -288,7 +326,7 @@ export const styles = StyleSheet.create({
   nav: {
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 12,
+    borderRadius: radius.control,
     gap: 6,
     paddingVertical: 9,
     minHeight: 44,
@@ -300,10 +338,9 @@ export const styles = StyleSheet.create({
     gap: 5,
     minHeight: 36,
     paddingHorizontal: 10,
-    borderRadius: 18,
+    borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: theme.line,
-    borderTopColor: theme.edgeTop,
     backgroundColor: theme.surface,
   },
   danger: {
@@ -314,11 +351,12 @@ export const styles = StyleSheet.create({
   error: { color: theme.danger, fontWeight: "600" },
   success: { color: theme.limeInk, fontWeight: "600" },
   albumPage: {
-    backgroundColor: album.page,
-    borderColor: album.pageEdge,
+    backgroundColor: paper.sheet,
+    borderColor: paper.line,
     borderWidth: 1,
-    borderRadius: 22,
-    padding: 12,
+    borderRadius: radius.sheet,
+    padding: 14,
+    ...printShadow,
   },
   pageTurn: {
     top: "50%",
@@ -326,9 +364,9 @@ export const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: album.page,
+    backgroundColor: paper.bright,
     borderWidth: 2,
-    borderColor: album.lime,
+    borderColor: paper.orangeBright,
     alignItems: "center",
     justifyContent: "center",
     opacity: 0.92,

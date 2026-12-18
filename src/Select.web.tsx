@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import type { SelectProps } from "./Select";
-import { theme } from "./styles";
+import { paper, theme } from "./styles";
 import { Icon } from "./ui";
 
 /** A real <select>, so phones show their own picker and keyboards work. */
@@ -11,6 +11,7 @@ export function Select({
   options,
   onChange,
   disabled,
+  tone,
 }: SelectProps) {
   const [focused, focus] = useState(false);
   return (
@@ -32,10 +33,10 @@ export function Select({
           fontSize: 16,
           fontFamily:
             '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
-          color: theme.ink,
-          backgroundColor: theme.solid,
-          border: `1px solid ${theme.brandLine}`,
-          borderRadius: 12,
+          color: tone === "paper" ? paper.ink : theme.ink,
+          backgroundColor: tone === "paper" ? paper.bright : theme.solid,
+          border: `1px solid ${tone === "paper" ? paper.dash : theme.brandLine}`,
+          borderRadius: 8,
           cursor: disabled ? "default" : "pointer",
         }}
       >
@@ -46,7 +47,11 @@ export function Select({
         ))}
       </select>
       <View pointerEvents="none" style={{ position: "absolute", right: 14 }}>
-        <Icon name="down" color={theme.muted} size={18} />
+        <Icon
+          name="down"
+          color={tone === "paper" ? paper.muted : theme.muted}
+          size={18}
+        />
       </View>
     </View>
   );

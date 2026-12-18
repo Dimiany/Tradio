@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BackHandler, Platform, Pressable, Text, View } from "react-native";
 import { expo } from "../app.json";
-import { styles as s, theme, glass, motion } from "./styles";
+import { styles as s, theme, motion } from "./styles";
 import { CtaGradient, Icon, Mark } from "./ui";
 import type { Strings } from "./copy";
 
@@ -114,7 +114,7 @@ export function Navigation({
     const active = name === tab;
     const label = t[name];
     const count = name === "chat" && unread > 0 ? unread : 0;
-    const color = active ? theme.ink : theme.muted;
+    const color = active ? theme.orange : theme.muted;
     const tabLabel = (
       <Text
         numberOfLines={compact ? 3 : 1}
@@ -175,14 +175,13 @@ export function Navigation({
             : {
                 paddingHorizontal: 14,
                 flexDirection: "row",
-                borderRadius: 999,
+                borderRadius: 10,
               },
           { borderWidth: 1, borderColor: "transparent", ...motion },
           hovered && !active && { backgroundColor: theme.brandSoft },
           active && {
-            backgroundColor: "rgba(255,255,255,0.13)",
-            borderColor: "rgba(255,255,255,0.14)",
-            borderTopColor: theme.edgeTop,
+            backgroundColor: theme.orangeSoft,
+            borderColor: "rgba(255,138,61,0.45)",
           },
           pressed && { transform: [{ scale: 0.94 }] },
         ]}
@@ -199,7 +198,7 @@ export function Navigation({
                 height: 18,
                 borderRadius: 9,
                 paddingHorizontal: 4,
-                backgroundColor: theme.dangerStrong,
+                backgroundColor: theme.signup,
                 alignItems: "center",
                 justifyContent: "center",
               }}
@@ -219,11 +218,10 @@ export function Navigation({
       style={[
         s.header,
         {
-          borderBottomWidth: 1,
-          borderColor: theme.line,
-          backgroundColor: "rgba(10,20,36,0.72)",
+          borderBottomWidth: 2,
+          borderColor: "rgba(255,138,61,0.35)",
+          backgroundColor: theme.brandDark,
           zIndex: 5,
-          ...glass,
         },
       ]}
     >

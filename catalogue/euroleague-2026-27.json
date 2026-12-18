@@ -223,7 +223,7 @@
       "key": "extra",
       "title": {
         "en": "Extra Stickers",
-        "el": "Extra Stickers"
+        "el": "Έξτρα αυτοκόλλητα"
       }
     }
   ],
@@ -242,6 +242,6 @@
         "note": "Codes 1-468 in 30 groups (EuroLeague, awards, All-EuroLeague, Magic Moments, Final Four, 20 teams of 18, Toon Stars, Euro Insiders Dream Team, Then. Now. Next.). Names are role descriptions (Club Logo, Coach, Player); the team is kept in its own column."
       }
     ],
-    "notes": "Codes 001-468 follow the figurines.gr checklist, zero-padded like the 2025-26 album. Codes 469-508 are slots for the 40 Extra Stickers (20 rare, 20 super rare Toon Star variants per Panini), numbered by us. Player names can replace role descriptions later without changing codes. Spelling 'Euroleague' by owner decision 2026-12-18 (see docs/decisions/2026-12-18-euroleague-spelling.md); source titles above keep their own spelling."
+    "notes": "Codes 001-468 follow the figurines.gr checklist, zero-padded like the 2025-26 album. Sticker names in this catalogue are role descriptions (for example Club Logo, Coach, Player and award/team labels), not player names; the team is kept in its own column. A separately researched named checklist exists but has NOT been imported: it stays out of the catalogue and the database pending owner approval and a recorded provenance for every name. Codes 469-508 are Tradio's own numbering for the 40 Extra Stickers (469-488 rare, 489-508 super rare Toon Star variants per Panini); they are not printed album numbers. Player names can replace role descriptions later without changing codes. Spelling 'Euroleague' by owner decision 2026-12-18 (see docs/decisions/2026-12-18-euroleague-spelling.md); source titles above keep their own spelling."
   }
 }

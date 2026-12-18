@@ -70,8 +70,9 @@ export function Icon({
   );
 }
 // Same artwork as assets/favicon.svg, so the header matches the browser tab.
+// Sober collector mark: a plain paper slot behind a navy foil pack, with the
+// swap arrows in muted burnt orange. No cartoon emblems, no candy foil.
 export function Mark({ size = 38 }: { size?: number }) {
-  const line = "#101b40";
   return (
     <Svg
       width={size}
@@ -80,70 +81,57 @@ export function Mark({ size = 38 }: { size?: number }) {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Defs>
-        <LinearGradient id="tradioFoil" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#ff6b4a" />
-          <Stop offset="0.45" stopColor="#ffb14a" />
-          <Stop offset="0.55" stopColor="#ffd36b" />
-          <Stop offset="1" stopColor="#e8452c" />
-        </LinearGradient>
-      </Defs>
-      <G stroke={line} strokeWidth={3} strokeLinejoin="round">
-        <G transform="rotate(-24 29 28)">
-          <Rect x="12" y="7" width="34" height="43" rx="5" fill="#fffdf8" />
-          <Rect
-            x="17"
-            y="12"
-            width="24"
-            height="28"
-            rx="2"
-            fill="#7ae6c3"
-            stroke="none"
-          />
-          <Path
-            d="m29 14 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"
-            fill={line}
-            stroke="none"
-          />
-        </G>
-        <G transform="rotate(14 60 24)">
-          <Rect x="42" y="3" width="36" height="43" rx="5" fill="#fffdf8" />
-          <Rect
-            x="47"
-            y="8"
-            width="26"
-            height="29"
-            rx="2"
-            fill="#ffc53d"
-            stroke="none"
-          />
-          <Circle cx="60" cy="21" r="10" fill="#ff7747" strokeWidth={2} />
-          <Path
-            d="M50 21h20M60 11v20M53 14q8 7 0 14M67 14q-8 7 0 14"
-            fill="none"
-            strokeWidth={1.6}
-          />
-        </G>
-        <G transform="rotate(-6 48 59)">
-          <Path
-            d="M12 30l9-5 9 6 9-6 9 6 9-6 9 6 9-6 9 5v59H12Z"
-            fill="url(#tradioFoil)"
-            strokeWidth={4}
-          />
-          <Path
-            d="M26 82 54 30l3-2 5 4-27 50Zm15 0 26-49 6-4-27 53Z"
-            fill="#ffffff"
-            opacity={0.3}
-            stroke="none"
-          />
-          <Path d="M14 81h68v6H14Z" fill="#bc381f" stroke="none" />
-          <Path d="M14 81h68" stroke="#ffe093" strokeWidth={2} />
-          <Path
-            d="M25 43h29v-7l17 12-17 12v-7H25ZM71 62H42v-7L25 67l17 12v-7h29Z"
-            fill={line}
-            stroke="none"
-          />
-        </G>
+      <G transform="rotate(-12 32 42)">
+        <Rect
+          x="12"
+          y="12"
+          width="40"
+          height="58"
+          rx="5"
+          fill="#f8f2e4"
+          stroke="#9c885c"
+          strokeWidth={2}
+        />
+        <Rect
+          x="19"
+          y="19"
+          width="26"
+          height="36"
+          rx="3"
+          fill="none"
+          stroke="#9c885c"
+          strokeWidth={1.6}
+          strokeDasharray="4 3"
+        />
+      </G>
+      <G transform="rotate(4 58 52)">
+        <Rect
+          x="34"
+          y="16"
+          width="50"
+          height="70"
+          rx="6"
+          fill="#1a2c4d"
+          stroke="rgba(240,231,211,0.55)"
+          strokeWidth={2}
+        />
+        <Path
+          d="M40 20v6M48 20v6M56 20v6M64 20v6M72 20v6M80 20v6"
+          stroke="rgba(240,231,211,0.35)"
+          strokeWidth={2.4}
+          strokeLinecap="round"
+        />
+        <Circle cx="59" cy="48" r="16" fill="#b3551a" />
+        <Path
+          d="M49 43h17l-5-5M69 53H52l5 5"
+          stroke="#f8f2e4"
+          strokeWidth={3.2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+        <Rect x="34" y="72" width="50" height="9" fill="#f0e7d3" />
+        <Rect x="34" y="72" width="50" height="2.4" fill="#b3551a" />
       </G>
     </Svg>
   );
@@ -292,10 +280,10 @@ export function Button({
         cta && {
           backgroundColor: theme.ctaTo,
           borderColor: theme.ctaTo,
-          shadowColor: theme.ctaTo,
-          shadowOpacity: 0.35,
-          shadowRadius: 18,
-          shadowOffset: { width: 0, height: 8 },
+          shadowColor: "#000000",
+          shadowOpacity: 0.45,
+          shadowRadius: 0,
+          shadowOffset: { width: 4, height: 4 },
         },
         link && s.link,
         colors && {
@@ -353,9 +341,10 @@ export function Notice({ text }: { text: string }) {
         backgroundColor: theme.noticeBg,
         borderWidth: 1,
         borderColor: theme.line,
-        borderTopColor: theme.edgeTop,
+        borderLeftWidth: 4,
+        borderLeftColor: theme.orange,
         padding: 12,
-        borderRadius: 12,
+        borderRadius: 10,
       }}
     >
       <Icon name="info" color={theme.noticeInk} size={18} />

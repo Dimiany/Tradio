@@ -1,6 +1,12 @@
 // Metro single-page export generates the document and hashed bundle URL.
 // Preserve Expo's reset and scripts in both static entry points.
-import { readFileSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
+import {
+  readFileSync,
+  mkdirSync,
+  writeFileSync,
+  existsSync,
+  readdirSync,
+} from "node:fs";
 import { require as load } from "tsx/cjs/api";
 
 const template = readFileSync("dist/index.html", "utf8");
@@ -36,6 +42,8 @@ const labels = {
     back: "Πίσω στο άλμπουμ",
     faq: "Συχνές ερωτήσεις",
     js: "Ενεργοποίησε τη JavaScript για να χρησιμοποιήσεις την εφαρμογή.",
+    disclaimer:
+      "Το Tradio είναι ανεξάρτητο εργαλείο συλλεκτών. Δεν συνδέεται με τον εκδότη του άλμπουμ, τη διοργανώτρια ή τις ομάδες και δεν είναι επίσημη εφαρμογή τους.",
   },
   en: {
     albums: "Albums",
@@ -50,6 +58,8 @@ const labels = {
     back: "Back to the album",
     faq: "Frequently asked questions",
     js: "Enable JavaScript to use the app.",
+    disclaimer:
+      "Tradio is an independent collector tool. It is not affiliated with the album publisher, the league or the teams, and it is not their official app.",
   },
 };
 
@@ -94,7 +104,7 @@ function albumPage(lang, album) {
     return {
       title,
       description: `${title} · ${l.soon}`,
-      body: `<p>${l.soon}</p>`,
+      body: `<p>${l.soon}</p><p>${l.disclaimer}</p>`,
     };
   const edition = [album.publisher, album.season].filter(Boolean).join(" · ");
   const counts = new Map();
@@ -131,7 +141,7 @@ function albumPage(lang, album) {
         },
       ],
     },
-    body: `<p>${escape(edition)}</p><a href="${root(lang)}">${l.track}</a>
+    body: `<p>${escape(edition)}</p><p>${l.disclaimer}</p><a href="${root(lang)}">${l.track}</a>
  <h2>${l.sections}</h2><ul>${sections.join("")}</ul>
  <table><caption><h2>${l.checklist} (${rows.length})</h2></caption>
  <thead><tr><th scope="col">${l.code}</th><th scope="col">${l.name}</th><th scope="col">${l.team}</th></tr></thead>
@@ -214,6 +224,7 @@ function sectionPage(lang, album, section) {
       "@graph": [breadcrumbs(lang, [[albumTitle, albumUrl], [name]])],
     },
     body: `<p><a href="${root(lang)}albums/${album.id}/">${l.back}: ${escape(albumTitle)}</a></p>
+ <p>${l.disclaimer}</p>
  <table><caption><h2>${l.checklist} (${stickers.length})</h2></caption>
  <thead><tr><th scope="col">${l.code}</th><th scope="col">${l.name}</th><th scope="col">${l.team}</th></tr></thead>
  <tbody>${rows.join("\n")}</tbody></table>
@@ -350,4 +361,57 @@ writeFileSync(
 ${sitemap.join("\n")}
 </urlset>
 `,
+);
+
+// Dist guard: every sitemap URL must exist as a page, and the export must
+// stay far below the host file limit. A missing page or a runaway export
+// (for example a section per sticker) fails the build instead of shipping.
+function countFiles(dir) {
+  let total = 0;
+  let html = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      const nested = countFiles(dir + "/" + entry.name);
+      total += nested.total;
+      html += nested.html;
+    } else {
+      total++;
+      if (entry.name.endsWith(".html")) html++;
+    }
+  }
+  return { total, html };
+}
+const expectedPages =
+  2 *
+  (1 + // home
+    2 + // terms, privacy
+    1 + // albums index
+    albums.reduce(
+      (sum, album) =>
+        sum +
+        1 +
+        (album.status === "live"
+          ? album.sections.filter((section) =>
+              album.stickers.some((s) => s.section === section.key),
+            ).length
+          : 0),
+      0,
+    ));
+if (sitemap.length !== expectedPages)
+  throw Error(
+    `SEO page count ${sitemap.length} does not match expected ${expectedPages}`,
+  );
+const dist = countFiles("dist");
+if (dist.html < sitemap.length)
+  throw Error(
+    `dist has ${dist.html} HTML files for ${sitemap.length} sitemap URLs`,
+  );
+if (dist.total > 5000)
+  throw Error(`dist has ${dist.total} files; the guard limit is 5000`);
+if (dist.total > 1000)
+  console.warn(
+    `warning: dist has ${dist.total} files (${dist.html} HTML); check the export size`,
+  );
+console.log(
+  `seo: ${sitemap.length} pages, dist ${dist.total} files (${dist.html} HTML)`,
 );
