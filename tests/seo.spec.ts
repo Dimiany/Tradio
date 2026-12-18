@@ -10,6 +10,20 @@ const paths = [
   ...albums.map((a) => `albums/${a.id}/`),
 ];
 const home = "https://tradio.gr/";
+const albumHeading = (album: (typeof albums)[number], lang: "el" | "en") => {
+  const extra = album.stickers.filter((s) => s.section === "extra").length;
+  const base = album.stickers.length - extra;
+  const count = extra ? `${base} + ${extra} Extra` : `${base}`;
+  const checklist = lang === "el" ? "Λίστα συλλογής" : "Checklist";
+  return `${album.title[lang]}: ${checklist} ${count}`;
+};
+const stickerPaths = albums
+  .filter((a) => a.status === "live")
+  .flatMap((a) =>
+    a.stickers.map(
+      (s) => `albums/${a.id}/stickers/${encodeURIComponent(s.code)}/`,
+    ),
+  );
 const languages = ["el", "en"] as const;
 const prefix = (lang: string) => (lang === "en" ? "en/" : "");
 
@@ -49,7 +63,7 @@ for (const lang of languages) {
         for (const a of albums)
           await expect(
             page.locator(`noscript a[href="${base}albums/${a.id}/"]`),
-          ).toHaveText(a.title[lang]);
+          ).toHaveText(albumHeading(a, lang));
         return;
       }
       if (path === "terms/" || path === "privacy/") {
@@ -64,7 +78,7 @@ for (const lang of languages) {
         return;
       }
       const album = albums.find((a) => path === `albums/${a.id}/`)!;
-      expect(await heading.textContent()).toBe(album.title[lang]);
+      expect(await heading.textContent()).toBe(albumHeading(album, lang));
       if (album.status === "coming-soon") {
         await expect(page.locator("table")).toHaveCount(0);
         await expect(page.locator("main p")).toHaveText(
@@ -72,7 +86,10 @@ for (const lang of languages) {
         );
         return;
       }
-      await expect(page.locator("main a")).toHaveAttribute("href", "/");
+      await expect(page.locator("main a").first()).toHaveAttribute(
+        "href",
+        base,
+      );
       await expect(page.locator("li")).toHaveText(
         album.sections.map(
           (s) =>
@@ -109,8 +126,8 @@ test("sitemap lists exactly the public pages and their alternates", async ({
     },
     await res.text(),
   );
-  expect(entries).toHaveLength(paths.length * 2);
-  for (const path of paths)
+  expect(entries).toHaveLength((paths.length + 1 + stickerPaths.length) * 2);
+  for (const path of [...paths, "albums/", ...stickerPaths])
     for (const lang of languages)
       expect(entries).toContainEqual({
         loc: home + prefix(lang) + path,

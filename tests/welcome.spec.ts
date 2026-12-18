@@ -11,7 +11,7 @@ test("phones open sign-up on its own screen and Back leaves it", async ({
   await page.goto("/en/#signup");
   await expect(page.getByText("Welcome to Tradio")).toBeVisible();
   // The landing page itself is not behind the form.
-  await expect(page.getByText("Your spares are")).toHaveCount(0);
+  await expect(page.getByText("Find and trade")).toHaveCount(0);
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(page).not.toHaveURL(/#signup/);
   await expect(page.getByText("Welcome to Tradio")).toHaveCount(0);
@@ -34,7 +34,7 @@ test("wide screens keep the form beside the headline", async ({ page }) => {
   await page.goto("/en/#login");
   await expect(page.getByText("Welcome to Tradio")).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: /Your spares are/ }),
+    page.getByRole("heading", { name: /Find and trade/ }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Back", exact: true }),
