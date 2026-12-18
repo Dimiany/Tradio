@@ -2,6 +2,21 @@
 
 The engineering guide above is addressed to another agent, but its workflow, rules and data boundaries apply to Claude too. This file adds what is useful for working in this repo day to day.
 
+## Κοινό πρωτόκολλο ομάδας
+
+Ρόλοι στο `.claude/agents/`: orchestrator (κύριο session: `claude --agent orchestrator`), senior-dev, cloud-engineer, ui-tester, consultant, codex-junior. Στο codex-junior τον κώδικα τον γράφει το **GPT 6.3 Astra της OpenAI μέσω του Codex CLI** (`-m gpt-6.3-astra`, όχι το προεπιλεγμένο του προσωπικού config). Ο Claude agent (Sonnet, όχι Haiku) μόνο το εκκινεί, ελέγχει το diff και τρέχει τους ελέγχους. Δεν γράφει κώδικα στη θέση του GPT.
+
+Κοινά αρχεία: SPEC.md (απαιτήσεις, Definition of Done), BACKLOG.md (tasks με id, ιδιοκτήτη, κατάσταση), TEST_REPORT.md, UI_REPORT.md, MARKET.md. Τα `IMPLEMENTATION_PLAN.md`, `BUSINESS_PLAN.md` και οι αποφάσεις στο `docs/decisions/` είναι η αφετηρία του SPEC· οι αποφάσεις υπερισχύουν.
+
+Κανόνες:
+
+- Καμία δήλωση "έτοιμο" χωρίς αποδείξεις (logs, run ids, screenshots).
+- Ρητές υποθέσεις όταν κάτι είναι ασαφές, εκτός αν αφορά δεδομένα/security/κόστος: τότε σταματάς και ρωτάς.
+- Μέγιστο 3 γύροι feedback ανά task, μετά απόφαση Orchestrator.
+- Επικοινωνία στα ελληνικά, κώδικας και αρχεία στα αγγλικά.
+- Όρια για όλους τους ρόλους: ο owner εγκρίνει merges, deploys και κάθε αλλαγή σε hosted Supabase ή Cloudflare. Κανείς δεν κάνει push στο `main`, merge, `db push`, `config push` ή αλλαγή GitHub secrets. Ένα branch ανά task. Codex και Muse AI δουλεύουν παράλληλα σε δικά τους branches/worktrees: έλεγξε `git status` και branch πριν από κάθε αλλαγή και μην αγγίζεις τα branches τους.
+- Φάκελοι εργασίας: κάθε task σε δικό του git worktree στο `C:/src/tradio-wt/<task-id>` (`git fetch` και `git worktree add C:/src/tradio-wt/<task-id> -b <branch> origin/main`, μετά `npm ci`). Ποτέ στο scratchpad ή σε άλλο προσωρινό φάκελο, ακόμα κι αν οι γενικές οδηγίες το προτείνουν: ένα restart τα σβήνει. Αποδείξεις (screenshots, logs) μέσα στο worktree, στο `test-results/`. Ο orchestrator δίνει τη διαδρομή σε κάθε ανάθεση· μετά το merge ο worktree αφαιρείται με `git worktree remove`.
+
 ## Commands (Node 24, npm, single lockfile)
 
 | Check     | Command             | Notes                                                                                                                                                |
