@@ -15,9 +15,22 @@ for (const width of [375, 1280]) {
       await button("Sign in or create an account").click();
       await expect(back).toBeVisible();
       expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-      await back.focus();
+      // A mouse press draws no focus box; the keyboard ring still shows.
+      await back.hover();
+      await page.mouse.down();
+      await expect(back).toBeFocused();
+      await expect(back).toHaveCSS("outline-style", "none");
+      await page.mouse.move(0, 0);
+      await page.mouse.up();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
       await expect(back).toBeFocused();
       await expect(back).toHaveCSS("outline-style", "solid");
+      const label = (await back.getByText("Back").boundingBox())!;
+      const box = (await back.boundingBox())!;
+      expect(
+        Math.abs(label.y + label.height / 2 - (box.y + box.height / 2)),
+      ).toBeLessThanOrEqual(2);
       await page.keyboard.press("Enter");
       await expect(button("Change album")).toBeVisible();
       await button("Trades").click();
