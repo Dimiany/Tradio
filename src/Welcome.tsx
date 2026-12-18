@@ -1779,6 +1779,10 @@ function Spares({
             {
               backgroundColor: theme.ctaTo,
               borderRadius: 999,
+              shadowColor: theme.goldMid,
+              shadowOpacity: 0.35,
+              shadowRadius: 17,
+              shadowOffset: { width: 0, height: 12 },
               overflow: "hidden",
               paddingVertical: 13,
               paddingHorizontal: 24,
@@ -1787,8 +1791,8 @@ function Spares({
             pressed && { opacity: 0.7 },
           ]}
         >
-          <CtaGradient />
-          <Text style={{ color: theme.onCta, fontWeight: "800", fontSize: 15 }}>
+          <CtaGradient glass />
+          <Text style={{ color: "#000000", fontWeight: "800", fontSize: 15 }}>
             {t.sparesTradeCta}
           </Text>
         </Pressable>
@@ -1848,6 +1852,10 @@ function PrimaryCta({
           alignItems: "center",
           backgroundColor: theme.ctaTo,
           borderRadius: 999,
+          shadowColor: theme.goldMid,
+          shadowOpacity: 0.35,
+          shadowRadius: 17,
+          shadowOffset: { width: 0, height: 12 },
           overflow: "hidden",
           paddingVertical: 15,
           paddingHorizontal: 20,
@@ -1856,10 +1864,10 @@ function PrimaryCta({
         pressed && { opacity: 0.7 },
       ]}
     >
-      <CtaGradient />
+      <CtaGradient glass />
       <Text
         numberOfLines={1}
-        style={{ color: theme.onCta, fontWeight: "800", fontSize: 16 }}
+        style={{ color: "#000000", fontWeight: "800", fontSize: 16 }}
       >
         {label}
       </Text>
