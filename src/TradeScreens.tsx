@@ -303,7 +303,7 @@ function TradeItem({
   const t = tradeCopy[lang];
   const [busy, setBusy] = useState(false);
   const [prompt, setPrompt] = useState<
-    "confirm" | "cancel" | "report" | "rate"
+    "confirm" | "cancel" | "report" | "rate" | "accept" | "reject" | "withdraw"
   >();
   const [notice, setNotice] = useState("");
   const [reason, setReason] = useState<ReportReason>();
@@ -330,8 +330,8 @@ function TradeItem({
     void run(async () => updated(await tradeCommand(owner, name, trade)));
 
   function press(action: TradeAction) {
-    if (action === "accept") command("accept");
-    else if (action === "reject" || action === "withdraw") command("cancel");
+    if (action === "accept" || action === "reject" || action === "withdraw")
+      setPrompt(prompt === action ? undefined : action);
     else if (action === "confirm") setPrompt("confirm");
     else if (action === "cancel" || action === "agreeCancel")
       setPrompt("cancel");
@@ -431,17 +431,37 @@ function TradeItem({
           ))}
         </View>
       )}
-      {(prompt === "confirm" || prompt === "cancel") && (
+      {(prompt === "confirm" ||
+        prompt === "cancel" ||
+        prompt === "accept" ||
+        prompt === "reject" ||
+        prompt === "withdraw") && (
         <View style={{ gap: 8 }}>
           <Text style={s.text}>
-            {prompt === "confirm" ? t.confirmPrompt : t.cancelPrompt}
+            {prompt === "confirm"
+              ? t.confirmPrompt
+              : prompt === "cancel"
+                ? t.cancelPrompt
+                : prompt === "accept"
+                  ? t.acceptPrompt
+                  : prompt === "reject"
+                    ? t.rejectPrompt
+                    : t.withdrawPrompt}
           </Text>
           <View style={s.row}>
             <Button
               active
               label={t.yes}
               disabled={busy}
-              action={() => command(prompt)}
+              action={() =>
+                command(
+                  prompt === "accept"
+                    ? "accept"
+                    : prompt === "reject" || prompt === "withdraw"
+                      ? "cancel"
+                      : prompt,
+                )
+              }
             />
             <Button label={t.no} action={() => setPrompt(undefined)} />
           </View>
@@ -625,28 +645,46 @@ function CollectorSearch({
 }
 
 function Stepper({
+  album,
   code,
   value,
   max,
   set,
   t,
+  addDisabled = false,
 }: {
+  album: Album;
   code: string;
   value: number;
   max: number;
   set: (n: number) => void;
   t: TradeStrings;
+  addDisabled?: boolean;
 }) {
+  const sticker = album.sticker(code);
+  const rarity =
+    sticker?.section === "extra"
+      ? /super rare/i.test(sticker.name)
+        ? t.superRare
+        : /rare/i.test(sticker.name)
+          ? t.rare
+          : null
+      : null;
+  const subtitle = [sticker?.name, sticker?.team]
+    .filter((part, i, all) => part && all.indexOf(part) === i)
+    .join(" · ");
   return (
     <View
       style={[
         s.row,
         {
           flexWrap: "nowrap",
-          paddingHorizontal: 6,
-          gap: 6,
+          flexGrow: 1,
+          flexBasis: 300,
           maxWidth: "100%",
-          paddingVertical: 4,
+          paddingHorizontal: 10,
+          gap: 8,
+          paddingVertical: 6,
           borderRadius: 14,
           borderWidth: 1,
           borderColor: value ? theme.brand : theme.line,
@@ -654,7 +692,19 @@ function Stepper({
         },
       ]}
     >
-      <Text style={[s.strong, { minWidth: 44, flexShrink: 1 }]}>#{code}</Text>
+      <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+        <Text style={s.strong}>
+          #{code}
+          {rarity ? (
+            <Text style={{ color: theme.coral }}> · {rarity}</Text>
+          ) : null}
+        </Text>
+        {!!subtitle && (
+          <Text style={[s.muted, { fontSize: 12.5, lineHeight: 16 }]}>
+            {subtitle}
+          </Text>
+        )}
+      </View>
       <Button
         label="−"
         hint={t.remove(code)}
@@ -670,13 +720,12 @@ function Stepper({
       <Button
         label="+"
         hint={t.add(code)}
-        disabled={value >= max}
+        disabled={value >= max || addDisabled}
         action={() => set(value + 1)}
       />
     </View>
   );
 }
-
 function CollectorPanel({
   owner,
   lang,
@@ -759,10 +808,28 @@ function CollectorPanel({
     }
   }
 
+  const atLimit =
+    giveLines.length >= maxLines || receiveLines.length >= maxLines;
   const summary = (
-    <>
+    <View
+      style={
+        phone
+          ? ({
+              position: "sticky",
+              top: 8,
+              zIndex: 5,
+              gap: 8,
+              padding: 12,
+              borderRadius: 12,
+              borderWidth: 1,
+              borderColor: theme.line,
+              backgroundColor: theme.surfaceStrong,
+            } as object)
+          : { gap: 8 }
+      }
+    >
       <View style={phone ? { gap: 8 } : s.between}>
-        <Text style={s.strong}>
+        <Text style={[s.strong, { flexShrink: 1 }]}>
           {t.total(units(giveLines), units(receiveLines))}
         </Text>
         <Button
@@ -774,8 +841,16 @@ function CollectorPanel({
           action={() => void send()}
         />
       </View>
+      {atLimit && (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ color: theme.noticeInk }}
+        >
+          {t.maxLinesWarning(maxLines)}
+        </Text>
+      )}
       <Notice text={notice} />
-    </>
+    </View>
   );
   const messageButton = (
     <Button
@@ -831,9 +906,11 @@ function CollectorPanel({
               {options.give.map(({ code, max }) => (
                 <Stepper
                   key={code}
+                  album={album}
                   code={code}
                   max={max}
                   value={give[code] ?? 0}
+                  addDisabled={!give[code] && giveLines.length >= maxLines}
                   set={(n) => choose("give", code, n)}
                   t={t}
                 />
@@ -848,9 +925,13 @@ function CollectorPanel({
               {options.receive.map(({ code, max }) => (
                 <Stepper
                   key={code}
+                  album={album}
                   code={code}
                   max={max}
                   value={receive[code] ?? 0}
+                  addDisabled={
+                    !receive[code] && receiveLines.length >= maxLines
+                  }
                   set={(n) => choose("receive", code, n)}
                   t={t}
                 />

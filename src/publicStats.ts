@@ -1,5 +1,5 @@
 import type { Album, Sticker } from "./catalogue";
-import { searchMatcher } from "./domain";
+import { searchScorer } from "./domain";
 
 export type PublicSpare = { code: string; collectors: number; spares: number };
 
@@ -44,18 +44,24 @@ export async function fetchAlbumSpares(album: Album) {
  * or section. Returns at most `limit` stickers and how many more matched.
  */
 export function searchAlbum(album: Album, query: string, limit: number) {
-  const matches = searchMatcher(query.trim());
-  if (!matches) return { stickers: [] as Sticker[], hidden: 0 };
-  const matched = album.stickers.filter((st) => {
-    const section = album.sections.find((x) => x.key === st.section);
-    return matches(
-      [st.code],
-      [st.name, st.team, section?.en ?? "", section?.el ?? ""],
-    );
-  });
+  const scorer = searchScorer(query.trim());
+  if (!scorer) return { stickers: [] as Sticker[], hidden: 0, total: 0 };
+  const matched = album.stickers
+    .map((st, index) => {
+      const section = album.sections.find((x) => x.key === st.section);
+      const score = scorer(
+        [st.code, st.code.replace(/\s/g, "")],
+        [st.name, st.team, section?.en ?? "", section?.el ?? ""],
+      );
+      return score === null ? null : { st, index, score };
+    })
+    .filter((row) => row !== null)
+    .sort((a, b) => a.score - b.score || a.index - b.index)
+    .map((row) => row.st);
   return {
     stickers: matched.slice(0, limit),
     hidden: Math.max(0, matched.length - limit),
+    total: matched.length,
   };
 }
 

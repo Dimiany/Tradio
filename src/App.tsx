@@ -17,6 +17,7 @@ import {
   change,
   defaultAlbum,
   summarize,
+  summarizeAlbum,
   completionLabel,
   type Album,
 } from "./domain";
@@ -96,8 +97,21 @@ function Dashboard({ owner }: { owner?: string }) {
     lang: deviceLanguage(),
     album: defaultAlbum.id,
   });
-  const { library, commit, retry, problem, busy, saving, forget } =
+  const { library, commit, retry, problem, busy, saving, undo, forget } =
     useInventory(owner);
+  const [undone, setUndone] = useState(false);
+  // The undo toast lives a few seconds after a tile or pack change, then
+  // the snapshot is dropped so a stale undo can never fire later.
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(forget, 7000);
+    return () => clearTimeout(timer);
+  }, [undo]);
+  useEffect(() => {
+    if (!undone) return;
+    const timer = setTimeout(() => setUndone(false), 4000);
+    return () => clearTimeout(timer);
+  }, [undone]);
   const slowSaving = useDelayed(saving, 400);
   const [ready, setReady] = useState(false);
   const [prefsError, setPrefsError] = useState(false);
@@ -306,7 +320,7 @@ function Dashboard({ owner }: { owner?: string }) {
       </ScrollView>
     );
   const stock = library[album.id] ?? {};
-  const { owned, spares } = summarize(stock);
+  const summary = summarizeAlbum(album, stock);
   async function adjust(items: string[], delta: 1 | -1) {
     const next = change(album, stock, items, delta);
     if (!(await commit({ ...library, [album.id]: next }))) return false;
@@ -446,6 +460,8 @@ function Dashboard({ owner }: { owner?: string }) {
                     lang={lang}
                     open={() => navigate("trades")}
                     profile={() => navigate("profile")}
+                    propose={(id) => navigate("trades", "proposal:" + id)}
+                    message={(id) => navigate("chat", id)}
                   />
                 </View>
               )}
@@ -473,8 +489,13 @@ function Dashboard({ owner }: { owner?: string }) {
                     {completionLabel(album, stock, t.extraTag)}
                   </Text>
                   <Text style={s.muted}>
-                    {spares} {t.extras}
+                    {summary.spareCopies} {t.extras}
                   </Text>
+                  {summary.complete && (
+                    <Text style={[s.muted, { color: theme.limeInk }]}>
+                      {t.complete}
+                    </Text>
+                  )}
                 </View>
               </View>
               <Button
@@ -553,6 +574,8 @@ function Dashboard({ owner }: { owner?: string }) {
                   album={album}
                   lang={lang}
                   profile={() => navigate("profile")}
+                  propose={(id) => navigate("trades", "proposal:" + id)}
+                  message={(id) => navigate("chat", id)}
                 />
               )}
             </>
@@ -635,6 +658,48 @@ function Dashboard({ owner }: { owner?: string }) {
           </Text>
         </View>
       </ScrollView>
+      {(undo || undone) && (
+        <View
+          style={{
+            position: "absolute",
+            left: 16,
+            right: 16,
+            bottom: 66 + clearance + (slowSaving ? 44 : 0),
+            alignItems: "center",
+          }}
+        >
+          <View
+            accessibilityLiveRegion="polite"
+            style={[
+              s.row,
+              {
+                flexWrap: "nowrap",
+                gap: 12,
+                paddingHorizontal: 16,
+                paddingVertical: 6,
+                borderRadius: 12,
+                backgroundColor: theme.surfaceStrong,
+                borderWidth: 1,
+                borderColor: theme.line,
+              },
+            ]}
+          >
+            <Text style={s.strong}>{undone ? t.undone : t.changeSaved}</Text>
+            {undo && (
+              <Button
+                link
+                label={t.undo}
+                disabled={busy}
+                action={() => {
+                  void commit(undo, false).then((ok) => {
+                    if (ok) setUndone(true);
+                  });
+                }}
+              />
+            )}
+          </View>
+        </View>
+      )}
       {slowSaving && (
         // Floats above the tab bar so the page never shifts while saving.
         <View

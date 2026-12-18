@@ -98,6 +98,14 @@ const en = {
   total: (give: number, receive: number) =>
     `You give ${give} · you get ${receive}`,
   send: "Send proposal",
+  maxLinesWarning: (n: number) =>
+    `You reached the limit of ${n} codes on one side. Remove one to choose another.`,
+  acceptPrompt:
+    "Accept this proposal? The stickers will be reserved for both of you.",
+  rejectPrompt: "Decline this proposal?",
+  withdrawPrompt: "Withdraw this proposal?",
+  rare: "rare",
+  superRare: "super rare",
   sent: "Proposal sent. It expires in 24 hours.",
   changed: "This trade changed. Showing the latest version.",
   expired: "This proposal has expired.",
@@ -212,6 +220,14 @@ const el: TradeStrings = {
   remove: (code) => `Αφαίρεσε ένα #${code}`,
   total: (give, receive) => `Δίνεις ${give} · παίρνεις ${receive}`,
   send: "Αποστολή πρότασης",
+  maxLinesWarning: (n: number) =>
+    `Έφτασες το όριο των ${n} κωδικών σε μία πλευρά. Αφαίρεσε έναν για να διαλέξεις άλλον.`,
+  acceptPrompt:
+    "Αποδοχή της πρότασης; Τα αυτοκόλλητα θα δεσμευτούν και για τους δύο.",
+  rejectPrompt: "Απόρριψη της πρότασης;",
+  withdrawPrompt: "Απόσυρση της πρότασης;",
+  rare: "rare",
+  superRare: "super rare",
   sent: "Η πρόταση στάλθηκε. Λήγει σε 24 ώρες.",
   changed: "Η ανταλλαγή άλλαξε. Δες την τρέχουσα κατάσταση.",
   expired: "Η πρόταση έληξε.",

@@ -319,3 +319,28 @@ for (const [width, height] of [
     });
   }
 }
+
+test("tile changes offer undo and the missing list copies to the clipboard", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: undefined });
+  });
+  await page.setViewportSize({ width: 375, height: 820 });
+  await page.goto("/en/#albums");
+  const button = (name: string | RegExp) =>
+    page.getByRole("button", { name, exact: typeof name === "string" }).first();
+  await button(/^00,/).click();
+  await expect(page.getByText("1 / 980")).toBeVisible();
+  await expect(page.getByText("Change saved")).toBeVisible();
+  await button("Undo").click();
+  await expect(page.getByText("0 / 980")).toBeVisible();
+  await expect(page.getByText("Change undone")).toBeVisible();
+  await button("Share missing & duplicates").click();
+  await expect(page.getByText("List copied")).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain("Missing (980): 00");
+  expect(copied).toContain("https://tradio.gr/en/albums/fifa-world-cup-2026/");
+});
