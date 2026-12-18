@@ -1,6 +1,6 @@
 # Tradio | Product specification
 
-18 December 2026 · Owner: Orchestrator · Sources: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), [BUSINESS_PLAN.md](BUSINESS_PLAN.md), [docs/decisions/](docs/decisions/) (decisions override the plans), [CLAUDE.md](CLAUDE.md). Tasks live in [BACKLOG.md](BACKLOG.md).
+18 December 2026 · Owner: project owner · Sources: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), [BUSINESS_PLAN.md](BUSINESS_PLAN.md), [docs/decisions/](docs/decisions/) (decisions override the plans), [CLAUDE.md](CLAUDE.md). Tasks live in [BACKLOG.md](BACKLOG.md).
 
 ## 1. Vision
 
@@ -89,7 +89,7 @@ Activation = at least 20 distinct owned codes and one spare. Every metric must b
 3. CI green on the PR: gitleaks, `npm audit --audit-level=high`, format, typecheck, unit, web build, e2e, `test:db` and the local Supabase stack, plus the Cloudflare preview build.
 4. New logic has tests: pure rules in `tests/domain.test.ts`, database behaviour in PGlite tests including a third account and anon, journeys in Playwright.
 5. Strings in English and Greek; no hardcoded user-facing text.
-6. If screens changed: `UI_REPORT.md` approved by ui-tester (360 px and desktop, el/en, focus, contrast).
+6. If screens changed: `UI_REPORT.md` checked on screenshots (360 px and desktop, el/en, focus, contrast).
 7. If the database changed: additive migration, grants reviewed, rollback note, older-client compatibility, applied to staging and production by the owner **before** merge.
 8. Privacy notice, `CLAUDE.md` and decisions updated when behaviour or data processing changes.
 9. Untested platforms stated (native, hosted Realtime, real email).

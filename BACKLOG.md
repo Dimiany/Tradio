@@ -1,9 +1,9 @@
 # Tradio | Backlog
 
-18 December 2026 · Maintained by the Orchestrator · Requirements in [SPEC.md](SPEC.md)
+18 December 2026 · Requirements in [SPEC.md](SPEC.md)
 
-Owners: `senior-dev`, `cloud-engineer`, `ui-tester`, `consultant`, `codex-junior`, `owner` (hosted changes, legal, DNS, merges), `orchestrator`.
-Status: `todo` · `in-progress` · `in-review` · `blocked` · `done`. Nothing is assigned yet (18 Dec): owners are the intended role.
+The agent team was retired on 18 December 2026. Role names in the Owner column are historical: open tasks are done by one Claude session or Codex, and the `owner` does hosted changes, legal, DNS and merges.
+Status: `todo` · `in-progress` · `in-review` · `blocked` · `done`.
 
 ## Open pull requests from Muse AI (triage)
 
