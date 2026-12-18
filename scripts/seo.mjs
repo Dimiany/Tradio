@@ -9,12 +9,12 @@ if (!template.includes("<title>Tradio</title>"))
 const home = "https://tradio.gr/";
 const pages = {
   el: [
-    "Tradio | Ανταλλαγές αυτοκόλλητων και καρτών",
-    "Οργάνωσε τη συλλογή σου, βρες ποιος έχει τα αυτοκόλλητα που σου λείπουν και πρότεινε ανταλλαγές με άλλους συλλέκτες.",
+    "Tradio | Ανταλλαγές αυτοκόλλητων Panini & λίστες συλλογής",
+    "Βρες και αντάλλαξε τα αυτοκόλλητα που σου λείπουν. Οργάνωσε τη συλλογή σου, σημείωσε διπλά και ελλείψεις και βρες συλλέκτες για ανταλλαγές Panini.",
   ],
   en: [
-    "Tradio | Sticker and card swaps",
-    "Track your collection, find collectors with the stickers you need and propose swaps for your spares.",
+    "Tradio | Panini sticker swaps, checklists & trades",
+    "Find and trade the stickers you're missing. Track your collection, mark duplicates and gaps, and find collectors to swap Panini stickers with.",
   ],
 };
 
@@ -32,6 +32,9 @@ const labels = {
     name: "Όνομα",
     team: "Ομάδα",
     track: "Συνδέσου για να παρακολουθείς τη συλλογή σου",
+    find: "Βρες αυτοκόλλητο",
+    sticker: "Αυτοκόλλητο",
+    faq: "Συχνές ερωτήσεις",
     js: "Ενεργοποίησε τη JavaScript για να χρησιμοποιήσεις την εφαρμογή.",
   },
   en: {
@@ -43,6 +46,9 @@ const labels = {
     name: "Name",
     team: "Team",
     track: "Sign in to track your album",
+    find: "Find a sticker",
+    sticker: "Sticker",
+    faq: "Frequently asked questions",
     js: "Enable JavaScript to use the app.",
   },
 };
@@ -81,6 +87,54 @@ function legalPage(lang, key) {
   };
 }
 
+const ogByAlbum = {
+  "euroleague-2026-27": { el: "og-el2627-el.png", en: "og-el2627-en.png" },
+  "euroleague-2025-26": { el: "og-el2526-el.png", en: "og-el2526-el.png" },
+  "fifa-world-cup-2026": { el: "og-fifa-el.png", en: "og-fifa-el.png" },
+};
+const baseCount = (album) =>
+  album.stickers.filter((s) => s.section !== "extra").length;
+const extraCount = (album) =>
+  album.stickers.filter((s) => s.section === "extra").length;
+const countLabel = (album) =>
+  extraCount(album)
+    ? `${baseCount(album)} + ${extraCount(album)} Extra`
+    : `${baseCount(album)}`;
+
+function albumFaq(lang, album) {
+  const title = album.title[lang];
+  const n = countLabel(album);
+  return lang === "el"
+    ? [
+        [
+          `Πόσα αυτοκόλλητα έχει το ${title};`,
+          `Το άλμπουμ έχει ${n} αυτοκόλλητα στη λίστα του Tradio.`,
+        ],
+        [
+          "Πώς σημειώνω τι έχω και τι μου λείπει;",
+          "Φτιάξε δωρεάν λογαριασμό στο Tradio, διάλεξε το άλμπουμ και σημείωσε κάθε αυτοκόλλητο ως το έχω, λείπει ή διπλό.",
+        ],
+        [
+          "Πώς βρίσκω ανταλλαγές;",
+          "Το Tradio βρίσκει συλλέκτες που έχουν διπλά τα αυτοκόλλητα που σου λείπουν και τους προτείνεις ανταλλαγή.",
+        ],
+      ]
+    : [
+        [
+          `How many stickers does ${title} have?`,
+          `The album has ${n} stickers on the Tradio checklist.`,
+        ],
+        [
+          "How do I mark what I own and what is missing?",
+          "Create a free Tradio account, pick the album and mark each sticker as owned, missing or duplicate.",
+        ],
+        [
+          "How do I find swaps?",
+          "Tradio finds collectors whose spares fill your gaps so you can propose a trade.",
+        ],
+      ];
+}
+
 function albumPage(lang, album) {
   const l = labels[lang];
   const title = album.title[lang];
@@ -101,22 +155,99 @@ function albumPage(lang, album) {
     sections.push(`<li>${l.checklist} (${counts.get("")})</li>`);
   const rows = album.stickers.map(
     ({ code, name, team }) =>
-      `<tr><th scope="row">${escape(code)}</th><td>${escape(name)}</td><td>${escape(team)}</td></tr>`,
+      `<tr><th scope="row"><a href="stickers/${encodeURIComponent(code)}/">${escape(code)}</a></th><td>${escape(name)}</td><td>${escape(team)}</td></tr>`,
   );
+  const faq = albumFaq(lang, album);
+  const intro =
+    lang === "el"
+      ? `Πλήρης λίστα ${title}: ${countLabel(album)} αυτοκόλλητα. Σημείωσε τι έχεις, τα διπλά σου και αυτά που σου λείπουν, δες την πρόοδό σου ανά ενότητα και βρες συλλέκτες για ανταλλαγές στο Tradio.`
+      : `Full ${title} checklist: ${countLabel(album)} stickers. Mark what you own, your duplicates and your gaps, follow your progress by section and find collectors to swap with on Tradio.`;
+  return {
+    title: `${title}: ${l.checklist} ${countLabel(album)}`,
+    description: intro.slice(0, 160),
+    ogImage: ogByAlbum[album.id]?.[lang],
+    schema: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            {
+              "@type": "ListItem",
+              position: 1,
+              name: "Tradio",
+              item: home + (lang === "en" ? "en/" : ""),
+            },
+            { "@type": "ListItem", position: 2, name: title },
+          ],
+        },
+        {
+          "@type": "FAQPage",
+          mainEntity: faq.map(([q, a]) => ({
+            "@type": "Question",
+            name: q,
+            acceptedAnswer: { "@type": "Answer", text: a },
+          })),
+        },
+      ],
+    },
+    body: `<p>${escape(edition)}</p><p>${escape(intro)}</p><a href="${root(lang)}">${l.track}</a>
+ <h2>${l.sections}</h2><ul>${sections.join("")}</ul>
+ <table><caption><h2>${l.checklist} (${countLabel(album)})</h2></caption>
+ <thead><tr><th scope="col">${l.code}</th><th scope="col">${l.name}</th><th scope="col">${l.team}</th></tr></thead>
+ <tbody>${rows.join("")}</tbody></table>
+ <h2>${l.faq}</h2>${faq.map(([q, a]) => `<h3>${escape(q)}</h3><p>${escape(a)}</p>`).join("")}`,
+  };
+}
+
+function stickerPage(lang, album, sticker) {
+  const l = labels[lang];
+  const albumName = album.title[lang];
+  const section = album.sections.find((s) => s.key === sticker.section);
+  const heading = `${sticker.code} ${sticker.name}`.trim();
+  const title = `${heading} · ${albumName}`;
+  const description =
+    lang === "el"
+      ? `Αυτοκόλλητο ${heading}${sticker.team ? ` (${sticker.team})` : ""} από το ${albumName}. Δες ποιοι συλλέκτες το έχουν διπλό και αντάλλαξέ το στο Tradio.`
+      : `Sticker ${heading}${sticker.team ? ` (${sticker.team})` : ""} from ${albumName}. See which collectors have it spare and swap it on Tradio.`;
   return {
     title,
-    description: `${title} · ${edition} · ${l.checklist} (${rows.length})`,
-    body: `<p>${escape(edition)}</p><a href="/">${l.track}</a>
- <h2>${l.sections}</h2><ul>${sections.join("")}</ul>
- <table><caption><h2>${l.checklist} (${rows.length})</h2></caption>
- <thead><tr><th scope="col">${l.code}</th><th scope="col">${l.name}</th><th scope="col">${l.team}</th></tr></thead>
- <tbody>${rows.join("\n")}</tbody></table>`,
+    description: description.slice(0, 160),
+    ogImage: ogByAlbum[album.id]?.[lang],
+    schema: {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: "Tradio",
+          item: home + (lang === "en" ? "en/" : ""),
+        },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: albumName,
+          item: `${home}${lang === "en" ? "en/" : ""}albums/${album.id}/`,
+        },
+        { "@type": "ListItem", position: 3, name: heading },
+      ],
+    },
+    body: `<p>${escape(albumName)}${section ? ` · ${escape(section.title[lang])}` : ""}${sticker.team ? ` · ${escape(sticker.team)}` : ""}</p>
+ <p>${escape(description)}</p>
+ <p><a href="../../">${escape(albumName)} · ${l.checklist}</a> · <a href="${root(lang)}">${l.find} · Tradio</a></p>`,
   };
 }
 
 const root = (lang) => (lang === "en" ? "/en/" : "/");
 const sitemap = [];
-function metadata(lang, path, titleText, descriptionText) {
+function metadata(
+  lang,
+  path,
+  titleText,
+  descriptionText,
+  ogImage = "og-generic-el.png",
+) {
   const english = lang === "en";
   const address = (code) => new URL(root(code) + path, home).href;
   const url = address(lang);
@@ -138,14 +269,14 @@ function metadata(lang, path, titleText, descriptionText) {
     <meta property="og:url" content="${url}">
     <meta property="og:title" content="${title}">
     <meta property="og:description" content="${description}">
-    <meta property="og:image" content="${home}og.png">
+    <meta property="og:image" content="${home}${ogImage}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="${title}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="${title}">
     <meta name="twitter:description" content="${description}">
-    <meta name="twitter:image" content="${home}og.png">
+    <meta name="twitter:image" content="${home}${ogImage}">
     <meta name="twitter:image:alt" content="${title}">`;
 }
 const schema = JSON.stringify({
@@ -176,14 +307,18 @@ for (const [lang, [title, description]] of Object.entries(pages)) {
     mkdirSync(dir, { recursive: true });
     writeFileSync(dir + "index.html", html);
   }
-  function publish(path, { title, description, body }) {
+  function publish(
+    path,
+    { title, description, body, schema: pageSchema, ogImage },
+  ) {
     write(
       path,
       `<!doctype html>
 <html lang="${lang}">
 <head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-${metadata(lang, path, title + " | Tradio", description)}
+${metadata(lang, path, title + " | Tradio", description, ogImage)}
+${pageSchema ? `<script type="application/ld+json">${JSON.stringify(pageSchema)}</script>` : ""}
 ${styles}</head>
 <body><header><a href="${prefix}">Tradio</a></header>
 <main><h1>${escape(title)}</h1>${body}</main></body></html>`,
@@ -199,7 +334,21 @@ ${styles}</head>
     const path = `albums/${album.id}/`;
     const page = albumPage(lang, album);
     publish(path, page);
+    if (album.status === "live")
+      for (const sticker of album.stickers)
+        publish(
+          `${path}stickers/${encodeURIComponent(sticker.code)}/`,
+          stickerPage(lang, album, sticker),
+        );
     return `<li><a href="${prefix}${path}">${escape(page.title)}</a></li>`;
+  });
+  publish("albums/", {
+    title: l.albums,
+    description:
+      lang === "el"
+        ? "Όλα τα άλμπουμ αυτοκόλλητων στο Tradio με πλήρεις λίστες, διπλά, ελλείψεις και ανταλλαγές."
+        : "Every sticker album on Tradio with full checklists, duplicates, gaps and swaps.",
+    body: `<ul>${items.join("")}</ul>`,
   });
   const fallback = `<noscript><main><h1>${escape(title)}</h1>
  <p>${escape(description)} ${l.js}</p><h2>${l.albums}</h2>
