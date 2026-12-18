@@ -1,6 +1,6 @@
 // Metro single-page export generates the document and hashed bundle URL.
 // Preserve Expo's reset and scripts in both static entry points.
-import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { readFileSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { require as load } from "tsx/cjs/api";
 
 const template = readFileSync("dist/index.html", "utf8");
@@ -32,6 +32,9 @@ const labels = {
     name: "Όνομα",
     team: "Ομάδα",
     track: "Συνδέσου για να παρακολουθείς τη συλλογή σου",
+    list: "Λίστα αυτοκόλλητων",
+    back: "Πίσω στο άλμπουμ",
+    faq: "Συχνές ερωτήσεις",
     js: "Ενεργοποίησε τη JavaScript για να χρησιμοποιήσεις την εφαρμογή.",
   },
   en: {
@@ -43,6 +46,9 @@ const labels = {
     name: "Name",
     team: "Team",
     track: "Sign in to track your album",
+    list: "Sticker list",
+    back: "Back to the album",
+    faq: "Frequently asked questions",
     js: "Enable JavaScript to use the app.",
   },
 };
@@ -94,29 +100,135 @@ function albumPage(lang, album) {
   const counts = new Map();
   for (const { section } of album.stickers)
     counts.set(section, (counts.get(section) ?? 0) + 1);
-  const sections = album.sections.map(
-    (s) => `<li>${escape(s.title[lang])} (${counts.get(s.key) ?? 0})</li>`,
-  );
+  const sections = album.sections.map((s) => {
+    const n = counts.get(s.key) ?? 0;
+    const text = `${escape(s.title[lang])} (${n})`;
+    return n && album.status === "live"
+      ? `<li><a href="${root(lang)}albums/${album.id}/${s.key}/">${text}</a></li>`
+      : `<li>${text}</li>`;
+  });
   if (counts.has(""))
     sections.push(`<li>${l.checklist} (${counts.get("")})</li>`);
   const rows = album.stickers.map(
     ({ code, name, team }) =>
       `<tr><th scope="row">${escape(code)}</th><td>${escape(name)}</td><td>${escape(team)}</td></tr>`,
   );
+  const faq = albumFaq(lang, album, rows.length);
   return {
     title,
     description: `${title} · ${edition} · ${l.checklist} (${rows.length})`,
-    body: `<p>${escape(edition)}</p><a href="/">${l.track}</a>
+    schema: {
+      "@context": "https://schema.org",
+      "@graph": [
+        breadcrumbs(lang, [[title]]),
+        {
+          "@type": "FAQPage",
+          mainEntity: faq.map(([q, a]) => ({
+            "@type": "Question",
+            name: q,
+            acceptedAnswer: { "@type": "Answer", text: a },
+          })),
+        },
+      ],
+    },
+    body: `<p>${escape(edition)}</p><a href="${root(lang)}">${l.track}</a>
  <h2>${l.sections}</h2><ul>${sections.join("")}</ul>
  <table><caption><h2>${l.checklist} (${rows.length})</h2></caption>
  <thead><tr><th scope="col">${l.code}</th><th scope="col">${l.name}</th><th scope="col">${l.team}</th></tr></thead>
- <tbody>${rows.join("\n")}</tbody></table>`,
+ <tbody>${rows.join("\n")}</tbody></table>
+ <h2>${l.faq}</h2>${faq.map(([q, a]) => `<h3>${escape(q)}</h3><p>${escape(a)}</p>`).join("")}`,
+  };
+}
+
+// Only claims that hold today: signed-in collectors track albums and propose
+// swaps; visitors never see collectors, inventories or aliases.
+function albumFaq(lang, album, count) {
+  const title = album.title[lang];
+  return lang === "el"
+    ? [
+        [
+          `Πόσα αυτοκόλλητα έχει το ${title};`,
+          `Η λίστα του Tradio έχει ${count} αυτοκόλλητα.`,
+        ],
+        [
+          "Πώς σημειώνω τι έχω;",
+          "Συνδέσου στο Tradio, άνοιξε το άλμπουμ και πάτα σε κάθε αυτοκόλλητο που βρίσκεις.",
+        ],
+        [
+          "Μπορώ να ανταλλάξω διπλά;",
+          "Οι συνδεδεμένοι χρήστες μπορούν να προτείνουν ανταλλαγές για τα διπλά τους.",
+        ],
+      ]
+    : [
+        [
+          `How many stickers does ${title} have?`,
+          `The Tradio list has ${count} stickers.`,
+        ],
+        [
+          "How do I mark what I own?",
+          "Sign in to Tradio, open the album and tap each sticker you find.",
+        ],
+        [
+          "Can I swap my duplicates?",
+          "Signed-in users can propose swaps for their spares.",
+        ],
+      ];
+}
+
+function breadcrumbs(lang, trail) {
+  const items = [["Tradio", home.slice(0, -1) + root(lang)], ...trail];
+  return {
+    "@type": "BreadcrumbList",
+    itemListElement: items.map(([name, item], i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name,
+      ...(item ? { item } : {}),
+    })),
+  };
+}
+
+// One static page per album section, with the full code list.
+export function sectionSlug(section) {
+  const slug = section.key;
+  if (!/^[a-z0-9-]+$/i.test(slug)) throw Error("Non-ASCII section key");
+  return slug;
+}
+
+function sectionPage(lang, album, section) {
+  const l = labels[lang];
+  const albumTitle = album.title[lang];
+  const name = section.title[lang];
+  const stickers = album.stickers.filter((s) => s.section === section.key);
+  const albumUrl = `${home.slice(0, -1)}${root(lang)}albums/${album.id}/`;
+  const title = `${l.list} ${name} – ${albumTitle}`;
+  const rows = stickers.map(
+    ({ code, name: n, team }) =>
+      `<tr><th scope="row">${escape(code)}</th><td>${escape(n)}</td><td>${escape(team)}</td></tr>`,
+  );
+  return {
+    title,
+    description: `${title} · ${l.checklist} (${stickers.length}): ${l.code}, ${l.name}, ${l.team}`,
+    schema: {
+      "@context": "https://schema.org",
+      "@graph": [breadcrumbs(lang, [[albumTitle, albumUrl], [name]])],
+    },
+    body: `<p><a href="${root(lang)}albums/${album.id}/">${l.back}: ${escape(albumTitle)}</a></p>
+ <table><caption><h2>${l.checklist} (${stickers.length})</h2></caption>
+ <thead><tr><th scope="col">${l.code}</th><th scope="col">${l.name}</th><th scope="col">${l.team}</th></tr></thead>
+ <tbody>${rows.join("\n")}</tbody></table>
+ <p><a href="${root(lang)}">${l.track}</a></p>`,
   };
 }
 
 const root = (lang) => (lang === "en" ? "/en/" : "/");
 const sitemap = [];
-function metadata(lang, path, titleText, descriptionText) {
+// Per-page images are optional: fall back to the shared og.png when absent.
+function ogImage(candidate) {
+  return candidate && existsSync("dist/" + candidate) ? candidate : "og.png";
+}
+function metadata(lang, path, titleText, descriptionText, image) {
+  const og = home + ogImage(image);
   const english = lang === "en";
   const address = (code) => new URL(root(code) + path, home).href;
   const url = address(lang);
@@ -138,17 +250,19 @@ function metadata(lang, path, titleText, descriptionText) {
     <meta property="og:url" content="${url}">
     <meta property="og:title" content="${title}">
     <meta property="og:description" content="${description}">
-    <meta property="og:image" content="${home}og.png">
+    <meta property="og:image" content="${og}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="${title}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="${title}">
     <meta name="twitter:description" content="${description}">
-    <meta name="twitter:image" content="${home}og.png">
+    <meta name="twitter:image" content="${og}">
     <meta name="twitter:image:alt" content="${title}">`;
 }
-const schema = JSON.stringify({
+// "<" is escaped so no text can close the script element.
+const json = (value) => JSON.stringify(value).replaceAll("<", "\\u003c");
+const schema = json({
   "@context": "https://schema.org",
   "@graph": [
     {
@@ -176,14 +290,15 @@ for (const [lang, [title, description]] of Object.entries(pages)) {
     mkdirSync(dir, { recursive: true });
     writeFileSync(dir + "index.html", html);
   }
-  function publish(path, { title, description, body }) {
+  function publish(path, { title, description, body, schema: ld, image }) {
     write(
       path,
       `<!doctype html>
 <html lang="${lang}">
 <head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-${metadata(lang, path, title + " | Tradio", description)}
+${metadata(lang, path, title + " | Tradio", description, image)}
+${ld ? `<script type="application/ld+json">${json(ld)}</script>` : ""}
 ${styles}</head>
 <body><header><a href="${prefix}">Tradio</a></header>
 <main><h1>${escape(title)}</h1>${body}</main></body></html>`,
@@ -198,8 +313,20 @@ ${styles}</head>
   const items = albums.map((album) => {
     const path = `albums/${album.id}/`;
     const page = albumPage(lang, album);
-    publish(path, page);
+    publish(path, { ...page, image: `og-${album.id}-${lang}.png` });
+    if (album.status === "live")
+      for (const section of album.sections)
+        if (album.stickers.some((s) => s.section === section.key))
+          publish(
+            `${path}${sectionSlug(section)}/`,
+            sectionPage(lang, album, section),
+          );
     return `<li><a href="${prefix}${path}">${escape(page.title)}</a></li>`;
+  });
+  publish("albums/", {
+    title: l.albums,
+    description: `${l.albums} · ${albums.map((a) => a.title[lang]).join(" · ")}`,
+    body: `<ul>${items.join("")}</ul>`,
   });
   const fallback = `<noscript><main><h1>${escape(title)}</h1>
  <p>${escape(description)} ${l.js}</p><h2>${l.albums}</h2>
