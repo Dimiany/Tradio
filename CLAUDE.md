@@ -4,7 +4,7 @@ The engineering guide above is addressed to another agent, but its workflow, rul
 
 ## Κοινό πρωτόκολλο ομάδας
 
-Ρόλοι στο `.claude/agents/`: orchestrator (κύριο session: `claude --agent orchestrator`), senior-dev, cloud-engineer, ui-tester, consultant, codex-junior.
+Ρόλοι στο `.claude/agents/`: orchestrator (κύριο session: `claude --agent orchestrator`), senior-dev, cloud-engineer, ui-tester, consultant, codex-junior. Στο codex-junior τον κώδικα τον γράφει το **GPT 6.3 Astra της OpenAI μέσω του Codex CLI** (`-m gpt-6.3-astra`, όχι το προεπιλεγμένο του προσωπικού config). Ο Claude agent (Sonnet, όχι Haiku) μόνο το εκκινεί, ελέγχει το diff και τρέχει τους ελέγχους. Δεν γράφει κώδικα στη θέση του GPT.
 
 Κοινά αρχεία: SPEC.md (απαιτήσεις, Definition of Done), BACKLOG.md (tasks με id, ιδιοκτήτη, κατάσταση), TEST_REPORT.md, UI_REPORT.md, MARKET.md. Τα `IMPLEMENTATION_PLAN.md`, `BUSINESS_PLAN.md` και οι αποφάσεις στο `docs/decisions/` είναι η αφετηρία του SPEC· οι αποφάσεις υπερισχύουν.
 
