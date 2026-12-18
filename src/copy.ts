@@ -103,7 +103,7 @@ export const copy = {
     welcomeIntro:
       "Complete your sticker albums by trading spares with collectors near you.",
     welcomeAlbums:
-      "Track the stickers you have, the ones you miss and your spares.",
+      "Log what you have, what you're missing and your spares. The more we know, the bigger the community grows, and the easier trades become!",
     welcomeTrades: "Find collectors whose spares fill your gaps.",
     welcomeChat:
       "Agree on your swaps by chat and arrange the exchange with other members!",
@@ -163,22 +163,18 @@ export const copy = {
     sparesNoMatch: "No sticker matches your search.",
     sparesTruncated: "and {n} more. Narrow your search.",
     sparesNoneYet: "No public spares yet",
-    sparesIntro:
-      "Spares other collectors have right now. A sticker appears once at least three collectors have it.",
+    sparesIntro: "Spares other collectors have right now.",
     sparesAlbums: "Choose an album",
     sparesLoading: "Loading spares…",
-    sparesEmpty:
-      "No spares to show for this album yet. Totals appear once at least three collectors have a spare of the same sticker.",
+    sparesEmpty: "No spares yet",
     sparesError: "Spares could not be loaded.",
     sparesRetry: "Try again",
-    sparesCount: "{collectors} collectors · {spares} spares",
+    sparesCount: "Collectors: {collectors} · Spares: {spares}",
     sparesAsk: "Create a free account to ask for {code}",
     sparesMore: "Show all {n}",
     sparesLess: "Show fewer",
     sparesCta: "Create a free account",
-    sparesLive: "Live",
-    sparesLiveSummary: "{n} stickers on offer from collectors",
-    sparesLiveSummaryOne: "{n} sticker on offer from collectors",
+    sparesTradeCta: "Sign in or create an account to trade",
     footerCreated: "Created by team Tradio",
     footerRights: "© 2026 Tradio. All rights reserved.",
     footerUnofficial:
@@ -287,7 +283,8 @@ export const copy = {
     welcomeTitle: "Καλώς ήρθες στο Tradio",
     welcomeIntro:
       "Συμπλήρωσε τα άλμπουμ σου ανταλλάσσοντας διπλά με συλλέκτες κοντά σου.",
-    welcomeAlbums: "Κατάγραψε όσα έχεις, όσα σου λείπουν και τα διπλά σου.",
+    welcomeAlbums:
+      "Κατάγραψε όσα έχεις, όσα σου λείπουν και τα διπλά σου. Έτσι, θα μεγαλώσει η πληροφορία και η κοινότητα θα μεγαλώσει. Οι ανταλλαγές θα γίνονται πιο εύκολα!",
     welcomeTrades: "Βρες συλλέκτες που τα διπλά τους καλύπτουν τα κενά σου.",
     welcomeChat:
       "Συμφώνησε τις ανταλλαγές σου μέσω chat και συνεννοήσου με τα υπόλοιπα μέλη για την ανταλλαγή τους!",
@@ -327,10 +324,10 @@ export const copy = {
     phonePack:
       "Γράψε τους αριθμούς μία φορά: τα νέα και τα διπλά ξεχωρίζουν μόνα τους.",
     navLabel: "Ενότητες σελίδας",
-    navAbout: "Ποιοι είμαστε",
+    navAbout: "Ποιοί είμαστε",
     navSpares: "Διαθέσιμα διπλά",
     navContact: "Επικοινωνία",
-    aboutTitle: "Ποιοι είμαστε",
+    aboutTitle: "Ποιοί είμαστε",
     aboutMore: "Δες περισσότερα",
     aboutLess: "Λιγότερα",
     aboutBody: [
@@ -347,22 +344,18 @@ export const copy = {
     sparesNoMatch: "Κανένα αυτοκόλλητο δεν ταιριάζει με την αναζήτησή σου.",
     sparesTruncated: "και {n} ακόμη. Περιόρισε την αναζήτηση.",
     sparesNoneYet: "Κανένα δημόσιο διπλό ακόμη",
-    sparesIntro:
-      "Διπλά που έχουν τώρα άλλοι συλλέκτες. Ένα αυτοκόλλητο εμφανίζεται όταν το έχουν τουλάχιστον τρεις συλλέκτες.",
+    sparesIntro: "Διπλά που έχουν τώρα άλλοι συλλέκτες.",
     sparesAlbums: "Διάλεξε άλμπουμ",
     sparesLoading: "Φόρτωση διπλών…",
-    sparesEmpty:
-      "Δεν υπάρχουν ακόμη διπλά για αυτό το άλμπουμ. Τα σύνολα εμφανίζονται όταν τουλάχιστον τρεις συλλέκτες έχουν διπλό το ίδιο αυτοκόλλητο.",
+    sparesEmpty: "Δεν υπάρχουν ακόμη διπλά",
     sparesError: "Δεν ήταν δυνατή η φόρτωση των διπλών.",
     sparesRetry: "Δοκίμασε ξανά",
-    sparesCount: "{collectors} συλλέκτες · {spares} διπλά",
+    sparesCount: "Συλλέκτες: {collectors} · Διπλά: {spares}",
     sparesAsk: "Φτιάξε δωρεάν λογαριασμό για να ζητήσεις το {code}",
     sparesMore: "Δείξε και τα {n}",
     sparesLess: "Δείξε λιγότερα",
     sparesCta: "Φτιάξε δωρεάν λογαριασμό",
-    sparesLive: "Live",
-    sparesLiveSummary: "{n} αυτοκόλλητα διαθέσιμα από συλλέκτες",
-    sparesLiveSummaryOne: "{n} αυτοκόλλητο διαθέσιμο από συλλέκτες",
+    sparesTradeCta: "Συνδέσου ή δημιούργησε λογαριασμό για να ανταλλάξεις",
     footerCreated: "Δημιουργήθηκε από την ομάδα του Tradio",
     footerRights: "© 2026 Tradio. Με την επιφύλαξη παντός δικαιώματος.",
     footerUnofficial:

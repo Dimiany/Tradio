@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 // Guest builds show the app to signed-out visitors, but #login and #signup
 // still open the account screens, so the routes are testable without accounts.
@@ -41,15 +41,18 @@ test("wide screens keep the form beside the headline", async ({ page }) => {
   ).toHaveCount(0);
 });
 
-// Needs a build with Supabase configured (accounts on, guest mode off), so it runs
-// in the accounts workflow. The album_spares RPC is answered by the test itself.
-test("public sticker search finds numbers and accented names, and says when results are cut", async ({
-  page,
-}) => {
-  test.skip(
-    process.env.LOCAL_ACCOUNTS_TEST !== "1",
-    "Requires a build with accounts and no guest mode",
-  );
+type Spares = Record<
+  string,
+  { code: string; collectors: number; spares: number }[]
+>;
+
+/** Answers the album_spares RPC from the test, so no backend is needed. */
+async function mockSpares(
+  page: Page,
+  rows: Spares = {
+    "euroleague-2025-26": [{ code: "004", collectors: 3, spares: 5 }],
+  },
+) {
   await page.route("**/rest/v1/rpc/album_spares", async (route) => {
     const cors = {
       "access-control-allow-origin": "*",
@@ -59,17 +62,25 @@ test("public sticker search finds numbers and accented names, and says when resu
     if (route.request().method() === "OPTIONS")
       return route.fulfill({ status: 204, headers: cors });
     const body = route.request().postDataJSON() as { p_album?: string };
-    const rows =
-      body.p_album === "euroleague-2025-26"
-        ? [{ code: "004", collectors: 3, spares: 5 }]
-        : [];
     await route.fulfill({
       status: 200,
       headers: cors,
       contentType: "application/json",
-      body: JSON.stringify(rows),
+      body: JSON.stringify(rows[body.p_album ?? ""] ?? []),
     });
   });
+}
+
+// Needs a build with Supabase configured (accounts on, guest mode off), so it runs
+// in the accounts workflow. The album_spares RPC is answered by the test itself.
+test("public sticker search finds numbers and accented names, and says when results are cut", async ({
+  page,
+}) => {
+  test.skip(
+    process.env.LOCAL_ACCOUNTS_TEST !== "1",
+    "Requires a build with accounts and no guest mode",
+  );
+  await mockSpares(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/en/");
   await page.getByRole("tab", { name: /Euroleague 2025/ }).click();
@@ -78,7 +89,7 @@ test("public sticker search finds numbers and accented names, and says when resu
   const card = (name: RegExp) => page.getByRole("button", { name });
 
   await search.fill("004");
-  await expect(card(/^004 Shane Larkin, 3 collectors/)).toBeVisible();
+  await expect(card(/^004 Shane Larkin, Collectors: 3/)).toBeVisible();
 
   // Accents and case are ignored; a sticker nobody shares says so.
   await search.fill("CORDÍNIER");
@@ -93,4 +104,59 @@ test("public sticker search finds numbers and accented names, and says when resu
   await expect(page.getByTestId("spares-truncated")).toHaveText(
     /^and \d+ more\. Narrow your search\.$/,
   );
+});
+
+// Phones used to get only a strip that vanished when no sticker had three
+// holders, and never the search. The section is now always there.
+for (const width of [320, 360, 390]) {
+  test(`phones at ${width}px show the spares list, a single collector's spare and the sign-in prompt`, async ({
+    page,
+  }) => {
+    test.skip(
+      process.env.LOCAL_ACCOUNTS_TEST !== "1",
+      "Requires a build with accounts and no guest mode",
+    );
+    await mockSpares(page, {
+      "euroleague-2025-26": [{ code: "004", collectors: 1, spares: 2 }],
+    });
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/en/");
+    const heading = page.getByRole("heading", { name: "Find a sticker" });
+    await heading.scrollIntoViewIfNeeded();
+    await expect(heading).toBeVisible();
+    await page.getByRole("tab", { name: /Euroleague 2025/ }).click();
+    const row = page.getByRole("button", {
+      name: /^004 Shane Larkin, Collectors: 1 · Spares: 2/,
+    });
+    await expect(row).toBeVisible();
+    for (const el of [heading, row]) {
+      const box = (await el.boundingBox())!;
+      expect(box.width).toBeGreaterThan(0);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+    }
+    // No explanation of a minimum number of collectors.
+    await expect(page.getByText(/at least three/i)).toHaveCount(0);
+    const cta = page.getByRole("button", {
+      name: "Sign in or create an account to trade",
+    });
+    await cta.scrollIntoViewIfNeeded();
+    await expect(cta).toBeVisible();
+    await cta.click();
+    await expect(page.getByText("Welcome to Tradio")).toBeVisible();
+  });
+}
+
+test("phones say there are no spares yet, without explaining a threshold", async ({
+  page,
+}) => {
+  test.skip(
+    process.env.LOCAL_ACCOUNTS_TEST !== "1",
+    "Requires a build with accounts and no guest mode",
+  );
+  await mockSpares(page, {});
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/en/");
+  await page.getByRole("tab", { name: /Euroleague 2025/ }).click();
+  await expect(page.getByText("No spares yet", { exact: true })).toBeVisible();
 });
