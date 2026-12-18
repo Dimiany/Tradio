@@ -28,6 +28,9 @@ export const theme = {
   edgeTop: "rgba(255,255,255,0.26)",
   field: "rgba(0,0,0,0.25)",
   ink: "#ffffff",
+  // Neutral disabled controls: 5.8:1 text on a flat surface (no dimmed gradient).
+  disabledBg: "#1f2b40",
+  disabledInk: "#9aa8bf",
   muted: "#a9b6cc",
   faint: "#7d8aa3",
   line: "rgba(255,255,255,0.12)",
