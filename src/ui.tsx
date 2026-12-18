@@ -192,7 +192,7 @@ export function CtaGradient({
 }: {
   radius?: number;
   gold?: boolean;
-  /** Gold glass: lighter gold, a top sheen, a diagonal glint and a light rim. */
+  /** Platinum glass: silver gradient, a top sheen, a diagonal glint and a white rim. */
   glass?: boolean;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
@@ -281,7 +281,7 @@ function Fade({
   );
 }
 
-/** The welcome page's gold glass call to action (owner, 18 Dec 2026). */
+/** The welcome page's platinum glass call to action (owner's pick #50, 18 Dec 2026). */
 function GlassFill({ id, radius }: { id: string; radius: number }) {
   return (
     <View
@@ -299,13 +299,13 @@ function GlassFill({ id, radius }: { id: string; radius: number }) {
       >
         <Defs>
           <LinearGradient id={`${id}b`} x1="0.3" y1="0" x2="0.7" y2="1">
-            <Stop offset="0" stopColor="#ffe496" />
-            <Stop offset="0.45" stopColor={theme.goldMid} />
-            <Stop offset="1" stopColor={theme.goldFrom} />
+            <Stop offset="0" stopColor="#f0f2f6" />
+            <Stop offset="0.5" stopColor="#c8ced8" />
+            <Stop offset="1" stopColor="#969eaa" />
           </LinearGradient>
           <LinearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0.5" stopColor="#5a3700" stopOpacity={0} />
-            <Stop offset="1" stopColor="#5a3700" stopOpacity={0.35} />
+            <Stop offset="0.5" stopColor="#1e2633" stopOpacity={0} />
+            <Stop offset="1" stopColor="#1e2633" stopOpacity={0.22} />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="100" height="100" fill={`url(#${id}b)`} />
@@ -345,7 +345,7 @@ function GlassFill({ id, radius }: { id: string; radius: number }) {
         <Fade
           id={`${id}h`}
           stops={[
-            [0, "#ffffff", 0.75],
+            [0, "#ffffff", 0.8],
             [1, "#ffffff", 0],
           ]}
         />
@@ -356,7 +356,7 @@ function GlassFill({ id, radius }: { id: string; radius: number }) {
           {
             borderRadius: radius,
             borderWidth: 1,
-            borderColor: "rgba(255,244,205,0.9)",
+            borderColor: "rgba(255,255,255,0.95)",
           },
         ]}
       />
