@@ -200,9 +200,48 @@ test("phones at 320px get 44px spares targets and an uncut Greek placeholder", a
   });
   expect(fits).toBe(true);
   await tab.click();
-  const label = page.getByText("Κάποιος το έχει διπλό").first();
+  const label = page.getByText("Κάποιος έχει διπλό από καθένα από αυτά.");
   await expect(label).toHaveCSS("font-size", "13px");
 });
+
+// With hundreds of spares the welcome page stays short: numbers only, a fixed
+// few, and the rest behind sign-up. No "show all" for visitors.
+for (const [width, limit] of [
+  [360, 12],
+  [1280, 24],
+] as const) {
+  test(`200 spares show ${limit} numbers and a sign-up link at ${width}px`, async ({
+    page,
+  }) => {
+    test.skip(
+      process.env.LOCAL_ACCOUNTS_TEST !== "1",
+      "Requires a build with accounts and no guest mode",
+    );
+    const codes = Array.from({ length: 200 }, (_, i) =>
+      String(i + 1).padStart(3, "0"),
+    );
+    await mockSpares(page, {
+      "euroleague-2025-26": codes.map((code) => ({
+        code,
+        collectors: 1,
+        spares: 1,
+      })),
+    });
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/en/");
+    await page.getByRole("tab", { name: /Euroleague 2025/ }).click();
+    const grid = page.getByTestId("spares-codes");
+    await expect(grid.getByRole("button")).toHaveCount(limit);
+    const box = (await grid.boundingBox())!;
+    expect(box.height).toBeLessThan(width < 1000 ? 260 : 160);
+    await expect(page.getByTestId("spares-more")).toHaveText(
+      `+${200 - limit} more spares. Create a free account to see them all.`,
+    );
+    await expect(page.getByText(/^Show all/)).toHaveCount(0);
+    await page.getByTestId("spares-more").click();
+    await expect(page.getByText("Welcome to Tradio")).toBeVisible();
+  });
+}
 
 test("the spares retry button is a 44px target", async ({ page }) => {
   test.skip(

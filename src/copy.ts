@@ -170,8 +170,9 @@ export const copy = {
     sparesRetry: "Try again",
     sparesSome: "Someone has a spare",
     sparesAsk: "Create a free account to ask for {code}",
-    sparesMore: "Show all {n}",
-    sparesLess: "Show fewer",
+    sparesLegend: "Someone has a spare of each of these.",
+    sparesMoreSignup:
+      "+{n} more spares. Create a free account to see them all.",
     sparesCta: "Create a free account",
     sparesTradeCta: "Sign in to chat",
     footerCreated: "Created by team Tradio",
@@ -350,8 +351,9 @@ export const copy = {
     sparesRetry: "Δοκίμασε ξανά",
     sparesSome: "Κάποιος το έχει διπλό",
     sparesAsk: "Φτιάξε δωρεάν λογαριασμό για να ζητήσεις το {code}",
-    sparesMore: "Δείξε και τα {n}",
-    sparesLess: "Δείξε λιγότερα",
+    sparesLegend: "Κάποιος έχει διπλό από καθένα από αυτά.",
+    sparesMoreSignup:
+      "+{n} ακόμη διπλά. Φτιάξε δωρεάν λογαριασμό για να τα δεις όλα.",
     sparesCta: "Φτιάξε δωρεάν λογαριασμό",
     sparesTradeCta: "Συνδέσου για να μιλήσετε",
     footerCreated: "Δημιουργήθηκε από την ομάδα του Tradio",
