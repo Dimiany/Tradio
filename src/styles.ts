@@ -7,11 +7,12 @@ export const theme = {
   brand: "#ffffff",
   onBrand: "#0a1424",
   coral: "#ff8a6b",
-  // Primary CTA gradient, tied to the orange swap-pack logo.
-  ctaFrom: "#ff9a52",
-  ctaMid: "#ff8a3d",
-  ctaTo: "#f97316",
-  onCta: "#2a1400",
+  // Primary CTA gradient: the same gold as the Scan tab (owner, 18 Dec 2026).
+  // Navy text keeps at least 4.5:1 at the darkest stop.
+  ctaFrom: "#a8741a",
+  ctaMid: "#e9c46a",
+  ctaTo: "#b8862b",
+  onCta: "#0a1424",
   // Bottom Scan tab. The icon has at least 4.5:1 contrast at every stop.
   goldFrom: "#a8741a",
   goldMid: "#e9c46a",
