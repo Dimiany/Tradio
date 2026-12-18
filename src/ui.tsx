@@ -185,28 +185,40 @@ export function BackButton({
   );
 }
 
-/** Orange gradient fill for primary CTAs; parent must clip with overflow hidden. */
-export function CtaGradient() {
+/** Orange gradient fill for primary CTAs, clipped to the button's own radius. */
+export function CtaGradient({ radius = 999 }: { radius?: number }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   return (
-    <Svg
-      width="100%"
-      height="100%"
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
-      style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
+    <View
+      pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        borderRadius: radius,
+        overflow: "hidden",
+      }}
     >
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor={theme.ctaFrom} />
-          <Stop offset="0.55" stopColor={theme.ctaMid} />
-          <Stop offset="1" stopColor={theme.ctaTo} />
-        </LinearGradient>
-      </Defs>
-      <Rect x="0" y="0" width="100" height="100" fill={`url(#${id})`} />
-    </Svg>
+      <Svg
+        width="100%"
+        height="100%"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+      >
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor={theme.ctaFrom} />
+            <Stop offset="0.55" stopColor={theme.ctaMid} />
+            <Stop offset="1" stopColor={theme.ctaTo} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100" height="100" fill={`url(#${id})`} />
+      </Svg>
+    </View>
   );
 }
 export function Button({
@@ -256,13 +268,13 @@ export function Button({
           outlineWidth: 2,
           outlineStyle: "solid",
           outlineColor: theme.ink,
+          // On the orange CTA the ring sits off the fill, on the navy page.
+          outlineOffset: cta ? 3 : 0,
         },
         active && s.primary,
         cta && {
           backgroundColor: theme.ctaTo,
           borderColor: theme.ctaTo,
-          overflow: "hidden",
-          borderRadius: 999,
           shadowColor: theme.ctaTo,
           shadowOpacity: 0.35,
           shadowRadius: 18,
@@ -277,7 +289,7 @@ export function Button({
         (state.pressed || disabled) && { opacity: 0.55 },
       ]}
     >
-      {cta && <CtaGradient />}
+      {cta && <CtaGradient radius={wide ? 14 : 12} />}
       {icon && <Icon name={icon} color={fg} size={18} />}
       <Text
         style={[

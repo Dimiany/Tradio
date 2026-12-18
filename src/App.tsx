@@ -469,7 +469,9 @@ function Dashboard({ owner }: { owner?: string }) {
                   {albumTitle(album, lang)}
                 </Text>
                 <View style={[s.row, phoneAlbum && { gap: 4 }]}>
-                  <Text style={s.strong}>{completionLabel(album, stock, t.extraTag)}</Text>
+                  <Text style={s.strong}>
+                    {completionLabel(album, stock, t.extraTag)}
+                  </Text>
                   <Text style={s.muted}>
                     {spares} {t.extras}
                   </Text>

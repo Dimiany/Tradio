@@ -7,8 +7,9 @@ export const theme = {
   brand: "#ffffff",
   onBrand: "#0a1424",
   coral: "#ff8a6b",
-  // Primary CTA gradient, tied to the orange swap-pack logo.
-  ctaFrom: "#ffb03a",
+  // Primary CTA gradient, tied to the orange swap-pack logo. Orange only (hue 24-25),
+  // no yellow; onCta text is at least 6:1 on every stop.
+  ctaFrom: "#ff9a52",
   ctaMid: "#ff8a3d",
   ctaTo: "#f97316",
   onCta: "#2a1400",
