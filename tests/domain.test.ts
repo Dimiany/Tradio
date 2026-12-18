@@ -14,10 +14,13 @@ import {
   decode,
   reciprocal,
   foldSearch,
+  completionLabel,
+  completionPercent,
   type Album,
 } from "../src/domain";
 import { inventoryPatch, snapshot } from "../src/inventoryPatch";
 import { stripOAuthError } from "../src/oauthReturn";
+import { searchAlbum } from "../src/publicStats";
 test("sync preserves edition codes and sends only absolute changes", () => {
   const before = {
     "hoops-demo": { "1": 1 },
@@ -766,4 +769,77 @@ test("search folding matches Greek, Greeklish and accents", () => {
   assert.equal(foldSearch("Παναθηναϊκός"), "panathinaikos");
   assert.equal(foldSearch("Ολυμπιακός"), foldSearch("olympiakos"));
   assert.equal(foldSearch("Βεζένκοφ"), "vezenkof");
+});
+
+test("Extra variants are split from the base album and never inflate completion", () => {
+  const album = findAlbum("euroleague-2026-27")!;
+  assert.equal(album.baseCodes.length, 468);
+  assert.equal(album.extraCodes.length, 40);
+  assert.equal(album.codes.length, 508);
+  assert.deepEqual(album.baseCodes.concat(album.extraCodes), [...album.codes]);
+  assert.ok(
+    album.extraCodes.every((c) => album.sticker(c)?.section === "extra"),
+  );
+  assert.ok(
+    album.baseCodes.every((c) => album.sticker(c)?.section !== "extra"),
+  );
+});
+
+test("completion label and percent count only base stickers and translate Extra", () => {
+  const album = findAlbum("euroleague-2026-27")!;
+  const [first, second] = album.baseCodes as [string, string];
+  const [extra] = album.extraCodes as [string];
+  const stock = { [first]: 1, [second]: 3, [extra]: 2 };
+  assert.equal(completionLabel(album, {}, "Extra"), "0 / 468 + 0/40 Extra");
+  assert.equal(completionLabel(album, stock, "Extra"), "2 / 468 + 1/40 Extra");
+  assert.equal(completionLabel(album, stock, "Έξτρα"), "2 / 468 + 1/40 Έξτρα");
+  // Zero quantities do not count, and an Extra alone gives no percent.
+  assert.equal(
+    completionLabel(album, { [first]: 0 }, "Extra"),
+    "0 / 468 + 0/40 Extra",
+  );
+  assert.equal(completionPercent(album, { [extra]: 1 }), 0);
+  assert.equal(completionPercent(album, {}), 0);
+  assert.equal(completionPercent(album, stock), 0);
+  const all = Object.fromEntries(album.baseCodes.map((c) => [c, 1]));
+  assert.equal(completionPercent(album, all), 100);
+  assert.equal(completionPercent(album, { ...all, [first]: 0 }), 99);
+  // Albums without Extra keep the plain "owned / total".
+  const plain = findAlbum("hoops-demo")!;
+  assert.equal(plain.extraCodes.length, 0);
+  assert.equal(
+    completionLabel(plain, { [plain.codes[0]!]: 1 }, "Extra"),
+    `1 / ${plain.codes.length}`,
+  );
+});
+
+test("public sticker search finds numbers and accented names and caps the list", () => {
+  const album = findAlbum("euroleague-2025-26")!;
+  const byNumber = searchAlbum(album, " 004 ", 24);
+  assert.ok(byNumber.stickers.some((st) => st.code === "004"));
+  assert.equal(
+    byNumber.stickers.find((st) => st.code === "004")?.name,
+    "Shane Larkin",
+  );
+  // Accents and case do not matter, Greek letters fold to Latin ones.
+  assert.ok(searchAlbum(album, "CORDÍNIER", 24).stickers.length > 0);
+  assert.ok(
+    searchAlbum(album, "Παναθηναϊκός", 24).stickers.every(
+      (st) =>
+        st.team === "Panathinaikos AKTOR Athens" ||
+        st.section === "panathinaikos-aktor-athens",
+    ),
+  );
+  assert.ok(searchAlbum(album, "Παναθηναϊκός", 24).stickers.length > 0);
+  // Empty result and blank query.
+  assert.deepEqual(searchAlbum(album, "zzzzqq", 24), {
+    stickers: [],
+    hidden: 0,
+  });
+  assert.deepEqual(searchAlbum(album, "   ", 24), { stickers: [], hidden: 0 });
+  // Long result lists are capped and report how many were left out.
+  const capped = searchAlbum(album, "a", 24);
+  assert.equal(capped.stickers.length, 24);
+  assert.ok(capped.hidden > 0);
+  assert.equal(searchAlbum(album, "a", 100000).hidden, 0);
 });

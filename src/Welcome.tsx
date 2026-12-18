@@ -27,7 +27,7 @@ import { LegalDialog, LegalLinks, LegalPage } from "./Legal";
 import type { LegalDoc } from "./legalCopy";
 import type { Tab } from "./Navigation";
 import { PackScene } from "./PackScene";
-import { fetchAlbumSpares, type PublicSpare } from "./publicStats";
+import { fetchAlbumSpares, searchAlbum, type PublicSpare } from "./publicStats";
 import { album, glass, motion, styles as s, theme } from "./styles";
 import { BackButton, CtaGradient, Icon, Mark, type Glyph } from "./ui";
 
@@ -1468,25 +1468,10 @@ function Spares({
   const q = foldSearch(query.trim());
   const spareByCode = new Map(rows.map((r) => [r.code, r]));
   const searchLimit = 24;
-  const matched = q
-    ? current.stickers.filter((st) => {
-        const section = current.sections.find((x) => x.key === st.section);
-        return [
-          st.code,
-          st.name,
-          st.team,
-          section?.en ?? "",
-          section?.el ?? "",
-        ].some((v) => foldSearch(v).includes(q));
-      })
-    : [];
-  const searched = matched.slice(0, searchLimit).map(
+  const found = searchAlbum(current, query, searchLimit);
+  const searched = found.stickers.map(
     (st) =>
-      spareByCode.get(st.code) ?? {
-        code: st.code,
-        collectors: 0,
-        spares: 0,
-      },
+      spareByCode.get(st.code) ?? { code: st.code, collectors: 0, spares: 0 },
   );
   const shown = q ? searched : all ? rows : rows.slice(0, limit);
   const note = (text: string) => (
@@ -1680,15 +1665,12 @@ function Spares({
                 );
               })}
             </View>
-            {q && matched.length > searchLimit && (
+            {q && found.hidden > 0 && (
               <Text
                 testID="spares-truncated"
                 style={[s.muted, { fontSize: 13.5, textAlign: "center" }]}
               >
-                {t.sparesTruncated.replace(
-                  "{n}",
-                  String(matched.length - searchLimit),
-                )}
+                {t.sparesTruncated.replace("{n}", String(found.hidden))}
               </Text>
             )}
             {!q && rows.length > limit && (
