@@ -7,6 +7,11 @@ export const theme = {
   brand: "#ffffff",
   onBrand: "#0a1424",
   coral: "#ff8a6b",
+  // Primary CTA gradient, tied to the orange swap-pack logo.
+  ctaFrom: "#ffb03a",
+  ctaMid: "#ff8a3d",
+  ctaTo: "#f97316",
+  onCta: "#2a1400",
   // Darkest surface: header, hero and the offline shell.
   brandDark: "#0a1424",
   // Tinted chips and selected rows.

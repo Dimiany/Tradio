@@ -26,8 +26,8 @@ import type { LegalDoc } from "./legalCopy";
 import type { Tab } from "./Navigation";
 import { PackScene } from "./PackScene";
 import { fetchAlbumSpares, type PublicSpare } from "./publicStats";
-import { album, motion, styles as s, theme } from "./styles";
-import { BackButton, Icon, Mark, type Glyph } from "./ui";
+import { album, glass, motion, styles as s, theme } from "./styles";
+import { BackButton, CtaGradient, Icon, Mark, type Glyph } from "./ui";
 
 const native = Platform.OS !== "web";
 
@@ -1671,8 +1671,9 @@ function Spares({
           }) => [
             motion,
             {
-              backgroundColor: theme.brand,
+              backgroundColor: theme.ctaTo,
               borderRadius: 999,
+              overflow: "hidden",
               paddingVertical: 13,
               paddingHorizontal: 24,
             },
@@ -1680,9 +1681,8 @@ function Spares({
             pressed && { opacity: 0.7 },
           ]}
         >
-          <Text
-            style={{ color: theme.onBrand, fontWeight: "800", fontSize: 15 }}
-          >
+          <CtaGradient />
+          <Text style={{ color: theme.onCta, fontWeight: "800", fontSize: 15 }}>
             {t.sparesCta}
           </Text>
         </Pressable>
@@ -1895,8 +1895,9 @@ function PrimaryCta({
         {
           alignSelf: "stretch",
           alignItems: "center",
-          backgroundColor: theme.brand,
+          backgroundColor: theme.ctaTo,
           borderRadius: 999,
+          overflow: "hidden",
           paddingVertical: 15,
           paddingHorizontal: 20,
         },
@@ -1904,9 +1905,10 @@ function PrimaryCta({
         pressed && { opacity: 0.7 },
       ]}
     >
+      <CtaGradient />
       <Text
         numberOfLines={1}
-        style={{ color: theme.onBrand, fontWeight: "800", fontSize: 16 }}
+        style={{ color: theme.onCta, fontWeight: "800", fontSize: 16 }}
       >
         {label}
       </Text>
@@ -2354,7 +2356,8 @@ export function Welcome({
             paddingHorizontal: pad,
             paddingTop: 12,
             paddingBottom: 12 + insets.bottom,
-            backgroundColor: "rgba(9,14,26,0.94)",
+            backgroundColor: "rgba(9,14,26,0.72)",
+            ...(glass as object),
             borderTopWidth: 1,
             borderTopColor: theme.line,
           }}
