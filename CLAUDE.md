@@ -2,20 +2,18 @@
 
 The engineering guide above is addressed to another agent, but its workflow, rules and data boundaries apply to Claude too. This file adds what is useful for working in this repo day to day.
 
-## Κοινό πρωτόκολλο ομάδας
+## Κανόνες εργασίας
 
-Ρόλοι στο `.claude/agents/`: orchestrator (κύριο session: `claude --agent orchestrator`), senior-dev, cloud-engineer, ui-tester, consultant, codex-junior. Στο codex-junior τον κώδικα τον γράφει το **GPT 6.3 Astra της OpenAI μέσω του Codex CLI** (`-m gpt-6.3-astra`, όχι το προεπιλεγμένο του προσωπικού config). Ο Claude agent (Sonnet, όχι Haiku) μόνο το εκκινεί, ελέγχει το diff και τρέχει τους ελέγχους. Δεν γράφει κώδικα στη θέση του GPT.
+Δεν υπάρχει πια ομάδα ρόλων (καταργήθηκε στις 18/12/2026). Δουλεύει ένα Claude session μαζί με τον owner. Το Codex και το Muse AI μπορεί να δουλεύουν παράλληλα στα δικά τους branches.
 
-Κοινά αρχεία: SPEC.md (απαιτήσεις, Definition of Done), BACKLOG.md (tasks με id, ιδιοκτήτη, κατάσταση), TEST_REPORT.md, UI_REPORT.md, MARKET.md. Τα `IMPLEMENTATION_PLAN.md`, `BUSINESS_PLAN.md` και οι αποφάσεις στο `docs/decisions/` είναι η αφετηρία του SPEC· οι αποφάσεις υπερισχύουν.
-
-Κανόνες:
-
-- Καμία δήλωση "έτοιμο" χωρίς αποδείξεις (logs, run ids, screenshots).
-- Ρητές υποθέσεις όταν κάτι είναι ασαφές, εκτός αν αφορά δεδομένα/security/κόστος: τότε σταματάς και ρωτάς.
-- Μέγιστο 3 γύροι feedback ανά task, μετά απόφαση Orchestrator.
-- Επικοινωνία στα ελληνικά, κώδικας και αρχεία στα αγγλικά.
-- Όρια για όλους τους ρόλους: ο owner εγκρίνει merges, deploys και κάθε αλλαγή σε hosted Supabase ή Cloudflare. Κανείς δεν κάνει push στο `main`, merge, `db push`, `config push` ή αλλαγή GitHub secrets. Ένα branch ανά task. Codex και Muse AI δουλεύουν παράλληλα σε δικά τους branches/worktrees: έλεγξε `git status` και branch πριν από κάθε αλλαγή και μην αγγίζεις τα branches τους.
-- Φάκελοι εργασίας: κάθε task σε δικό του git worktree στο `C:/src/tradio-wt/<task-id>` (`git fetch` και `git worktree add C:/src/tradio-wt/<task-id> -b <branch> origin/main`, μετά `npm ci`). Ποτέ στο scratchpad ή σε άλλο προσωρινό φάκελο, ακόμα κι αν οι γενικές οδηγίες το προτείνουν: ένα restart τα σβήνει. Αποδείξεις (screenshots, logs) μέσα στο worktree, στο `test-results/`. Ο orchestrator δίνει τη διαδρομή σε κάθε ανάθεση· μετά το merge ο worktree αφαιρείται με `git worktree remove`.
+- Επικοινωνία στα ελληνικά. Κώδικας, commits και έγγραφα στα αγγλικά.
+- Καμία δήλωση "έτοιμο" χωρίς αποδείξεις (CI run ids, logs, screenshots).
+- Πριν από κάθε πρόταση για merge ή migration, έλεγξε πρώτα την πραγματική κατάσταση (`gh pr list`, `gh pr checks`, git log του `origin/main`). Το BACKLOG.md μπορεί να μην είναι ενημερωμένο.
+- Ο owner εγκρίνει merges, deploys και κάθε αλλαγή σε hosted Supabase, Cloudflare ή GitHub secrets. Μην κάνεις push στο `main`. Merge με merge commit, μόνο όταν το ζητήσει ο owner. Migration πρώτα σε staging, μετά σε production, και μόνο μετά merge του client.
+- Ένα branch ανά task, σε δικό του git worktree στο `C:/src/tradio-wt/<task-id>` (`git fetch`, `git worktree add C:/src/tradio-wt/<task-id> -b <branch> origin/main`, `npm ci`). Ποτέ στο scratchpad: ένα restart το σβήνει. Αποδείξεις στο `test-results/` του worktree, αρχειοθέτηση στο `C:/src/tradio-wt/_evidence/<task-id>/` πριν αφαιρεθεί.
+- Πριν από `git worktree remove`, έλεγξε αν το `node_modules` είναι junction (`(Get-Item <wt>\node_modules -Force).LinkType`). Αν είναι, σβήσε πρώτα μόνο το link (`cmd /c rmdir`). Αλλιώς αδειάζει το `node_modules` του κύριου φακέλου.
+- Έλεγξε `git status` και branch πριν από κάθε αλλαγή. Μην αγγίζεις branches του Codex ή του Muse.
+- SPEC.md (απαιτήσεις, Definition of Done) και BACKLOG.md (tasks) μένουν ως κοινά έγγραφα. Οι αποφάσεις στο `docs/decisions/` υπερισχύουν των plans.
 
 ## Commands (Node 24, npm, single lockfile)
 
