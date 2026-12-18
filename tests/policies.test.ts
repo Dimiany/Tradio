@@ -730,7 +730,7 @@ test("demo retirement fails closed, preserves keys and leaves live RPCs working"
     await propose(edition, code, other);
   }
 });
-test("public spare counts require three active collectors with unreserved copies", async (t) => {
+test("public spare counts list any active collector with an unreserved spare, as counts only", async (t) => {
   const db = await database(t);
   const ids = Array.from(
     { length: 6 },
@@ -749,12 +749,24 @@ test("public spare counts require three active collectors with unreserved copies
  set role anon;`);
   const read = async (album = edition) =>
     (await db.query("select * from public.album_spares($1)", [album])).rows;
-  assert.deepEqual(await read(), []);
+  // Two active collectors have an unreserved spare; reserved, inactive and
+  // deleted holders are left out, and only counts come back.
+  assert.deepEqual(await read(), [{ code: "001", collectors: 2, spares: 2 }]);
   await db.exec(
-    `reset role; update private.inventory set quantity=6 where user_id='${ids[2]}'; set role anon`,
+    `reset role; update private.profiles set active=false where user_id='${ids[1]}'; set role anon`,
+  );
+  // One collector is enough.
+  assert.deepEqual(await read(), [{ code: "001", collectors: 1, spares: 1 }]);
+  await db.exec(
+    `reset role; update private.profiles set active=true where user_id='${ids[1]}'; update private.inventory set quantity=6 where user_id='${ids[2]}'; set role anon`,
   );
   const expected = [{ code: "001", collectors: 3, spares: 5 }];
   assert.deepEqual(await read(), expected);
+  assert.deepEqual(Object.keys((await read())[0]!), [
+    "code",
+    "collectors",
+    "spares",
+  ]);
   assert.deepEqual(await read("unknown"), []);
   await db.exec(
     `reset role;set role authenticated;set request.jwt.claim.sub='${ids[0]}'`,
