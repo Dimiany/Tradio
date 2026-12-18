@@ -15,6 +15,7 @@ The engineering guide above is addressed to another agent, but its workflow, rul
 - Μέγιστο 3 γύροι feedback ανά task, μετά απόφαση Orchestrator.
 - Επικοινωνία στα ελληνικά, κώδικας και αρχεία στα αγγλικά.
 - Όρια για όλους τους ρόλους: ο owner εγκρίνει merges, deploys και κάθε αλλαγή σε hosted Supabase ή Cloudflare. Κανείς δεν κάνει push στο `main`, merge, `db push`, `config push` ή αλλαγή GitHub secrets. Ένα branch ανά task. Codex και Muse AI δουλεύουν παράλληλα σε δικά τους branches/worktrees: έλεγξε `git status` και branch πριν από κάθε αλλαγή και μην αγγίζεις τα branches τους.
+- Φάκελοι εργασίας: κάθε task σε δικό του git worktree στο `C:/src/tradio-wt/<task-id>` (`git fetch` και `git worktree add C:/src/tradio-wt/<task-id> -b <branch> origin/main`, μετά `npm ci`). Ποτέ στο scratchpad ή σε άλλο προσωρινό φάκελο, ακόμα κι αν οι γενικές οδηγίες το προτείνουν: ένα restart τα σβήνει. Αποδείξεις (screenshots, logs) μέσα στο worktree, στο `test-results/`. Ο orchestrator δίνει τη διαδρομή σε κάθε ανάθεση· μετά το merge ο worktree αφαιρείται με `git worktree remove`.
 
 ## Commands (Node 24, npm, single lockfile)
 
