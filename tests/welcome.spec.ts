@@ -89,7 +89,9 @@ test("public sticker search finds numbers and accented names, and says when resu
   const card = (name: RegExp) => page.getByRole("button", { name });
 
   await search.fill("004");
-  await expect(card(/^004 Shane Larkin, Collectors: 3/)).toBeVisible();
+  await expect(card(/^004 Shane Larkin, Someone has a spare/)).toBeVisible();
+  // Counts are never shown to visitors.
+  await expect(page.getByText(/Collectors:|Spares: \d/)).toHaveCount(0);
 
   // Accents and case are ignored; a sticker nobody shares says so.
   await search.fill("CORDÍNIER");
@@ -126,7 +128,7 @@ for (const width of [320, 360, 390]) {
     await expect(heading).toBeVisible();
     await page.getByRole("tab", { name: /Euroleague 2025/ }).click();
     const row = page.getByRole("button", {
-      name: /^004 Shane Larkin, Collectors: 1 · Spares: 2/,
+      name: /^004 Shane Larkin, Someone has a spare/,
     });
     await expect(row).toBeVisible();
     for (const el of [heading, row]) {
@@ -135,10 +137,11 @@ for (const width of [320, 360, 390]) {
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(width);
     }
-    // No explanation of a minimum number of collectors.
+    // No numbers and no explanation of a minimum number of collectors.
+    await expect(page.getByText(/Collectors:|Spares: \d/)).toHaveCount(0);
     await expect(page.getByText(/at least three/i)).toHaveCount(0);
     const cta = page.getByRole("button", {
-      name: "Sign in or create an account to trade",
+      name: "Sign in to chat",
     });
     await cta.scrollIntoViewIfNeeded();
     await expect(cta).toBeVisible();

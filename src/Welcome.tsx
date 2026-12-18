@@ -1607,11 +1607,7 @@ function Spares({
             >
               {shown.map((row) => {
                 const name = current.sticker(row.code)?.name ?? "";
-                const count = row.collectors
-                  ? t.sparesCount
-                      .replace("{collectors}", String(row.collectors))
-                      .replace("{spares}", String(row.spares))
-                  : t.sparesNoneYet;
+                const count = row.collectors ? t.sparesSome : t.sparesNoneYet;
                 return (
                   <Pressable
                     key={row.code}
