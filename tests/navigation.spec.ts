@@ -57,6 +57,26 @@ test("legacy stock, filters, guest trades prompt, no guest name and local langua
     ),
   ).toEqual({ "hoops-demo": { "1": 2, "7": 1 } });
 });
+
+test("the Scan tab is reachable on a narrow phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/en/");
+  const scan = page.getByRole("tab", { name: "Scan", exact: true });
+  await expect(scan).toBeVisible();
+  const bounds = (await scan.boundingBox())!;
+  expect(bounds.height).toBeGreaterThanOrEqual(44);
+  expect(bounds.width).toBeGreaterThanOrEqual(44);
+  await page.getByRole("button", { name: "My Albums", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await expect(scan).toBeFocused();
+  await expect(scan).toHaveCSS("outline-style", "solid");
+  await scan.click();
+  await expect(page).toHaveURL(/#scan$/);
+  await expect(scan).toHaveAttribute("aria-selected", "true");
+  const width = await page.evaluate(() => document.body.scrollWidth);
+  expect(width).toBeLessThanOrEqual(320);
+});
+
 test("scan drafts stay with their album and pack commit is explicit", async ({
   page,
 }) => {

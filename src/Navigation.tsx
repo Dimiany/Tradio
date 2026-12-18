@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { BackHandler, Platform, Pressable, Text, View } from "react-native";
 import { expo } from "../app.json";
 import { styles as s, theme, glass, motion } from "./styles";
-import { Icon, Mark } from "./ui";
+import { CtaGradient, Icon, Mark } from "./ui";
 import type { Strings } from "./copy";
 
 /** Tabs in the bottom bar (phones) and the header (desktop). */
@@ -115,6 +115,45 @@ export function Navigation({
     const label = t[name];
     const count = name === "chat" && unread > 0 ? unread : 0;
     const color = active ? theme.ink : theme.muted;
+    const tabLabel = (
+      <Text
+        numberOfLines={compact ? 3 : 1}
+        style={{
+          maxWidth: "100%",
+          color,
+          fontSize: compact ? 12 : 15,
+          fontWeight: active ? "700" : "500",
+          textAlign: "center",
+        }}
+      >
+        {label}
+      </Text>
+    );
+    if (compact && name === "scan") {
+      return (
+        <Pressable
+          key={name}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: active }}
+          aria-selected={active}
+          accessibilityLabel={label}
+          onPress={() => go(name)}
+          style={({ pressed }) => [
+            s.scanTab,
+            motion,
+            pressed && { transform: [{ scale: 0.94 }] },
+          ]}
+        >
+          <View style={[s.scanDisc, active && s.scanSelected]}>
+            <CtaGradient gold />
+            <View style={s.scanIcon}>
+              <Icon name={name} size={28} color={theme.onGold} />
+            </View>
+          </View>
+          {tabLabel}
+        </Pressable>
+      );
+    }
     return (
       <Pressable
         key={name}
@@ -131,7 +170,7 @@ export function Navigation({
         }) => [
           s.nav,
           compact
-            ? { flex: 1, borderRadius: 24, gap: 3, paddingVertical: 7 }
+            ? s.menuTab
             : {
                 paddingHorizontal: 14,
                 flexDirection: "row",
@@ -170,18 +209,7 @@ export function Navigation({
             </View>
           )}
         </View>
-        <Text
-          numberOfLines={compact ? 3 : 1}
-          style={{
-            maxWidth: "100%",
-            color,
-            fontSize: compact ? 12 : 15,
-            fontWeight: active ? "700" : "500",
-            textAlign: "center",
-          }}
-        >
-          {label}
-        </Text>
+        {tabLabel}
       </Pressable>
     );
   });
@@ -260,6 +288,7 @@ export function Navigation({
           style={s.menu}
           onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
         >
+          <View pointerEvents="none" style={s.menuSurface} />
           {tabs}
         </View>
       ) : null,

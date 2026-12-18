@@ -185,9 +185,18 @@ export function BackButton({
   );
 }
 
-/** Orange gradient fill for primary CTAs, clipped to the button's own radius. */
-export function CtaGradient({ radius = 999 }: { radius?: number }) {
+/** Gradient fill clipped to the button's own radius. */
+export function CtaGradient({
+  radius = 999,
+  gold = false,
+}: {
+  radius?: number;
+  gold?: boolean;
+}) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const [from, mid, to] = gold
+    ? [theme.goldFrom, theme.goldMid, theme.goldTo]
+    : [theme.ctaFrom, theme.ctaMid, theme.ctaTo];
   return (
     <View
       pointerEvents="none"
@@ -211,9 +220,9 @@ export function CtaGradient({ radius = 999 }: { radius?: number }) {
       >
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={theme.ctaFrom} />
-            <Stop offset="0.55" stopColor={theme.ctaMid} />
-            <Stop offset="1" stopColor={theme.ctaTo} />
+            <Stop offset="0" stopColor={from} />
+            <Stop offset="0.55" stopColor={mid} />
+            <Stop offset="1" stopColor={to} />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="100" height="100" fill={`url(#${id})`} />
