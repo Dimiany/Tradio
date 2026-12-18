@@ -29,7 +29,7 @@ import type { Tab } from "./Navigation";
 import { PackScene } from "./PackScene";
 import { fetchAlbumSpares, searchAlbum, type PublicSpare } from "./publicStats";
 import { album, glass, motion, styles as s, theme } from "./styles";
-import { BackButton, CtaGradient, Icon, Mark, type Glyph } from "./ui";
+import { BackButton, Icon, Mark, type Glyph } from "./ui";
 
 const native = Platform.OS !== "web";
 
@@ -1777,9 +1777,9 @@ function Spares({
           }) => [
             motion,
             {
-              backgroundColor: theme.ctaTo,
+              backgroundColor: theme.signup,
               borderRadius: 999,
-              shadowColor: "#c8ced8",
+              shadowColor: theme.signup,
               shadowOpacity: 0.3,
               shadowRadius: 17,
               shadowOffset: { width: 0, height: 12 },
@@ -1791,8 +1791,7 @@ function Spares({
             pressed && { opacity: 0.7 },
           ]}
         >
-          <CtaGradient glass />
-          <Text style={{ color: "#000000", fontWeight: "800", fontSize: 15 }}>
+          <Text style={{ color: "#ffffff", fontWeight: "800", fontSize: 15 }}>
             {t.sparesTradeCta}
           </Text>
         </Pressable>

@@ -188,15 +188,11 @@ export function BackButton({
 export function CtaGradient({
   radius = 999,
   gold = false,
-  glass = false,
 }: {
   radius?: number;
   gold?: boolean;
-  /** Platinum glass: silver gradient, a top sheen, a diagonal glint and a white rim. */
-  glass?: boolean;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
-  if (glass) return <GlassFill id={id} radius={radius} />;
   const [from, mid, to] = gold
     ? [theme.goldFrom, theme.goldMid, theme.goldTo]
     : [theme.ctaFrom, theme.ctaMid, theme.ctaTo];
@@ -233,137 +229,6 @@ export function CtaGradient({
     </View>
   );
 }
-const fill = {
-  position: "absolute",
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
-} as const;
-
-/** Vertical or horizontal fade drawn with SVG, sized to its parent. */
-function Fade({
-  id,
-  stops,
-  horizontal = false,
-}: {
-  id: string;
-  stops: [number, string, number][];
-  horizontal?: boolean;
-}) {
-  return (
-    <Svg
-      width="100%"
-      height="100%"
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
-    >
-      <Defs>
-        <LinearGradient
-          id={id}
-          x1="0"
-          y1="0"
-          x2={horizontal ? "1" : "0"}
-          y2={horizontal ? "0" : "1"}
-        >
-          {stops.map(([offset, color, opacity]) => (
-            <Stop
-              key={offset}
-              offset={String(offset)}
-              stopColor={color}
-              stopOpacity={opacity}
-            />
-          ))}
-        </LinearGradient>
-      </Defs>
-      <Rect x="0" y="0" width="100" height="100" fill={`url(#${id})`} />
-    </Svg>
-  );
-}
-
-/** The welcome page's platinum glass call to action (owner's pick #50, 18 Dec 2026). */
-function GlassFill({ id, radius }: { id: string; radius: number }) {
-  return (
-    <View
-      pointerEvents="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={[fill, { borderRadius: radius, overflow: "hidden" }]}
-    >
-      <Svg
-        width="100%"
-        height="100%"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        style={fill}
-      >
-        <Defs>
-          <LinearGradient id={`${id}b`} x1="0.3" y1="0" x2="0.7" y2="1">
-            <Stop offset="0" stopColor="#f0f2f6" />
-            <Stop offset="0.5" stopColor="#c8ced8" />
-            <Stop offset="1" stopColor="#969eaa" />
-          </LinearGradient>
-          <LinearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0.5" stopColor="#1e2633" stopOpacity={0} />
-            <Stop offset="1" stopColor="#1e2633" stopOpacity={0.22} />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100" height="100" fill={`url(#${id}b)`} />
-        <Rect x="0" y="0" width="100" height="100" fill={`url(#${id}s)`} />
-      </Svg>
-      <View
-        style={{
-          position: "absolute",
-          top: "-40%",
-          bottom: "-40%",
-          left: "22%",
-          width: 26,
-          transform: [{ rotate: "22deg" }],
-        }}
-      >
-        <Fade
-          id={`${id}g`}
-          horizontal
-          stops={[
-            [0, "#ffffff", 0],
-            [0.5, "#ffffff", 0.55],
-            [1, "#ffffff", 0],
-          ]}
-        />
-      </View>
-      <View
-        style={{
-          position: "absolute",
-          top: 3,
-          left: "10%",
-          right: "10%",
-          height: "42%",
-          borderRadius: radius,
-          overflow: "hidden",
-        }}
-      >
-        <Fade
-          id={`${id}h`}
-          stops={[
-            [0, "#ffffff", 0.8],
-            [1, "#ffffff", 0],
-          ]}
-        />
-      </View>
-      <View
-        style={[
-          fill,
-          {
-            borderRadius: radius,
-            borderWidth: 1,
-            borderColor: "rgba(255,255,255,0.95)",
-          },
-        ]}
-      />
-    </View>
-  );
-}
-
 /**
  * Keyboard focus ring for every button, link and tab on the web. The ring sits
  * 3px off the control, so it is drawn on the navy page (white on #0a1424, 18:1)
