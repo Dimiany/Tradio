@@ -1,9 +1,51 @@
 name: Account integration
-# Pull requests run once; pushes only for main (merges).
+# The heaviest job (local Supabase in Docker, about five minutes). It runs on
+# pull requests that touch the database, the catalogue, account and RPC code
+# or the pages tested here, and not again after the merge. A new push to a
+# pull request cancels the older run. Run it by hand from the Actions tab
+# when in doubt.
 on:
-  push:
-    branches: [main]
   pull_request:
+    paths:
+      - "supabase/**"
+      - "catalogue/**"
+      - "scripts/**"
+      - "src/accounts.ts"
+      - "src/AccountPanel.tsx"
+      - "src/App.tsx"
+      - "src/UserMenu.tsx"
+      - "src/oauthReturn.ts"
+      - "src/password.ts"
+      - "src/areas.ts"
+      - "src/useInventory.ts"
+      - "src/inventoryPatch.ts"
+      - "src/storage.ts"
+      - "src/domain.ts"
+      - "src/catalogue*.ts"
+      - "src/chat*.ts"
+      - "src/ChatScreens.tsx"
+      - "src/trade*.ts"
+      - "src/TradeScreens.tsx"
+      - "src/matching.ts"
+      - "src/CollectorMatches.tsx"
+      - "src/notification*.ts"
+      - "src/NotificationBell.tsx"
+      - "src/publicStats.ts"
+      - "src/request*.ts"
+      - "src/RequestScreens.tsx"
+      - "src/Welcome.tsx"
+      - "tests/account.spec.ts"
+      - "tests/welcome.spec.ts"
+      - "tests/*.test.ts"
+      - "tests/migrations.ts"
+      - "tests/supabase-local.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/accounts.yml"
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
