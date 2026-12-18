@@ -164,6 +164,8 @@ export function BackButton({
       style={(state) => [
         s.row,
         {
+          // Without wrapping, the label sits in the middle of the 44 px target.
+          flexWrap: "nowrap",
           minHeight: 44,
           minWidth: 44,
           paddingHorizontal: 10,
@@ -171,12 +173,9 @@ export function BackButton({
           alignSelf: "flex-start",
           borderRadius: 10,
         },
+        // The keyboard ring comes from the shared :focus-visible rule, so a
+        // mouse click or tap does not draw a box around the button.
         state.pressed && { backgroundColor: theme.brandSoft },
-        (state as { focused?: boolean }).focused && {
-          outlineColor: theme.ink,
-          outlineWidth: 2,
-          outlineStyle: "solid",
-        },
       ]}
     >
       <Icon name="left" color={theme.ink} size={18} />
