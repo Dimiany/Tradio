@@ -1,13 +1,22 @@
+import { readdirSync, readFileSync, existsSync, statSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { loadCatalogue } from "../scripts/catalogue";
 import { legalCopy } from "../src/legalCopy";
 
 const albums = loadCatalogue().filter((a) => a.status !== "demo");
+const live = albums.filter((a) => a.status === "live");
+const sectionPaths = live.flatMap((a) =>
+  a.sections
+    .filter((s) => a.stickers.some((row) => row.section === s.key))
+    .map((s) => `albums/${a.id}/${s.key}/`),
+);
 const paths = [
   "",
   "terms/",
   "privacy/",
+  "albums/",
   ...albums.map((a) => `albums/${a.id}/`),
+  ...sectionPaths,
 ];
 const home = "https://tradio.gr/";
 const languages = ["el", "en"] as const;
@@ -63,6 +72,33 @@ for (const lang of languages) {
         ]);
         return;
       }
+      if (path === "albums/") {
+        await expect(page.locator("main li a")).toHaveText(
+          albums.map((a) => a.title[lang]),
+        );
+        return;
+      }
+      if (sectionPaths.includes(path)) {
+        const [id, key] = path.split("/").slice(1);
+        const a = albums.find((x) => x.id === id)!;
+        const section = a.sections.find((x) => x.key === key)!;
+        const word = lang === "en" ? "Sticker list" : "Λίστα αυτοκόλλητων";
+        await expect(heading).toHaveText(
+          `${word} ${section.title[lang]} – ${a.title[lang]}`,
+        );
+        expect(
+          await page
+            .locator("tbody tr")
+            .evaluateAll((rows) =>
+              rows.map((r) => Array.from(r.children, (c) => c.textContent)),
+            ),
+        ).toEqual(
+          a.stickers
+            .filter((s) => s.section === key)
+            .map((s) => [s.code, s.name, s.team]),
+        );
+        return;
+      }
       const album = albums.find((a) => path === `albums/${a.id}/`)!;
       expect(await heading.textContent()).toBe(album.title[lang]);
       if (album.status === "coming-soon") {
@@ -72,8 +108,11 @@ for (const lang of languages) {
         );
         return;
       }
-      await expect(page.locator("main a")).toHaveAttribute("href", "/");
-      await expect(page.locator("li")).toHaveText(
+      await expect(page.locator("main a").first()).toHaveAttribute(
+        "href",
+        base,
+      );
+      await expect(page.locator("main li")).toHaveText(
         album.sections.map(
           (s) =>
             `${s.title[lang]} (${album.stickers.filter((row) => row.section === s.key).length})`,
@@ -89,6 +128,67 @@ for (const lang of languages) {
     });
   }
 }
+
+// Statically checked against the exported files: one page per section, no
+// per-sticker pages, every referenced image exists and JSON-LD parses.
+const files = (dir: string): string[] =>
+  readdirSync(dir).flatMap((f) =>
+    statSync(`${dir}/${f}`).isDirectory()
+      ? files(`${dir}/${f}`)
+      : [`${dir}/${f}`],
+  );
+const html = files("dist").filter((f) => f.endsWith(".html"));
+
+test("page counts: sections only, no sticker pages", () => {
+  expect(sectionPaths.length).toBeGreaterThanOrEqual(50);
+  expect(sectionPaths.length).toBeLessThanOrEqual(200);
+  const sectionPages = (dir: string) =>
+    html.filter((f) =>
+      new RegExp(`^dist/${dir}albums/[^/]+/[^/]+/index\\.html$`).test(f),
+    );
+  expect(sectionPages("")).toHaveLength(sectionPaths.length);
+  expect(sectionPages("en/")).toHaveLength(sectionPaths.length);
+  expect(html.filter((f) => f.includes("/stickers/"))).toHaveLength(0);
+});
+
+test("every referenced social image exists in dist", () => {
+  expect(existsSync("dist/og.png")).toBe(true);
+  let refs = 0;
+  for (const f of html) {
+    const text = readFileSync(f, "utf8");
+    for (const m of text.matchAll(
+      /<meta (?:property="og:image"|name="twitter:image") content="([^"]+)"/g,
+    )) {
+      refs++;
+      expect(m[1]!.startsWith(home), f).toBe(true);
+      expect(
+        existsSync("dist/" + m[1]!.slice(home.length)),
+        `${f} ${m[1]}`,
+      ).toBe(true);
+    }
+  }
+  expect(refs).toBeGreaterThan(0);
+});
+
+test("JSON-LD is valid and never contains a raw <", () => {
+  let blocks = 0;
+  for (const f of html) {
+    const text = readFileSync(f, "utf8");
+    for (const m of text.matchAll(
+      /<script type="application\/ld\+json">(.*?)<\/script>/gs,
+    )) {
+      blocks++;
+      expect(m[1]!.includes("<"), f).toBe(false);
+      expect(JSON.parse(m[1]!)["@context"], f).toBe("https://schema.org");
+    }
+  }
+  expect(blocks).toBeGreaterThan(sectionPaths.length);
+});
+
+test("public pages name no collectors", () => {
+  for (const f of html)
+    expect(readFileSync(f, "utf8"), f).not.toMatch(/alias|inventory/i);
+});
 
 test("sitemap lists exactly the public pages and their alternates", async ({
   request,
