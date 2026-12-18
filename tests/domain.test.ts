@@ -13,6 +13,7 @@ import {
   summarize,
   decode,
   reciprocal,
+  foldSearch,
   type Album,
 } from "../src/domain";
 import { inventoryPatch, snapshot } from "../src/inventoryPatch";
@@ -759,4 +760,10 @@ test("single sticker input resolves printed codes but never expands lists or ran
     "gimenez",
   ])
     assert.equal(resolveCode(wc, input), null);
+});
+
+test("search folding matches Greek, Greeklish and accents", () => {
+  assert.equal(foldSearch("Παναθηναϊκός"), "panathinaikos");
+  assert.equal(foldSearch("Ολυμπιακός"), foldSearch("olympiakos"));
+  assert.equal(foldSearch("Βεζένκοφ"), "vezenkof");
 });

@@ -8,6 +8,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useState } from "react";
+import Svg, { Circle } from "react-native-svg";
 import { choices, toggleAlbum } from "./followed";
 import { copy } from "./copy";
 import {
@@ -96,7 +97,39 @@ export function Overview({ t, lang, album, library, select }: Props) {
               <Text style={[s.strong, s.white]}>
                 {completionLabel(album, stock)}
               </Text>
-              <Text style={[s.strong, s.white]}>{percent}%</Text>
+              <View style={{ alignItems: "center", justifyContent: "center" }}>
+                <Svg width={54} height={54} viewBox="0 0 54 54">
+                  <Circle
+                    cx={27}
+                    cy={27}
+                    r={23}
+                    stroke={theme.line}
+                    strokeWidth={5}
+                    fill="none"
+                  />
+                  <Circle
+                    cx={27}
+                    cy={27}
+                    r={23}
+                    stroke={palette.lime}
+                    strokeWidth={5}
+                    fill="none"
+                    strokeLinecap="round"
+                    strokeDasharray={`${(percent / 100) * 144.5} 144.5`}
+                    transform="rotate(-90 27 27)"
+                  />
+                </Svg>
+                <Text
+                  style={{
+                    position: "absolute",
+                    color: theme.ink,
+                    fontWeight: "800",
+                    fontSize: 13,
+                  }}
+                >
+                  {percent}%
+                </Text>
+              </View>
             </View>
             <View style={s.track}>
               <View

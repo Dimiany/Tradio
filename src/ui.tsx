@@ -220,6 +220,7 @@ export function Button({
   colors,
   wide = false,
   trailing,
+  cta: ctaProp = false,
 }: {
   label: string;
   action: () => void;
@@ -234,8 +235,10 @@ export function Button({
   wide?: boolean;
   /** Icon after the label, e.g. an arrow for "next". */
   trailing?: Glyph;
+  /** Orange gradient primary action, even when not full width. */
+  cta?: boolean;
 }) {
-  const cta = Boolean(active && wide && !colors);
+  const cta = Boolean((ctaProp || (active && wide)) && !colors);
   const fg =
     colors?.fg ??
     (cta ? theme.onCta : active ? theme.onBrand : link ? blue : ink);

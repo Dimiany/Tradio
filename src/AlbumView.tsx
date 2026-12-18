@@ -10,7 +10,7 @@ import {
   View,
   type PressableStateCallbackType,
 } from "react-native";
-import type { Album, Stock, Sticker } from "./domain";
+import { foldSearch, type Album, type Stock, type Sticker } from "./domain";
 import type { Language, Strings } from "./copy";
 import { Select } from "./Select";
 import { pageIndex, swipeStep } from "./albumPages";
@@ -27,8 +27,7 @@ const tone = {
   haveEdge: "rgba(126,226,184,0.6)",
   focus: "#8fb4ff",
 };
-const fold = (v: string) =>
-  v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const fold = foldSearch;
 // The focus ring is for keyboard users. A tap also focuses the tile on the
 // web, and the ring then stayed on the last sticker touched.
 let keyboard = false;
@@ -210,8 +209,8 @@ export function AlbumView({
           }}
           style={(state) => [
             {
-              minHeight: 96,
-              borderRadius: 10,
+              minHeight: 100,
+              borderRadius: 14,
               borderWidth: 1,
               padding: 8,
               paddingRight: n ? 30 : 8,
@@ -444,8 +443,8 @@ export function AlbumView({
                   paddingHorizontal: 12,
                   borderRadius: 20,
                   borderWidth: 1,
-                  borderColor: filter === f ? theme.ink : theme.line,
-                  backgroundColor: filter === f ? theme.ink : theme.surface,
+                  borderColor: filter === f ? theme.ctaTo : theme.line,
+                  backgroundColor: filter === f ? theme.ctaMid : theme.surface,
                 },
                 focusRing(state) as object,
               ]}
@@ -454,7 +453,7 @@ export function AlbumView({
                 style={{
                   fontSize: 14,
                   fontWeight: "600",
-                  color: filter === f ? theme.onBrand : theme.ink,
+                  color: filter === f ? theme.onCta : theme.ink,
                 }}
               >
                 {name}
@@ -462,7 +461,7 @@ export function AlbumView({
               <Text
                 style={{
                   fontSize: 13,
-                  color: filter === f ? theme.onBrand : theme.muted,
+                  color: filter === f ? theme.onCta : theme.muted,
                 }}
               >
                 {n}
@@ -499,6 +498,7 @@ export function AlbumView({
         />
         <Button
           active
+          cta
           label="+1"
           disabled={busy || !exact}
           action={() => void addOne()}
