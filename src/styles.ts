@@ -243,10 +243,9 @@ export const styles = StyleSheet.create({
   header: { backgroundColor: theme.brandDark },
   // Keep the entire hit area in flow. Only the solid bar starts lower.
   menu: {
-    marginHorizontal: 12,
-    marginVertical: 6,
+    marginTop: 6,
     flexDirection: "row",
-    paddingHorizontal: 7,
+    paddingHorizontal: 19,
     paddingBottom: 7,
   },
   menuSurface: {
@@ -256,14 +255,12 @@ export const styles = StyleSheet.create({
     left: 0,
     right: 0,
     backgroundColor: "#0d1a30",
-    borderWidth: 1,
-    borderColor: line,
+    borderTopWidth: 1,
     borderTopColor: "rgba(217,122,68,0.5)",
-    borderRadius: 18,
     shadowColor: "#000",
     shadowOpacity: 0.5,
     shadowRadius: 0,
-    shadowOffset: { width: 0, height: 6 },
+    shadowOffset: { width: 0, height: -6 },
     elevation: 8,
   },
   menuTab: {

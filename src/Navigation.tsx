@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useWindowDimensions } from "react-native";
 import { BackHandler, Platform, Pressable, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { expo } from "../app.json";
 import { styles as s, theme, motion } from "./styles";
 import { CtaGradient, Icon, Mark } from "./ui";
@@ -111,6 +112,7 @@ export function Navigation({
   bare?: boolean;
 }) {
   const [barHeight, setBarHeight] = useState(0);
+  const insets = useSafeAreaInsets();
   const narrow = useWindowDimensions().width < 380;
   const tabs = mainTabs.map((name) => {
     const active = name === tab;
@@ -288,14 +290,14 @@ export function Navigation({
     bottom:
       compact && !bare ? (
         <View
-          style={s.menu}
+          style={[s.menu, { paddingBottom: 7 + insets.bottom }]}
           onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
         >
           <View pointerEvents="none" style={s.menuSurface} />
           {tabs}
         </View>
       ) : null,
-    // SafeAreaView already reserves the home indicator. Only overlays need the measured height.
+    // The bar itself fills the home-indicator area; overlays use its full height.
     clearance: compact && !bare ? barHeight : 0,
   };
 }

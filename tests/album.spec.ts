@@ -242,7 +242,8 @@ for (const [width, height] of [
         const box = (await locator.boundingBox())!;
         return box.y + box.height;
       };
-      await expect.poll(() => bottom(bar)).toBeLessThanOrEqual(height - 34);
+      await expect.poll(() => bottom(bar)).toBe(height);
+      expect(await bottom(home)).toBeLessThanOrEqual(height - 34);
       if (width === 390)
         expect(await bottom(first)).toBeLessThanOrEqual(await barTop());
       await expect(back).toHaveCount(0);
