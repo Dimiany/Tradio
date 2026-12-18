@@ -43,7 +43,7 @@ async function setup(t: { after: (close: () => Promise<void>) => void }) {
  create role authenticated;
  create role anon;
  create schema auth;
- create table auth.users(id uuid primary key, raw_user_meta_data jsonb,
+ create table auth.users(id uuid primary key, raw_user_meta_data jsonb, email text,
    email_confirmed_at timestamptz, phone text, phone_confirmed_at timestamptz);
  create function auth.uid() returns uuid language sql stable as $$
  select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
@@ -671,5 +671,231 @@ test("notifications for trade events and friend requests", async (t) => {
       `select count(*)::int as data from private.notifications where user_id='${dan}'`,
     ),
     0,
+  );
+});
+
+type TradeEmail = {
+  id: number;
+  event: string;
+  to: string;
+  language: string;
+  partner: string | null;
+  edition: string | null;
+  tradeId: string | null;
+  unsubscribe: string;
+};
+type Digest = {
+  user: string;
+  to: string;
+  language: string;
+  digest: string;
+  friends: { event: string; partner: string }[];
+  chats: number;
+  upto: number;
+  unsubscribe: string;
+};
+
+test("notification emails: claims, preferences, digest and unsubscribe", async (t) => {
+  const { run, query, admin, as, call, propose, send } = await setup(t);
+  const service = () => run("reset role; set role service_role");
+  const claim = async () => {
+    await service();
+    return query<TradeEmail[]>(
+      "select public.claim_notification_emails() as data",
+    );
+  };
+  const claimDigests = async () => {
+    await service();
+    return query<Digest[]>("select public.claim_digest_emails() as data");
+  };
+  await admin();
+  for (const [id, name] of [
+    [ana, "ana"],
+    [bea, "bea"],
+    [cal, "cal"],
+  ] as const)
+    await run(
+      `update auth.users set email='${name}@example.test',email_confirmed_at=now() where id='${id}'`,
+    );
+  // Dan never confirmed an address.
+  await run(`update auth.users set email='dan@example.test' where id='${dan}'`);
+
+  // Only the service role may claim; collectors and visitors may not.
+  for (const role of ["authenticated", "anon"]) {
+    await run(`reset role; set role ${role}`);
+    await assert.rejects(
+      query("select public.claim_notification_emails()"),
+      /permission denied/,
+    );
+    await assert.rejects(
+      query("select public.claim_digest_emails()"),
+      /permission denied/,
+    );
+  }
+
+  // A proposal emails the recipient once, with what the template needs.
+  const trade = await propose(ana, bea);
+  const first = await claim();
+  assert.deepEqual(
+    first.map((e) => [e.event, e.to, e.partner, e.edition, e.tradeId]),
+    [["proposed", "bea@example.test", "Ana", "fixture-special", trade.id]],
+  );
+  assert.deepEqual(await claim(), [], "claimed rows wait for their lease");
+  await service();
+  assert.equal(
+    await query<number>(
+      "select public.complete_notification_emails($1::bigint[]) as data",
+      [[first[0]!.id]],
+    ),
+    1,
+  );
+
+  // A withdrawal stays in the bell only.
+  await as(ana);
+  await query("select public.cancel_trade($1,$2,$3,$4)", [
+    ana,
+    randomUUID(),
+    trade.id,
+    trade.version,
+  ]);
+  assert.deepEqual(await claim(), []);
+
+  // An unsent claim returns after the lease, and gives up after five attempts.
+  await propose(ana, bea);
+  const retry = await claim();
+  assert.equal(retry.length, 1);
+  for (let attempt = 2; attempt <= 5; attempt++) {
+    await admin();
+    await run(
+      "update private.notifications set email_claimed_at=now()-interval '11 minutes'",
+    );
+    assert.deepEqual(
+      (await claim()).map((e) => e.id),
+      [retry[0]!.id],
+      `attempt ${attempt}`,
+    );
+  }
+  await admin();
+  await run(
+    "update private.notifications set email_claimed_at=now()-interval '11 minutes'",
+  );
+  assert.deepEqual(await claim(), []);
+
+  // Opting out of trade emails, an unconfirmed address and old events skip rows.
+  await admin();
+  await run("update private.trades set created_at=now()-interval '2 days'");
+  await as(bea);
+  assert.deepEqual(
+    await query(
+      "select public.save_email_preferences($1,false,'weekly') as data",
+      [bea],
+    ),
+    { trades: false, digest: "weekly" },
+  );
+  await propose(ana, bea);
+  assert.deepEqual(await claim(), []);
+  await as(bea);
+  await query("select public.save_email_preferences($1,true,'daily')", [bea]);
+  assert.deepEqual(await claim(), [], "skipped rows are not sent later");
+  await admin();
+  await run(`update auth.users set email_confirmed_at=null where id='${bea}'`);
+  await propose(ana, bea);
+  assert.deepEqual(await claim(), []);
+  await admin();
+  await run(`update auth.users set email_confirmed_at=now() where id='${bea}'`);
+  await propose(ana, bea);
+  await admin();
+  await run(
+    "update private.notifications set created_at=now()-interval '25 hours' where email_status is null",
+  );
+  assert.deepEqual(await claim(), []);
+
+  // Preferences belong to their owner and are validated.
+  await as(cal);
+  await assert.rejects(
+    query("select public.my_email_preferences($1)", [bea]),
+    /Wrong or inactive session/,
+  );
+  await assert.rejects(
+    query("select public.save_email_preferences($1,true,'hourly')", [cal]),
+    /daily, weekly or off/,
+  );
+  assert.deepEqual(
+    await query("select public.my_email_preferences($1) as data", [cal]),
+    { trades: true, digest: "daily" },
+  );
+  await assert.rejects(
+    run("select * from private.email_preferences"),
+    /permission denied/,
+  );
+
+  // Digest: unread friend requests and fresh unread chat, never message text.
+  await call(cal, "request_friend", dan);
+  await call(cal, "request_friend", bea);
+  await send(ana, bea, "Hello there");
+  const digests = await claimDigests();
+  assert.deepEqual(
+    digests.map((d) => [d.user, d.to, d.friends, d.chats]),
+    [
+      [
+        bea,
+        "bea@example.test",
+        [{ event: "friend_request", partner: "Cal" }],
+        1,
+      ],
+    ],
+    "Dan has no confirmed address; Ana and Cal have nothing unread",
+  );
+  assert.ok(!JSON.stringify(digests).includes("Hello there"));
+  assert.deepEqual(await claimDigests(), [], "claimed digests wait");
+  await service();
+  await query("select public.complete_digest_emails($1::jsonb)", [
+    JSON.stringify(digests.map((d) => ({ user: d.user, upto: d.upto }))),
+  ]);
+
+  // Nothing new: no digest. A new message is news, but daily digests are spaced.
+  await admin();
+  await run(
+    "update private.messages set created_at=created_at-interval '22 hours'",
+  );
+  await run(
+    "update private.email_preferences set digest_claimed_at=null,digest_sent_at=now()-interval '21 hours'",
+  );
+  assert.deepEqual(await claimDigests(), []);
+  await send(ana, bea, "Spares?");
+  await admin();
+  await run(
+    `update private.email_preferences set digest_sent_at=now()-interval '1 hour' where user_id='${bea}'`,
+  );
+  assert.deepEqual(await claimDigests(), [], "daily digests are spaced");
+  await admin();
+  await run(
+    `update private.email_preferences set digest_sent_at=now()-interval '21 hours' where user_id='${bea}'`,
+  );
+  const second = await claimDigests();
+  assert.deepEqual(
+    second.map((d) => [d.user, d.friends, d.chats]),
+    [[bea, [], 1]],
+    "friend requests are not repeated",
+  );
+
+  // One-click unsubscribe works without a session and only with the token.
+  await run("reset role; set role anon");
+  assert.equal(
+    await query<boolean>("select public.email_unsubscribe($1,'all') as data", [
+      randomUUID(),
+    ]),
+    false,
+  );
+  assert.equal(
+    await query<boolean>("select public.email_unsubscribe($1) as data", [
+      second[0]!.unsubscribe,
+    ]),
+    true,
+  );
+  await as(bea);
+  assert.deepEqual(
+    await query("select public.my_email_preferences($1) as data", [bea]),
+    { trades: false, digest: "off" },
   );
 });
