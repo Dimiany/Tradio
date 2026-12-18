@@ -1,9 +1,19 @@
 name: App checks
-# Pull requests run once; pushes only for main (merges).
+# Pull requests run once; pushes only for main (merges). Documentation-only
+# changes skip it, and a new push to a pull request cancels the older run.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
   pull_request:
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:

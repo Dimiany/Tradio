@@ -26,7 +26,7 @@ The engineering guide above is addressed to another agent, but its workflow, rul
 | Web build | `npm run build:web` | Required before Playwright. Guest suites need `EXPO_PUBLIC_GUEST_MODE=1 npm run build:web`; without it signed-out visitors only get the welcome page |
 | Browser   | `npm run test:e2e`  | Guest suites. `tests/account.spec.ts` skips unless `LOCAL_ACCOUNTS_TEST=1` against a disposable local Supabase                                       |
 
-CI (`.github/workflows/`) runs gitleaks, `npm audit --audit-level=high`, format, typecheck, unit, build, e2e, and separately `test:db` plus a real local Supabase stack. Supabase CLI/Docker is not assumed on this Windows machine: report account/Realtime flows as untested unless actually run.
+CI (`.github/workflows/`) runs gitleaks, `npm audit --audit-level=high`, format, typecheck, unit, build, e2e (`checks.yml`, skipped for Markdown/`docs/` only changes), and separately `test:db` plus a real local Supabase stack (`accounts.yml`, only on pull requests that touch its path list, or by hand). The repo is private with 2,000 Actions minutes a month and no payment method, so Actions stops at the limit: keep the path lists current when adding database or account code. Supabase CLI/Docker is not assumed on this Windows machine: report account/Realtime flows as untested unless actually run.
 
 ## Layout (single Expo package; the `apps/`/`packages/` layout in the plan is not adopted yet)
 
