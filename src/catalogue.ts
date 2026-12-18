@@ -51,6 +51,9 @@ export interface Album extends Text {
   readonly status: "live" | "coming-soon" | "demo";
   /** Printed codes as strings, in album order. */
   readonly codes: readonly string[];
+  /** Album stickers excluding Extra variants (section "extra"). */
+  readonly baseCodes: readonly string[];
+  readonly extraCodes: readonly string[];
   readonly stickers: readonly Sticker[];
   readonly sections: readonly Section[];
   readonly sticker: (code: string) => Sticker | undefined;
@@ -90,6 +93,10 @@ function build(src: AlbumSource): Album {
     sport: src.sport,
     status: src.status as Album["status"],
     codes: stickers.map((s) => s.code),
+    baseCodes: stickers.filter((s) => s.section !== "extra").map((s) => s.code),
+    extraCodes: stickers
+      .filter((s) => s.section === "extra")
+      .map((s) => s.code),
     stickers,
     sections,
     sticker: (code) => index.get(code),
@@ -129,4 +136,24 @@ export function seasonLabel(season: string) {
     return `${start}-${end}`;
   }
   return /^\d{4}(-\d{4})?$/.test(season) ? season : "";
+}
+
+/** "313 / 468 + 12/40 Extra" — Extra variants never inflate album completion. */
+export function completionLabel(
+  album: Album,
+  stock: Readonly<Record<string, number>>,
+) {
+  const owned = album.baseCodes.filter((c) => stock[c]).length;
+  const extra = album.extraCodes.filter((c) => stock[c]).length;
+  return album.extraCodes.length
+    ? `${owned} / ${album.baseCodes.length} + ${extra}/${album.extraCodes.length} Extra`
+    : `${owned} / ${album.baseCodes.length}`;
+}
+export function completionPercent(
+  album: Album,
+  stock: Readonly<Record<string, number>>,
+) {
+  if (!album.baseCodes.length) return 0;
+  const owned = album.baseCodes.filter((c) => stock[c]).length;
+  return Math.floor((owned * 100) / album.baseCodes.length);
 }

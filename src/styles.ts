@@ -1,6 +1,6 @@
 import { StyleSheet } from "react-native";
 // App theme: deep navy with frosted glass surfaces, white for primary
-// actions and text, mint for success and coral for duplicates. Text pairings
+// actions and text, mint for success and coral for duplicates. No yellow. Text pairings
 // on the navy background are at least 4.5:1. The album keeps its own palette.
 export const theme = {
   // Primary action background and link text. Text on it uses onBrand.
@@ -25,7 +25,9 @@ export const theme = {
   muted: "#a9b6cc",
   faint: "#7d8aa3",
   line: "rgba(255,255,255,0.12)",
-  sun: "#ffc53d",
+  // Neutral notice surface (replaces yellow warnings).
+  noticeBg: "rgba(255,255,255,0.07)",
+  noticeInk: "#c7d2e4",
   // Success text on the navy background.
   limeInk: "#5ee6a8",
   limeSoft: "rgba(94,230,168,0.14)",
@@ -33,8 +35,6 @@ export const theme = {
   // Destructive button background with white text (4.5:1).
   dangerStrong: "#d9344a",
   dangerSoft: "rgba(255,122,138,0.14)",
-  warn: "#ffc35c",
-  warnSoft: "rgba(255,195,92,0.14)",
   magenta: "#ff8a6b",
   magentaSoft: "rgba(255,138,107,0.14)",
   // Secondary text on the navy header and hero.
@@ -70,7 +70,6 @@ export const album = {
   magentaEdge: "#ffab94",
   // Duplicate counts on the mint tile. Contrast with mint is above 4.5:1.
   red: "#8a1029",
-  yellow: "#ffc53d",
 };
 export const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },

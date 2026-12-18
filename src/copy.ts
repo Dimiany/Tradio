@@ -150,7 +150,7 @@ export const copy = {
     // Owner's text (17 December 2026), one entry per paragraph.
     aboutBody: [
       "Think back to when we were kids. How many of us ended up at the corner shop? Ice creams, chewing gum, chocolate. Yet nothing caught our eye like the sticker packets we loved, the “bits of paper”, as our parents called them.",
-      "Honestly, how many of us gave up our lunch at school just to buy our favourite packets? From Pokémon and Yu-Gi-Oh! to Champions League and World Cup footballers and EuroLeague basketball players, nothing beat the moment we tore a packet open. The smell of the plastic and the paper filled our noses and has stayed with us into adulthood.",
+      "Honestly, how many of us gave up our lunch at school just to buy our favourite packets? From Pokémon and Yu-Gi-Oh! to Champions League and World Cup footballers and Euroleague basketball players, nothing beat the moment we tore a packet open. The smell of the plastic and the paper filled our noses and has stayed with us into adulthood.",
       "“The same sticker again!” That sweet disappointment was gone the moment we swapped it for one we were missing, at the usual swaps with our friends in the neighbourhood park.",
       "If any of this rings a bell, Tradio is the right place for you. It is today’s version of the park: an app where you keep track of your albums, find collectors whose spares fill your gaps and arrange the swap by chat.",
       "Last year I finished an album for the first time, and it felt just as good as it did back then. My aim is easy swaps between members, and my goal is for as many of us as possible to finish our albums.",

@@ -3,6 +3,8 @@ import { albums, findAlbum, type Album } from "./catalogue";
 export {
   albums,
   albumTitle,
+  completionLabel,
+  completionPercent,
   shelf,
   findAlbum,
   defaultAlbum,

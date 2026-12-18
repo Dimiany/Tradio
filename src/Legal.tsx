@@ -9,7 +9,7 @@ import {
   View,
 } from "react-native";
 import { legalCopy, type LegalDoc } from "./legalCopy";
-import { BackButton, Button, Icon } from "./ui";
+import { BackButton, Button, Icon, Notice } from "./ui";
 import { styles as s, theme } from "./styles";
 import type { Language } from "./copy";
 
@@ -20,17 +20,7 @@ function LegalContent({ doc, lang }: { doc: LegalDoc; lang: Language }) {
   return (
     <View style={{ gap: 14 }}>
       <Text style={s.muted}>{page.updated}</Text>
-      <View
-        style={{
-          backgroundColor: theme.warnSoft,
-          padding: 12,
-          borderRadius: 12,
-        }}
-      >
-        <Text style={{ color: theme.warn, fontSize: 13, lineHeight: 19 }}>
-          {t.draft}
-        </Text>
-      </View>
+      <Notice text={t.draft} />
       {page.sections.map((section) => (
         <View key={section.title} style={{ gap: 6 }}>
           <Text accessibilityRole="header" style={s.section}>

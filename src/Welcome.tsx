@@ -459,7 +459,7 @@ function AlbumCard({
   const gap = 7;
   const tile = Math.floor((width - 44 - gap * 5) / 6);
   const soon = album.status === "coming-soon";
-  const total = album.codes.length;
+  const total = album.baseCodes.length;
   const owned = Math.round(total * (0.72 - shift * 0.11));
   const spares = Math.round(total * 0.04);
   const pct = total ? Math.round((owned / total) * 100) : 0;
@@ -478,7 +478,13 @@ function AlbumCard({
           <Text style={{ color: theme.muted, fontSize: 12.5 }}>
             {soon
               ? t.comingSoonPreview
-              : fill(t.sampleStats, { owned, total, spares })}
+              : fill(t.sampleStats, {
+                  owned,
+                  total: album.extraCodes.length
+                    ? `${total} + ${album.extraCodes.length} Extra`
+                    : total,
+                  spares,
+                })}
           </Text>
         </View>
         {soon ? (
@@ -487,11 +493,15 @@ function AlbumCard({
               paddingHorizontal: 10,
               paddingVertical: 5,
               borderRadius: 999,
-              backgroundColor: theme.warnSoft,
+              backgroundColor: theme.noticeBg,
             }}
           >
             <Text
-              style={{ color: theme.warn, fontSize: 12, fontWeight: "700" }}
+              style={{
+                color: theme.noticeInk,
+                fontSize: 12,
+                fontWeight: "700",
+              }}
             >
               {t.comingSoon}
             </Text>

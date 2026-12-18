@@ -1100,14 +1100,16 @@ export function ProfilePanel({
                 borderRadius: 12,
                 backgroundColor: profile.emailVerified
                   ? theme.limeSoft
-                  : theme.warnSoft,
+                  : theme.noticeBg,
               }}
             >
               <Text
                 style={{
                   fontSize: 13,
                   fontWeight: "700",
-                  color: profile.emailVerified ? theme.limeInk : theme.warn,
+                  color: profile.emailVerified
+                    ? theme.limeInk
+                    : theme.noticeInk,
                 }}
               >
                 {profile.emailVerified ? "✓ " + t.verified : t.unverified}

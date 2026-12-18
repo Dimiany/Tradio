@@ -42,6 +42,7 @@ const paths = {
   bell: "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zm4 4a2 2 0 0 0 4 0",
   down: "m6 9 6 6 6-6",
   eye: "M2 12q4-7 10-7t10 7q-4 7-10 7T2 12Zm7 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
+  info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13h.01M12 11v5",
   hide: "M2 12q4-7 10-7t10 7q-4 7-10 7T2 12Zm7 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0M4 4l16 16",
 };
 export type Glyph = keyof typeof paths;
@@ -261,6 +262,37 @@ export function Badge({
   return (
     <View style={[s.badge, { backgroundColor: bg }]}>
       <Icon name={name} color={color} size={22} />
+    </View>
+  );
+}
+
+/** Neutral notice with an info glyph; replaces yellow warning banners. */
+export function Notice({ text }: { text: string }) {
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        gap: 10,
+        alignItems: "flex-start",
+        backgroundColor: theme.noticeBg,
+        borderWidth: 1,
+        borderColor: theme.line,
+        borderTopColor: theme.edgeTop,
+        padding: 12,
+        borderRadius: 12,
+      }}
+    >
+      <Icon name="info" color={theme.noticeInk} size={18} />
+      <Text
+        style={{
+          flex: 1,
+          color: theme.noticeInk,
+          fontSize: 13,
+          lineHeight: 19,
+        }}
+      >
+        {text}
+      </Text>
     </View>
   );
 }

@@ -147,7 +147,7 @@ function RequestForm(props: FormProps) {
           style={[
             s.field,
             multi && { minHeight: 112, textAlignVertical: "top" },
-            focus === key && { borderColor: theme.sun, borderWidth: 2 },
+            focus === key && { borderColor: theme.ink, borderWidth: 2 },
           ]}
         />
       </View>
