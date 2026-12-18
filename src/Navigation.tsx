@@ -146,6 +146,7 @@ export function Navigation({
         >
           <View style={[s.scanDisc, active && s.scanSelected]}>
             <CtaGradient gold />
+            <View pointerEvents="none" style={s.scanHighlight} />
             <View style={s.scanIcon}>
               <Icon name={name} size={28} color={theme.onGold} />
             </View>

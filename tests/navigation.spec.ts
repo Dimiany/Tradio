@@ -66,6 +66,16 @@ test("the Scan tab is reachable on a narrow phone", async ({ page }) => {
   const bounds = (await scan.boundingBox())!;
   expect(bounds.height).toBeGreaterThanOrEqual(44);
   expect(bounds.width).toBeGreaterThanOrEqual(44);
+  // White means active only: the inactive disc rim is gold on every edge.
+  const rims = await scan.locator("div").evaluateAll((els) =>
+    els
+      .map((el) => getComputedStyle(el))
+      .filter((c) => c.borderTopWidth === "1px" && c.borderRadius !== "0px")
+      .map((c) => [c.borderTopColor, c.borderBottomColor]),
+  );
+  expect(rims.length).toBeGreaterThan(0);
+  expect(rims[0]![0]).toBe("rgb(233, 196, 106)");
+  expect(rims[0]![1]).toBe("rgb(233, 196, 106)");
   await page.getByRole("button", { name: "My Albums", exact: true }).focus();
   await page.keyboard.press("Tab");
   await expect(scan).toBeFocused();
