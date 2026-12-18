@@ -18,7 +18,7 @@ export function parseAlbumSpares(album: Album, value: unknown): PublicSpare[] {
       seen.has(code) ||
       typeof collectors !== "number" ||
       !Number.isSafeInteger(collectors) ||
-      collectors < 3 ||
+      collectors < 1 ||
       typeof spares !== "number" ||
       !Number.isSafeInteger(spares) ||
       spares < collectors

@@ -8,6 +8,8 @@ test("public spares preserve printed codes and reject unsafe or identifying rows
   const row = { code: "001", collectors: 3, spares: 5 };
   assert.deepEqual(parseAlbumSpares(album, [row]), [row]);
   assert.deepEqual(parseAlbumSpares(album, []), []);
+  const single = { code: "001", collectors: 1, spares: 1 };
+  assert.deepEqual(parseAlbumSpares(album, [single]), [single]);
   for (const value of [
     null,
     {},
@@ -18,7 +20,7 @@ test("public spares preserve printed codes and reject unsafe or identifying rows
       { code: 1 },
       { code: "unknown" },
       { owner: "secret" },
-      { collectors: 2 },
+      { collectors: 0 },
       { spares: 2 },
       { spares: Infinity },
       { collectors: "3" },

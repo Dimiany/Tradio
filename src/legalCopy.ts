@@ -115,7 +115,7 @@ const en: Record<LegalDoc, Page> & {
         body: [
           "Other signed-in collectors can see your username, avatar, area if you saved one, an approximate distance band, your spare and missing stickers for an album, your rating summary and whether your email is verified. They never see your email address.",
           "Your trade partners see the trade details. Collectors you trade with or are friends with can chat with you. Moderators see reports and the content reported.",
-          "Anyone, also without an account, can see for each sticker how many collectors have it as a spare and how many spares there are in total. A sticker appears only when at least three collectors have it. These totals show no usernames or areas.",
+          "Anyone, also without an account, can see which stickers someone has as a spare, without usernames or areas.",
           "Service providers that process data for us: Supabase (database, sign-in and live updates; data stored in Frankfurt, Germany), Cloudflare (website hosting) and Resend (account emails, EU region). [Transfer safeguards to be confirmed in the legal review.]",
         ],
       },
@@ -245,7 +245,7 @@ const el: typeof en = {
         body: [
           "Οι άλλοι συνδεδεμένοι συλλέκτες βλέπουν το όνομα χρήστη, το avatar, την περιοχή αν την έχεις αποθηκεύσει, μια κατά προσέγγιση απόσταση, τα διπλά και τα αυτοκόλλητα που σου λείπουν σε ένα άλμπουμ, τη βαθμολογία σου και αν το email σου είναι επιβεβαιωμένο. Δεν βλέπουν ποτέ τη διεύθυνση email σου.",
           "Όσοι ανταλλάσσουν μαζί σου βλέπουν τα στοιχεία της ανταλλαγής. Όσοι έχουν ανταλλαγή ή φιλία μαζί σου μπορούν να σου στείλουν μήνυμα. Οι συντονιστές βλέπουν τις αναφορές και το περιεχόμενο που αναφέρθηκε.",
-          "Οποιοσδήποτε, και χωρίς λογαριασμό, βλέπει για κάθε αυτοκόλλητο πόσοι συλλέκτες το έχουν διπλό και πόσα διπλά υπάρχουν συνολικά. Ένα αυτοκόλλητο εμφανίζεται μόνο όταν το έχουν τουλάχιστον τρεις συλλέκτες. Τα σύνολα αυτά δεν δείχνουν ονόματα χρηστών ή περιοχές.",
+          "Οποιοσδήποτε, και χωρίς λογαριασμό, βλέπει ποια αυτοκόλλητα έχει κάποιος διπλά, χωρίς ονόματα χρηστών ή περιοχές.",
           "Πάροχοι που επεξεργάζονται δεδομένα για λογαριασμό μας: Supabase (βάση δεδομένων, σύνδεση και άμεσες ενημερώσεις· τα δεδομένα αποθηκεύονται στη Φρανκφούρτη της Γερμανίας), Cloudflare (φιλοξενία ιστότοπου) και Resend (email λογαριασμού, περιοχή ΕΕ). [Οι εγγυήσεις διαβίβασης θα επιβεβαιωθούν στον νομικό έλεγχο.]",
         ],
       },

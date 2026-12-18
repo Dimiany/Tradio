@@ -27,12 +27,7 @@ import { LegalDialog, LegalLinks, LegalPage } from "./Legal";
 import type { LegalDoc } from "./legalCopy";
 import type { Tab } from "./Navigation";
 import { PackScene } from "./PackScene";
-import {
-  fetchAlbumSpares,
-  pluralText,
-  searchAlbum,
-  type PublicSpare,
-} from "./publicStats";
+import { fetchAlbumSpares, searchAlbum, type PublicSpare } from "./publicStats";
 import { album, glass, motion, styles as s, theme } from "./styles";
 import { BackButton, CtaGradient, Icon, Mark, type Glyph } from "./ui";
 
@@ -1017,9 +1012,10 @@ function FormPane({
 }
 
 function Features({ t, row }: { t: Strings; row: boolean }) {
-  const points: [Glyph, string, string][] = [
-    ["albums", t.welcomeAlbumsTitle, t.welcomeAlbums],
-    ["trades", t.welcomeTradesTitle, t.welcomeTrades],
+  // The trades icon sits on the albums card; the collectors card has none.
+  const points: [Glyph | null, string, string][] = [
+    ["trades", t.welcomeAlbumsTitle, t.welcomeAlbums],
+    [null, t.welcomeTradesTitle, t.welcomeTrades],
     ["chat", t.welcomeChatTitle, t.welcomeChat],
   ];
   // Phones: one card with a short row per point instead of three tall cards.
@@ -1028,7 +1024,7 @@ function Features({ t, row }: { t: Strings; row: boolean }) {
       <View style={[panel, { borderRadius: 22, paddingHorizontal: 16 }]}>
         {points.map(([icon, title, text], i) => (
           <View
-            key={icon}
+            key={title}
             style={{
               flexDirection: "row",
               gap: 14,
@@ -1037,20 +1033,22 @@ function Features({ t, row }: { t: Strings; row: boolean }) {
               borderTopColor: theme.line,
             }}
           >
-            <View
-              style={{
-                width: 38,
-                height: 38,
-                borderRadius: 12,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: theme.brandSoft,
-                borderWidth: 1,
-                borderColor: theme.line,
-              }}
-            >
-              <Icon name={icon} color={theme.ink} size={18} />
-            </View>
+            {icon && (
+              <View
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 12,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: theme.brandSoft,
+                  borderWidth: 1,
+                  borderColor: theme.line,
+                }}
+              >
+                <Icon name={icon} color={theme.ink} size={18} />
+              </View>
+            )}
             <View style={{ flex: 1, gap: 3 }}>
               <Text
                 accessibilityRole="header"
@@ -1070,7 +1068,7 @@ function Features({ t, row }: { t: Strings; row: boolean }) {
     <View style={{ gap: 14, flexDirection: row ? "row" : "column" }}>
       {points.map(([icon, title, text]) => (
         <View
-          key={icon}
+          key={title}
           style={[
             panel,
             {
@@ -1081,21 +1079,23 @@ function Features({ t, row }: { t: Strings; row: boolean }) {
             },
           ]}
         >
-          <View
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: 13,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: theme.brandSoft,
-              borderWidth: 1,
-              borderColor: theme.line,
-              marginBottom: 8,
-            }}
-          >
-            <Icon name={icon} color={theme.ink} size={20} />
-          </View>
+          {icon && (
+            <View
+              style={{
+                width: 42,
+                height: 42,
+                borderRadius: 13,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: theme.brandSoft,
+                borderWidth: 1,
+                borderColor: theme.line,
+                marginBottom: 8,
+              }}
+            >
+              <Icon name={icon} color={theme.ink} size={20} />
+            </View>
+          )}
           <Text
             accessibilityRole="header"
             style={{ color: theme.ink, fontSize: 16.5, fontWeight: "700" }}
@@ -1468,7 +1468,8 @@ function Spares({
   if (!current) return null;
   const ready = result?.id === current.id ? result : undefined;
   const limit = wide ? 12 : 8;
-  const cols = wide ? 4 : 2;
+  // Phones show a list, one row per sticker.
+  const cols = wide ? 4 : 1;
   const rows = ready?.rows ?? [];
   const q = foldSearch(query.trim());
   const spareByCode = new Map(rows.map((r) => [r.code, r]));
@@ -1606,11 +1607,7 @@ function Spares({
             >
               {shown.map((row) => {
                 const name = current.sticker(row.code)?.name ?? "";
-                const count = row.collectors
-                  ? t.sparesCount
-                      .replace("{collectors}", String(row.collectors))
-                      .replace("{spares}", String(row.spares))
-                  : t.sparesNoneYet;
+                const count = row.collectors ? t.sparesSome : t.sparesNoneYet;
                 return (
                   <Pressable
                     key={row.code}
@@ -1725,7 +1722,7 @@ function Spares({
         >
           <CtaGradient />
           <Text style={{ color: theme.onCta, fontWeight: "800", fontSize: 15 }}>
-            {t.sparesCta}
+            {t.sparesTradeCta}
           </Text>
         </Pressable>
         <View style={[s.row, { gap: 6, justifyContent: "center" }]}>
@@ -1750,170 +1747,6 @@ function Spares({
           </Pressable>
         </View>
       </View>
-    </View>
-  );
-}
-
-/**
- * Phones: a live strip of public spares across every live album, shown only
- * when some album has any, so the page never carries an empty box.
- */
-function LiveSpares({
-  lang,
-  t,
-  start,
-}: {
-  lang: Language;
-  t: Strings;
-  start: (mode: "login" | "signup") => void;
-}) {
-  const [data, setData] = useState<{ album: Album; rows: PublicSpare[] }[]>();
-  const [albumId, setAlbumId] = useState<string>();
-  useEffect(() => {
-    let live = true;
-    void Promise.all(
-      liveAlbums.map((a) =>
-        fetchAlbumSpares(a).then(
-          (rows) => ({
-            album: a,
-            rows: [...rows].sort(
-              (x, y) => y.collectors - x.collectors || y.spares - x.spares,
-            ),
-          }),
-          () => ({ album: a, rows: [] as PublicSpare[] }),
-        ),
-      ),
-    ).then((all) => live && setData(all.filter((x) => x.rows.length)));
-    return () => {
-      live = false;
-    };
-  }, []);
-  if (!data?.length) return null;
-  const current = data.find((x) => x.album.id === albumId) ?? data[0]!;
-  return (
-    <View style={{ gap: 12, paddingTop: 28 }}>
-      <View style={[s.row, { gap: 8, flexWrap: "nowrap" }]}>
-        <View
-          style={{
-            width: 8,
-            height: 8,
-            borderRadius: 4,
-            backgroundColor: mint,
-          }}
-        />
-        <Text
-          style={{
-            color: mint,
-            fontSize: 12,
-            fontWeight: "800",
-            letterSpacing: 1,
-          }}
-        >
-          {t.sparesLive.toUpperCase()}
-        </Text>
-        <Text accessibilityRole="header" style={s.section}>
-          {t.sparesTitle}
-        </Text>
-      </View>
-      <Text style={[s.muted, { fontSize: 14.5 }]}>
-        {fill(
-          pluralText(
-            current.rows.length,
-            t.sparesLiveSummaryOne,
-            t.sparesLiveSummary,
-          ),
-          {
-            n: current.rows.length,
-          },
-        )}
-      </Text>
-      {data.length > 1 && (
-        <View
-          accessibilityRole="tablist"
-          accessibilityLabel={t.sparesAlbums}
-          style={[s.row, { gap: 8 }]}
-        >
-          {data.map(({ album: a }) => {
-            const on = a.id === current.album.id;
-            return (
-              <Pressable
-                key={a.id}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                onPress={() => setAlbumId(a.id)}
-                style={[
-                  s.pill,
-                  motion,
-                  { paddingHorizontal: 12, minHeight: 36 },
-                  on && { backgroundColor: theme.ink, borderColor: theme.ink },
-                ]}
-              >
-                <Text
-                  numberOfLines={1}
-                  style={{
-                    color: on ? theme.bg : theme.ink,
-                    fontWeight: "700",
-                    fontSize: 12.5,
-                  }}
-                >
-                  {albumTitle(a, lang)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 10, paddingRight: 20 }}
-        style={{ marginRight: -20 }}
-      >
-        {current.rows.slice(0, 20).map((row) => {
-          const name = current.album.sticker(row.code)?.name ?? "";
-          const count = t.sparesCount
-            .replace("{collectors}", String(row.collectors))
-            .replace("{spares}", String(row.spares));
-          return (
-            <Pressable
-              key={row.code}
-              accessibilityRole="button"
-              accessibilityLabel={`${row.code} ${name}, ${count}. ${t.sparesAsk.replace("{code}", row.code)}`}
-              onPress={() => start("signup")}
-              style={({ pressed }) => [
-                panel,
-                motion,
-                {
-                  width: 150,
-                  borderRadius: 16,
-                  padding: 12,
-                  gap: 3,
-                  shadowOpacity: 0,
-                },
-                pressed && { opacity: 0.7 },
-              ]}
-            >
-              <Text
-                style={{ color: theme.ink, fontWeight: "800", fontSize: 15 }}
-              >
-                {row.code}
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={{ color: theme.muted, fontSize: 13 }}
-              >
-                {name}
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={{ color: mint, fontSize: 12, fontWeight: "700" }}
-              >
-                {count}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
     </View>
   );
 }
@@ -2367,8 +2200,8 @@ export function Welcome({
             </View>
             <Scene t={t} lang={lang} width={column} still={still} compact />
           </View>
-          <View style={{ paddingHorizontal: pad }}>
-            <LiveSpares lang={lang} t={t} start={start} />
+          <View style={{ paddingHorizontal: pad, paddingTop: 32 }}>
+            <Spares lang={lang} t={t} wide={false} start={start} />
           </View>
           <View style={{ paddingHorizontal: pad, paddingTop: 28 }}>
             <Phones
