@@ -1435,7 +1435,6 @@ function Spares({
 }) {
   const [albumId, setAlbumId] = useState(liveAlbums[0]?.id);
   const [attempt, setAttempt] = useState(0);
-  const [all, setAll] = useState(false);
   const [query, setQuery] = useState("");
   const [gridWidth, setGridWidth] = useState(0);
   const [result, setResult] = useState<{
@@ -1447,7 +1446,6 @@ function Spares({
   useEffect(() => {
     if (!current) return;
     let live = true;
-    setAll(false);
     fetchAlbumSpares(current).then(
       (rows) =>
         live &&
@@ -1465,19 +1463,25 @@ function Spares({
   }, [current, attempt]);
   if (!current) return null;
   const ready = result?.id === current.id ? result : undefined;
-  const limit = wide ? 12 : 8;
-  // Phones show a list, one row per sticker.
+  // Browsing shows sticker numbers only, a fixed few, however many spares
+  // exist; the rest are behind sign-up. Searching shows detailed cards.
+  const limit = wide ? 24 : 12;
   const cols = wide ? 4 : 1;
   const rows = ready?.rows ?? [];
   const q = foldSearch(query.trim());
   const spareByCode = new Map(rows.map((r) => [r.code, r]));
-  const searchLimit = 24;
+  const searchLimit = wide ? 12 : 6;
   const found = searchAlbum(current, query, searchLimit);
   const searched = found.stickers.map(
     (st) =>
       spareByCode.get(st.code) ?? { code: st.code, collectors: 0, spares: 0 },
   );
-  const shown = q ? searched : all ? rows : rows.slice(0, limit);
+  const shown = q ? searched : rows.slice(0, limit);
+  const label = (row: PublicSpare) => {
+    const name = current.sticker(row.code)?.name ?? "";
+    const count = row.collectors ? t.sparesSome : t.sparesNoneYet;
+    return `${row.code} ${name}, ${count}. ${t.sparesAsk.replace("{code}", row.code)}`;
+  };
   const note = (text: string) => (
     <Text style={[s.muted, { fontSize: 14.5, textAlign: "center" }]}>
       {text}
@@ -1597,6 +1601,85 @@ function Spares({
           </View>
         ) : !shown.length ? (
           note(q ? t.sparesNoMatch : t.sparesEmpty)
+        ) : !q ? (
+          <>
+            <Text style={{ color: mint, fontSize: 13, fontWeight: "700" }}>
+              {t.sparesLegend}
+            </Text>
+            <View
+              testID="spares-codes"
+              style={[s.row, { gap: 8, justifyContent: "flex-start" }]}
+            >
+              {shown.map((row) => (
+                <Pressable
+                  key={row.code}
+                  accessibilityRole="button"
+                  accessibilityLabel={label(row)}
+                  onPress={() => start("signup")}
+                  style={({
+                    pressed,
+                    hovered,
+                  }: {
+                    pressed: boolean;
+                    hovered?: boolean;
+                  }) => [
+                    motion,
+                    {
+                      minWidth: 64,
+                      minHeight: 44,
+                      paddingHorizontal: 12,
+                      borderRadius: 12,
+                      borderWidth: 1,
+                      borderColor: theme.line,
+                      backgroundColor: theme.surface,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    },
+                    hovered && {
+                      borderColor: mint,
+                      backgroundColor: theme.surfaceStrong,
+                    },
+                    pressed && { opacity: 0.7 },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: theme.ink,
+                      fontWeight: "800",
+                      fontSize: 15,
+                    }}
+                  >
+                    {row.code}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            {rows.length > limit && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => start("signup")}
+                style={{
+                  alignSelf: "flex-start",
+                  minHeight: 44,
+                  justifyContent: "center",
+                }}
+              >
+                <Text
+                  testID="spares-more"
+                  style={{
+                    color: theme.ink,
+                    fontWeight: "700",
+                    textDecorationLine: "underline",
+                  }}
+                >
+                  {t.sparesMoreSignup.replace(
+                    "{n}",
+                    String(rows.length - limit),
+                  )}
+                </Text>
+              </Pressable>
+            )}
+          </>
         ) : (
           <>
             <View
@@ -1610,7 +1693,7 @@ function Spares({
                   <Pressable
                     key={row.code}
                     accessibilityRole="button"
-                    accessibilityLabel={`${row.code} ${name}, ${count}. ${t.sparesAsk.replace("{code}", row.code)}`}
+                    accessibilityLabel={label(row)}
                     onPress={() => start("signup")}
                     style={({
                       pressed,
@@ -1677,30 +1760,6 @@ function Spares({
               >
                 {t.sparesTruncated.replace("{n}", String(found.hidden))}
               </Text>
-            )}
-            {!q && rows.length > limit && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setAll((v) => !v)}
-                style={{
-                  alignSelf: "center",
-                  minHeight: 44,
-                  justifyContent: "center",
-                  paddingHorizontal: 12,
-                }}
-              >
-                <Text
-                  style={{
-                    color: theme.ink,
-                    fontWeight: "700",
-                    textDecorationLine: "underline",
-                  }}
-                >
-                  {all
-                    ? t.sparesLess
-                    : t.sparesMore.replace("{n}", String(rows.length))}
-                </Text>
-              </Pressable>
             )}
           </>
         )}
