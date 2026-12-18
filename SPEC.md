@@ -77,7 +77,7 @@ Activation = at least 20 distinct owned codes and one spare. Every metric must b
 - Chat text only; Realtime carries only counters; clients refetch.
 - Account deletion anonymizes when history exists.
 - Brand Tradio; slugs unchanged; non-affiliation in terms and welcome footer; sticker names as printed.
-- Visual: light theme, navy chrome, purple brand, **no yellow anywhere**, elegant Greek-capable typography.
+- Visual: navy chrome, restrained palette, gold accent on the central Scan tab, elegant Greek-capable typography.
 - No third-party scripts; strict CSP in `public/_headers`; secrets never in Git or bundles.
 - Release order: migration on staging and production before merging client code that needs it; older clients keep working.
 - Owner approves every merge, deploy and hosted Supabase/Cloudflare change.
@@ -89,7 +89,7 @@ Activation = at least 20 distinct owned codes and one spare. Every metric must b
 3. CI green on the PR: gitleaks, `npm audit --audit-level=high`, format, typecheck, unit, web build, e2e, `test:db` and the local Supabase stack, plus the Cloudflare preview build.
 4. New logic has tests: pure rules in `tests/domain.test.ts`, database behaviour in PGlite tests including a third account and anon, journeys in Playwright.
 5. Strings in English and Greek; no hardcoded user-facing text.
-6. If screens changed: `UI_REPORT.md` approved by ui-tester (360 px and desktop, el/en, focus, contrast, no yellow).
+6. If screens changed: `UI_REPORT.md` approved by ui-tester (360 px and desktop, el/en, focus, contrast).
 7. If the database changed: additive migration, grants reviewed, rollback note, older-client compatibility, applied to staging and production by the owner **before** merge.
 8. Privacy notice, `CLAUDE.md` and decisions updated when behaviour or data processing changes.
 9. Untested platforms stated (native, hosted Realtime, real email).
