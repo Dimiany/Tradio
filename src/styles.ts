@@ -13,7 +13,7 @@ export const theme = {
   ctaMid: "#e9c46a",
   ctaTo: "#b8862b",
   onCta: "#0a1424",
-  // Welcome sign-up button: flat deep orange, white text at 4.5:1 (owner, 18 Dec 2026).
+  // Welcome sign-up buttons: flat deep orange, white text at 4.5:1 (owner, 18 Dec 2026).
   signup: "#c2560f",
   // Bottom Scan tab. The icon has at least 4.5:1 contrast at every stop.
   goldFrom: "#a8741a",
