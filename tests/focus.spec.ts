@@ -31,7 +31,7 @@ function expectVisibleRing(r: Awaited<ReturnType<typeof ring>>) {
   expect(r.color).toBe("rgb(255, 255, 255)");
 }
 
-test("the orange CTA and a white button show a focus ring on Tab", async ({
+test("the gold CTA and a white button show a focus ring on Tab", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
