@@ -10,7 +10,7 @@ import {
   View,
   type PressableStateCallbackType,
 } from "react-native";
-import { foldSearch, type Album, type Stock, type Sticker } from "./domain";
+import { searchMatcher, type Album, type Stock, type Sticker } from "./domain";
 import type { Language, Strings } from "./copy";
 import { Select } from "./Select";
 import { pageIndex, swipeStep } from "./albumPages";
@@ -27,7 +27,6 @@ const tone = {
   haveEdge: "rgba(126,226,184,0.6)",
   focus: "#8fb4ff",
 };
-const fold = foldSearch;
 // The focus ring is for keyboard users. A tap also focuses the tile on the
 // web, and the ring then stayed on the last sticker touched.
 let keyboard = false;
@@ -96,7 +95,8 @@ export function AlbumView({
     if (ok !== false) setQuery((value) => (value === query ? "" : value));
   }
   const [width, setWidth] = useState(0);
-  const q = fold(query.trim());
+  const matches = searchMatcher(query.trim());
+  const q = matches !== null;
   const browsing = !q && filter === "all";
   const sections = album.sections;
   const current = sections[page];
@@ -363,16 +363,12 @@ export function AlbumView({
   const found = !browsing
     ? album.stickers.filter((st) => {
         if (!passes(st.code)) return false;
-        if (!q || st.code === exact) return true;
+        if (!matches || st.code === exact) return true;
         const section = album.sections.find((x) => x.key === st.section);
-        return [
-          st.code,
-          st.code.replace(/\s/g, ""),
-          st.name,
-          st.team,
-          section?.en ?? "",
-          section?.el ?? "",
-        ].some((v) => fold(v).includes(q));
+        return matches!(
+          [st.code, st.code.replace(/\s/g, "")],
+          [st.name, st.team, section?.en ?? "", section?.el ?? ""],
+        );
       })
     : [];
 

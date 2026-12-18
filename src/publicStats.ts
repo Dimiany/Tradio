@@ -1,5 +1,5 @@
 import type { Album, Sticker } from "./catalogue";
-import { foldSearch } from "./domain";
+import { searchMatcher } from "./domain";
 
 export type PublicSpare = { code: string; collectors: number; spares: number };
 
@@ -44,17 +44,14 @@ export async function fetchAlbumSpares(album: Album) {
  * or section. Returns at most `limit` stickers and how many more matched.
  */
 export function searchAlbum(album: Album, query: string, limit: number) {
-  const q = foldSearch(query.trim());
-  if (!q) return { stickers: [] as Sticker[], hidden: 0 };
+  const matches = searchMatcher(query.trim());
+  if (!matches) return { stickers: [] as Sticker[], hidden: 0 };
   const matched = album.stickers.filter((st) => {
     const section = album.sections.find((x) => x.key === st.section);
-    return [
-      st.code,
-      st.name,
-      st.team,
-      section?.en ?? "",
-      section?.el ?? "",
-    ].some((v) => foldSearch(v).includes(q));
+    return matches(
+      [st.code],
+      [st.name, st.team, section?.en ?? "", section?.el ?? ""],
+    );
   });
   return {
     stickers: matched.slice(0, limit),

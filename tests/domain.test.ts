@@ -13,7 +13,9 @@ import {
   summarize,
   decode,
   reciprocal,
+  foldPlain,
   foldSearch,
+  searchMatcher,
   completionLabel,
   completionPercent,
   type Album,
@@ -766,9 +768,66 @@ test("single sticker input resolves printed codes but never expands lists or ran
 });
 
 test("search folding matches Greek, Greeklish and accents", () => {
-  assert.equal(foldSearch("Παναθηναϊκός"), "panathinaikos");
-  assert.equal(foldSearch("Ολυμπιακός"), foldSearch("olympiakos"));
-  assert.equal(foldSearch("Βεζένκοφ"), "vezenkof");
+  const pairs = [
+    ["Μουχαμέντ", "mouhamed"],
+    ["Παπαγιάννης", "papagiannis"],
+    ["Μπαρτσελόνα", "barcelona"],
+    ["Ντόρσεϊ", "dorsey"],
+    ["Γκραντ", "grant"],
+    ["Ολυμπιακός", "olympiakos"],
+    ["Ολυμπιακός", "olimpiakos"],
+    ["Ολυμπιακός", "olympiacos"],
+    ["Παναθηναϊκός", "panathinaikos"],
+    ["Βεζένκοφ", "vezenkof"],
+    ["Šarić", "saric"],
+    ["Đorđević", "djordjevic"],
+    ["Đorđević", "dordevic"],
+    ["Łukasz", "lukasz"],
+    ["Østergaard", "ostergaard"],
+    ["Kılıç", "kilic"],
+    ["Türkcan", "turkcan"],
+  ] as const;
+  for (const [name, query] of pairs)
+    assert.equal(
+      foldSearch(name).includes(foldSearch(query)),
+      true,
+      `${name} / ${query}`,
+    );
+  assert.equal(foldSearch("Γκραντ"), foldSearch("grant"));
+  assert.equal(foldSearch("Ολυμπιακός"), "olibiakos");
+
+  // Plain folding (codes) never guesses spellings.
+  const codes = [
+    ["MEX 3", "mex 3"],
+    ["001", "001"],
+    ["A1", "a1"],
+    ["ENT 4", "ent 4"],
+  ] as const;
+  for (const [value, expected] of codes)
+    assert.equal(foldPlain(value), expected);
+  assert.equal(foldSearch("MEX 3"), "mex 3");
+});
+
+test("album search is fuzzy for names only and stays narrow", () => {
+  const names = ["Jerian Grant", "Justin Anderson", "Belgrade", "Olympiacos"];
+  const hit = (query: string, codes: string[] = ["001"], n = names) =>
+    searchMatcher(query)?.(codes, n) ?? false;
+  assert.equal(searchMatcher("  "), null);
+  assert.equal(hit("γκραντ"), true);
+  assert.equal(hit("ολυμπιακός"), true);
+  assert.equal(hit("gkrant", ["001"], ["Jerian Grant"]), true);
+  // Negatives: the fuzzy form must not match inside words or for short queries.
+  assert.equal(hit("grant", ["001"], ["Belgrade"]), false);
+  assert.equal(hit("gkrant", ["001"], ["Belgrade"]), false);
+  assert.equal(hit("and", ["001"], ["Justin Anderson"]), true); // plain
+  assert.equal(hit("and", ["001"], ["Adam Smith"]), false);
+  assert.equal(hit("tsi", ["001"], ["Chima Moneke"]), false);
+  // Codes match plainly only.
+  assert.equal(hit("ent", ["ADE 4"], ["Nobody"]), false);
+  assert.equal(hit("ntde", ["ADE 4"], ["Nobody"]), false);
+  assert.equal(hit("ade 4", ["ADE 4"], ["Nobody"]), true);
+  assert.equal(hit("001", ["001"], ["Nobody"]), true);
+  assert.equal(hit("002", ["001"], ["Nobody"]), false);
 });
 
 test("Extra variants are split from the base album and never inflate completion", () => {
