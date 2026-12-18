@@ -104,7 +104,6 @@ export const copy = {
       "Complete your sticker albums by trading spares with collectors near you.",
     welcomeAlbums:
       "Log what you have, what you're missing and your spares. The more we know, the bigger the community grows, and the easier trades become!",
-    welcomeTrades: "Find collectors whose spares fill your gaps.",
     welcomeChat:
       "Agree on your swaps by chat and arrange the exchange with other members!",
     welcomeAccount: "Sign in or create a free account to start.",
@@ -116,7 +115,6 @@ export const copy = {
     welcomeHeadlineLead: "Find and trade",
     welcomeHeadlineEnd: "the stickers you're missing.",
     welcomeAlbumsTitle: "Your albums, sticker by sticker",
-    welcomeTradesTitle: "Collectors who fit",
     welcomeChatTitle: "Agree by chat",
     sampleStats: "{owned} of {total} · {spares} spares",
     comingSoon: "Coming soon",
@@ -285,7 +283,6 @@ export const copy = {
       "Συμπλήρωσε τα άλμπουμ σου ανταλλάσσοντας διπλά με συλλέκτες κοντά σου.",
     welcomeAlbums:
       "Κατάγραψε όσα έχεις, όσα σου λείπουν και τα διπλά σου. Έτσι, θα μεγαλώσει η πληροφορία και η κοινότητα θα μεγαλώσει. Οι ανταλλαγές θα γίνονται πιο εύκολα!",
-    welcomeTrades: "Βρες συλλέκτες που τα διπλά τους καλύπτουν τα κενά σου.",
     welcomeChat:
       "Συμφώνησε τις ανταλλαγές σου μέσω chat και συνεννοήσου με τα υπόλοιπα μέλη για την ανταλλαγή τους!",
     welcomeAccount: "Συνδέσου ή φτιάξε δωρεάν λογαριασμό για να ξεκινήσεις.",
@@ -298,7 +295,6 @@ export const copy = {
     welcomeHeadlineLead: "Βρες και αντάλλαξε",
     welcomeHeadlineEnd: "τα αυτοκόλλητα που σου λείπουν.",
     welcomeAlbumsTitle: "Τα άλμπουμ σου, ένα ένα",
-    welcomeTradesTitle: "Συλλέκτες που ταιριάζουν",
     welcomeChatTitle: "Συμφωνία στο chat",
     sampleStats: "{owned} από {total} · {spares} διπλά",
     comingSoon: "Έρχεται σύντομα",

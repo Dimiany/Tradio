@@ -1012,10 +1012,8 @@ function FormPane({
 }
 
 function Features({ t, row }: { t: Strings; row: boolean }) {
-  // The trades icon sits on the albums card; the collectors card has none.
-  const points: [Glyph | null, string, string][] = [
+  const points: [Glyph, string, string][] = [
     ["trades", t.welcomeAlbumsTitle, t.welcomeAlbums],
-    [null, t.welcomeTradesTitle, t.welcomeTrades],
     ["chat", t.welcomeChatTitle, t.welcomeChat],
   ];
   // Phones: one card with a short row per point instead of three tall cards.
