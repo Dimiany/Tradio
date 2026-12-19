@@ -16,6 +16,7 @@ import {
   albumTitle,
   change,
   defaultAlbum,
+  shelf,
   summarize,
   summarizeAlbum,
   completionLabel,
@@ -26,7 +27,7 @@ import { copy, type Strings } from "./copy";
 import { styles as s, theme } from "./styles";
 import { Navigation, useNavigation, type Tab } from "./Navigation";
 import { AlbumView, type Filter } from "./AlbumView";
-import { Pack } from "./Screens";
+import { SearchScreen } from "./SearchScreen";
 import { CollectorMatches } from "./CollectorMatches";
 import { TradesScreen } from "./TradeScreens";
 import { LegalDialog, LegalLinks, LegalPage } from "./Legal";
@@ -348,7 +349,7 @@ function Dashboard({ owner }: { owner?: string }) {
   const heading = {
     home: t.overview,
     albums: t.albums,
-    scan: t.pack,
+    search: t.search,
     trades: t.trades,
     chat: t.chat,
     profile: owner ? t.myProfile : t.account,
@@ -386,7 +387,7 @@ function Dashboard({ owner }: { owner?: string }) {
       </ThreadViewport>
     );
   }
-  const add = () => navigate("scan");
+  const add = () => navigate("search");
   return (
     <>
       {bar}
@@ -468,10 +469,10 @@ function Dashboard({ owner }: { owner?: string }) {
             </View>
           </>
         )}
-        {!active && (tab === "albums" || tab === "scan") && (
+        {!active && (tab === "albums" || tab === "search") && (
           <Selector {...props} />
         )}
-        {((active && (tab === "albums" || tab === "scan")) ||
+        {((active && tab === "albums") ||
           (tab === "trades" && owner && (!compact || !param))) && (
           <>
             <View
@@ -538,20 +539,23 @@ function Dashboard({ owner }: { owner?: string }) {
             adjust={adjust}
           />
         )}
-        {active && tab === "scan" && (
-          <Pack
-            busy={busy}
-            t={t}
+        {active && tab === "search" && (
+          <SearchScreen
             album={album}
-            stock={stock}
-            pack={packets[album.id] ?? ""}
-            setPack={(v) => setPackets({ ...packets, [album.id]: v })}
-            add={async (items) => {
-              if (!(await adjust(items, 1))) return;
-              setPackets({ ...packets, [album.id]: "" });
-              navigate("albums");
+            albums={shelf.filter((a) => followed.includes(a.id))}
+            choose={(a) => {
+              if (a.id === album.id) return;
+              forget();
+              void update({ ...prefs, album: a.id });
             }}
-            close={() => navigate("albums")}
+            stock={stock}
+            lang={lang}
+            busy={busy}
+            query={packets[album.id] ?? ""}
+            setQuery={(v) => setPackets({ ...packets, [album.id]: v })}
+            adjust={adjust}
+            owner={owner}
+            findTrade={() => navigate("trades")}
           />
         )}
         {tab === "trades" &&

@@ -1035,3 +1035,49 @@ test("search: token-AND, Greek names and ranking", () => {
   );
   assert.equal(searchScorer("269")!(["269"], ["Kostas Sloukas"]), 0);
 });
+
+test("search tab: packs, filters, counts and ranking", async () => {
+  const { findStickers, isPackInput, stickerState } =
+    await import("../src/stickerSearch");
+  const album = findAlbum("fifa-world-cup-2026")!;
+  // A single code or a name is a search; two or more copies are a pack.
+  assert.equal(isPackInput(album, "ARG 17"), false);
+  assert.equal(isPackInput(album, "messi"), false);
+  assert.equal(isPackInput(album, "ARG 17 ARG 18"), true);
+  assert.equal(isPackInput(album, "ARG 17x2"), true);
+  assert.equal(isPackInput(album, "ARG 1-5"), true);
+  assert.equal(isPackInput(album, "ARG 17 999"), false);
+
+  const stock = { "ARG 17": 1, "ARG 18": 3 };
+  // "arg 1" means the code ARG 1, never ARG 17 (whole code parts only).
+  const one = findStickers(album, stock, "arg 1", "all", 100);
+  assert.equal(one.rows[0]?.code, "ARG 1");
+  assert.ok(!one.rows.some((st) => st.code === "ARG 17"));
+  const arg = findStickers(album, stock, "arg", "all", 100);
+  assert.ok(arg.rows.some((st) => st.code === "ARG 17"));
+  assert.equal(arg.counts.all, arg.total);
+  assert.equal(arg.counts.duplicates, 1);
+  assert.equal(arg.counts.missing, arg.counts.all - 2);
+
+  const doubles = findStickers(album, stock, "arg", "duplicates", 100);
+  assert.deepEqual(
+    doubles.rows.map((st) => st.code),
+    ["ARG 18"],
+  );
+  // Greeklish and accents meet the printed name.
+  assert.equal(
+    findStickers(album, stock, "μέσι", "all", 5).rows[0]?.code,
+    "ARG 17",
+  );
+
+  // An empty query browses the whole album in order, so filters work alone.
+  const missing = findStickers(album, stock, "", "missing", 3);
+  assert.equal(missing.total, album.codes.length - 2);
+  assert.equal(missing.rows.length, 3);
+  assert.equal(missing.hidden, missing.total - 3);
+  assert.equal(missing.rows[0]?.code, album.codes[0]);
+
+  assert.equal(stickerState(0), "missing");
+  assert.equal(stickerState(1), "owned");
+  assert.equal(stickerState(4), "duplicate");
+});

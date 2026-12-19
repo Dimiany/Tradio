@@ -266,7 +266,8 @@ export const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   scanTab: {
-    flex: 0.72,
+    // As wide as the other tabs, so «Αναζήτηση» never breaks mid-word.
+    flex: 1.08,
     minWidth: scanSize,
     borderRadius: scanSize / 2,
     alignItems: "center",

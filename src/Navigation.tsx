@@ -8,7 +8,7 @@ import { CtaGradient, Icon, Mark } from "./ui";
 import type { Strings } from "./copy";
 
 /** Tabs in the bottom bar (phones) and the header (desktop). */
-export const mainTabs = ["home", "albums", "scan", "trades", "chat"] as const;
+export const mainTabs = ["home", "albums", "search", "trades", "chat"] as const;
 /**
  * Every route. Profile and settings open from the user menu, terms and privacy
  * from the footer. Login and signup are the signed-out account screens.
@@ -31,7 +31,15 @@ const parse = (): Route => {
   if (Platform.OS !== "web" || typeof window === "undefined")
     return { tab: "home" };
   const [name, param] = window.location.hash.slice(1).split("/");
-  const tab = routes.find((r) => r === name) ?? "home";
+  if (name === "scan")
+    window.history.replaceState(
+      window.history.state,
+      "",
+      "#search" + (param ? "/" + param : ""),
+    );
+  // The Scan tab became Search (19 Dec 2026); old links still land there.
+  const tab =
+    name === "scan" ? "search" : (routes.find((r) => r === name) ?? "home");
   try {
     return { tab, param: param ? decodeURIComponent(param) : undefined };
   } catch {
@@ -135,7 +143,7 @@ export function Navigation({
         {displayLabel}
       </Text>
     );
-    if (compact && name === "scan") {
+    if (compact && name === "search") {
       return (
         <Pressable
           key={name}
