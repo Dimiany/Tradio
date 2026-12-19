@@ -1,8 +1,9 @@
 import type { Language } from "./copy";
 
 const en = {
+  heading: "Find stickers",
   field: "Search stickers",
-  placeholder: "Number, name or team",
+  placeholder: "Code, player or team",
   clear: "Clear search",
   album: "Album",
   filters: "Show",
@@ -37,8 +38,9 @@ const en = {
 type SearchStrings = typeof en;
 
 const el: SearchStrings = {
+  heading: "Βρες αυτοκόλλητα",
   field: "Αναζήτηση αυτοκόλλητων",
-  placeholder: "Αριθμός, όνομα ή ομάδα",
+  placeholder: "Κωδικός, παίκτης ή ομάδα",
   clear: "Καθαρισμός αναζήτησης",
   album: "Άλμπουμ",
   filters: "Εμφάνιση",

@@ -28,6 +28,7 @@ import { copy, type Strings } from "./copy";
 import { styles as s, theme } from "./styles";
 import { Navigation, useNavigation, type Tab } from "./Navigation";
 import { AlbumView, type Filter } from "./AlbumView";
+import { searchCopy } from "./searchCopy";
 import { SearchScreen } from "./SearchScreen";
 import { SimpleListScreen } from "./SimpleListScreen";
 import { simpleCopy } from "./simpleCopy";
@@ -417,7 +418,7 @@ function Dashboard({ owner }: { owner?: string }) {
   const heading = {
     home: t.overview,
     albums: t.albums,
-    search: t.search,
+    search: searchCopy[lang].heading,
     trades: t.trades,
     chat: t.chat,
     profile: owner ? t.myProfile : t.account,

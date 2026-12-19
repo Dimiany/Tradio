@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Platform, Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 import type { Album, Sticker } from "./catalogue";
 import {
   albumTitle,
@@ -156,11 +156,6 @@ export function SearchScreen({
           nativeID="sticker-search"
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          autoFocus={
-            Platform.OS === "web" &&
-            typeof window !== "undefined" &&
-            window.matchMedia("(pointer:fine)").matches
-          }
           accessibilityLabel={t.field}
           value={query}
           onChangeText={setQuery}

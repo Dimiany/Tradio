@@ -172,8 +172,8 @@ export function CollectorMatches({
       <Text style={s.section}>
         {quick
           ? lang === "el"
-            ? "Γρήγορη αναζήτηση"
-            : "Quick search"
+            ? "Συλλέκτες με όσα σου λείπουν"
+            : "Collectors with stickers you need"
           : t.matches}
       </Text>
       {open ? (

@@ -85,7 +85,10 @@ test("the Search tab is reachable on a narrow phone", async ({ page }) => {
     "box-shadow",
     "none",
   );
-  await expect(page.getByLabel("Search stickers")).toBeFocused();
+  const field = page.getByLabel("Search stickers");
+  await expect(field).not.toBeFocused();
+  await field.click();
+  await expect(field).toBeFocused();
   const width = await page.evaluate(() => document.body.scrollWidth);
   expect(width).toBeLessThanOrEqual(320);
 });
@@ -226,5 +229,51 @@ test("Greek tab labels stay on one line and every control is 44 px at 320", asyn
         ),
     );
     expect(small, hash || "#home").toEqual([]);
+  }
+});
+
+test("opening Search by touch never focuses the field before a tap", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 390, height: 844 },
+  });
+  try {
+    await page.addInitScript(() =>
+      document.addEventListener("focusin", (event) => {
+        if (
+          event.target instanceof HTMLElement &&
+          event.target.id === "sticker-search"
+        )
+          document.documentElement.dataset.searchFocused = "yes";
+      }),
+    );
+    await page.goto("/");
+    const tab = page.getByRole("tab", { name: "Αναζήτηση", exact: true });
+    await tab.tap();
+    const field = page.getByLabel("Αναζήτηση αυτοκόλλητων");
+    await expect(
+      page.getByRole("heading", { name: "Βρες αυτοκόλλητα" }),
+    ).toBeVisible();
+    await expect(field).toBeVisible();
+    await page.getByRole("tab", { name: /^Λείπουν/ }).tap();
+    await expect(page.getByText(/^\d+ αυτοκόλλητα$/)).toBeVisible();
+    await expect(page.locator("html")).not.toHaveAttribute(
+      "data-search-focused",
+      "yes",
+    );
+    await field.tap();
+    await expect(field).toBeFocused();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-search-focused",
+      "yes",
+    );
+    await page.reload();
+    await expect(field).toBeVisible();
+    await expect(field).not.toBeFocused();
+  } finally {
+    await page.close();
   }
 });
