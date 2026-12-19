@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import { clientId } from "./chat";
 import { errorCode } from "./accounts";
-import { displayCode, type Album, type Stock } from "./domain";
+import { displayCode, extraVariant, type Album, type Stock } from "./domain";
 import {
   chosenLines,
   fetchCard,
@@ -34,7 +34,7 @@ import {
 import { tradeCopy, type TradeStrings } from "./tradeCopy";
 import { Avatar } from "./Avatar";
 import { Button, Icon } from "./ui";
-import { paper, radius, styles as s, theme } from "./styles";
+import { extraRarity, paper, radius, styles as s, theme } from "./styles";
 import type { Language } from "./copy";
 
 const locale = (lang: Language) => (lang === "el" ? "el-GR" : "en-GB");
@@ -45,10 +45,45 @@ const date = (iso: string, lang: Language) =>
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(iso));
-const codes = (list: Line[], t: TradeStrings) =>
-  list
-    .map((l) => "#" + l.code + (l.units > 1 ? " ×" + l.units : ""))
-    .join(", ") + ` (${t.copies(units(list))})`;
+function CodeList({
+  album,
+  list,
+  t,
+}: {
+  album: Album;
+  list: Line[];
+  t: TradeStrings;
+}) {
+  return (
+    <>
+      {list.map((line, index) => {
+        const variant = extraVariant(album, line.code);
+        return (
+          <Text
+            key={line.code}
+            style={
+              variant
+                ? {
+                    color:
+                      variant.rarity === "superRare"
+                        ? extraRarity.superRare.body
+                        : extraRarity.rare.ink,
+                    fontWeight: "800",
+                  }
+                : undefined
+            }
+          >
+            {index ? ", " : ""}
+            {"#" +
+              displayCode(album, line.code) +
+              (line.units > 1 ? " ×" + line.units : "")}
+          </Text>
+        );
+      })}
+      {` (${t.copies(units(list))})`}
+    </>
+  );
+}
 
 /** Maps a failed trade call to a message. True when the list should be refetched. */
 function problem(e: unknown, t: TradeStrings): [string, boolean] {
@@ -408,7 +443,7 @@ function TradeItem({
           </Text>
           {" · "}
           <Text style={{ color: paper.ink, fontWeight: "700" }}>
-            {codes(trade.give, t)}
+            <CodeList album={trade.album} list={trade.give} t={t} />
           </Text>
         </Text>
         <View
@@ -442,7 +477,7 @@ function TradeItem({
           </Text>
           {" · "}
           <Text style={{ color: paper.ink, fontWeight: "700" }}>
-            {codes(trade.receive, t)}
+            <CodeList album={trade.album} list={trade.receive} t={t} />
           </Text>
         </Text>
       </View>
@@ -711,14 +746,13 @@ function Stepper({
   addDisabled?: boolean;
 }) {
   const sticker = album.sticker(code);
-  const rarity =
-    sticker?.section === "extra"
-      ? /super rare/i.test(sticker.name)
-        ? t.superRare
-        : /rare/i.test(sticker.name)
-          ? t.rare
-          : null
-      : null;
+  const variant = extraVariant(album, code);
+  const rarity = variant
+    ? variant.rarity === "superRare"
+      ? t.superRare
+      : t.rare
+    : null;
+  const extra = variant ? extraRarity[variant.rarity] : null;
   const subtitle = [sticker?.name, sticker?.team]
     .filter((part, i, all) => part && all.indexOf(part) === i)
     .join(" · ");
@@ -736,20 +770,56 @@ function Stepper({
           paddingVertical: 6,
           borderRadius: 10,
           borderWidth: 1,
-          borderColor: value ? theme.orange : theme.line,
-          backgroundColor: value ? theme.orangeSoft : theme.surface,
+          borderColor: extra ? extra.border : value ? theme.orange : theme.line,
+          borderTopWidth: extra ? 5 : 1,
+          borderTopColor: extra ? extra.head : undefined,
+          backgroundColor:
+            variant?.rarity === "superRare"
+              ? extraRarity.superRare.body
+              : variant
+                ? extraRarity.rare.soft
+                : value
+                  ? theme.orangeSoft
+                  : theme.surface,
         },
       ]}
     >
       <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-        <Text style={s.strong}>
+        <Text
+          style={[
+            s.strong,
+            variant?.rarity === "superRare"
+              ? { color: extraRarity.superRare.bodyInk }
+              : variant
+                ? { color: extraRarity.rare.ink }
+                : null,
+          ]}
+        >
           #{displayCode(album, code)}
           {rarity ? (
-            <Text style={{ color: theme.orange }}> · {rarity}</Text>
+            <Text
+              style={{
+                color:
+                  variant?.rarity === "superRare"
+                    ? extraRarity.superRare.accent
+                    : extraRarity.rare.ink,
+              }}
+            >
+              {" "}
+              · {rarity}
+            </Text>
           ) : null}
         </Text>
         {!!subtitle && (
-          <Text style={[s.muted, { fontSize: 12.5, lineHeight: 16 }]}>
+          <Text
+            style={[
+              s.muted,
+              { fontSize: 12.5, lineHeight: 16 },
+              variant?.rarity === "superRare"
+                ? { color: extraRarity.superRare.muted }
+                : null,
+            ]}
+          >
             {subtitle}
           </Text>
         )}
@@ -762,7 +832,7 @@ function Stepper({
       />
       <Text
         style={[s.strong, { minWidth: 36, textAlign: "center" }]}
-        accessibilityLabel={`#${code}: ${value} / ${max}`}
+        accessibilityLabel={`#${displayCode(album, code)}: ${value} / ${max}`}
       >
         {value}/{max}
       </Text>

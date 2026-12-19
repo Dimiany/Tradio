@@ -37,3 +37,8 @@ Checked 2026-12-19 against the owner's physical album and stickers.
 - Display, search, bulk entry and share lists use the printed codes:
   250 T.J. Shorts · S250 Rare (1/50) · SR250 Super-Rare (1/150).
 - Counts stay 468 + 40 Extra; Extra never inflates completion.
+
+
+## Extra back colours (checked 2026-12-19)
+
+Owner-supplied photo of physical backs: Rare S234, S235 and S247 are orange glitter with a pale orange head; Super-Rare SR236 has a silver-grey head over a deep indigo-purple body. The app mirrors only those colours in `extraRarity` tokens; no Panini artwork or logos are reproduced.
