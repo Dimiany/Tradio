@@ -273,7 +273,7 @@ test("the spares retry button is a 44px target", async ({ page }) => {
 
 for (const [lang, absent, kept] of [
   ["en", "Collectors who fit", "Agree by chat"],
-  ["el", "Συλλέκτες που ταιριάζουν", "Συμφωνία στο chat"],
+  ["el", "Συλλέκτες που ταιριάζουν", "Συμφωνία με μηνύματα"],
 ] as const) {
   for (const width of [320, 360, 390, 1280]) {
     test(`welcome page has no matches card (${lang}, ${width}px)`, async ({

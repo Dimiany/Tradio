@@ -178,3 +178,51 @@ test("the landing address sets the default language and a saved choice wins", as
   await page.goto("/en/");
   await expect(home).toHaveAccessibleName("Αρχική");
 });
+
+test("Greek tab labels stay on one line and every control is 44 px at 320", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const hash of ["", "#albums", "#search", "#trades", "#chat"]) {
+    await page.goto("/" + hash);
+    await expect(page.getByRole("button", { name: "Αρχική" })).toBeVisible();
+    const bar = await page.evaluate(() =>
+      ["Αρχική", "Άλμπουμ", "Αναζήτηση", "Ανταλλαγές", "Μηνύματα"].map((w) => {
+        const label = Array.from(
+          document.querySelectorAll("div[dir=auto]"),
+        ).find(
+          (e) =>
+            e.textContent === w &&
+            e.getBoundingClientRect().top > window.innerHeight - 120,
+        );
+        if (!label) return `${w}: missing`;
+        const style = getComputedStyle(label);
+        const line =
+          parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
+        const lines = label.getBoundingClientRect().height / line;
+        return `${w}: ${Math.round(lines)}`;
+      }),
+    );
+    expect(bar).toEqual([
+      "Αρχική: 1",
+      "Άλμπουμ: 1",
+      "Αναζήτηση: 1",
+      "Ανταλλαγές: 1",
+      "Μηνύματα: 1",
+    ]);
+    const small = await page.evaluate(() =>
+      Array.from(
+        document.querySelectorAll(
+          "button,a,[role=button],[role=link],[role=tab],input,select,textarea",
+        ),
+      )
+        .map((e) => [e, e.getBoundingClientRect()] as const)
+        .filter(([, r]) => r.width > 0 && (r.width < 44 || r.height < 44))
+        .map(
+          ([e, r]) =>
+            `${e.getAttribute("aria-label") ?? e.textContent} ${Math.round(r.width)}x${Math.round(r.height)}`,
+        ),
+    );
+    expect(small, hash || "#home").toEqual([]);
+  }
+});

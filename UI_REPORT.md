@@ -57,3 +57,18 @@ Severity: blocker = cannot ship, major = clear owner-decision or accessibility f
 ## 4. Verdict
 
 **Baseline, not an approval.** This report records the state of `main` at `dfe59d1`. Items that would have to be fixed before any approval: UI-001 and UI-002 (owner's no-yellow decision), UI-003/UI-004/UI-006 (touch targets), UI-005 (200% zoom in Greek), and the untested signed-in screens. Score is not given for a baseline.
+
+## 5. Follow-up: S-13 (19 December 2026)
+
+Measured on `fix/s13-touch-targets` with a script that lists every visible button, link, tab and field smaller than 44×44 px, at 320, 360, 390 and 1280 px in Greek and English (guest build for the app tabs, public build for the welcome page).
+
+| Finding                    | Before                                                                       | After                                                                                                                                   |
+| -------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| UI-003 header              | Logo button 101–106×38                                                       | 44 px high. Language and sign-in pills were already 44                                                                                  |
+| UI-004 album chips         | Already 44 on `main`                                                         | No change needed                                                                                                                        |
+| UI-006 welcome             | Carousel dots 8×8 and 22×8, inline «Σύνδεση» 60×19, «Δες περισσότερα» 130×32 | 44×44 hit areas, dots unchanged visually (`hitSlop` is ignored on the web)                                                              |
+| UI-007 / UI-86-002 tab bar | «Αναζήτηση», «Ανταλλαγές», «Μηνύματα» on two lines at 320 px                 | One line at 320, 360 and 390 px, labels still 12 px: below 380 px the bar drops its side padding and tabs take the width of their label |
+| UI-008 desktop links       | «Ποιοί είμαστε», «Διαθέσιμα διπλά», «Επικοινωνία» 36 high                    | 44 high                                                                                                                                 |
+| «chat» in Greek            | Four welcome strings                                                         | «μηνύματα». The privacy notice keeps «Chat» until the legal review                                                                      |
+
+No control below 44 px remains on the measured screens. `tests/navigation.spec.ts` now fails if a Greek tab label wraps at 320 px or any control on the five main tabs is below 44 px (checked against the old bar: it fails with «Ανταλλαγές: 2»). Not measured: signed-in screens (no local Supabase), 200% zoom (UI-005), native apps.
