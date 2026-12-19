@@ -67,12 +67,12 @@ test("main tabs keep their content above the phone bar without Back", async ({
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   const tab = (name: string) =>
-    name === "Scan"
+    name === "Search"
       ? page.getByRole("tab", { name, exact: true })
       : button(name);
   const bar = button("Home").locator("..");
   const footer = page.getByText("Saved on this device", { exact: true });
-  for (const name of ["Home", "My Albums", "Scan", "Trades", "Messages"]) {
+  for (const name of ["Home", "My Albums", "Search", "Trades", "Messages"]) {
     await tab(name).click();
     await expect(button("Back")).toHaveCount(0);
     await footer.evaluate((e) => e.scrollIntoView({ block: "end" }));

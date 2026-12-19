@@ -164,6 +164,8 @@ export function foldSearch(value: string) {
       .replace(/ou/g, "u")
       .replace(/ph/g, "f")
       .replace(/f/g, "v")
+      // Greek spells foreign doubles single (Μέσι / Messi, Γκάλο / Gallo).
+      .replace(/([a-z])\1+/g, "$1")
   );
 }
 

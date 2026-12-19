@@ -58,16 +58,16 @@ test("legacy stock, filters, guest trades prompt, no guest name and local langua
   ).toEqual({ "hoops-demo": { "1": 2, "7": 1 } });
 });
 
-test("the Scan tab is reachable on a narrow phone", async ({ page }) => {
+test("the Search tab is reachable on a narrow phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/en/");
-  const scan = page.getByRole("tab", { name: "Scan", exact: true });
-  await expect(scan).toBeVisible();
-  const bounds = (await scan.boundingBox())!;
+  const search = page.getByRole("tab", { name: "Search", exact: true });
+  await expect(search).toBeVisible();
+  const bounds = (await search.boundingBox())!;
   expect(bounds.height).toBeGreaterThanOrEqual(44);
   expect(bounds.width).toBeGreaterThanOrEqual(44);
   // White means active only: the inactive disc rim is gold on every edge.
-  const rims = await scan.locator("div").evaluateAll((els) =>
+  const rims = await search.locator("div").evaluateAll((els) =>
     els
       .map((el) => getComputedStyle(el))
       .filter((c) => c.borderTopWidth === "1px" && c.borderRadius !== "0px")
@@ -78,37 +78,61 @@ test("the Scan tab is reachable on a narrow phone", async ({ page }) => {
   expect(rims[0]![1]).toBe("rgb(233, 196, 106)");
   await page.getByRole("button", { name: "My Albums", exact: true }).focus();
   await page.keyboard.press("Tab");
-  await expect(scan).toBeFocused();
-  await expect(scan).toHaveCSS("outline-style", "solid");
-  await scan.click();
-  await expect(page).toHaveURL(/#scan$/);
-  await expect(scan).toHaveAttribute("aria-selected", "true");
+  await expect(search).toBeFocused();
+  await expect(search).toHaveCSS("outline-style", "solid");
+  await search.click();
+  await expect(page).toHaveURL(/#search$/);
+  await expect(search).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByLabel("Search stickers")).toBeFocused();
   const width = await page.evaluate(() => document.body.scrollWidth);
   expect(width).toBeLessThanOrEqual(320);
 });
 
-test("scan drafts stay with their album and pack commit is explicit", async ({
+test("old #scan links open Search and a pack is added in one tap", async ({
   page,
 }) => {
   await page.goto("/en/#scan");
-  const button = (name: string) =>
-    page.getByRole("button", { name, exact: true }).first();
-  const codes = page.getByLabel("Sticker codes");
-  await codes.fill("MEX 1, mex1, MEX 2");
-  await expect(page.getByText("New numbers · 2")).toBeVisible();
-  await button("Change album").click();
-  await button("Add album").click();
-  await button("Follow Sample special edition 2026").click();
-  await button("Sample special edition 2026").click();
-  await expect(codes).toHaveValue("");
-  await button("Change album").click();
-  await button("Panini FIFA World Cup 2026").click();
-  await expect(codes).toHaveValue("MEX 1, mex1, MEX 2");
-  await button("Add stickers (3)").click();
-  await button("Home").click();
-  await button("Open album").click();
+  await expect(page).toHaveURL(/#search$/);
+  const field = page.getByLabel("Search stickers");
+  await field.fill("MEX 1, mex1, MEX 2, 99999");
+  await expect(
+    page.getByText("3 stickers · 2 new · 1 duplicate"),
+  ).toBeVisible();
+  await expect(page.getByText("Not in this album: 99999")).toBeVisible();
+  const addAll = page.getByRole("button", {
+    name: "Add 3 stickers to the collection",
+  });
+  await expect(addAll).toBeDisabled();
+  await field.fill("MEX 1, mex1, MEX 2");
+  await addAll.click();
+  await expect(page.getByText("3 stickers added")).toBeVisible();
+  await expect(field).toHaveValue("");
+  await page.getByRole("button", { name: "Home", exact: true }).click();
+  await page.getByRole("button", { name: "Open album", exact: true }).click();
   await expect(page.getByText("2 / 980")).toBeVisible();
   await expect(page.getByRole("tab", { name: "Duplicates 1" })).toBeVisible();
+});
+
+test("search finds a sticker by a Greek name and adjusts it", async ({
+  page,
+}) => {
+  await page.goto("/#search");
+  const field = page.getByLabel("Αναζήτηση αυτοκόλλητων");
+  await field.fill("μέσι");
+  await expect(page.getByText("Lionel Messi")).toBeVisible();
+  const add = page.getByRole("button", { name: "Πρόσθεσε ένα ARG 17" });
+  await add.click();
+  await expect(page.getByLabel("ARG 17: 1 αντίτυπο")).toBeVisible();
+  await add.click();
+  await expect(page.getByText("Διπλό ×1")).toBeVisible();
+  await page.getByRole("tab", { name: "Διπλά 1" }).click();
+  await expect(page.getByText("Lionel Messi")).toBeVisible();
+  await page.getByRole("button", { name: "Αφαίρεσε ένα ARG 17" }).click();
+  await expect(page.getByText("Κανένα διπλό εδώ.")).toBeVisible();
+  // Filters browse without typing.
+  await page.getByRole("button", { name: "Καθαρισμός αναζήτησης" }).click();
+  await page.getByRole("tab", { name: /^Λείπουν/ }).click();
+  await expect(page.getByText(/^\d+ αυτοκόλλητα$/)).toBeVisible();
 });
 test("terms and privacy are readable without an account", async ({ page }) => {
   await page.goto("/en/");
