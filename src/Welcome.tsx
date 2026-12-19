@@ -18,7 +18,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { expo } from "../app.json";
-import { albumTitle, catalogue, shelf, type Album } from "./catalogue";
+import { albumTitle, homeAlbums, type Album } from "./catalogue";
 import { displayCode, extraVariant, foldSearch } from "./domain";
 import { Access } from "./AccountPanel";
 import type { Language, Strings } from "./copy";
@@ -465,13 +465,9 @@ const mint = album.lime;
 /** Six by three sticker slots: collected, missing and spare. */
 const slots = [1, 1, 0, 1, 2, 1, 1, 0, 1, 1, 1, 0, 0, 1, 1, 2, 1, 1];
 
-/** Newly released albums: first on the welcome page, with a "New" tag. */
+/** Newly released albums get a "New" tag. */
 const fresh = new Set(["euroleague-2026-27"]);
-/** Albums shown on the welcome page: new ones first, then catalogue order, up to four. */
-const showcase = catalogue
-  .filter((a) => a.status !== "demo")
-  .sort((a, b) => Number(fresh.has(b.id)) - Number(fresh.has(a.id)))
-  .slice(0, 4);
+const showcase = homeAlbums.filter((a) => a.status !== "demo").slice(0, 4);
 
 /** Sample numbers for an album whose checklist is not out yet. */
 const placeholderCodes = Array.from({ length: 18 }, (_, i) => String(i + 1));
@@ -987,24 +983,11 @@ function FormPane({
   );
 }
 
-function Features({ t, row }: { t: Strings; row: boolean }) {
+function Features({ t, wide = false }: { t: Strings; wide?: boolean }) {
   const points: [Glyph, string, string][] = [
     ["trades", t.welcomeAlbumsTitle, t.welcomeAlbums],
     ["chat", t.welcomeChatTitle, t.welcomeChat],
   ];
-  const number = (i: number) => (
-    <Text
-      {...hidden}
-      style={{
-        color: welcome.accent,
-        fontSize: 13,
-        fontWeight: "800",
-        letterSpacing: 2,
-      }}
-    >
-      {`0${i + 1}`}
-    </Text>
-  );
   const iconBox = (icon: Glyph) => (
     <View
       style={{
@@ -1021,11 +1004,30 @@ function Features({ t, row }: { t: Strings; row: boolean }) {
       <Icon name={icon} color={welcome.accent} size={19} />
     </View>
   );
-  // Phones: one glass panel with a short row per point.
-  if (!row)
-    return (
+  return (
+    <View
+      style={{
+        width: "100%",
+        maxWidth: 820,
+        alignSelf: "center",
+        gap: wide ? 22 : 14,
+      }}
+    >
+      <Text
+        accessibilityRole="header"
+        style={[
+          s.section,
+          { color: cream },
+          wide && { fontSize: 30, fontWeight: "800", textAlign: "center" },
+        ]}
+      >
+        {t.welcomeFeatures}
+      </Text>
       <View
-        style={[glass, { borderRadius: radius.sheet, paddingHorizontal: 16 }]}
+        style={[
+          glass,
+          { borderRadius: radius.sheet, paddingHorizontal: wide ? 26 : 16 },
+        ]}
       >
         {points.map(([icon, title, text], i) => (
           <View
@@ -1040,53 +1042,29 @@ function Features({ t, row }: { t: Strings; row: boolean }) {
           >
             {iconBox(icon)}
             <View style={{ flex: 1, gap: 3 }}>
-              {number(i)}
               <Text
                 accessibilityRole="header"
-                style={{ color: cream, fontSize: 15.5, fontWeight: "800" }}
+                style={{
+                  color: cream,
+                  fontSize: wide ? 18 : 15.5,
+                  fontWeight: "800",
+                }}
               >
                 {title}
               </Text>
-              <Text style={{ color: secondary, fontSize: 14, lineHeight: 20 }}>
+              <Text
+                style={{
+                  color: secondary,
+                  fontSize: wide ? 16 : 14,
+                  lineHeight: wide ? 24 : 20,
+                }}
+              >
                 {text}
               </Text>
             </View>
           </View>
         ))}
       </View>
-    );
-  return (
-    <View style={{ gap: 18, flexDirection: "row", alignItems: "flex-start" }}>
-      {points.map(([icon, title, text], i) => (
-        <View
-          key={title}
-          style={[
-            glass,
-            {
-              flex: i ? 1 : 1.25,
-              borderRadius: radius.sheet,
-              padding: 24,
-              gap: 8,
-              marginTop: i ? 28 : 0,
-              transform: [{ rotate: i ? "0.6deg" : "-0.6deg" }],
-            },
-          ]}
-        >
-          <View style={[s.between, { flexWrap: "nowrap" }]}>
-            {iconBox(icon)}
-            {number(i)}
-          </View>
-          <Text
-            accessibilityRole="header"
-            style={{ color: cream, fontSize: 17, fontWeight: "800" }}
-          >
-            {title}
-          </Text>
-          <Text style={{ color: secondary, fontSize: 14.5, lineHeight: 21 }}>
-            {text}
-          </Text>
-        </View>
-      ))}
     </View>
   );
 }
@@ -1408,7 +1386,7 @@ function NavLinks({ t, jump }: { t: Strings; jump: (to: Jump) => void }) {
 }
 
 /** Live albums only: the demo fixtures never appear on the public page. */
-const liveAlbums = shelf.filter((a) => a.status === "live");
+const liveAlbums = homeAlbums.filter((a) => a.status === "live");
 
 /** Public spare totals per live album. Asking for a sticker needs an account. */
 function Spares({
@@ -1466,6 +1444,7 @@ function Spares({
       spareByCode.get(st.code) ?? { code: st.code, collectors: 0, spares: 0 },
   );
   const shown = q ? searched : rows.slice(0, limit);
+  const empty = ready && !ready.failed && !q && !rows.length;
   const label = (row: PublicSpare) => {
     const name = current.sticker(row.code)?.name ?? "";
     const count = row.collectors ? t.sparesSome : t.sparesNoneYet;
@@ -1522,6 +1501,7 @@ function Spares({
             <Pressable
               key={a.id}
               accessibilityRole="tab"
+              aria-selected={on}
               accessibilityState={{ selected: on }}
               onPress={() => setAlbumId(a.id)}
               style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
@@ -1593,10 +1573,12 @@ function Spares({
       )}
       <View
         accessibilityLiveRegion="polite"
-        style={[
-          spareSheet,
-          { borderRadius: radius.sheet, padding: wide ? 22 : 14, gap: 14 },
-        ]}
+        style={
+          !empty && [
+            spareSheet,
+            { borderRadius: radius.sheet, padding: wide ? 22 : 14, gap: 14 },
+          ]
+        }
       >
         {!ready ? (
           note(t.sparesLoading)
@@ -1634,8 +1616,17 @@ function Spares({
               </Text>
             </Pressable>
           </View>
+        ) : empty ? (
+          <Text
+            style={[
+              s.white,
+              { fontSize: 13, lineHeight: 19, textAlign: "center" },
+            ]}
+          >
+            {t.sparesEmpty}
+          </Text>
         ) : !shown.length ? (
-          note(q ? t.sparesNoMatch : t.sparesEmpty)
+          note(t.sparesNoMatch)
         ) : !q ? (
           <>
             <Text
@@ -2224,7 +2215,7 @@ export function Welcome({
             <Spares lang={lang} t={t} wide start={start} />
           </View>
           <View style={{ paddingHorizontal: pad, paddingBottom: 72 }}>
-            <Features t={t} row />
+            <Features t={t} wide />
           </View>
           <View
             style={{ paddingHorizontal: pad, paddingBottom: 72 }}
@@ -2373,11 +2364,8 @@ export function Welcome({
               still={still}
             />
           </View>
-          <View style={{ paddingHorizontal: pad, paddingTop: 32, gap: 14 }}>
-            <Text style={[s.section, { color: cream }]}>
-              {t.welcomeFeatures}
-            </Text>
-            <Features t={t} row={false} />
+          <View style={{ paddingHorizontal: pad, paddingTop: 32 }}>
+            <Features t={t} />
           </View>
           <View style={{ paddingHorizontal: pad, paddingTop: 32 }}>
             <About t={t} wide={false} />

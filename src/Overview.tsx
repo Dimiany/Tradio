@@ -1,5 +1,7 @@
+import { useAlbumSwipe } from "./useAlbumSwipe";
 import { limits } from "./requestParse";
 import {
+  Animated,
   View,
   Text,
   TextInput,
@@ -16,7 +18,6 @@ import {
   completionLabel,
   summarizeAlbum,
   type Album,
-  type CollectionMode,
   type CollectionModes,
   type Library,
   type MissingLibrary,
@@ -36,7 +37,7 @@ type Props = {
   library: Library;
   modes?: CollectionModes;
   missing?: MissingLibrary;
-  openSimple?: (initial?: CollectionMode) => void;
+  openSimple?: () => void;
   select: (album: Album, filter?: Filter) => void;
 };
 
@@ -45,6 +46,80 @@ type Props = {
  * a small cover thumbnail for identification, progress as a strip of slots.
  */
 export function Overview({
+  albums,
+  swipe,
+  ...props
+}: Props & { albums: Album[]; swipe: (next: Album) => void }) {
+  const offset = useRef(new Animated.Value(0)).current;
+  const settling = useRef(false);
+  const [width, setWidth] = useState(0);
+  const [side, setSide] = useState<1 | -1 | 0>(0);
+  const span = width + 12;
+  const index = albums.findIndex((a) => a.id === props.album.id);
+  const neighbor = (step: number) =>
+    albums[(index + step + albums.length) % albums.length];
+  const preview = side && neighbor(side);
+  const gesture = useAlbumSwipe(
+    (step) => {
+      if (settling.current) return;
+      const next = step && neighbor(step);
+      settling.current = true;
+      setSide(step || side);
+      const reduced =
+        Platform.OS === "web" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      Animated.timing(offset, {
+        toValue: next ? -step * span : 0,
+        duration: reduced ? 0 : 165,
+        useNativeDriver: Platform.OS !== "web",
+      }).start(({ finished }) => {
+        if (finished && next) swipe(next);
+        else {
+          settling.current = false;
+          setSide(0);
+          offset.setValue(0);
+        }
+      });
+    },
+    (dx) => {
+      if (settling.current) return;
+      setSide(dx < 0 ? 1 : -1);
+      offset.setValue(Math.max(-span, Math.min(span, dx)));
+    },
+    albums.length > 1 && width > 0,
+  );
+  return (
+    <View
+      testID="album-swipe"
+      {...gesture}
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      style={{ overflow: "hidden", margin: -8, padding: 8 }}
+    >
+      <Animated.View style={{ transform: [{ translateX: offset }] }}>
+        <View testID="current-album">
+          <OverviewCard {...props} />
+        </View>
+        {!!preview && (
+          <View
+            pointerEvents="none"
+            aria-hidden
+            importantForAccessibility="no-hide-descendants"
+            style={{
+              position: "absolute",
+              top: 0,
+              width: "100%",
+              left: side * span,
+            }}
+          >
+            <OverviewCard {...props} album={preview} />
+          </View>
+        )}
+      </Animated.View>
+    </View>
+  );
+}
+
+function OverviewCard({
   t,
   lang,
   album,
@@ -53,9 +128,7 @@ export function Overview({
   missing = {},
   openSimple,
   select,
-  swipe,
-}: Props & { swipe: (step: 1 | -1) => void }) {
-  const start = useRef<{ x: number; y: number } | null>(null);
+}: Props) {
   const { width } = useWindowDimensions();
   const compact = width < 780;
   const small = width < 520;
@@ -76,30 +149,7 @@ export function Overview({
   };
   return (
     <View style={{ gap: 18, flexDirection: compact ? "column" : "row" }}>
-      <View
-        testID="current-album"
-        onTouchStart={({ nativeEvent: e }) => {
-          const touch = e.touches[0];
-          start.current =
-            e.touches.length === 1 && touch
-              ? { x: touch.pageX, y: touch.pageY }
-              : null;
-        }}
-        onTouchCancel={() => {
-          start.current = null;
-        }}
-        onTouchEnd={({ nativeEvent: e }) => {
-          const origin = start.current;
-          start.current = null;
-          const touch = e.changedTouches[0];
-          if (!origin || !touch) return;
-          const dx = touch.pageX - origin.x;
-          const dy = touch.pageY - origin.y;
-          if (Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.6)
-            swipe(dx < 0 ? 1 : -1);
-        }}
-        style={[s.hero, compact ? {} : { flex: 1 }]}
-      >
+      <View style={[s.hero, compact ? {} : { flex: 1 }]}>
         <View style={{ padding: small ? 18 : 26, gap: 14 }}>
           <Perforation count={small ? 16 : 30} />
           <View
@@ -208,7 +258,7 @@ export function Overview({
           {openSimple && (
             <Button
               icon="duplicates"
-              label={mode === "full" ? c.entry : c.edit}
+              label={c.entry}
               action={() => openSimple()}
               colors={{
                 bg: paper.bright,
@@ -269,6 +319,7 @@ export function Overview({
   );
 }
 type PickerProps = {
+  options?: readonly Album[];
   lang: Language;
   followed: string[];
   request: (name: string) => void;
@@ -349,12 +400,13 @@ export function AlbumPicker({
   followed,
   request,
   change,
+  options = choices,
   multi = false,
 }: PickerProps & { multi?: boolean }) {
   const t = copy[lang];
   const [query, setQuery] = useState("");
   const search = query.trim().toLocaleLowerCase(lang);
-  const shown = choices
+  const shown = options
     .filter((a) => albumTitle(a, lang).toLocaleLowerCase(lang).includes(search))
     .filter((a) => multi || !followed.includes(a.id));
   return (
@@ -446,6 +498,7 @@ export function AlbumPicker({
 }
 
 export function Selector({
+  options = choices,
   library,
   select,
   lang,
@@ -457,7 +510,7 @@ export function Selector({
 }: Props & PickerProps) {
   const [adding, setAdding] = useState(false);
   const [confirm, setConfirm] = useState<string>();
-  const mine = choices.filter((a) => followed.includes(a.id));
+  const mine = options.filter((a) => followed.includes(a.id));
   return (
     <View style={[s.card, { flexGrow: 1, flexShrink: 1 }]}>
       <Text accessibilityRole="header" style={s.section}>
@@ -544,6 +597,7 @@ export function Selector({
       />
       {adding && (
         <AlbumPicker
+          options={options}
           lang={lang}
           followed={followed}
           change={(ids) => {

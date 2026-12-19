@@ -1,5 +1,32 @@
 import { test, expect, type Page } from "@playwright/test";
 
+test("language switch keeps the route and updates the public address", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?from=test#login");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true }).first();
+  await button("English").click();
+  await expect(page).toHaveURL("/en/?from=test#login");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://tradio.gr/en/",
+  );
+  await expect(page).toHaveTitle(/Sticker and card swaps/);
+  await page.reload();
+  await button("Ελληνικά").click();
+  await expect(page).toHaveURL("/?from=test#login");
+  await expect(page.locator("html")).toHaveAttribute("lang", "el");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://tradio.gr/",
+  );
+  await page.goto("/en/");
+  await expect(button("Ελληνικά")).toBeVisible();
+});
+
 // Guest builds show the app to signed-out visitors, but #login and #signup
 // still open the account screens, so the routes are testable without accounts.
 
@@ -150,19 +177,24 @@ for (const width of [320, 360, 390]) {
   });
 }
 
-test("phones say there are no spares yet, without explaining a threshold", async ({
-  page,
-}) => {
-  test.skip(
-    process.env.LOCAL_ACCOUNTS_TEST !== "1",
-    "Requires a build with accounts and no guest mode",
-  );
-  await mockSpares(page, {});
-  await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/en/");
-  await page.getByRole("tab", { name: /Euroleague 2025/ }).click();
-  await expect(page.getByText("No spares yet", { exact: true })).toBeVisible();
-});
+for (const [width, path, message] of [
+  [360, "/en/", "No spares yet"],
+  [1280, "/", "Δεν υπάρχουν ακόμη διπλά"],
+] as const) {
+  test(`empty spares are plain text at ${width}px`, async ({ page }) => {
+    test.skip(process.env.LOCAL_ACCOUNTS_TEST !== "1", "Requires accounts");
+    await mockSpares(page, {});
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(path);
+    await page.getByRole("tab", { name: /Euroleague 2025/ }).click();
+    const note = page.getByText(message, { exact: true });
+    await expect(note).toBeVisible();
+    await expect(note).toHaveCSS("font-size", "13px");
+    await expect(note).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(note.locator("..")).toHaveCSS("background-image", "none");
+    await expect(note.locator("..")).toHaveCSS("border-top-width", "0px");
+  });
+}
 
 // UI_REPORT_PR92 minors: album chips and the retry button are 44 px targets, and
 // the Greek placeholder is short enough not to be cut at 320 px.
@@ -271,20 +303,57 @@ test("the spares retry button is a 44px target", async ({ page }) => {
   expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });
 
-for (const [lang, absent, kept] of [
-  ["en", "Collectors who fit", "Agree by chat"],
-  ["el", "Συλλέκτες που ταιριάζουν", "Συμφωνία με μηνύματα"],
+for (const [lang, absent, entry, chat] of [
+  ["en", "Collectors who fit", "Easy entry", "Direct messaging"],
+  ["el", "Συλλέκτες που ταιριάζουν", "Εύκολη καταχώρηση", "Άμεση επικοινωνία"],
 ] as const) {
   for (const width of [320, 360, 390, 1280]) {
-    test(`welcome page has no matches card (${lang}, ${width}px)`, async ({
+    test(`welcome features have unnumbered titles (${lang}, ${width}px)`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto(`${lang === "en" ? "/en" : ""}/#login`);
+      const publicBuild = process.env.LOCAL_ACCOUNTS_TEST === "1";
+      await page.goto(
+        `${lang === "en" ? "/en" : ""}/${publicBuild ? "" : "#login"}`,
+      );
       await page.waitForLoadState("networkidle");
       await expect(page.getByText(absent)).toHaveCount(0);
-      if (kept && width >= 1000)
-        await expect(page.getByText(kept).first()).toBeAttached();
+      if (publicBuild || width >= 1000) {
+        const albums = page.getByRole("tab", { name: /^Panini / });
+        await expect(albums).toHaveText([
+          /Euroleague 2026-2027/,
+          /FIFA 2026|World Cup 2026/,
+          /Euroleague 2025-2026/,
+        ]);
+        await expect(albums.first()).toHaveAttribute("aria-selected", "true");
+        const first = page.getByRole("heading", { name: entry, exact: true });
+        const second = page.getByRole("heading", { name: chat, exact: true });
+        await expect(first).toBeVisible();
+        await expect(second).toBeVisible();
+        expect((await second.boundingBox())!.y).toBeGreaterThan(
+          (await first.boundingBox())!.y,
+        );
+        await expect(page.getByText(/^(01|02)$/)).toHaveCount(0);
+        const previews = page.getByLabel(
+          lang === "el"
+            ? "Οθόνες από την εφαρμογή Tradio"
+            : "Screens from the Tradio app",
+          { exact: true },
+        );
+        await previews.scrollIntoViewIfNeeded();
+        // React Native Web gives both the wrapper and its image the img role.
+        const images = previews.locator("img");
+        await expect(images).toHaveCount(3);
+        for (const [i, screen] of ["home", "album", "pack"].entries()) {
+          const image = images.nth(i);
+          await expect(image).toHaveAttribute(
+            "src",
+            new RegExp("app-" + screen + "-" + lang + "[.]"),
+          );
+          await expect(image).toHaveAttribute("alt", /.+/);
+          await image.evaluate((img: HTMLImageElement) => img.decode());
+        }
+      }
       const scroll = await page.evaluate(
         () => document.documentElement.scrollWidth,
       );

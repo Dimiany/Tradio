@@ -1,8 +1,12 @@
+import { syncLanguageAddress } from "./languageAddress";
+import { homeAlbums } from "./catalogue";
+import { syncFollows } from "./albumFollows";
 import { activeAlbum, defaultFollowed } from "./followed";
 import { requestCopy } from "./requestCopy";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  AppState,
   Pressable,
   ScrollView,
   Text,
@@ -62,6 +66,7 @@ import {
 import {
   readPreferences,
   savePreferences,
+  watchPreferences,
   deviceLanguage,
   type Preferences,
 } from "./preferences";
@@ -133,14 +138,14 @@ function Dashboard({ owner }: { owner?: string }) {
   const [prefsError, setPrefsError] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [choosing, choose] = useState(false);
-  const [simpleOpen, setSimpleOpen] = useState(false);
-  const [simpleInitial, setSimpleInitial] = useState<
-    "full" | "duplicates" | "missing" | undefined
-  >();
+  const simpleOpen = tab === "albums" && param === "entry";
   const [packets, setPackets] = useState<Partial<Record<Album["id"], string>>>(
     {},
   );
   const { lang } = prefs;
+  useEffect(() => {
+    if (ready) return syncLanguageAddress(lang);
+  }, [ready, lang]);
   const t = copy[lang];
   const followed = prefs.followed ?? defaultFollowed(library ?? {});
   const active = activeAlbum(followed, prefs.album);
@@ -154,13 +159,91 @@ function Dashboard({ owner }: { owner?: string }) {
           : { ...current, followed: defaultFollowed(library) },
       );
   }, [ready, library, prefs.followed]);
-  function changeFollowed(ids: string[]) {
-    const next = activeAlbum(ids, prefs.album) ?? defaultAlbum;
-    if (next.id !== album.id) {
-      forget();
-      setFilter("all");
+  const [shelfError, setShelfError] = useState(false);
+  const shelfVersion = useRef(0);
+  const savingShelf = useRef(0);
+  const writes = useRef(Promise.resolve());
+  const retryShelf = useRef<(() => Promise<void>) | undefined>(undefined);
+
+  async function refreshShelf() {
+    if (savingShelf.current || retryShelf.current) return;
+    const version = ++shelfVersion.current;
+    try {
+      const local = await readPreferences(owner);
+      const ids = owner
+        ? await syncFollows(owner, local.followed)
+        : local.followed;
+      if (version !== shelfVersion.current) return;
+      if (ids) setPrefs((current) => ({ ...current, followed: ids }));
+      setShelfError(false);
+    } catch {
+      if (version === shelfVersion.current) setShelfError(true);
     }
-    return update({ ...prefs, followed: ids, album: next.id });
+  }
+  useEffect(() => {
+    if (!ready) return;
+    const stop = watchPreferences(owner, () => void refreshShelf());
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") void refreshShelf();
+    });
+    return () => {
+      stop?.();
+      sub.remove();
+      shelfVersion.current++;
+    };
+  }, [ready, owner]);
+
+  function changeFollowed(ids: string[]) {
+    const add = ids.filter((id) => !followed.includes(id));
+    const remove = followed.filter((id) => !ids.includes(id));
+    function save() {
+      savingShelf.current++;
+      const write = writes.current.then(persist);
+      writes.current = write.catch(() => {});
+      return write;
+    }
+    async function persist() {
+      shelfVersion.current++;
+      try {
+        const remote = owner
+          ? await syncFollows(owner, followed, { add, remove })
+          : undefined;
+        const merge = (stored: string[] | undefined) =>
+          remote ?? [
+            ...new Set([
+              ...(stored ?? followed).filter((id) => !remove.includes(id)),
+              ...add,
+            ]),
+          ];
+        const result = await savePreferences(
+          {
+            ...prefs,
+            album: (activeAlbum(ids, prefs.album) ?? defaultAlbum).id,
+          },
+          owner,
+          merge,
+        );
+        if (!result) throw Error("Missing shelf");
+        if (activeAlbum(result, prefs.album)?.id !== album.id) {
+          forget();
+          setFilter("all");
+        }
+        setPrefs((current) => ({
+          ...current,
+          followed: result,
+          album: (activeAlbum(result, current.album) ?? defaultAlbum).id,
+        }));
+        setShelfError(false);
+        retryShelf.current = undefined;
+      } catch (error) {
+        retryShelf.current = save;
+        setShelfError(true);
+        throw error;
+      } finally {
+        savingShelf.current--;
+      }
+    }
+    return save();
   }
   const [albumName, setAlbumName] = useState("");
   const request = (name: string) => {
@@ -171,14 +254,28 @@ function Dashboard({ owner }: { owner?: string }) {
 
   function load() {
     Promise.all([
-      readPreferences(owner),
+      readPreferences(owner).then(async (local) => {
+        if (!owner) return local;
+        try {
+          return {
+            ...local,
+            followed: await syncFollows(owner, local.followed),
+          };
+        } catch {
+          setShelfError(true);
+          return local;
+        }
+      }),
       owner ? remoteProfile().catch(() => null) : null,
     ])
       .then(([preferences, profile]) => {
         setCloud(profile);
-        setPrefs(
-          profile ? { ...preferences, lang: profile.language } : preferences,
-        );
+        // Public links specify a language. Signed-in users keep their account preference.
+        const lang =
+          !owner && typeof document !== "undefined"
+            ? deviceLanguage()
+            : (profile?.language ?? preferences.lang);
+        setPrefs({ ...preferences, lang });
       })
       .catch(() => setPrefsError(true))
       .finally(() => setReady(true));
@@ -210,7 +307,6 @@ function Dashboard({ owner }: { owner?: string }) {
   }
   function navigate(next: Tab, value?: string) {
     choose(false);
-    setSimpleOpen(false);
     setFilter("all");
     go(next, value);
   }
@@ -389,6 +485,12 @@ function Dashboard({ owner }: { owner?: string }) {
       missing: { ...missing, [album.id]: [...nextMissing] },
     });
   }
+  function undoChange() {
+    if (undo)
+      void commitState(undo, false).then((ok) => {
+        if (ok) setUndone(true);
+      });
+  }
   function select(a: Album, f: Filter = "all") {
     if (a.id !== album.id) {
       forget();
@@ -402,17 +504,15 @@ function Dashboard({ owner }: { owner?: string }) {
     library,
     modes,
     missing,
-    openSimple: (initial?: "full" | "duplicates" | "missing") => {
-      setSimpleInitial(initial);
-      setSimpleOpen(true);
-      go("albums");
-    },
+    openSimple: () => navigate("albums", "entry"),
     album,
     t,
     lang,
     select,
     followed,
-    change: changeFollowed,
+    change: (ids: string[]) => {
+      void changeFollowed(ids).catch(() => {});
+    },
     request,
   };
   const heading = {
@@ -485,24 +585,28 @@ function Dashboard({ owner }: { owner?: string }) {
           (tab === "chat" && param && (!owner || param === "requests"))) && (
           <BackButton lang={lang} action={returnToPrevious} />
         )}
-        <View style={[s.between, phoneAlbum && { flexWrap: "nowrap", gap: 6 }]}>
-          <Text
-            accessibilityRole="header"
-            style={[
-              s.title,
-              compact && { fontSize: 22 },
-              phoneAlbum && { fontSize: 18, flexShrink: 1 },
-            ]}
+        {!simpleOpen && (
+          <View
+            style={[s.between, phoneAlbum && { flexWrap: "nowrap", gap: 6 }]}
           >
-            {heading[tab]}
-          </Text>
-          {active && (tab === "home" || tab === "albums") && (
-            <View style={[s.row, { gap: 8 }]}>
-              <Button active label={t.pack} action={add} />
-            </View>
-          )}
-        </View>
-        {prefsError && (
+            <Text
+              accessibilityRole="header"
+              style={[
+                s.title,
+                compact && { fontSize: 22 },
+                phoneAlbum && { fontSize: 18, flexShrink: 1 },
+              ]}
+            >
+              {heading[tab]}
+            </Text>
+            {active && (tab === "home" || tab === "albums") && (
+              <View style={[s.row, { gap: 8 }]}>
+                <Button active label={t.pack} action={add} />
+              </View>
+            )}
+          </View>
+        )}
+        {(prefsError || shelfError) && (
           <View style={s.card}>
             <Text accessibilityRole="alert" style={s.text}>
               {t.unsaved}
@@ -510,7 +614,11 @@ function Dashboard({ owner }: { owner?: string }) {
             <Button
               label={t.retry}
               action={() => {
-                void update(prefs);
+                if (prefsError) void update(prefs).catch(() => {});
+                if (shelfError)
+                  void (retryShelf.current?.() ?? refreshShelf()).catch(
+                    () => {},
+                  );
               }}
             />
           </View>
@@ -520,14 +628,10 @@ function Dashboard({ owner }: { owner?: string }) {
             {active && (
               <Overview
                 {...props}
-                swipe={(step) => {
-                  const mine = shelf.filter((a) => followed.includes(a.id));
-                  if (mine.length < 2) return;
-                  const next =
-                    mine[
-                      (mine.indexOf(album) + step + mine.length) % mine.length
-                    ];
-                  if (!next) return;
+                albums={homeAlbums.filter(
+                  (a) => a.status !== "coming-soon" && followed.includes(a.id),
+                )}
+                swipe={(next) => {
                   forget();
                   setFilter("all");
                   void update({ ...prefs, album: next.id });
@@ -538,7 +642,7 @@ function Dashboard({ owner }: { owner?: string }) {
               style={{ gap: 18, flexDirection: compact ? "column" : "row" }}
             >
               <View style={compact ? undefined : { flex: 1 }}>
-                <Selector {...props} />
+                <Selector {...props} options={homeAlbums} />
               </View>
               {owner && active && (
                 <View style={compact ? undefined : { flex: 1 }}>
@@ -559,7 +663,7 @@ function Dashboard({ owner }: { owner?: string }) {
         {!active && (tab === "albums" || tab === "search") && (
           <Selector {...props} />
         )}
-        {((active && tab === "albums") ||
+        {((active && tab === "albums" && !simpleOpen) ||
           (tab === "trades" && owner && (!compact || !param))) && (
           <>
             <View
@@ -631,9 +735,10 @@ function Dashboard({ owner }: { owner?: string }) {
             lang={lang}
             t={t}
             busy={busy}
-            initialMode={simpleInitial}
             save={saveSimple}
-            close={() => setSimpleOpen(false)}
+            undo={undo ? undoChange : undefined}
+            undone={undone}
+            close={back}
           />
         )}
         {active && tab === "albums" && !simpleOpen && (
@@ -655,10 +760,7 @@ function Dashboard({ owner }: { owner?: string }) {
             adjust={adjust}
             mode={mode}
             missingCodes={missingCodes}
-            openSimple={(initial) => {
-              setSimpleInitial(initial);
-              setSimpleOpen(true);
-            }}
+            openSimple={props.openSimple}
           />
         )}
         {active && tab === "search" && (
@@ -693,11 +795,7 @@ function Dashboard({ owner }: { owner?: string }) {
             owner={owner}
             mode={mode}
             missingCodes={missingCodes}
-            openSimple={(initial) => {
-              setSimpleInitial(initial);
-              setSimpleOpen(true);
-              go("albums");
-            }}
+            openSimple={props.openSimple}
             findTrade={() => navigate("trades")}
           />
         )}
@@ -807,7 +905,7 @@ function Dashboard({ owner }: { owner?: string }) {
           </Text>
         </View>
       </ScrollView>
-      {(undo || undone) && (
+      {!simpleOpen && (undo || undone) && (
         <View
           style={{
             position: "absolute",
@@ -835,16 +933,7 @@ function Dashboard({ owner }: { owner?: string }) {
           >
             <Text style={s.strong}>{undone ? t.undone : t.changeSaved}</Text>
             {undo && (
-              <Button
-                link
-                label={t.undo}
-                disabled={busy}
-                action={() => {
-                  void commitState(undo, false).then((ok) => {
-                    if (ok) setUndone(true);
-                  });
-                }}
-              />
+              <Button link label={t.undo} disabled={busy} action={undoChange} />
             )}
           </View>
         </View>

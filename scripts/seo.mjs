@@ -13,16 +13,7 @@ const template = readFileSync("dist/index.html", "utf8");
 if (!template.includes("<title>Tradio</title>"))
   throw Error("Unexpected Expo title");
 const home = "https://tradio.gr/";
-const pages = {
-  el: [
-    "Tradio | Ανταλλαγές αυτοκόλλητων και καρτών",
-    "Οργάνωσε τη συλλογή σου, βρες ποιος έχει τα αυτοκόλλητα που σου λείπουν και πρότεινε ανταλλαγές με άλλους συλλέκτες.",
-  ],
-  en: [
-    "Tradio | Sticker and card swaps",
-    "Track your collection, find collectors with the stickers you need and propose swaps for your spares.",
-  ],
-};
+const { pages } = load("../src/homeMetadata.ts", import.meta.url);
 
 const { legalCopy } = load("../src/legalCopy.ts", import.meta.url);
 const { loadCatalogue } = load("./catalogue.ts", import.meta.url);

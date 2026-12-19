@@ -195,6 +195,7 @@ test("a single-album shelf and an empty shelf survive reload in Greek", async ({
       .first()
       .click();
     await button("Αφαίρεση").click();
+    await expect(button(new RegExp("^Panini .*" + year + "$"))).toHaveCount(0);
     await page.reload();
     await expect(button("Προσθήκη άλμπουμ")).toBeVisible();
   };
@@ -241,7 +242,7 @@ for (const [width, height] of [
       await page.goto(path + "#albums");
       const first = button(/^00, /);
       await expect(first).toBeVisible();
-      const bar = home.locator("..");
+      const bar = page.getByTestId("bottom-menu");
       const barTop = async () => (await bar.boundingBox())!.y;
       const bottom = async (locator: typeof first) => {
         const box = (await locator.boundingBox())!;
@@ -411,26 +412,24 @@ test("simple duplicates-only and missing-only lists", async ({ page }) => {
     .getByRole("button", { name: "Καταχώρηση διπλών ή ελλείψεων", exact: true })
     .first()
     .click();
-  await expect(page.getByText("Απλή λίστα")).toBeVisible();
+  await expect(page.getByText("Καταχώρηση διπλών - ελλείψεων")).toBeVisible();
   await page.getByLabel("Κωδικοί διπλών").fill("MEX 2 x2, MEX 3");
-  await expect(page.getByText(/MEX 2 ·/)).toBeVisible();
-  await page.getByRole("button", { name: "Αποθήκευση απλής λίστας" }).click();
-  await expect(page.getByText("Η απλή λίστα αποθηκεύτηκε")).toBeVisible();
-  await page.getByRole("button", { name: "Κλείσιμο" }).click();
+  await expect(page.getByTestId("saved-code")).toHaveCount(0);
+  await page.getByRole("button", { name: "Προσθήκη" }).click();
+  await expect(page.getByText("Αποθηκεύτηκε")).toBeVisible();
+  await page.getByRole("button", { name: "Πίσω" }).click();
   await expect(
     page.getByText(/2 κωδικοί διπλών · 3 διπλά αντίτυπα/).first(),
   ).toBeVisible();
-  await expect(page.getByText(/468|%/).first())
-    .toBeHidden()
-    .catch(() => {});
+  await expect(page.getByTestId("current-album")).not.toContainText("%");
   await page
-    .getByRole("button", { name: "Επεξεργασία απλής λίστας" })
+    .getByRole("button", { name: "Καταχώρηση διπλών ή ελλείψεων" })
     .first()
     .click();
-  await page.getByRole("tab", { name: "Μου λείπουν μόνο αυτά" }).click();
+  await page.getByRole("tab", { name: "Ελλείψεις" }).click();
   await page.getByLabel("Κωδικοί που λείπουν").fill("MEX 2, MEX 3");
-  await page.getByRole("button", { name: "Αποθήκευση απλής λίστας" }).click();
-  await expect(page.getByText("Η απλή λίστα αποθηκεύτηκε")).toBeVisible();
+  await page.getByRole("button", { name: "Προσθήκη" }).click();
+  await expect(page.getByText("Αποθηκεύτηκε")).toBeVisible();
   await page.reload();
   await expect(page.getByText(/2 κωδικοί που λείπουν/).first()).toBeVisible();
   expect(
@@ -438,10 +437,51 @@ test("simple duplicates-only and missing-only lists", async ({ page }) => {
   ).toBeLessThanOrEqual(390);
 });
 
+for (const [installed, height, padding] of [
+  [true, 812, 4],
+  [false, 812, 34],
+  [true, 874, 34],
+] as const) {
+  test(
+    "iPhone bottom menu installed=" + installed + " viewport=" + height,
+    async ({ browser }) => {
+      const page = await browser.newPage({
+        userAgent:
+          "Mozilla/5.0 (iPhone; CPU iPhone OS 26_3 like Mac OS X) AppleWebKit/605.1.15",
+        viewport: { width: 402, height },
+        screen: { width: 402, height: 874 },
+        hasTouch: true,
+      });
+      try {
+        await page.addInitScript(
+          (flag) =>
+            Object.defineProperty(navigator, "standalone", { value: flag }),
+          installed,
+        );
+        const session = await page.context().newCDPSession(page);
+        await session.send("Emulation.setSafeAreaInsetsOverride", {
+          insets: { top: 62, bottom: 34 },
+        });
+        await page.goto("/");
+        const menu = page.getByTestId("bottom-menu");
+        await expect(menu).toHaveCSS("padding-bottom", padding + "px");
+        await expect
+          .poll(() => menu.evaluate((el) => el.getBoundingClientRect().bottom))
+          .toBe(height);
+      } finally {
+        await page.close();
+      }
+    },
+  );
+}
+
 test("home swipes between followed albums without opening the album", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "standalone", { value: true }),
+  );
   await page.addInitScript(() =>
     localStorage.setItem(
       "preferences-v1",
@@ -456,11 +496,20 @@ test("home swipes between followed albums without opening the album", async ({
     ),
   );
   await page.goto("/en/");
+  await expect(page.getByRole("button", { name: /^Panini / })).toHaveText([
+    /Euroleague 2026-2027/,
+    /World Cup 2026/,
+    /Euroleague 2025-2026/,
+  ]);
   const hero = page.getByTestId("current-album");
+  await expect(page.getByTestId("album-swipe")).toHaveCSS(
+    "touch-action",
+    "pan-y pinch-zoom",
+  );
   await expect(hero).toContainText("980");
   const session = await page.context().newCDPSession(page);
   await session.send("Emulation.setTouchEmulationEnabled", { enabled: true });
-  async function swipe(x: number, end: number) {
+  async function swipe(x: number, end: number, cancel = false) {
     const bounds = await hero.boundingBox();
     if (!bounds) throw Error("No album");
     const y = bounds.y + 45;
@@ -472,11 +521,18 @@ test("home swipes between followed albums without opening the album", async ({
       type: "touchMove",
       touchPoints: [{ x: end, y }],
     });
+    await expect
+      .poll(async () => Math.round((await hero.boundingBox())!.x - bounds.x))
+      .toBe(end - x);
     await session.send("Input.dispatchTouchEvent", {
-      type: "touchEnd",
+      type: cancel ? "touchCancel" : "touchEnd",
       touchPoints: [],
     });
   }
+  const before = await hero.boundingBox();
+  await swipe(90, 180, true);
+  await expect.poll(async () => (await hero.boundingBox())?.x).toBe(before?.x);
+  await expect(hero).toContainText("980");
   await swipe(300, 90);
   await expect(hero).toContainText("2025");
   await swipe(300, 90);
@@ -491,4 +547,43 @@ test("home swipes between followed albums without opening the album", async ({
     page.getByRole("button", { name: "Enter duplicates or missing stickers" }),
   ).toBeVisible();
   await expect(page.getByText(/Greeklish works too/)).toHaveCount(0);
+});
+
+test("an older tab changing FIFA pages cannot erase a new EuroLeague follow", async ({
+  page,
+  context,
+}) => {
+  const old = await context.newPage();
+  const title = "Panini Euroleague 2026-2027";
+  const remove = page.getByRole("button", { name: "Unfollow " + title });
+  await old.goto("/en/#albums");
+  await old.getByRole("button", { name: "Next section" }).waitFor();
+  // Keep this tab stale as with a suspended app missing storage events.
+  await old.evaluate(() =>
+    window.addEventListener(
+      "storage",
+      (e) => e.stopImmediatePropagation(),
+      true,
+    ),
+  );
+  await page.goto("/en/");
+  await page.getByRole("button", { name: "Add album", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Follow " + title, exact: true })
+    .click();
+  await expect(remove).toBeVisible();
+  await old.getByRole("button", { name: "Next section" }).click();
+  await expect
+    .poll(() =>
+      old.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("preferences-v1") ?? "{}").pages?.[
+            "fifa-world-cup-2026"
+          ],
+      ),
+    )
+    .toBe(1);
+  await page.reload();
+  await expect(remove).toBeVisible();
+  await old.close();
 });

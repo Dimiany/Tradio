@@ -70,7 +70,7 @@ test("main tabs keep their content above the phone bar without Back", async ({
     name === "Search"
       ? page.getByRole("tab", { name, exact: true })
       : button(name);
-  const bar = button("Home").locator("..");
+  const bar = page.getByTestId("bottom-menu");
   const footer = page.getByText("Saved on this device", { exact: true });
   for (const name of ["Home", "My Albums", "Search", "Trades", "Messages"]) {
     await tab(name).click();

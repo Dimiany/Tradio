@@ -104,6 +104,16 @@ function build(src: AlbumSource): Album {
 }
 
 export const catalogue: readonly Album[] = catalogueData.map(build);
+// Presentation only. Never change the default album or persisted follow order.
+const homePriority: Record<string, number> = {
+  "euroleague-2026-27": 1,
+  "fifa-world-cup-2026": 2,
+  "euroleague-2025-26": 3,
+};
+export const homeAlbums = [...catalogue].sort(
+  (a, b) => (homePriority[a.id] ?? 4) - (homePriority[b.id] ?? 4),
+);
+
 /** Albums collectors can fill in today, in display order. */
 export const albums = catalogue.filter((a) => a.status !== "coming-soon");
 /** Announced albums without a checklist yet. */
