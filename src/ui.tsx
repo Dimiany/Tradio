@@ -1,14 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 import { useId } from "react";
-import Svg, {
-  Circle,
-  Defs,
-  G,
-  LinearGradient,
-  Path,
-  Rect,
-  Stop,
-} from "react-native-svg";
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { styles as s, blue, ink, theme } from "./styles";
 import { copy, type Language } from "./copy";
 
@@ -71,84 +63,8 @@ export function Icon({
   );
 }
 // Same artwork as assets/favicon.svg, so the header matches the browser tab.
-export function Mark({ size = 38 }: { size?: number }) {
-  const line = "#101b40";
-  return (
-    <Svg
-      width={size}
-      height={size}
-      viewBox="0 0 96 96"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <Defs>
-        <LinearGradient id="tradioFoil" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#ff6b4a" />
-          <Stop offset="0.45" stopColor="#ffb14a" />
-          <Stop offset="0.55" stopColor="#ffd36b" />
-          <Stop offset="1" stopColor="#e8452c" />
-        </LinearGradient>
-      </Defs>
-      <G stroke={line} strokeWidth={3} strokeLinejoin="round">
-        <G transform="rotate(-24 29 28)">
-          <Rect x="12" y="7" width="34" height="43" rx="5" fill="#fffdf8" />
-          <Rect
-            x="17"
-            y="12"
-            width="24"
-            height="28"
-            rx="2"
-            fill="#7ae6c3"
-            stroke="none"
-          />
-          <Path
-            d="m29 14 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"
-            fill={line}
-            stroke="none"
-          />
-        </G>
-        <G transform="rotate(14 60 24)">
-          <Rect x="42" y="3" width="36" height="43" rx="5" fill="#fffdf8" />
-          <Rect
-            x="47"
-            y="8"
-            width="26"
-            height="29"
-            rx="2"
-            fill="#ffc53d"
-            stroke="none"
-          />
-          <Circle cx="60" cy="21" r="10" fill="#ff7747" strokeWidth={2} />
-          <Path
-            d="M50 21h20M60 11v20M53 14q8 7 0 14M67 14q-8 7 0 14"
-            fill="none"
-            strokeWidth={1.6}
-          />
-        </G>
-        <G transform="rotate(-6 48 59)">
-          <Path
-            d="M12 30l9-5 9 6 9-6 9 6 9-6 9 6 9-6 9 5v59H12Z"
-            fill="url(#tradioFoil)"
-            strokeWidth={4}
-          />
-          <Path
-            d="M26 82 54 30l3-2 5 4-27 50Zm15 0 26-49 6-4-27 53Z"
-            fill="#ffffff"
-            opacity={0.3}
-            stroke="none"
-          />
-          <Path d="M14 81h68v6H14Z" fill="#bc381f" stroke="none" />
-          <Path d="M14 81h68" stroke="#ffe093" strokeWidth={2} />
-          <Path
-            d="M25 43h29v-7l17 12-17 12v-7H25ZM71 62H42v-7L25 67l17 12v-7h29Z"
-            fill={line}
-            stroke="none"
-          />
-        </G>
-      </G>
-    </Svg>
-  );
-}
+export { PackMark as Mark } from "./PackScene";
+
 export function BackButton({
   lang,
   action,

@@ -2,8 +2,7 @@ import { Platform, StyleSheet } from "react-native";
 // App theme: a deep navy frame around white album sheets. Navy carries
 // navigation and text on dark; paper (below) carries the album itself:
 // sticker slots, shelf rows and the welcome sheet, with navy ink printed on
-// it. Gold for primary actions and the Scan tab, deep orange for sign-up
-// (owner, 18 Dec 2026). No brown tones on navy (owner, 19 Dec 2026). Text
+// it. Gold for primary actions and the Scan tab. No brown tones on navy (owner, 19 Dec 2026). Text
 // pairings are at least 4.5:1 on their surface. Surfaces are solid, corners
 // stay tight and shadows are hard print offsets, like a sheet on a table.
 export const theme = {
@@ -20,7 +19,7 @@ export const theme = {
   ctaMid: "#e9c46a",
   ctaTo: "#b8862b",
   onCta: "#0a1424",
-  // Welcome sign-up buttons: flat deep orange, white text at 4.5:1 (owner, 18 Dec 2026).
+  welcomeAction: { bg: "#7128d9", fg: "#fff8ee" },
   signup: "#c2560f",
   // Bottom Scan tab. The icon has at least 4.5:1 contrast at every stop.
   goldFrom: "#a8741a",

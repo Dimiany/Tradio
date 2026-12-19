@@ -28,19 +28,15 @@ import type { LegalDoc } from "./legalCopy";
 import type { Tab } from "./Navigation";
 import { PackScene } from "./PackScene";
 import { fetchAlbumSpares, searchAlbum, type PublicSpare } from "./publicStats";
-import {
-  album,
-  motion,
-  paper,
-  printShadow,
-  radius,
-  styles as s,
-  theme,
-} from "./styles";
+import { album, motion, paper, radius, styles as s, theme } from "./styles";
 import { covers } from "./covers";
-import { CoverThumb, Perforation, Stamp, StickerSlot } from "./paper";
+import { CoverThumb, StickerSlot } from "./paper";
 import { BackButton, Icon, Mark, type Glyph } from "./ui";
 
+const cream = "#fff6e8";
+const pearl = "#e3dfe6";
+const secondary = "#c9c4d2";
+const welcomeBg = "#100f20";
 const native = Platform.OS !== "web";
 
 /** True when the person asked the system for less motion. */
@@ -177,24 +173,53 @@ function bobStyle(drift: number, delay: number) {
   return [base, { animationDelay: `${delay + 600}ms` } as unknown as ViewStyle];
 }
 
-/**
- * Solid navy panel on the frame, with a hard print shadow. Paper sheets
- * (the album card, spares, features, about) use `sheet` instead.
- */
-const panel: ViewStyle = {
-  backgroundColor: "#12213c",
+// Native uses solid surfaces. On web the soft pools of light sit behind the glass.
+const canvas: ViewStyle = {
+  backgroundColor: welcomeBg,
+  ...(!native && {
+    backgroundImage:
+      "radial-gradient(ellipse 58% 470px at 88% 0%, #57249596, transparent), radial-gradient(ellipse 62% 380px at 5% 420px, #45148970, transparent), radial-gradient(ellipse 42% 320px at 67% 640px, #9d21742e, transparent)",
+  }),
+};
+const glass: ViewStyle = {
+  backgroundColor: native ? "#271e40" : "rgba(36,23,65,0.54)",
   borderWidth: 1,
-  borderColor: theme.line,
-  ...printShadow,
+  borderColor: "rgba(220,198,255,.26)",
+  ...(!native && {
+    backdropFilter: "blur(22px) saturate(155%)",
+    WebkitBackdropFilter: "blur(22px) saturate(155%)",
+    backgroundImage:
+      "linear-gradient(145deg, #ffffff1f, #ffffff05 46%, #b78aff12)",
+    boxShadow:
+      "inset 0 1px 0 #ffffff38, inset 0 -1px 0 #c6a2ff1f, 0 10px 32px #09031830",
+  }),
+};
+const glassAction: ViewStyle = {
+  backgroundColor: theme.welcomeAction.bg,
+  borderWidth: 1,
+  borderColor: "#c5a1ff99",
+  ...(!native && {
+    backgroundImage:
+      "linear-gradient(175deg, #ffffff2b, transparent 39%), linear-gradient(110deg, #9138f355, #4300cd66 56%, #aa18ce44)",
+    boxShadow:
+      "inset 0 1px 1px #ffffff80, inset 0 -2px 6px #b277ff66, 0 6px 26px #7825f04d",
+  }),
 };
 
-/** Warm paper album sheet inside the navy frame. */
-const sheet: ViewStyle = {
-  backgroundColor: paper.sheet,
-  borderWidth: 1,
-  borderColor: paper.line,
-  ...printShadow,
-};
+/** Light tints keep dark album text readable against the violet canvas. */
+function tintedSheet(from: string, to: string): ViewStyle {
+  return {
+    backgroundColor: from,
+    borderColor: "rgba(255,255,255,.5)",
+    borderWidth: 1,
+    ...(!native && {
+      backgroundImage: "linear-gradient(125deg, " + from + ", " + to + ")",
+      boxShadow: "inset 0 1px 0 #ffffff66, 0 12px 32px #09031830",
+    }),
+  };
+}
+const albumSheet = tintedSheet("#f7f0e9", "#e9e1fa");
+const spareSheet = tintedSheet("#e5e9f8", "#f4e9f5");
 
 /** A notification card used as decoration in the illustration. */
 function Toast({
@@ -213,7 +238,7 @@ function Toast({
   return (
     <View
       style={[
-        panel,
+        glass,
         {
           flexDirection: "row",
           alignItems: "center",
@@ -223,7 +248,6 @@ function Toast({
           paddingLeft: 11,
           paddingRight: 15,
           maxWidth: 300,
-          backgroundColor: "#132038",
         },
       ]}
     >
@@ -248,7 +272,7 @@ function Toast({
       <View style={{ flexShrink: 1, gap: 2 }}>
         <Text
           style={{
-            color: theme.ink,
+            color: cream,
             fontWeight: "650" as "600",
             fontSize: 13.5,
             lineHeight: 18,
@@ -333,7 +357,7 @@ function Popups({ t, still }: { t: Strings; still: boolean }) {
       <Popup delay={900} still={still}>
         <Toast
           initials={t.toastOfferInitial}
-          tint={theme.ink}
+          tint={cream}
           text={t.toastOffer}
           time={t.toastNow}
         />
@@ -412,7 +436,7 @@ function RotatingToast({ t, still }: { t: Strings; still: boolean }) {
         {index === 0 ? (
           <Toast
             initials={t.toastOfferInitial}
-            tint={theme.ink}
+            tint={cream}
             text={t.toastOffer}
             time={t.toastNow}
           />
@@ -471,7 +495,8 @@ function AlbumCard({
   width: number;
 }) {
   const gap = 7;
-  const tile = Math.floor((width - 40 - gap * 5) / 6);
+  const padding = width < 340 ? 14 : 20;
+  const tile = Math.floor((width - 2 * (padding + 1) - gap * 5) / 6);
   const soon = album.status === "coming-soon";
   const total = album.baseCodes.length;
   const owned = Math.round(total * (0.72 - shift * 0.11));
@@ -482,23 +507,43 @@ function AlbumCard({
   return (
     <View
       style={[
-        sheet,
-        { width, borderRadius: radius.sheet, padding: 20, gap: 14 },
+        albumSheet,
+        {
+          width,
+          borderRadius: 22,
+          padding,
+          gap: 14,
+        },
       ]}
     >
-      <Perforation count={22} />
       <View
         style={[
           s.between,
           { flexWrap: "nowrap", minHeight: 48, alignItems: "flex-start" },
         ]}
       >
-        <CoverThumb album={album} lang={lang} width={42} />
+        <CoverThumb
+          album={album}
+          lang={lang}
+          width={covers[album.id] ? 56 : 42}
+        />
         <View style={{ gap: 2, flexShrink: 1, flex: 1 }}>
           <Text
-            numberOfLines={2}
-            style={{ color: paper.ink, fontWeight: "800", fontSize: 15 }}
+            style={{
+              alignSelf: "flex-start",
+              fontVariant: ["tabular-nums"],
+              color: "#603199",
+              backgroundColor: "#eae1fa",
+              borderRadius: 6,
+              paddingHorizontal: 7,
+              paddingVertical: 2,
+              fontWeight: "800",
+              fontSize: 11,
+            }}
           >
+            {soon ? t.comingSoon : fresh.has(album.id) ? t.newAlbum : pct + "%"}
+          </Text>
+          <Text style={{ color: paper.ink, fontWeight: "800", fontSize: 15 }}>
             {albumTitle(album, lang)}
           </Text>
           <Text style={{ color: paper.muted, fontSize: 12.5 }}>
@@ -513,13 +558,6 @@ function AlbumCard({
                 })}
           </Text>
         </View>
-        {soon ? (
-          <Stamp label={t.comingSoon.toLocaleUpperCase(lang)} />
-        ) : fresh.has(album.id) ? (
-          <Stamp label={t.newAlbum.toLocaleUpperCase(lang)} />
-        ) : (
-          <Stamp label={`${pct}%`} tone="mint" rotate={5} />
-        )}
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap }}>
         {slots.map((base, i) => {
@@ -691,7 +729,7 @@ function AlbumCarousel({
                   width: on ? 22 : 8,
                   height: 8,
                   borderRadius: 4,
-                  backgroundColor: on ? theme.orange : "rgba(255,255,255,0.28)",
+                  backgroundColor: on ? "#bd91ff" : "rgba(255,255,255,0.28)",
                   ...(motion as ViewStyle),
                 }}
               />
@@ -699,28 +737,6 @@ function AlbumCarousel({
           })}
         </View>
       )}
-    </View>
-  );
-}
-
-/** The swap symbol: two arrows in an orange disc, between pack and album. */
-function SwapBadge({ size = 52 }: { size?: number }) {
-  return (
-    <View
-      {...hidden}
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: theme.signup,
-        borderWidth: 3,
-        borderColor: paper.sheet,
-        alignItems: "center",
-        justifyContent: "center",
-        ...printShadow,
-      }}
-    >
-      <Icon name="trades" color="#ffffff" size={size * 0.52} />
     </View>
   );
 }
@@ -744,7 +760,7 @@ function Scene({
       <View style={{ width, alignItems: "center", gap: 4 }}>
         <View {...hidden}>
           <Float still={still} drift={5}>
-            <PackScene width={Math.min(width, 320)} />
+            <PackScene width={Math.min(width, 274)} />
           </Float>
         </View>
         <Float still={still} delay={300} drift={0} style={{ marginTop: -26 }}>
@@ -755,9 +771,6 @@ function Scene({
               width={Math.min(width, 380)}
               still={still}
             />
-            <View style={{ position: "absolute", right: -6, top: -22 }}>
-              <SwapBadge size={48} />
-            </View>
           </View>
         </Float>
         <View style={{ marginTop: 12, width: "100%" }}>
@@ -790,9 +803,6 @@ function Scene({
       >
         <AlbumCarousel t={t} lang={lang} width={card} still={still} />
       </Float>
-      <View style={{ position: "absolute", left: card - 26, top: 6 }}>
-        <SwapBadge size={54} />
-      </View>
     </View>
   );
 }
@@ -802,16 +812,19 @@ function Logo({ size = 21, tagline }: { size?: number; tagline?: string }) {
     <View
       style={[
         s.row,
-        { gap: 10, flexWrap: "nowrap", flexShrink: tagline ? 1 : 0 },
+        { gap: 6, flexWrap: "nowrap", flexShrink: tagline ? 1 : 0 },
       ]}
     >
       <Mark />
       <View style={{ flexShrink: 1, gap: 2 }}>
-        <Text numberOfLines={1} style={[s.logo, { fontSize: size }]}>
+        <Text
+          numberOfLines={1}
+          style={[s.logo, { color: cream, fontSize: size }]}
+        >
           {expo.name}
         </Text>
         {!!tagline && (
-          <Text style={{ color: theme.muted, fontSize: 13.5, lineHeight: 18 }}>
+          <Text style={{ color: secondary, fontSize: 13.5, lineHeight: 18 }}>
             {tagline}
           </Text>
         )}
@@ -845,13 +858,14 @@ function HeaderPill({
       }) => [
         s.pill,
         motion,
-        { paddingHorizontal: 13 },
+        glass,
+        { paddingHorizontal: 11 },
         hovered && { backgroundColor: theme.surfaceStrong },
         pressed && { opacity: 0.6 },
       ]}
     >
-      <Icon name={icon} size={16} color={theme.ink} />
-      <Text style={{ color: theme.ink, fontWeight: "700", fontSize: 13 }}>
+      <Icon name={icon} size={16} color={cream} />
+      <Text style={{ color: cream, fontWeight: "700", fontSize: 13 }}>
         {label}
       </Text>
     </Pressable>
@@ -869,28 +883,32 @@ function LanguagePill({ t, toggle }: { t: Strings; toggle: () => void }) {
   );
 }
 
-function Headline({ t, size }: { t: Strings; size: number }) {
+function Headline({
+  t,
+  size,
+  centered = false,
+}: {
+  t: Strings;
+  size: number;
+  centered?: boolean;
+}) {
   return (
     <Text
       accessibilityRole="header"
       style={{
-        color: theme.ink,
+        color: cream,
         fontSize: size,
-        lineHeight: Math.round(size * 1.06),
+        maxWidth: size * 9.5,
+        alignSelf: centered ? "center" : "flex-start",
+        textAlign: centered ? "center" : "left",
+        lineHeight: Math.round(size * 1.13),
         fontWeight: "700",
         letterSpacing: -size * 0.03,
       }}
     >
-      {t.welcomeHeadlineLead}{" "}
-      <Text
-        style={{
-          color: paper.sheet,
-          textDecorationLine: "underline",
-          textDecorationColor: paper.orangeBright,
-        }}
-      >
-        {t.welcomeHeadlineEnd}
-      </Text>
+      {t.welcomeHeadlineLead}
+      {"\n"}
+      <Text style={{ color: pearl }}>{t.welcomeHeadlineEnd}</Text>
     </Text>
   );
 }
@@ -917,13 +935,13 @@ function FormPane({
     <Float still={still} drift={0} delay={150}>
       <View
         style={[
-          panel,
+          glass,
           {
             gap: 20,
             width: "100%",
             maxWidth: 460,
             alignSelf: "center",
-            borderRadius: radius.sheet,
+            borderRadius: 26,
             padding: wide ? 30 : 22,
           },
         ]}
@@ -931,7 +949,7 @@ function FormPane({
         <View style={{ gap: 6 }}>
           <Text
             style={{
-              color: theme.ink,
+              color: cream,
               fontSize: wide ? 26 : 22,
               fontWeight: "700",
               letterSpacing: -0.6,
@@ -953,7 +971,6 @@ function FormPane({
   );
 }
 
-/** Editorial paper cards: numbered like album sections, slightly askew. */
 function Features({ t, row }: { t: Strings; row: boolean }) {
   const points: [Glyph, string, string][] = [
     ["trades", t.welcomeAlbumsTitle, t.welcomeAlbums],
@@ -963,7 +980,7 @@ function Features({ t, row }: { t: Strings; row: boolean }) {
     <Text
       {...hidden}
       style={{
-        color: paper.orange,
+        color: "#d4afff",
         fontSize: 13,
         fontWeight: "800",
         letterSpacing: 2,
@@ -980,17 +997,19 @@ function Features({ t, row }: { t: Strings; row: boolean }) {
         borderRadius: 8,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: paper.ink,
+        backgroundColor: "rgba(177,130,255,0.16)",
+        borderWidth: 1,
+        borderColor: "rgba(210,179,255,0.22)",
       }}
     >
-      <Icon name={icon} color={theme.orange} size={19} />
+      <Icon name={icon} color="#d4afff" size={19} />
     </View>
   );
-  // Phones: one paper sheet with a short row per point.
+  // Phones: one glass panel with a short row per point.
   if (!row)
     return (
       <View
-        style={[sheet, { borderRadius: radius.sheet, paddingHorizontal: 16 }]}
+        style={[glass, { borderRadius: radius.sheet, paddingHorizontal: 16 }]}
       >
         {points.map(([icon, title, text], i) => (
           <View
@@ -1000,8 +1019,7 @@ function Features({ t, row }: { t: Strings; row: boolean }) {
               gap: 14,
               paddingVertical: 16,
               borderTopWidth: i ? 1 : 0,
-              borderTopColor: paper.line,
-              borderStyle: "dashed",
+              borderTopColor: "rgba(214,191,255,0.18)",
             }}
           >
             {iconBox(icon)}
@@ -1009,13 +1027,11 @@ function Features({ t, row }: { t: Strings; row: boolean }) {
               {number(i)}
               <Text
                 accessibilityRole="header"
-                style={{ color: paper.ink, fontSize: 15.5, fontWeight: "800" }}
+                style={{ color: cream, fontSize: 15.5, fontWeight: "800" }}
               >
                 {title}
               </Text>
-              <Text
-                style={{ color: paper.muted, fontSize: 14, lineHeight: 20 }}
-              >
+              <Text style={{ color: secondary, fontSize: 14, lineHeight: 20 }}>
                 {text}
               </Text>
             </View>
@@ -1029,7 +1045,7 @@ function Features({ t, row }: { t: Strings; row: boolean }) {
         <View
           key={title}
           style={[
-            sheet,
+            glass,
             {
               flex: i ? 1 : 1.25,
               borderRadius: radius.sheet,
@@ -1046,11 +1062,11 @@ function Features({ t, row }: { t: Strings; row: boolean }) {
           </View>
           <Text
             accessibilityRole="header"
-            style={{ color: paper.ink, fontSize: 17, fontWeight: "800" }}
+            style={{ color: cream, fontSize: 17, fontWeight: "800" }}
           >
             {title}
           </Text>
-          <Text style={{ color: paper.muted, fontSize: 14.5, lineHeight: 21 }}>
+          <Text style={{ color: secondary, fontSize: 14.5, lineHeight: 21 }}>
             {text}
           </Text>
         </View>
@@ -1191,7 +1207,7 @@ function Phone({
           width: screen,
           borderRadius: radius - bezel,
           overflow: "hidden",
-          backgroundColor: theme.bg,
+          backgroundColor: welcomeBg,
           paddingTop: bar,
         }}
       >
@@ -1249,7 +1265,7 @@ function Phones({
         <View style={{ gap: 4, paddingHorizontal: 4 }}>
           <Text
             style={{
-              color: theme.ink,
+              color: cream,
               fontSize: 16,
               fontWeight: "700",
               textAlign: "center",
@@ -1280,7 +1296,7 @@ function Phones({
         style={
           row
             ? {
-                color: theme.ink,
+                color: cream,
                 fontSize: 34,
                 fontWeight: "800",
                 textAlign: "center",
@@ -1350,7 +1366,7 @@ function NavLinks({ t, jump }: { t: Strings; jump: (to: Jump) => void }) {
     >
       <Text
         style={{
-          color: theme.muted,
+          color: secondary,
           fontSize: 14.5,
           fontWeight: "600",
         }}
@@ -1452,9 +1468,7 @@ function Spares({
         <Text
           accessibilityRole="header"
           style={
-            wide
-              ? { color: theme.ink, fontSize: 34, fontWeight: "800" }
-              : s.section
+            wide ? { color: cream, fontSize: 34, fontWeight: "800" } : s.section
           }
         >
           {t.sparesTitle}
@@ -1493,15 +1507,15 @@ function Spares({
                 motion,
                 { paddingHorizontal: 14, minHeight: 44, borderRadius: 10 },
                 on && {
-                  backgroundColor: theme.signup,
-                  borderColor: theme.signup,
+                  backgroundColor: "#eae1fa",
+                  borderColor: "#c4b5fd",
                 },
                 !on && hovered && { backgroundColor: theme.surfaceStrong },
               ]}
             >
               <Text
                 style={{
-                  color: on ? "#ffffff" : theme.ink,
+                  color: on ? "#452571" : cream,
                   fontWeight: "700",
                   fontSize: 13,
                 }}
@@ -1516,7 +1530,7 @@ function Spares({
         <TextInput
           accessibilityLabel={t.sparesSearch}
           placeholder={t.sparesSearchShort}
-          placeholderTextColor={theme.muted}
+          placeholderTextColor={secondary}
           value={query}
           onChangeText={setQuery}
           autoCorrect={false}
@@ -1541,7 +1555,7 @@ function Spares({
               },
             ]}
           >
-            <Text style={{ color: theme.ink, fontWeight: "700", fontSize: 13 }}>
+            <Text style={{ color: cream, fontWeight: "700", fontSize: 13 }}>
               {t.clearSearch} ✕
             </Text>
           </Pressable>
@@ -1550,7 +1564,7 @@ function Spares({
       {!!q && (
         <Text
           accessibilityLiveRegion="polite"
-          style={{ color: theme.muted, fontSize: 13.5, fontWeight: "600" }}
+          style={{ color: secondary, fontSize: 13.5, fontWeight: "600" }}
         >
           {t.sparesResults(found.total)}
         </Text>
@@ -1558,7 +1572,7 @@ function Spares({
       <View
         accessibilityLiveRegion="polite"
         style={[
-          sheet,
+          spareSheet,
           { borderRadius: radius.sheet, padding: wide ? 22 : 14, gap: 14 },
         ]}
       >
@@ -1593,9 +1607,7 @@ function Spares({
                 pressed && { opacity: 0.6 },
               ]}
             >
-              <Text
-                style={{ color: theme.ink, fontWeight: "700", fontSize: 13 }}
-              >
+              <Text style={{ color: cream, fontWeight: "700", fontSize: 13 }}>
                 {t.sparesRetry}
               </Text>
             </Pressable>
@@ -1635,7 +1647,7 @@ function Spares({
                       borderWidth: 1,
                       borderStyle: "dashed",
                       borderColor: paper.dash,
-                      backgroundColor: paper.bright,
+                      backgroundColor: "#fff8ef",
                       alignItems: "center",
                       justifyContent: "center",
                     },
@@ -1672,7 +1684,7 @@ function Spares({
                 <Text
                   testID="spares-more"
                   style={{
-                    color: paper.orange,
+                    color: "#6634a1",
                     fontWeight: "800",
                     textDecorationLine: "underline",
                   }}
@@ -1716,7 +1728,7 @@ function Spares({
                         borderWidth: 1,
                         borderStyle: "dashed",
                         borderColor: paper.dash,
-                        backgroundColor: paper.bright,
+                        backgroundColor: "#fff8ef",
                         padding: 12,
                         gap: 3,
                       },
@@ -1776,38 +1788,9 @@ function Spares({
         )}
       </View>
       <View style={{ alignItems: "center", gap: 10 }}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => start("signup")}
-          style={({
-            pressed,
-            hovered,
-          }: {
-            pressed: boolean;
-            hovered?: boolean;
-          }) => [
-            motion,
-            {
-              backgroundColor: theme.signup,
-              borderRadius: 12,
-              shadowColor: "#000000",
-              shadowOpacity: 0.45,
-              shadowRadius: 0,
-              shadowOffset: { width: 4, height: 4 },
-              overflow: "hidden",
-              paddingVertical: 13,
-              paddingHorizontal: 24,
-            },
-            hovered && { opacity: 0.9 },
-            pressed && { opacity: 0.7 },
-          ]}
-        >
-          <Text style={{ color: "#ffffff", fontWeight: "800", fontSize: 15 }}>
-            {t.sparesTradeCta}
-          </Text>
-        </Pressable>
+        <PrimaryCta label={t.sparesTradeCta} onPress={() => start("signup")} />
         <View style={[s.row, { gap: 6, justifyContent: "center" }]}>
-          <Text style={{ color: theme.muted, fontSize: 14 }}>
+          <Text style={{ color: secondary, fontSize: 14 }}>
             {t.haveAccount}
           </Text>
           <Pressable
@@ -1817,7 +1800,7 @@ function Spares({
           >
             <Text
               style={{
-                color: theme.ink,
+                color: cream,
                 fontSize: 14,
                 fontWeight: "800",
                 textDecorationLine: "underline",
@@ -1832,23 +1815,19 @@ function Spares({
   );
 }
 
-/** The sign-up button: flat deep orange with white text. Full width, never wider than its frame. */
 function PrimaryCta({
   label,
   onPress,
-  onLayout,
 }: {
   label: string;
   onPress: () => void;
-  onLayout?: (e: {
-    nativeEvent: { layout: { y: number; height: number } };
-  }) => void;
 }) {
+  const { width, fontScale } = useWindowDimensions();
+  const showArrow = width / fontScale >= 360;
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      onLayout={onLayout}
       style={({
         pressed,
         hovered,
@@ -1859,39 +1838,46 @@ function PrimaryCta({
         motion,
         {
           alignSelf: "stretch",
+          flexDirection: "row",
+          justifyContent: "center",
           alignItems: "center",
-          backgroundColor: theme.signup,
-          borderRadius: 12,
-          shadowColor: "#000000",
-          shadowOpacity: 0.45,
-          shadowRadius: 0,
-          shadowOffset: { width: 4, height: 4 },
-          overflow: "hidden",
-          paddingVertical: 15,
-          paddingHorizontal: 20,
+          gap: 10,
+          ...glassAction,
+          borderRadius: 19,
+          minHeight: 54,
+          paddingVertical: 14,
+          paddingHorizontal: 16,
         },
-        hovered && { opacity: 0.9 },
-        pressed && { opacity: 0.7 },
+        hovered && { backgroundColor: "#8034e8" },
+        pressed && { backgroundColor: "#5819b9" },
       ]}
     >
       <Text
-        numberOfLines={1}
-        style={{ color: "#ffffff", fontWeight: "800", fontSize: 16 }}
+        style={{
+          flexShrink: 1,
+          textAlign: "center",
+          color: theme.welcomeAction.fg,
+          fontWeight: "800",
+          fontSize: showArrow ? 16 : 15,
+        }}
       >
         {label}
       </Text>
+      {showArrow && (
+        <Icon name="arrow" color={theme.welcomeAction.fg} size={19} />
+      )}
     </Pressable>
   );
 }
 
-/** The owner's story on a paper sheet: first paragraph, then the rest. */
+/** The owner's story: first paragraph, then the rest. */
 function About({ t, wide }: { t: Strings; wide: boolean }) {
   const [open, setOpen] = useState(false);
   const shown = open ? t.aboutBody : t.aboutBody.slice(0, 1);
   return (
     <View
       style={[
-        sheet,
+        glass,
         {
           borderRadius: radius.sheet,
           padding: wide ? 40 : 22,
@@ -1903,14 +1889,13 @@ function About({ t, wide }: { t: Strings; wide: boolean }) {
         },
       ]}
     >
-      <Perforation count={wide ? 30 : 18} style={{ alignSelf: "stretch" }} />
       <Mark />
       <Text
         accessibilityRole="header"
         style={
           wide
-            ? { color: paper.ink, fontSize: 30, fontWeight: "800" }
-            : { color: paper.ink, fontSize: 19, fontWeight: "800" }
+            ? { color: cream, fontSize: 30, fontWeight: "800" }
+            : { color: cream, fontSize: 19, fontWeight: "800" }
         }
       >
         {t.aboutTitle}
@@ -1919,7 +1904,7 @@ function About({ t, wide }: { t: Strings; wide: boolean }) {
         <Text
           key={text}
           style={{
-            color: paper.muted,
+            color: secondary,
             fontSize: wide ? 17 : 15.5,
             lineHeight: wide ? 27 : 24,
             maxWidth: 680,
@@ -1940,7 +1925,7 @@ function About({ t, wide }: { t: Strings; wide: boolean }) {
       >
         <Text
           style={{
-            color: paper.orange,
+            color: "#d4afff",
             fontWeight: "800",
             fontSize: 15,
             textDecorationLine: "underline",
@@ -2096,14 +2081,11 @@ export function Welcome({
       <ScrollView
         ref={scroller}
         keyboardShouldPersistTaps="handled"
-        style={{ backgroundColor: theme.bg }}
+        style={canvas}
         contentContainerStyle={{ flexGrow: 1 }}
       >
         <View style={{ width: frame, alignSelf: "center" }}>
           {top}
-          <View style={{ paddingHorizontal: pad }}>
-            <Perforation count={44} hole={theme.bg} />
-          </View>
           <View
             style={{
               flexDirection: "row",
@@ -2116,12 +2098,15 @@ export function Welcome({
           >
             <View style={{ width: left, gap: 22 }}>
               <Float still={still} drift={0} delay={80}>
-                <Headline t={t} size={lang === "el" ? 54 : 62} />
+                <Headline
+                  t={t}
+                  size={Math.min(left / 9.5, lang === "el" ? 54 : 62)}
+                />
               </Float>
               <Float still={still} drift={0} delay={160}>
                 <Text
                   style={{
-                    color: theme.muted,
+                    color: secondary,
                     fontSize: 18,
                     lineHeight: 28,
                     maxWidth: 520,
@@ -2208,7 +2193,7 @@ export function Welcome({
     return (
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        style={{ backgroundColor: theme.bg }}
+        style={canvas}
         contentContainerStyle={{
           flexGrow: 1,
           paddingBottom: 24 + insets.bottom,
@@ -2234,9 +2219,7 @@ export function Welcome({
     );
   const signIn = (
     <View style={[s.row, { justifyContent: "center", gap: 6 }]}>
-      <Text style={{ color: theme.muted, fontSize: 14.5 }}>
-        {t.haveAccount}
-      </Text>
+      <Text style={{ color: secondary, fontSize: 14.5 }}>{t.haveAccount}</Text>
       <Pressable
         accessibilityRole="button"
         onPress={() => start("login")}
@@ -2244,7 +2227,7 @@ export function Welcome({
       >
         <Text
           style={{
-            color: theme.ink,
+            color: cream,
             fontSize: 14.5,
             fontWeight: "800",
             textDecorationLine: "underline",
@@ -2256,7 +2239,7 @@ export function Welcome({
     </View>
   );
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={[canvas, { flex: 1 }]}>
       <ScrollView
         ref={scroller}
         keyboardShouldPersistTaps="handled"
@@ -2268,26 +2251,36 @@ export function Welcome({
         contentContainerStyle={{ flexGrow: 1 }}
       >
         <View style={{ width: "100%", maxWidth: 560, alignSelf: "center" }}>
-          {phoneTop(true)}
-          <View style={{ paddingHorizontal: pad }}>
-            <Perforation count={22} hole={theme.bg} />
-          </View>
-          <View style={{ paddingHorizontal: pad, gap: 16, paddingTop: 10 }}>
-            <Headline t={t} size={width < 380 ? 34 : 38} />
-            <Text style={{ color: theme.muted, fontSize: 16, lineHeight: 24 }}>
-              {t.welcomeIntro}
-            </Text>
-            <View style={{ gap: 14, marginTop: 4 }}>
-              <PrimaryCta
-                label={t.sparesCta}
-                onPress={() => start("signup")}
-                onLayout={(e) =>
-                  (ctaEnd.current =
-                    e.nativeEvent.layout.y + e.nativeEvent.layout.height + 60)
-                }
-              />
-              {signIn}
+          <View
+            onLayout={({ nativeEvent: { layout } }) => {
+              ctaEnd.current = layout.height;
+            }}
+          >
+            {phoneTop(true)}
+            <View style={{ paddingHorizontal: pad, gap: 18, paddingTop: 26 }}>
+              <Headline t={t} centered size={Math.min(43, column / 9.5)} />
+              <Text
+                style={{
+                  textAlign: "center",
+                  alignSelf: "center",
+                  maxWidth: 420,
+                  color: secondary,
+                  fontSize: 16,
+                  lineHeight: 24,
+                }}
+              >
+                {t.welcomeIntro}
+              </Text>
+              <View style={{ gap: 14, marginTop: 4 }}>
+                <PrimaryCta
+                  label={t.sparesCta}
+                  onPress={() => start("signup")}
+                />
+                {signIn}
+              </View>
             </View>
+          </View>
+          <View style={{ paddingHorizontal: pad, paddingTop: 18 }}>
             <Scene t={t} lang={lang} width={column} still={still} compact />
           </View>
           <View style={{ paddingHorizontal: pad, paddingTop: 32 }}>
@@ -2303,7 +2296,9 @@ export function Welcome({
             />
           </View>
           <View style={{ paddingHorizontal: pad, paddingTop: 32, gap: 14 }}>
-            <Text style={s.section}>{t.welcomeFeatures}</Text>
+            <Text style={[s.section, { color: cream }]}>
+              {t.welcomeFeatures}
+            </Text>
             <Features t={t} row={false} />
           </View>
           <View style={{ paddingHorizontal: pad, paddingTop: 32 }}>
@@ -2330,9 +2325,11 @@ export function Welcome({
             paddingHorizontal: pad,
             paddingTop: 12,
             paddingBottom: 12 + insets.bottom,
-            backgroundColor: theme.brandDark,
-            borderTopWidth: 2,
-            borderTopColor: "rgba(240,136,74,0.35)",
+            ...glass,
+            backgroundColor: "rgba(20,12,39,.84)",
+            borderWidth: 0,
+            borderTopWidth: 1,
+            borderTopColor: "rgba(197,165,255,0.2)",
           }}
         >
           <View style={{ width: "100%", maxWidth: 520, alignSelf: "center" }}>
