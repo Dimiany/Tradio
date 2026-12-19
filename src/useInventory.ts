@@ -129,39 +129,35 @@ export function useInventory(owner: string | undefined) {
     writing.current = true;
     setBusy(true);
     try {
-      // Mode first: a duplicates/missing list must never be read as a full
-      // album, even if the stock write then needs a retry.
-      for (const { id } of modeChanges) {
-        const { error } = await accounts!
-          .rpc("set_collection_state", {
-            p_owner: owner,
-            p_edition: id,
-            p_mode: collectionMode(next.modes, id),
-            p_missing: [...(next.missing[id] ?? [])],
-          })
-          .abortSignal(deadline());
-        if (error) throw error;
+      // One compare-and-swap for mode, missing list and stock, so another
+      // device never reads a duplicates or missing list as a full album.
+      const { data, error } = await (
+        modeChanges.length
+          ? accounts!.rpc("commit_collection", {
+              p_owner: owner,
+              p_revision: state.revision,
+              p_states: modeChanges.map(({ id }) => ({
+                edition: id,
+                mode: collectionMode(next.modes, id),
+                missing: [...(next.missing[id] ?? [])],
+              })),
+              p_changes: changes,
+            })
+          : accounts!.rpc("commit_inventory", {
+              p_owner: owner,
+              p_revision: state.revision,
+              p_changes: changes,
+            })
+      ).abortSignal(deadline());
+      if (!live.current) return false;
+      if (error?.code === "PT409") {
+        setProblem("conflict");
+        waiting.current = true;
+        return false;
       }
-      let revision = state.revision;
-      if (changes.length) {
-        const { data, error } = await accounts!
-          .rpc("commit_inventory", {
-            p_owner: owner,
-            p_revision: state.revision,
-            p_changes: changes,
-          })
-          .abortSignal(deadline());
-        if (!live.current) return false;
-        if (error?.code === "PT409") {
-          setProblem("conflict");
-          waiting.current = true;
-          return false;
-        }
-        if (error || data !== state.revision + 1)
-          throw Error("Unconfirmed write");
-        revision = data;
-      }
-      accept({ revision, ...next });
+      if (error || data !== state.revision + 1)
+        throw Error("Unconfirmed write");
+      accept({ revision: data, ...next });
       setUndo(remember ? previous : undefined);
       setProblem(undefined);
       return true;

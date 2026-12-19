@@ -100,7 +100,7 @@ export function AlbumView({
         ? `${c.duplicates} · ${albumCopy[lang].spare(n - 1)}`
         : c.unknown;
     if (mode === "missing") return needed.has(code) ? c.needed : c.unknown;
-    return n ? albumCopy[lang].have : albumCopy[lang].missing;
+    return n ? albumCopy[lang].copies(n) : albumCopy[lang].missing;
   };
   const a = albumCopy[lang];
   const [filter, setFilter] = useState<Filter>(initial);

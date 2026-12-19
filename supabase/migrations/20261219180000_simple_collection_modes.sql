@@ -4,8 +4,8 @@
 -- unlisted stickers stay unknown instead of reading as missing.
 -- Missing-only needs live in private.missing_stickers; hidden inventory rows
 -- are preserved for a later merge into a full album but never exposed.
--- Rollback: drop set_collection_state and the two tables, recreate the
--- replaced functions from their previous migrations.
+-- Rollback: drop commit_collection, its role collection_writer and the two
+-- tables, recreate the replaced functions from their previous migrations.
 create table private.collection_modes (
   user_id uuid not null references private.profiles on delete cascade,
   edition text not null,
@@ -48,35 +48,96 @@ $$;
 revoke all on function private.collection_mode(uuid,text),private.needs_code(uuid,text,text)
   from public,anon,authenticated;
 
-create function public.set_collection_state(
-  p_owner uuid,p_edition text,p_mode text,p_missing text[] default '{}'
-) returns void language plpgsql security definer set search_path='' as $$
+-- Mode, missing list and stock change in one transaction behind the same
+-- revision compare-and-swap as commit_inventory (PT409 when stale). Another
+-- device therefore never reads a duplicates or missing list as a full album,
+-- and the revision bump reaches it through the inventory_versions hint.
+-- Not rate limited, like commit_inventory: it only writes the caller's rows,
+-- and missing-only lists change on every tap.
+create role collection_writer nologin noinherit nobypassrls;
+grant collection_writer to current_user;
+grant usage on schema public,private to collection_writer;
+grant execute on function private.request_uid(),private.apply_inventory(uuid,bigint,jsonb)
+  to collection_writer;
+-- update(user_id) exists only for the per-account row lock commit_inventory takes.
+-- The policy rejects any actual update.
+grant select(user_id,active),update(user_id) on private.profiles to collection_writer;
+create policy collection_profile on private.profiles for select to collection_writer
+  using (user_id=private.request_uid());
+create policy collection_profile_lock on private.profiles for update to collection_writer
+  using (user_id=private.request_uid()) with check (false);
+grant select(edition,code) on private.sticker_codes to collection_writer;
+create policy collection_codes on private.sticker_codes for select to collection_writer
+  using (edition not in ('hoops-demo','special-demo'));
+grant select,insert,update(mode),delete on private.collection_modes to collection_writer;
+create policy collection_own_modes on private.collection_modes to collection_writer
+  using (user_id=private.request_uid()) with check (user_id=private.request_uid());
+grant select,insert,delete on private.missing_stickers to collection_writer;
+create policy collection_own_missing on private.missing_stickers to collection_writer
+  using (user_id=private.request_uid()) with check (user_id=private.request_uid());
+grant select,insert,update(revision) on public.inventory_versions to collection_writer;
+create policy collection_versions on public.inventory_versions to collection_writer
+  using (user_id=private.request_uid()) with check (user_id=private.request_uid());
+
+-- p_states: [{"edition":"...","mode":"full|duplicates|missing","missing":["code",...]}]
+-- p_changes: the commit_inventory batch, possibly empty. Returns the new revision.
+create function public.commit_collection(
+  p_owner uuid,p_revision bigint,p_states jsonb,p_changes jsonb default '[]'::jsonb
+) returns bigint language plpgsql security definer set search_path='' as $$
+declare
+  v_actor uuid := private.request_uid();
+  v_current bigint;
+  v_state record;
 begin
-  if auth.uid() is null or auth.uid() is distinct from p_owner
-     or not exists(select from private.profiles where user_id=p_owner and active)
-  then raise exception 'Wrong session' using errcode='42501'; end if;
-  if p_mode not in ('full','duplicates','missing')
-     or not exists(select from private.sticker_codes where edition=p_edition)
-  then raise exception 'Invalid collection state' using errcode='22023'; end if;
-  if p_missing is null or cardinality(p_missing)>1000
-     or exists(select from unnest(p_missing) c group by c having count(*)>1)
-     or exists(select from unnest(p_missing) c
-       where not exists(select from private.sticker_codes s where s.edition=p_edition and s.code=c))
-  then raise exception 'Invalid missing list' using errcode='22023'; end if;
-  if p_mode='full' then
-    delete from private.collection_modes where user_id=p_owner and edition=p_edition;
-  else
-    insert into private.collection_modes(user_id,edition,mode) values(p_owner,p_edition,p_mode)
-    on conflict(user_id,edition) do update set mode=excluded.mode;
+  if v_actor is null or v_actor is distinct from p_owner then
+    raise exception 'Wrong session' using errcode='42501';
   end if;
-  delete from private.missing_stickers where user_id=p_owner and edition=p_edition;
-  insert into private.missing_stickers(user_id,edition,code)
-    select p_owner,p_edition,c from unnest(p_missing) c;
-  update private.match_settings set confirmed_at=now()
-    where user_id=p_owner and edition=p_edition;
+  perform from private.profiles where user_id=v_actor and active for update;
+  if not found then raise exception 'Inactive account' using errcode='42501'; end if;
+  select revision into v_current from public.inventory_versions where user_id=v_actor;
+  if p_revision is distinct from coalesce(v_current,0) then
+    raise exception 'Stale inventory' using errcode='PT409';
+  end if;
+  if jsonb_typeof(p_states) is distinct from 'array' or jsonb_array_length(p_states) not between 1 and 20
+     or octet_length(p_states::text)>100000 or jsonb_typeof(p_changes) is distinct from 'array'
+     or exists(select from jsonb_array_elements(p_states) e group by e->>'edition' having count(*)>1)
+  then raise exception 'Invalid collection state' using errcode='22023'; end if;
+  for v_state in select e->>'edition' edition,e->>'mode' mode,e->'missing' missing,e body
+    from jsonb_array_elements(p_states) e
+  loop
+    if jsonb_typeof(v_state.body) is distinct from 'object'
+       or jsonb_typeof(v_state.body->'edition') is distinct from 'string'
+       or v_state.mode is null or v_state.mode not in ('full','duplicates','missing')
+       or not exists(select from private.sticker_codes where edition=v_state.edition)
+    then raise exception 'Invalid collection state' using errcode='22023'; end if;
+    if jsonb_typeof(v_state.missing) is distinct from 'array' or jsonb_array_length(v_state.missing)>1000
+       or exists(select from jsonb_array_elements(v_state.missing) c where jsonb_typeof(c)<>'string')
+       or exists(select from jsonb_array_elements_text(v_state.missing) c group by c having count(*)>1)
+       or exists(select from jsonb_array_elements_text(v_state.missing) c
+         where not exists(select from private.sticker_codes s where s.edition=v_state.edition and s.code=c))
+    then raise exception 'Invalid missing list' using errcode='22023'; end if;
+    if v_state.mode='full' then
+      delete from private.collection_modes where user_id=v_actor and edition=v_state.edition;
+    else
+      insert into private.collection_modes(user_id,edition,mode) values(v_actor,v_state.edition,v_state.mode)
+      on conflict(user_id,edition) do update set mode=excluded.mode;
+    end if;
+    delete from private.missing_stickers where user_id=v_actor and edition=v_state.edition;
+    insert into private.missing_stickers(user_id,edition,code)
+      select v_actor,v_state.edition,c from jsonb_array_elements_text(v_state.missing) c;
+  end loop;
+  -- Same lock, same revision: apply_inventory validates the stock and bumps it.
+  if jsonb_array_length(p_changes)>0 then
+    return private.apply_inventory(p_owner,p_revision,p_changes);
+  end if;
+  insert into public.inventory_versions(user_id,revision) values(v_actor,p_revision+1)
+  on conflict(user_id) do update set revision=excluded.revision;
+  return p_revision+1;
 end $$;
-revoke all on function public.set_collection_state(uuid,text,text,text[]) from public,anon,authenticated;
-grant execute on function public.set_collection_state(uuid,text,text,text[]) to authenticated;
+alter function public.commit_collection(uuid,bigint,jsonb,jsonb) owner to collection_writer;
+revoke all on function public.commit_collection(uuid,bigint,jsonb,jsonb) from public,anon,authenticated;
+grant execute on function public.commit_collection(uuid,bigint,jsonb,jsonb) to authenticated;
+revoke collection_writer from current_user;
 
 create or replace function public.inventory_snapshot() returns jsonb
 language sql stable security invoker set search_path='' as $$
