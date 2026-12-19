@@ -618,14 +618,8 @@ function Dashboard({ owner }: { owner?: string }) {
             {active && (
               <Overview
                 {...props}
-                swipe={(step) => {
-                  const mine = shelf.filter((a) => followed.includes(a.id));
-                  if (mine.length < 2) return;
-                  const next =
-                    mine[
-                      (mine.indexOf(album) + step + mine.length) % mine.length
-                    ];
-                  if (!next) return;
+                albums={shelf.filter((a) => followed.includes(a.id))}
+                swipe={(next) => {
                   forget();
                   setFilter("all");
                   void update({ ...prefs, album: next.id });
