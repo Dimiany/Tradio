@@ -11,11 +11,16 @@ import {
   type PressableStateCallbackType,
 } from "react-native";
 import {
+  displayCode,
+  extraVariant,
   searchScorer,
   summarizeAlbum,
+  toonStarGroups,
   type Album,
+  type ExtraVariant,
   type Stock,
   type Sticker,
+  type ToonStarGroup,
 } from "./domain";
 import { ShareListButton } from "./ShareListButton";
 import type { Language, Strings } from "./copy";
@@ -23,7 +28,14 @@ import { Select } from "./Select";
 import { pageIndex, swipeStep } from "./albumPages";
 import { albumCopy } from "./albumCopy";
 import { resolveCode } from "./preview";
-import { paper, printShadow, radius, styles as s, theme } from "./styles";
+import {
+  extraRarity,
+  paper,
+  printShadow,
+  radius,
+  styles as s,
+  theme,
+} from "./styles";
 import { Perforation, SlotStrip, StickerSlot } from "./paper";
 import { Button, Icon } from "./ui";
 
@@ -194,6 +206,9 @@ export function AlbumView({
     const sticker = album.sticker(code);
     if (!sticker) return null;
     const n = stock[code] ?? 0;
+    const shown = displayCode(album, code);
+    const variant = extraVariant(album, code);
+    const rarityColours = variant ? extraRarity[variant.rarity] : null;
     const name = label(sticker, a);
     const state = n ? a.have : a.missing;
     const section = album.sections.find((x) => x.key === sticker.section);
@@ -203,7 +218,7 @@ export function AlbumView({
       <View key={code} style={{ width: tileWidth }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${code}${name ? ", " + name : ""}${team ? ", " + team : ""}. ${n ? a.copies(n) : a.missing}. ${a.addOne}`}
+          accessibilityLabel={`${shown}${name ? ", " + name : ""}${team ? ", " + team : ""}. ${n ? a.copies(n) : a.missing}. ${a.addOne}`}
           onPress={() => {
             if (!busy) void adjust([code], 1);
           }}
@@ -220,6 +235,14 @@ export function AlbumView({
               padding: 8,
               paddingRight: n ? 30 : 8,
               gap: 2,
+              ...(rarityColours
+                ? {
+                    borderColor: rarityColours.border,
+                    borderTopWidth: 5,
+                    borderTopColor: rarityColours.head,
+                    backgroundColor: rarityColours.soft,
+                  }
+                : null),
             }}
           >
             <Text
@@ -227,10 +250,14 @@ export function AlbumView({
                 fontSize: 16,
                 fontWeight: "800",
                 letterSpacing: 0.2,
-                color: n ? paper.ink : paper.faint,
+                color: rarityColours
+                  ? rarityColours.ink
+                  : n
+                    ? paper.ink
+                    : paper.faint,
               }}
             >
-              {code}
+              {shown}
             </Text>
             {!!name && (
               <Text
@@ -238,7 +265,11 @@ export function AlbumView({
                 style={{
                   fontSize: 12.5,
                   lineHeight: 16,
-                  color: n ? paper.ink : paper.muted,
+                  color: rarityColours
+                    ? rarityColours.ink
+                    : n
+                      ? paper.ink
+                      : paper.muted,
                 }}
               >
                 {name}
@@ -247,7 +278,14 @@ export function AlbumView({
             {!!team && (
               <Text
                 numberOfLines={1}
-                style={{ fontSize: 11.5, lineHeight: 15, color: paper.muted }}
+                style={{
+                  fontSize: 11.5,
+                  lineHeight: 15,
+                  color:
+                    variant?.rarity === "superRare"
+                      ? extraRarity.superRare.muted
+                      : paper.muted,
+                }}
               >
                 {team}
               </Text>
@@ -281,7 +319,7 @@ export function AlbumView({
         {n > 0 && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={a.removeOne(code)}
+            accessibilityLabel={a.removeOne(shown)}
             hitSlop={10}
             onPress={() => {
               if (!busy) void adjust([code], -1);
@@ -326,6 +364,238 @@ export function AlbumView({
     </View>
   );
 
+  // One collector row per Toon Star: the regular sticker, then its Extra
+  // slots in the physical-back colours (Rare orange head/body, Super-Rare
+  // silver-grey head over deep indigo-purple), with printed S/SR codes,
+  // odds and ownership state as text, not colour alone.
+  const variantChip = (group: ToonStarGroup, variant: ExtraVariant) => {
+    const n = stock[variant.code] ?? 0;
+    const rare = variant.rarity === "rare";
+    const rarity = rare ? a.rare : a.superRare;
+    const colours = extraRarity[variant.rarity];
+    const state = n ? a.have : a.missing;
+    return (
+      <View
+        key={variant.code}
+        style={{ flexGrow: 1, flexBasis: 140, minWidth: 128 }}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${variant.displayCode}, ${group.name}, ${rarity}, ${a.odds(variant.odds)}. ${n ? a.copies(n) : a.missing}. ${a.addOne}`}
+          onPress={() => {
+            if (!busy) void adjust([variant.code], 1);
+          }}
+          style={(press) => [
+            {
+              minHeight: 84,
+              borderRadius: radius.slot,
+              borderWidth: 1.5,
+              borderStyle: n ? "solid" : "dashed",
+              borderColor: colours.border,
+              backgroundColor: colours.body,
+              overflow: "hidden",
+              gap: 0,
+            },
+            press.pressed && { opacity: 0.7 },
+            focusRing(press) as object,
+          ]}
+        >
+          <View
+            style={{
+              backgroundColor: colours.head,
+              paddingHorizontal: 8,
+              paddingVertical: 5,
+              paddingRight: n ? 34 : 8,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 6,
+              flexWrap: "wrap",
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 16,
+                fontWeight: "800",
+                letterSpacing: 0.2,
+                color: colours.headInk,
+              }}
+            >
+              {variant.displayCode}
+            </Text>
+            <Text
+              style={{
+                fontSize: 11,
+                fontWeight: "800",
+                color: colours.bodyInk,
+                backgroundColor: colours.body,
+                borderRadius: 4,
+                paddingHorizontal: 5,
+                paddingVertical: 1,
+                overflow: "hidden",
+              }}
+            >
+              {rarity} · 1/{variant.odds}
+            </Text>
+          </View>
+          <View
+            style={{
+              flex: 1,
+              padding: 8,
+              paddingRight: n ? 30 : 8,
+              gap: 2,
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 11.5,
+                lineHeight: 15,
+                color: rare ? "#ffe3c2" : extraRarity.superRare.muted,
+              }}
+            >
+              {a.odds(variant.odds)}
+            </Text>
+            <Text
+              style={{
+                marginTop: "auto",
+                fontSize: 12,
+                lineHeight: 15,
+                fontWeight: "700",
+                color: colours.bodyInk,
+              }}
+            >
+              {n ? "✓ " : ""}
+              {state}
+              {n > 1 ? ` · ${a.spare(n - 1)}` : ""}
+            </Text>
+          </View>
+        </Pressable>
+        {n > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={a.removeOne(variant.displayCode)}
+            hitSlop={10}
+            onPress={() => {
+              if (!busy) void adjust([variant.code], -1);
+            }}
+            style={(press) => [
+              {
+                position: "absolute",
+                top: 6,
+                right: 6,
+                width: 26,
+                height: 26,
+                borderRadius: 13,
+                backgroundColor: paper.bright,
+                borderWidth: 1,
+                borderColor: paper.dash,
+                alignItems: "center",
+                justifyContent: "center",
+              },
+              press.pressed && { opacity: 0.6 },
+              focusRing(press) as object,
+            ]}
+          >
+            <Text
+              style={{
+                fontSize: 17,
+                lineHeight: 19,
+                fontWeight: "700",
+                color: paper.ink,
+              }}
+            >
+              −
+            </Text>
+          </Pressable>
+        )}
+      </View>
+    );
+  };
+
+  const extraRow = (group: ToonStarGroup) => {
+    const n = stock[group.baseCode] ?? 0;
+    return (
+      <View
+        key={group.baseCode}
+        style={{
+          backgroundColor: paper.bright,
+          borderWidth: 1,
+          borderColor: paper.line,
+          borderRadius: radius.card,
+          padding: 10,
+          gap: 8,
+        }}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${group.baseCode}, ${group.name}${group.team ? ", " + group.team : ""}, ${a.baseSticker}. ${n ? a.copies(n) : a.missing}. ${a.addOne}`}
+          onPress={() => {
+            if (!busy) void adjust([group.baseCode], 1);
+          }}
+          style={(press) => [
+            {
+              flexDirection: "row",
+              alignItems: "baseline",
+              gap: 8,
+              flexWrap: "wrap",
+              minHeight: 44,
+            },
+            press.pressed && { opacity: 0.7 },
+            focusRing(press) as object,
+          ]}
+        >
+          <Text style={{ fontSize: 18, fontWeight: "800", color: paper.ink }}>
+            {group.baseCode}
+          </Text>
+          <Text style={{ fontSize: 15, fontWeight: "700", color: paper.ink }}>
+            {group.name}
+          </Text>
+          {!!group.team && (
+            <Text style={{ fontSize: 12.5, color: paper.muted }}>
+              {group.team}
+            </Text>
+          )}
+          <Text
+            style={{
+              marginLeft: "auto",
+              fontSize: 12,
+              fontWeight: "700",
+              color: n ? paper.mintInk : paper.faint,
+            }}
+          >
+            {n ? `✓ ${a.have}` : a.missing}
+            {n > 1 ? ` · ${a.spare(n - 1)}` : ""}
+          </Text>
+        </Pressable>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {variantChip(group, group.rare)}
+          {variantChip(group, group.superRare)}
+        </View>
+      </View>
+    );
+  };
+
+  const extraInfo = (
+    <View
+      style={{
+        backgroundColor: paper.bright,
+        borderWidth: 1,
+        borderColor: paper.line,
+        borderLeftWidth: 4,
+        borderLeftColor: paper.orangeBright,
+        borderRadius: radius.card,
+        padding: 12,
+        gap: 4,
+      }}
+    >
+      <Text style={{ fontSize: 15, fontWeight: "800", color: paper.ink }}>
+        {a.extraTitle}
+      </Text>
+      <Text style={{ fontSize: 13.5, lineHeight: 20, color: paper.muted }}>
+        {a.extraInfo}
+      </Text>
+    </View>
+  );
+
   function arrow(step: -1 | 1) {
     const disabled = step < 0 ? page === 0 : page === sections.length - 1;
     return (
@@ -364,7 +634,7 @@ export function AlbumView({
           if (st.code === exact) return { st, index, score: -1 };
           const section = album.sections.find((x) => x.key === st.section);
           const score = scorer(
-            [st.code, st.code.replace(/\s/g, "")],
+            [displayCode(album, st.code), st.code.replace(/\s/g, "")],
             [st.name, st.team, section?.en ?? "", section?.el ?? ""],
           );
           return score === null ? null : { st, index, score };
@@ -556,7 +826,31 @@ export function AlbumView({
               ? a.results(found.length)
               : a.noMatch(a.empty[filter], query.trim())}
           </Text>
-          {grid(found.map((st) => st.code))}
+          {(() => {
+            const groups = toonStarGroups(album);
+            const byBase = new Map(groups.map((g) => [g.baseCode, g]));
+            const seen = new Set<string>();
+            const tiles: string[] = [];
+            const rows: ToonStarGroup[] = [];
+            for (const st of found) {
+              const base =
+                extraVariant(album, st.code)?.baseCode ??
+                (byBase.has(st.code) ? st.code : null);
+              if (base && byBase.has(base)) {
+                if (!seen.has(base)) {
+                  seen.add(base);
+                  rows.push(byBase.get(base) as ToonStarGroup);
+                }
+              } else tiles.push(st.code);
+            }
+            return (
+              <View style={{ gap: 8 }}>
+                {rows.length ? extraInfo : null}
+                {rows.map(extraRow)}
+                {tiles.length ? grid(tiles) : null}
+              </View>
+            );
+          })()}
           {!!q && !found.length && (
             <Button label={a.clear} action={() => setQuery("")} />
           )}
@@ -603,7 +897,14 @@ export function AlbumView({
                   </View>
                   {arrow(1)}
                 </View>
-                {grid(current.codes)}
+                {current.key === "extra" && toonStarGroups(album).length ? (
+                  <View style={{ gap: 8 }}>
+                    {extraInfo}
+                    {toonStarGroups(album).map(extraRow)}
+                  </View>
+                ) : (
+                  grid(current.codes)
+                )}
               </View>
             </View>
           )}

@@ -28,6 +28,21 @@ const { legalCopy } = load("../src/legalCopy.ts", import.meta.url);
 const { loadCatalogue } = load("./catalogue.ts", import.meta.url);
 const albums = loadCatalogue().filter((a) => a.status !== "demo");
 
+// Euroleague 2026-27 Extra variants print as S233-S252 (Rare, physically
+// confirmed on S250) and SR233-SR252 (Super-Rare, listings SR236/SR244/SR250);
+// internal catalogue codes 469-508 never show to collectors.
+function displayCode(album, code) {
+  if (album.id !== "euroleague-2026-27") return code;
+  const n = Number(code);
+  if (n >= 469 && n <= 488) return `S${233 + (n - 469)}`;
+  if (n >= 489 && n <= 508) return `SR${233 + (n - 489)}`;
+  return code;
+}
+const extraInfo = {
+  el: "40 Έξτρα αυτοκόλλητα: καθένας από τους 20 Toon Stars (233-252) έχει παραλλαγή Rare S233-S252 και Super-Rare SR233-SR252. Δεν χρειάζονται για να ολοκληρωθούν τα 468 και μπορούν να κολληθούν αντί για το κανονικό Toon Star. Rare κατά μέσο όρο 1 στα 50 πακετάκια, Super-Rare 1 στα 150· το πακετάκι με Extra έχει 5 κανονικά και 1 Extra.",
+  en: "40 Extra Stickers: each of the 20 Toon Stars (233-252) has a Rare S233-S252 and a Super-Rare SR233-SR252 variant. They are not needed to complete the 468 and may be stuck in place of the regular Toon Star. Rare averages 1 in 50 packets, Super-Rare 1 in 150; a packet with an Extra holds 5 regular stickers plus 1 Extra.",
+};
+
 const labels = {
   el: {
     albums: "Άλμπουμ",
@@ -121,7 +136,7 @@ function albumPage(lang, album) {
     sections.push(`<li>${l.checklist} (${counts.get("")})</li>`);
   const rows = album.stickers.map(
     ({ code, name, team }) =>
-      `<tr><th scope="row">${escape(code)}</th><td>${escape(name)}</td><td>${escape(team)}</td></tr>`,
+      `<tr><th scope="row">${escape(displayCode(album, code))}</th><td>${escape(name)}</td><td>${escape(team)}</td></tr>`,
   );
   const faq = albumFaq(lang, album, rows.length);
   return {
@@ -214,7 +229,7 @@ function sectionPage(lang, album, section) {
   const title = `${l.list} ${name} – ${albumTitle}`;
   const rows = stickers.map(
     ({ code, name: n, team }) =>
-      `<tr><th scope="row">${escape(code)}</th><td>${escape(n)}</td><td>${escape(team)}</td></tr>`,
+      `<tr><th scope="row">${escape(displayCode(album, code))}</th><td>${escape(n)}</td><td>${escape(team)}</td></tr>`,
   );
   return {
     title,
@@ -225,6 +240,7 @@ function sectionPage(lang, album, section) {
     },
     body: `<p><a href="${root(lang)}albums/${album.id}/">${l.back}: ${escape(albumTitle)}</a></p>
  <p>${l.disclaimer}</p>
+ ${section.key === "extra" && album.id === "euroleague-2026-27" ? `<p>${extraInfo[lang]}</p>` : ""}
  <table><caption><h2>${l.checklist} (${stickers.length})</h2></caption>
  <thead><tr><th scope="col">${l.code}</th><th scope="col">${l.name}</th><th scope="col">${l.team}</th></tr></thead>
  <tbody>${rows.join("\n")}</tbody></table>

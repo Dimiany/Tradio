@@ -1,4 +1,10 @@
-import { albumTitle, summarizeAlbum, type Album, type Stock } from "./domain";
+import {
+  albumTitle,
+  displayCode,
+  summarizeAlbum,
+  type Album,
+  type Stock,
+} from "./domain";
 import type { Language } from "./copy";
 
 const words = {
@@ -63,8 +69,9 @@ export function shareList(
   const progress = summary.extra.total
     ? `${summary.base.owned}/${summary.base.total} + ${summary.extra.owned}/${summary.extra.total} ${extraTag}`
     : `${summary.base.owned}/${summary.base.total}`;
+  // Extra variants share by their printed S/SR codes, never 469-508.
   const list = (codes: readonly string[]) =>
-    codes.length ? codes.join(", ") : w.none;
+    codes.length ? codes.map((c) => displayCode(album, c)).join(", ") : w.none;
   const lines = [
     `Tradio · ${albumTitle(album, lang)}`,
     `${w.progress}: ${progress} (${summary.percent}%)${summary.complete ? ` · ${w.complete}` : ""}`,
@@ -89,7 +96,9 @@ export function shareList(
   lines.push(
     `${w.duplicates} (${w.codes(summary.duplicateCodes)}, ${w.spareCopies(summary.spareCopies)}): ${
       duplicates.length
-        ? duplicates.map((c) => `${c} ×${(stock[c] ?? 1) - 1}`).join(", ")
+        ? duplicates
+            .map((c) => `${displayCode(album, c)} ×${(stock[c] ?? 1) - 1}`)
+            .join(", ")
         : w.none
     }`,
     url,

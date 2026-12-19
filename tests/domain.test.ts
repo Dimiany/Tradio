@@ -20,6 +20,9 @@ import {
   completionPercent,
   summarizeAlbum,
   searchScorer,
+  displayCode,
+  extraVariant,
+  toonStarGroups,
   type Album,
 } from "../src/domain";
 import { inventoryPatch, snapshot } from "../src/inventoryPatch";
@@ -949,11 +952,11 @@ test("shareList splits missing, Extra rarity and duplicates in el and en", () =>
   assert.match(el, /Tradio · Panini Euroleague 2026-2027/);
   assert.match(el, /Πρόοδος: 2\/468 \+ 1\/40 Έξτρα \(0%\)/);
   assert.match(el, /Μου λείπουν \(466\): 003, 004/);
-  assert.match(el, /Έξτρα που λείπουν · rare \(19\): 470/);
-  assert.match(el, /Έξτρα που λείπουν · super rare \(20\): 489/);
+  assert.match(el, /Έξτρα που λείπουν · rare \(19\): S234/);
+  assert.match(el, /Έξτρα που λείπουν · super rare \(20\): SR233/);
   assert.match(
     el,
-    /Διπλά για ανταλλαγή \(2 κωδικοί, 3 διπλά αντίτυπα\): 002 ×2, 469 ×1/,
+    /Διπλά για ανταλλαγή \(2 κωδικοί, 3 διπλά αντίτυπα\): 002 ×2, S233 ×1/,
   );
   assert.ok(el.endsWith("https://tradio.gr/albums/euroleague-2026-27/"));
   const en = shareList(euro, stock, "en");
@@ -968,6 +971,57 @@ test("shareList splits missing, Extra rarity and duplicates in el and en", () =>
   const full = Object.fromEntries(euro.codes.map((c) => [c, 1]));
   assert.match(shareList(euro, full, "el"), /Πλήρες άλμπουμ/);
   assert.match(shareList(euro, full, "el"), /Μου λείπουν \(0\): κανένα/);
+});
+
+test("Euroleague Extra printed codes S/SR tie to the Toon Star base", () => {
+  const euro = album("euroleague-2026-27");
+  // Physical evidence 2026-12-19: S250 is the Rare T.J. Shorts Extra,
+  // base 249 Facundo Campazzo, 250 T.J. Shorts.
+  assert.equal(euro.sticker("249")?.name, "Facundo Campazzo");
+  assert.equal(euro.sticker("250")?.name, "T.J. Shorts");
+  assert.equal(displayCode(euro, "486"), "S250");
+  assert.equal(displayCode(euro, "506"), "SR250");
+  assert.equal(displayCode(euro, "250"), "250");
+  assert.deepEqual(extraVariant(euro, "486"), {
+    code: "486",
+    displayCode: "S250",
+    baseCode: "250",
+    rarity: "rare",
+    odds: 50,
+  });
+  assert.equal(extraVariant(euro, "506")?.odds, 150);
+  const groups = toonStarGroups(euro);
+  assert.equal(groups.length, 20);
+  assert.equal(groups[17]?.name, "T.J. Shorts");
+  assert.equal(groups[17]?.rare.displayCode, "S250");
+  assert.equal(groups[17]?.superRare.displayCode, "SR250");
+  // Counts stay 468 + 40 Extra; Extra alone never completes.
+  const summary = summarizeAlbum(euro, { "486": 1, "506": 2 });
+  assert.equal(summary.base.total, 468);
+  assert.equal(summary.extra.total, 40);
+  assert.equal(summary.complete, false);
+  // Typed and pasted printed codes resolve to the internal slots.
+  assert.equal(resolveCode(euro, "S250"), "486");
+  assert.equal(resolveCode(euro, "sr250"), "506");
+  assert.equal(resolveCode(euro, "S 250"), "486");
+  assert.equal(resolveCode(euro, "S253"), null);
+  assert.deepEqual(parseCodes(euro, "S249, SR250").codes, ["485", "506"]);
+  assert.deepEqual(parseCodes(euro, "S233-S235").codes, ["469", "470", "471"]);
+  assert.deepEqual(parseCodes(euro, "SR233-235").codes, ["489", "490", "491"]);
+  // Search by printed code or name finds the same Toon Star stickers.
+  // S250/SR250 each find their variant; the album row then shows both
+  // chips. Searching the name finds base, Rare and Super-Rare together.
+  const byName = searchAlbum(euro, "Shorts", 10).stickers.map((st) => st.code);
+  assert.ok(byName.includes("250"));
+  assert.ok(byName.includes("486"));
+  assert.ok(byName.includes("506"));
+  assert.equal(searchAlbum(euro, "S250", 10).stickers[0]?.code, "486");
+  assert.equal(searchAlbum(euro, "SR250", 10).stickers[0]?.code, "506");
+  // Share lists use printed codes, never bare 469-508.
+  const shared = shareList(euro, { "486": 2 }, "en");
+  assert.match(shared, /Extra missing · rare \(19\): S233/);
+  assert.match(shared, /Duplicates to swap.*S250 ×1/);
+  assert.doesNotMatch(shared, /\b48[6-9]\b|\b50[6-8]\b/);
 });
 
 test("bulk parser: partial ranges, dashes, slashes, quantities, labels", () => {

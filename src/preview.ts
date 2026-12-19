@@ -1,4 +1,9 @@
-import type { Album, Stock } from "./domain";
+import {
+  displayCode,
+  extraCodeForPrinted,
+  type Album,
+  type Stock,
+} from "./domain";
 
 const maxRange = 500;
 const maxQuantity = 99;
@@ -24,9 +29,13 @@ function index(album: Album) {
   return map;
 }
 
-/** Resolves what a collector typed to a printed code, or null. */
+/** Resolves what a collector typed to an internal code, or null. */
 export function resolveCode(album: Album, typed: string): string | null {
   const raw = typed.trim().toUpperCase().replace(/\s+/g, " ");
+  // Printed Extra codes (S250 Rare, SR250 Super-Rare) map to the internal
+  // 469-508 slots; the bare internal numbers keep working too.
+  const extra = extraCodeForPrinted(album, raw.replace(/[\s-]/g, ""));
+  if (extra) return extra;
   if (album.sticker(raw)) return raw;
   const map = index(album);
   const m = prefixed.exec(raw);
@@ -91,7 +100,7 @@ export function parseCodes(album: Album, text: string) {
       continue;
     }
     if (
-      /^[A-Z]{2,4}$/.test(token) &&
+      /^[A-Z]{1,4}$/.test(token) &&
       next &&
       /^\d+(-\d+)?([X×]\d+)?$/.test(next)
     ) {
@@ -110,7 +119,8 @@ export function parseCodes(album: Album, text: string) {
       }
       token = glued[1] as string;
     }
-    const range = /^(?:([A-Z]{2,4})[ -]?)?(\d+)-(\d+)$/.exec(token);
+    const range =
+      /^(?:([A-Z]{1,4})[ -]?)?(\d+)-(?:[A-Z]{1,4}[ -]?)?(\d+)$/.exec(token);
     if (range) {
       const [, prefix, from, to] = range;
       const a = Number(from),
@@ -165,7 +175,7 @@ export function packPreview(album: Album, stock: Stock, draft: string) {
   const counts = new Map<string, number>();
   for (const code of input) counts.set(code, (counts.get(code) ?? 0) + 1);
   const entries = [...counts].map(([code, count]) => ({
-    code,
+    code: displayCode(album, code),
     name: album.sticker(code)?.name ?? "",
     team: album.sticker(code)?.team ?? "",
     count,

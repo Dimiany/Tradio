@@ -1,4 +1,4 @@
-import type { Album, Sticker } from "./catalogue";
+import { displayCode, type Album, type Sticker } from "./catalogue";
 import { searchScorer, type Stock } from "./domain";
 import { parseCodes } from "./preview";
 
@@ -42,7 +42,7 @@ export function findStickers(
     if (!scorer) return matched.push({ st, index, score: 0 });
     const section = album.sections.find((x) => x.key === st.section);
     const score = scorer(
-      [st.code, st.code.replace(/\s/g, "")],
+      [displayCode(album, st.code), st.code.replace(/\s/g, "")],
       [st.name, st.team, section?.en ?? "", section?.el ?? ""],
     );
     if (score !== null) matched.push({ st, index, score });

@@ -19,6 +19,14 @@ const paths = [
   ...sectionPaths,
 ];
 const home = "https://tradio.gr/";
+// Euroleague Extra variants print S/SR codes; internal 469-508 stay hidden.
+const shown = (albumId: string, code: string) => {
+  if (albumId !== "euroleague-2026-27") return code;
+  const n = Number(code);
+  if (n >= 469 && n <= 488) return `S${233 + (n - 469)}`;
+  if (n >= 489 && n <= 508) return `SR${233 + (n - 489)}`;
+  return code;
+};
 const languages = ["el", "en"] as const;
 const prefix = (lang: string) => (lang === "en" ? "en/" : "");
 
@@ -95,7 +103,7 @@ for (const lang of languages) {
         ).toEqual(
           a.stickers
             .filter((s) => s.section === key)
-            .map((s) => [s.code, s.name, s.team]),
+            .map((s) => [shown(a.id, s.code), s.name, s.team]),
         );
         return;
       }
@@ -124,7 +132,9 @@ for (const lang of languages) {
           .evaluateAll((rows) =>
             rows.map((r) => Array.from(r.children, (c) => c.textContent)),
           ),
-      ).toEqual(album.stickers.map((s) => [s.code, s.name, s.team]));
+      ).toEqual(
+        album.stickers.map((s) => [shown(album.id, s.code), s.name, s.team]),
+      );
     });
   }
 }

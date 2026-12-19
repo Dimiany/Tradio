@@ -12,10 +12,10 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import { albumTitle, type Album } from "./catalogue";
+import { albumTitle, extraVariant, type Album } from "./catalogue";
 import { copy, type Language } from "./copy";
 import { coverClips, coverRatio, covers } from "./covers";
-import { paper, radius, theme } from "./styles";
+import { extraRarity, paper, radius, theme } from "./styles";
 
 /**
  * The collector's paper kit: perforated edges, sticker slots printed on warm
@@ -68,6 +68,53 @@ export function Perforation({
           }}
         />
       ))}
+    </View>
+  );
+}
+
+/**
+ * Printed Extra code badge mirroring the physical backs: Rare S has an
+ * orange head/body, Super-Rare SR a silver-grey head over deep
+ * indigo-purple. Colour never stands alone; callers keep rarity text in
+ * the accessible label or beside the badge.
+ */
+export function ExtraCodeBadge({
+  album,
+  code,
+  compact = false,
+}: {
+  album: Album;
+  code: string;
+  compact?: boolean;
+}) {
+  const variant = extraVariant(album, code);
+  if (!variant) return null;
+  const c = extraRarity[variant.rarity];
+  return (
+    <View
+      style={{
+        alignSelf: "flex-start",
+        borderRadius: 5,
+        borderWidth: 1,
+        borderColor: c.border,
+        overflow: "hidden",
+        backgroundColor: c.body,
+      }}
+    >
+      <View style={{ height: compact ? 3 : 4, backgroundColor: c.head }} />
+      <Text
+        style={{
+          paddingHorizontal: compact ? 5 : 7,
+          paddingVertical: compact ? 1 : 2,
+          color: c.bodyInk,
+          fontSize: compact ? 11.5 : 13,
+          lineHeight: compact ? 15 : 17,
+          fontWeight: "800",
+          letterSpacing: 0.2,
+        }}
+      >
+        {variant.displayCode}
+      </Text>
     </View>
   );
 }
