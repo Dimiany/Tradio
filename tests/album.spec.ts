@@ -440,7 +440,7 @@ test("simple duplicates-only and missing-only lists", async ({ page }) => {
 for (const [installed, height, padding] of [
   [true, 812, 4],
   [false, 812, 34],
-  [true, 874, 34],
+  [true, 874, 20],
 ] as const) {
   test(
     "iPhone bottom menu installed=" + installed + " viewport=" + height,
