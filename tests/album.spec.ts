@@ -492,3 +492,42 @@ test("home swipes between followed albums without opening the album", async ({
   ).toBeVisible();
   await expect(page.getByText(/Greeklish works too/)).toHaveCount(0);
 });
+
+test("an older tab changing FIFA pages cannot erase a new EuroLeague follow", async ({
+  page,
+  context,
+}) => {
+  const old = await context.newPage();
+  const title = "Panini Euroleague 2026-2027";
+  const remove = page.getByRole("button", { name: "Unfollow " + title });
+  await old.goto("/en/#albums");
+  await old.getByRole("button", { name: "Next section" }).waitFor();
+  // Keep this tab stale as with a suspended app missing storage events.
+  await old.evaluate(() =>
+    window.addEventListener(
+      "storage",
+      (e) => e.stopImmediatePropagation(),
+      true,
+    ),
+  );
+  await page.goto("/en/");
+  await page.getByRole("button", { name: "Add album", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Follow " + title, exact: true })
+    .click();
+  await expect(remove).toBeVisible();
+  await old.getByRole("button", { name: "Next section" }).click();
+  await expect
+    .poll(() =>
+      old.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("preferences-v1") ?? "{}").pages?.[
+            "fifa-world-cup-2026"
+          ],
+      ),
+    )
+    .toBe(1);
+  await page.reload();
+  await expect(remove).toBeVisible();
+  await old.close();
+});

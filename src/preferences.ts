@@ -43,11 +43,44 @@ export function deviceLanguage(): Language {
     ? "el"
     : "en";
 }
+export function watchPreferences(
+  owner: string | undefined,
+  refresh: () => void,
+) {
+  if (typeof window === "undefined" || !window.addEventListener) return;
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === key(owner)) refresh();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => window.removeEventListener("storage", onStorage);
+}
+
 let queue = Promise.resolve();
-export function savePreferences(value: Preferences, owner?: string) {
-  const write = queue.then(() =>
-    AsyncStorage.setItem(key(owner), JSON.stringify(value)),
+export function savePreferences(
+  value: Preferences,
+  owner?: string,
+  edit?: (ids: string[] | undefined) => string[],
+) {
+  // A page/language change must never persist the stale shelf from another tab.
+  async function persist() {
+    const latest = await readPreferences(owner);
+    const followed = edit
+      ? edit(latest.followed)
+      : (latest.followed ?? value.followed);
+    await AsyncStorage.setItem(
+      key(owner),
+      JSON.stringify({ ...value, followed }),
+    );
+    return followed;
+  }
+  const write = queue.then(async () =>
+    typeof navigator !== "undefined" && navigator.locks
+      ? await navigator.locks.request(key(owner), persist)
+      : persist(),
   );
-  queue = write.catch(() => {});
+  queue = write.then(
+    () => {},
+    () => {},
+  );
   return write;
 }

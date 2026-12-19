@@ -1,8 +1,10 @@
+import { syncFollows } from "./albumFollows";
 import { activeAlbum, defaultFollowed } from "./followed";
 import { requestCopy } from "./requestCopy";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  AppState,
   Pressable,
   ScrollView,
   Text,
@@ -62,6 +64,7 @@ import {
 import {
   readPreferences,
   savePreferences,
+  watchPreferences,
   deviceLanguage,
   type Preferences,
 } from "./preferences";
@@ -154,13 +157,91 @@ function Dashboard({ owner }: { owner?: string }) {
           : { ...current, followed: defaultFollowed(library) },
       );
   }, [ready, library, prefs.followed]);
-  function changeFollowed(ids: string[]) {
-    const next = activeAlbum(ids, prefs.album) ?? defaultAlbum;
-    if (next.id !== album.id) {
-      forget();
-      setFilter("all");
+  const [shelfError, setShelfError] = useState(false);
+  const shelfVersion = useRef(0);
+  const savingShelf = useRef(0);
+  const writes = useRef(Promise.resolve());
+  const retryShelf = useRef<(() => Promise<void>) | undefined>(undefined);
+
+  async function refreshShelf() {
+    if (savingShelf.current || retryShelf.current) return;
+    const version = ++shelfVersion.current;
+    try {
+      const local = await readPreferences(owner);
+      const ids = owner
+        ? await syncFollows(owner, local.followed)
+        : local.followed;
+      if (version !== shelfVersion.current) return;
+      if (ids) setPrefs((current) => ({ ...current, followed: ids }));
+      setShelfError(false);
+    } catch {
+      if (version === shelfVersion.current) setShelfError(true);
     }
-    return update({ ...prefs, followed: ids, album: next.id });
+  }
+  useEffect(() => {
+    if (!ready) return;
+    const stop = watchPreferences(owner, () => void refreshShelf());
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") void refreshShelf();
+    });
+    return () => {
+      stop?.();
+      sub.remove();
+      shelfVersion.current++;
+    };
+  }, [ready, owner]);
+
+  function changeFollowed(ids: string[]) {
+    const add = ids.filter((id) => !followed.includes(id));
+    const remove = followed.filter((id) => !ids.includes(id));
+    function save() {
+      savingShelf.current++;
+      const write = writes.current.then(persist);
+      writes.current = write.catch(() => {});
+      return write;
+    }
+    async function persist() {
+      shelfVersion.current++;
+      try {
+        const remote = owner
+          ? await syncFollows(owner, followed, { add, remove })
+          : undefined;
+        const merge = (stored: string[] | undefined) =>
+          remote ?? [
+            ...new Set([
+              ...(stored ?? followed).filter((id) => !remove.includes(id)),
+              ...add,
+            ]),
+          ];
+        const result = await savePreferences(
+          {
+            ...prefs,
+            album: (activeAlbum(ids, prefs.album) ?? defaultAlbum).id,
+          },
+          owner,
+          merge,
+        );
+        if (!result) throw Error("Missing shelf");
+        if (activeAlbum(result, prefs.album)?.id !== album.id) {
+          forget();
+          setFilter("all");
+        }
+        setPrefs((current) => ({
+          ...current,
+          followed: result,
+          album: (activeAlbum(result, current.album) ?? defaultAlbum).id,
+        }));
+        setShelfError(false);
+        retryShelf.current = undefined;
+      } catch (error) {
+        retryShelf.current = save;
+        setShelfError(true);
+        throw error;
+      } finally {
+        savingShelf.current--;
+      }
+    }
+    return save();
   }
   const [albumName, setAlbumName] = useState("");
   const request = (name: string) => {
@@ -171,7 +252,18 @@ function Dashboard({ owner }: { owner?: string }) {
 
   function load() {
     Promise.all([
-      readPreferences(owner),
+      readPreferences(owner).then(async (local) => {
+        if (!owner) return local;
+        try {
+          return {
+            ...local,
+            followed: await syncFollows(owner, local.followed),
+          };
+        } catch {
+          setShelfError(true);
+          return local;
+        }
+      }),
       owner ? remoteProfile().catch(() => null) : null,
     ])
       .then(([preferences, profile]) => {
@@ -412,7 +504,9 @@ function Dashboard({ owner }: { owner?: string }) {
     lang,
     select,
     followed,
-    change: changeFollowed,
+    change: (ids: string[]) => {
+      void changeFollowed(ids).catch(() => {});
+    },
     request,
   };
   const heading = {
@@ -502,7 +596,7 @@ function Dashboard({ owner }: { owner?: string }) {
             </View>
           )}
         </View>
-        {prefsError && (
+        {(prefsError || shelfError) && (
           <View style={s.card}>
             <Text accessibilityRole="alert" style={s.text}>
               {t.unsaved}
@@ -510,7 +604,11 @@ function Dashboard({ owner }: { owner?: string }) {
             <Button
               label={t.retry}
               action={() => {
-                void update(prefs);
+                if (prefsError) void update(prefs).catch(() => {});
+                if (shelfError)
+                  void (retryShelf.current?.() ?? refreshShelf()).catch(
+                    () => {},
+                  );
               }}
             />
           </View>

@@ -960,3 +960,51 @@ test("commit_collection writes mode, list and stock under one revision", async (
   ).rows[0]!;
   assert.deepEqual(owner, { owner: "collection_writer", login: false });
 });
+
+test("album follows protect the owner and preserve explicit removals across clients", async (t) => {
+  const db = await database(t);
+  const id = "50000000-0000-4000-8000-000000000005",
+    other = "50000000-0000-4000-8000-000000000006";
+  const fifa = "fifa-world-cup-2026",
+    euro = "euroleague-2026-27";
+  await db.exec(
+    `insert into auth.users(id) values ('${id}'),('${other}');set role anon`,
+  );
+  const sync = async (
+    owner: string,
+    seed: string[] | null = null,
+    revision: number | null = null,
+    add: string[] = [],
+    remove: string[] = [],
+  ) =>
+    (
+      await db.query<{ s: { ids: string[] | null; revision: number } }>(
+        "select public.album_follows($1,$2,$3,$4,$5) s",
+        [owner, seed, revision, add, remove],
+      )
+    ).rows[0]!.s;
+  await assert.rejects(sync(id), { code: "42501" });
+  await db.exec(
+    `reset role;set role authenticated;set request.jwt.claim.sub='${id}'`,
+  );
+  await assert.rejects(sync(other, [fifa]), { code: "42501" });
+  await assert.rejects(db.exec("select * from private.album_follows"), {
+    code: "42501",
+  });
+  assert.equal((await sync(id)).ids, null);
+  assert.deepEqual((await sync(id, [fifa])).ids, [fifa]);
+  assert.deepEqual((await sync(id, [], 1, [euro])).ids, [euro, fifa]);
+  await assert.rejects(sync(id, null, 1, [], [fifa]), { code: "PT409" });
+  await assert.rejects(sync(id, null, 2, ["unknown"]), { code: "22023" });
+  assert.deepEqual((await sync(id, [fifa])).ids, [euro, fifa]);
+  assert.deepEqual((await sync(id, null, 2, [], [euro, fifa])).ids, []);
+  assert.deepEqual((await sync(id, [fifa])).ids, []);
+  await db.exec(`set request.jwt.claim.sub='${other}'`);
+  await assert.rejects(sync(id), { code: "42501" });
+  assert.equal((await sync(other)).ids, null);
+  await db.exec(`reset role;delete from auth.users where id='${id}'`);
+  assert.equal(
+    (await db.query("select * from private.album_follows")).rows.length,
+    0,
+  );
+});
