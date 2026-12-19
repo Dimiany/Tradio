@@ -56,9 +56,15 @@ export function Overview({
   const [side, setSide] = useState<1 | -1 | 0>(0);
   const span = width + 12;
   const index = albums.findIndex((a) => a.id === props.album.id);
+  // No wrap-around: the first album has nothing to its left and the last
+  // nothing to its right, so a swipe past either end springs back.
   const neighbor = (step: number) =>
-    albums[(index + step + albums.length) % albums.length];
+    index < 0 ? undefined : albums[index + step];
   const preview = side && neighbor(side);
+  const jump = (target: Album) => {
+    if (settling.current || target.id === props.album.id) return;
+    swipe(target);
+  };
   const gesture = useAlbumSwipe(
     (step) => {
       if (settling.current) return;
@@ -83,8 +89,11 @@ export function Overview({
     },
     (dx) => {
       if (settling.current) return;
-      setSide(dx < 0 ? 1 : -1);
-      offset.setValue(Math.max(-span, Math.min(span, dx)));
+      const step = dx < 0 ? 1 : -1;
+      setSide(step);
+      // At an end, resist the drag instead of revealing an empty page.
+      const pull = neighbor(step) ? dx : dx / 4;
+      offset.setValue(Math.max(-span, Math.min(span, pull)));
     },
     albums.length > 1 && width > 0,
   );
@@ -115,9 +124,52 @@ export function Overview({
           </View>
         )}
       </Animated.View>
+      {albums.length > 1 && index >= 0 && (
+        <View
+          testID="album-dots"
+          style={[s.row, { justifyContent: "center", gap: 0, marginTop: 4 }]}
+        >
+          {albums.map((a, i) => {
+            const on = i === index;
+            return (
+              <Pressable
+                key={a.id}
+                accessibilityRole="button"
+                aria-selected={on}
+                accessibilityLabel={fill(props.t.slideLabel, {
+                  n: i + 1,
+                  count: albums.length,
+                  title: albumTitle(a, props.lang),
+                })}
+                onPress={() => jump(a)}
+                // The 44 px Pressable is the hit area; the dot sits inside.
+                style={{
+                  minWidth: 44,
+                  height: 44,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <View
+                  style={{
+                    width: on ? 22 : 8,
+                    height: 8,
+                    borderRadius: 4,
+                    backgroundColor: on ? theme.brand : theme.muted,
+                    opacity: on ? 1 : 0.6,
+                  }}
+                />
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
     </View>
   );
 }
+
+const fill = (text: string, values: Record<string, string | number>) =>
+  text.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ""));
 
 function OverviewCard({
   t,

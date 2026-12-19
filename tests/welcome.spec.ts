@@ -56,6 +56,17 @@ test("a pasted #login link on a phone falls back to the home page", async ({
   await expect(page).toHaveURL(/#home$/);
 });
 
+test("the Tradio logo on the sign-in screen opens the home page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en/#login");
+  await expect(page.getByText("Welcome to Tradio")).toBeVisible();
+  await page.getByRole("link", { name: "Tradio", exact: true }).click();
+  await expect(page).toHaveURL(/#home$/);
+  await expect(page.getByText("Welcome to Tradio")).toHaveCount(0);
+});
+
 test("wide screens keep the form beside the headline", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/en/#login");
