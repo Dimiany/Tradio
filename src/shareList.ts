@@ -27,9 +27,9 @@ const words = {
   el: {
     progress: "Πρόοδος",
     missing: "Μου λείπουν",
-    extraRare: "Έξτρα που λείπουν · rare",
-    extraSuperRare: "Έξτρα που λείπουν · super rare",
-    extraMissing: "Έξτρα που λείπουν",
+    extraRare: "Extra που λείπουν · rare",
+    extraSuperRare: "Extra που λείπουν · super rare",
+    extraMissing: "Extra που λείπουν",
     duplicates: "Διπλά για ανταλλαγή",
     codes: (n: number) => (n === 1 ? "1 κωδικός" : `${n} κωδικοί`),
     spareCopies: (n: number) =>
@@ -92,7 +92,7 @@ export function shareList(
       url,
     ].join("\n");
   }
-  const extraTag = lang === "el" ? "Έξτρα" : "Extra";
+  const extraTag = "Extra";
   const progress = summary.extra.total
     ? `${summary.base.owned}/${summary.base.total} + ${summary.extra.owned}/${summary.extra.total} ${extraTag}`
     : `${summary.base.owned}/${summary.base.total}`;

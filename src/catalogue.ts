@@ -201,7 +201,7 @@ export function summarizeAlbum(
 export function completionLabel(
   album: Album,
   stock: Readonly<Record<string, number>>,
-  /** Translated word for the Extra variants, e.g. "Extra" / "Έξτρα". */
+  /** Translated word for the Extra variants, e.g. "Extra" / "Extra". */
   extraTag: string,
 ) {
   const { base, extra } = summarizeAlbum(album, stock);

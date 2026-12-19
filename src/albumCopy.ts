@@ -4,7 +4,7 @@ const en = {
   search: "Find or add",
   clear: "Clear",
   clearSearch: "Clear search",
-  bulk: "Use Add a pack for lists and ranges.",
+  bulk: "Use Add stickers for lists and ranges.",
   empty: {
     all: "No stickers",
     owned: "No collected stickers",
@@ -43,7 +43,7 @@ const el: AlbumStrings = {
   search: "Βρες ή πρόσθεσε",
   clear: "Καθαρισμός",
   clearSearch: "Καθαρισμός αναζήτησης",
-  bulk: "Για λίστες και εύρη αριθμών επίλεξε «Νέο πακετάκι».",
+  bulk: "Για λίστες και εύρη αριθμών επίλεξε «Καταχώρηση».",
   empty: {
     all: "Δεν βρέθηκαν αυτοκόλλητα",
     owned: "Δεν βρέθηκαν συλλεγμένα αυτοκόλλητα",
@@ -70,7 +70,7 @@ const el: AlbumStrings = {
   legend: "Θρύλος",
   soon: "Έρχεται σύντομα · ο κατάλογος μόλις κυκλοφορήσει το άλμπουμ",
   tip: "Πάτα ένα αυτοκόλλητο για να το προσθέσεις. Ξαναπάτα όταν έχεις διπλό.",
-  extraTitle: "Έξτρα αυτοκόλλητα · 40 παραλλαγές",
+  extraTitle: "Extra αυτοκόλλητα · 40 παραλλαγές",
   extraInfo:
     "Καθένας από τους 20 Toon Stars (233-252) έχει και παραλλαγή Rare S233-S252 και Super-Rare SR233-SR252. Δεν χρειάζονται για να ολοκληρωθούν τα 468 και μπορείς να κολλήσεις μία αντί για το κανονικό Toon Star. Το Rare βγαίνει κατά μέσο όρο 1 στα 50 πακετάκια, το Super-Rare 1 στα 150· το πακετάκι με Extra έχει 5 κανονικά αυτοκόλλητα και 1 Extra.",
   rare: "Rare",

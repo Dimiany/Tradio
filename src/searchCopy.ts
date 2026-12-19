@@ -14,10 +14,6 @@ const en = {
   none: "No stickers match this search.",
   noneMissing: "Nothing missing here.",
   noneDuplicates: "No duplicates here.",
-  start: "Type a number, a player or a team. Greeklish works too.",
-  packTitle: "Opened a pack?",
-  packTip:
-    "Type or paste all the codes at once, e.g. 12 45 MEX 3 ARG 17x2, and add them with one tap.",
   state: { missing: "Missing", owned: "Have it", duplicate: "Duplicate" },
   copies: (n: number) => `×${n}`,
   add: (code: string) => `Add one ${code}`,
@@ -54,10 +50,6 @@ const el: SearchStrings = {
   none: "Κανένα αυτοκόλλητο δεν ταιριάζει.",
   noneMissing: "Δεν λείπει κανένα εδώ.",
   noneDuplicates: "Κανένα διπλό εδώ.",
-  start: "Γράψε αριθμό, παίκτη ή ομάδα. Δουλεύουν και τα greeklish.",
-  packTitle: "Άνοιξες πακετάκι;",
-  packTip:
-    "Γράψε ή επικόλλησε όλους τους κωδικούς μαζί, π.χ. 12 45 MEX 3 ARG 17x2, και πρόσθεσέ τους με ένα πάτημα.",
   state: { missing: "Λείπει", owned: "Το έχω", duplicate: "Διπλό" },
   copies: (n) => `×${n}`,
   add: (code) => `Πρόσθεσε ένα ${code}`,

@@ -66,16 +66,13 @@ test("the Search tab is reachable on a narrow phone", async ({ page }) => {
   const bounds = (await search.boundingBox())!;
   expect(bounds.height).toBeGreaterThanOrEqual(44);
   expect(bounds.width).toBeGreaterThanOrEqual(44);
-  // White means active only: the inactive disc rim is violet on every edge.
-  const rims = await search.locator("div").evaluateAll((els) =>
-    els
-      .map((el) => getComputedStyle(el))
-      .filter((c) => c.borderTopWidth === "1px" && c.borderRadius !== "0px")
-      .map((c) => [c.borderTopColor, c.borderBottomColor]),
-  );
-  expect(rims.length).toBeGreaterThan(0);
-  expect(rims[0]![0]).toBe("rgb(113, 40, 217)");
-  expect(rims[0]![1]).toBe("rgb(113, 40, 217)");
+  const disc = search.locator("div").first();
+  await expect(disc).toHaveCSS("border-top-width", "0px");
+  expect(
+    await search.evaluate(
+      (el) => el.parentElement!.getBoundingClientRect().bottom,
+    ),
+  ).toBe(640);
   await page.getByRole("button", { name: "My Albums", exact: true }).focus();
   await page.keyboard.press("Tab");
   await expect(search).toBeFocused();
@@ -83,6 +80,11 @@ test("the Search tab is reachable on a narrow phone", async ({ page }) => {
   await search.click();
   await expect(page).toHaveURL(/#search$/);
   await expect(search).toHaveAttribute("aria-selected", "true");
+  await expect(disc).toHaveCSS("border-top-width", "0px");
+  await expect(page.getByLabel("Search stickers")).toHaveCSS(
+    "box-shadow",
+    "none",
+  );
   await expect(page.getByLabel("Search stickers")).toBeFocused();
   const width = await page.evaluate(() => document.body.scrollWidth);
   expect(width).toBeLessThanOrEqual(320);

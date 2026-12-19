@@ -10,6 +10,7 @@ const paths = {
   scan: "M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3M3 16v3q0 2 2 2h3m8 0h3q2 0 2-2v-3M4 12h16",
   trades: "M3 8h17l-5-5M21 16H4l5 5",
   profile: "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0",
+  share: "M12 15V2M7 7l5-5 5 5M4 13v8h16v-8",
   plus: "M12 5v14M5 12h14",
   arrow: "M4 12h16m-6-6 6 6-6 6",
   owned: "M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0Zm5 0 3 3 5-6",
@@ -159,7 +160,8 @@ if (
 ) {
   const style = document.createElement("style");
   style.id = "tradio-focus";
-  style.textContent = `[role="button"]:focus-visible,[role="tab"]:focus-visible,[role="link"]:focus-visible,[role="checkbox"]:focus-visible,[role="radio"]:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #c2560f !important;outline-offset:2px !important;box-shadow:0 0 0 4px #ffffff !important}`;
+  style.textContent = `[role="button"]:focus-visible,[role="tab"]:focus-visible,[role="link"]:focus-visible,[role="checkbox"]:focus-visible,[role="radio"]:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #c2560f !important;outline-offset:2px !important;box-shadow:0 0 0 4px #ffffff !important}
+#sticker-search:focus-visible{outline:none !important;box-shadow:none !important}`;
   document.head.appendChild(style);
 }
 

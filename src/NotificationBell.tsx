@@ -1,5 +1,6 @@
+import { notificationLayout } from "./notificationLayout";
 // Header bell: unread badge and a panel with the latest notifications.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Modal,
   Pressable,
@@ -40,15 +41,18 @@ export function NotificationBell({
     setOpen(false);
     markRead();
   };
-  function show() {
+  useEffect(() => {
+    if (open) measure();
+  }, [width, height]);
+  function measure(after?: () => void) {
     const node = button.current;
-    if (!node) return setOpen(true);
+    if (!node) return after?.();
     node.measureInWindow((x, y, w, h) => {
       setAnchor({
         top: Math.round(y + h + 8),
         right: Math.max(12, Math.round(width - (x + w))),
       });
-      setOpen(true);
+      after?.();
     });
   }
   function text(n: Notification) {
@@ -61,7 +65,7 @@ export function NotificationBell({
         accessibilityRole="button"
         accessibilityLabel={t.open(unread)}
         accessibilityState={{ expanded: open }}
-        onPress={show}
+        onPress={() => measure(() => setOpen(true))}
         style={({
           pressed,
           hovered,
@@ -70,8 +74,8 @@ export function NotificationBell({
           hovered?: boolean;
         }) => [
           {
-            width: 40,
-            height: 40,
+            width: 44,
+            height: 44,
             borderRadius: 20,
             alignItems: "center",
             justifyContent: "center",
@@ -125,138 +129,144 @@ export function NotificationBell({
               s.card,
               {
                 position: "absolute",
-                top: anchor.top,
-                right: anchor.right,
-                width: Math.min(380, width - 24),
-                maxHeight: Math.max(260, height - anchor.top - 24),
+                ...notificationLayout(width, height, anchor),
                 padding: 8,
                 backgroundColor: theme.solid,
                 gap: 2,
               },
             ]}
           >
-            <BackButton lang={lang} action={close} />
-            <View
-              style={[
-                s.row,
-                {
-                  justifyContent: "space-between",
-                  paddingHorizontal: 12,
-                  paddingVertical: 6,
-                  flexWrap: "nowrap",
-                },
-              ]}
-            >
-              <Text
-                accessibilityRole="header"
-                style={[s.strong, { fontSize: 17 }]}
+            <ScrollView style={{ flexGrow: 0 }}>
+              <BackButton lang={lang} action={close} />
+              <View
+                style={[
+                  s.row,
+                  {
+                    justifyContent: "space-between",
+                    paddingHorizontal: 12,
+                    paddingVertical: 6,
+                    flexWrap: "wrap",
+                  },
+                ]}
               >
-                {t.title}
-              </Text>
-              {unread > 0 && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={markRead}
-                  hitSlop={8}
+                <Text
+                  accessibilityRole="header"
+                  style={[s.strong, { fontSize: 17 }]}
                 >
-                  <Text
-                    style={{
-                      color: theme.muted,
-                      fontSize: 13,
-                      fontWeight: "600",
-                      textDecorationLine: "underline",
-                    }}
-                  >
-                    {t.markRead}
-                  </Text>
-                </Pressable>
-              )}
-            </View>
-            <View style={{ height: 1, backgroundColor: theme.line }} />
-            {!data?.items.length ? (
-              <View style={{ padding: 20, gap: 6, alignItems: "center" }}>
-                <Icon name="bell" size={28} color={theme.faint} />
-                <Text style={s.strong}>{t.empty}</Text>
-                <Text style={[s.muted, { textAlign: "center", fontSize: 13 }]}>
-                  {t.emptyTip}
+                  {t.title}
                 </Text>
-              </View>
-            ) : (
-              <ScrollView style={{ flexGrow: 0 }}>
-                {data.items.map((n) => {
-                  const label = text(n);
-                  const when = ago(t, n.createdAt);
-                  return (
-                    <Pressable
-                      key={n.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={
-                        (n.read ? "" : t.unread + ". ") + label + ", " + when
-                      }
-                      onPress={() => {
-                        const target = notificationTarget(n);
-                        close();
-                        openTarget(target.tab, target.param);
+                {unread > 0 && (
+                  <Pressable
+                    accessibilityRole="button"
+                    style={{
+                      minHeight: 44,
+                      justifyContent: "center",
+                      flexShrink: 1,
+                    }}
+                    onPress={markRead}
+                    hitSlop={8}
+                  >
+                    <Text
+                      style={{
+                        color: theme.muted,
+                        fontSize: 13,
+                        fontWeight: "600",
+                        textDecorationLine: "underline",
                       }}
-                      style={({
-                        pressed,
-                        hovered,
-                      }: {
-                        pressed: boolean;
-                        hovered?: boolean;
-                      }) => [
-                        s.row,
-                        {
-                          gap: 12,
-                          padding: 12,
-                          borderRadius: 12,
-                          flexWrap: "nowrap",
-                          alignItems: "flex-start",
-                          backgroundColor:
-                            pressed || hovered
-                              ? theme.brandSoft
-                              : n.read
-                                ? "transparent"
-                                : "rgba(255,255,255,0.04)",
-                        },
-                      ]}
                     >
-                      <Avatar
-                        id={n.partner?.avatar}
-                        name={n.partner?.alias ?? "?"}
-                        size={36}
-                      />
-                      <View style={{ flex: 1, gap: 3 }}>
-                        <Text
-                          style={{
-                            color: n.read ? theme.muted : theme.ink,
-                            fontSize: 14,
-                            lineHeight: 19,
-                            fontWeight: n.read ? "500" : "700",
-                          }}
-                        >
-                          {label}
-                        </Text>
-                        <Text style={{ color: theme.faint, fontSize: 12 }}>
-                          {when}
-                        </Text>
-                      </View>
-                      {!n.read && (
-                        <View
-                          style={{
-                            width: 9,
-                            height: 9,
-                            marginTop: 6,
-                            borderRadius: 5,
-                            backgroundColor: theme.limeInk,
-                          }}
+                      {t.markRead}
+                    </Text>
+                  </Pressable>
+                )}
+              </View>
+              <View style={{ height: 1, backgroundColor: theme.line }} />
+              {!data?.items.length ? (
+                <View style={{ padding: 20, gap: 6, alignItems: "center" }}>
+                  <Icon name="bell" size={28} color={theme.faint} />
+                  <Text style={s.strong}>{t.empty}</Text>
+                  <Text
+                    style={[s.muted, { textAlign: "center", fontSize: 13 }]}
+                  >
+                    {t.emptyTip}
+                  </Text>
+                </View>
+              ) : (
+                <View>
+                  {data.items.map((n) => {
+                    const label = text(n);
+                    const when = ago(t, n.createdAt);
+                    return (
+                      <Pressable
+                        key={n.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          (n.read ? "" : t.unread + ". ") + label + ", " + when
+                        }
+                        onPress={() => {
+                          const target = notificationTarget(n);
+                          close();
+                          openTarget(target.tab, target.param);
+                        }}
+                        style={({
+                          pressed,
+                          hovered,
+                        }: {
+                          pressed: boolean;
+                          hovered?: boolean;
+                        }) => [
+                          s.row,
+                          {
+                            gap: 12,
+                            padding: 12,
+                            borderRadius: 12,
+                            flexWrap: "nowrap",
+                            alignItems: "flex-start",
+                            backgroundColor:
+                              pressed || hovered
+                                ? theme.brandSoft
+                                : n.read
+                                  ? "transparent"
+                                  : "rgba(255,255,255,0.04)",
+                          },
+                        ]}
+                      >
+                        <Avatar
+                          id={n.partner?.avatar}
+                          name={n.partner?.alias ?? "?"}
+                          size={36}
                         />
-                      )}
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            )}
+                        <View style={{ flex: 1, gap: 3 }}>
+                          <Text
+                            style={{
+                              color: n.read ? theme.muted : theme.ink,
+                              fontSize: 14,
+                              lineHeight: 19,
+                              fontWeight: n.read ? "500" : "700",
+                            }}
+                          >
+                            {label}
+                          </Text>
+                          <Text style={{ color: theme.faint, fontSize: 12 }}>
+                            {when}
+                          </Text>
+                        </View>
+                        {!n.read && (
+                          <View
+                            style={{
+                              width: 9,
+                              height: 9,
+                              marginTop: 6,
+                              borderRadius: 5,
+                              backgroundColor: theme.limeInk,
+                            }}
+                          />
+                        )}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
+            </ScrollView>
           </Pressable>
         </Pressable>
       </Modal>

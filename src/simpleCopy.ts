@@ -4,7 +4,8 @@ const en = {
   title: "Simple list",
   intro:
     "No need to fill the whole album. List only your duplicates, or only the stickers you still need.",
-  duplicates: "I only have duplicates",
+  entry: "Enter duplicates or missing stickers",
+  duplicates: "Duplicates",
   missing: "I only need these",
   full: "Full album",
   duplicatesHelp:
@@ -43,7 +44,8 @@ const el: SimpleStrings = {
   title: "Απλή λίστα",
   intro:
     "Δεν χρειάζεται να συμπληρώσεις όλο το άλμπουμ. Καταχώρησε μόνο τα διπλά σου ή μόνο όσα σου λείπουν.",
-  duplicates: "Έχω μόνο διπλά",
+  entry: "Καταχώρηση διπλών ή ελλείψεων",
+  duplicates: "Διπλά",
   missing: "Μου λείπουν μόνο αυτά",
   full: "Πλήρες άλμπουμ",
   duplicatesHelp:

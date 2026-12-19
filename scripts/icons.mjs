@@ -10,11 +10,11 @@ const svg = (size, inset) =>
 
 const jobs = [
   ["assets/favicon.png", 512, 0, null],
-  ["public/tradio-192.png", 192, 0, null],
-  ["public/tradio-512.png", 512, 0, null],
+  ["public/tradio-192.png", 192, 8, "#17102b"],
+  ["public/tradio-512.png", 512, 8, "#17102b"],
   // 220 / (220 + 2 * 50) ≈ 69 %, inside the maskable safe circle.
-  ["public/tradio-maskable-192.png", 192, 50, "#100f20"],
-  ["public/tradio-maskable-512.png", 512, 50, "#100f20"],
+  ["public/tradio-maskable-192.png", 192, 50, "#17102b"],
+  ["public/tradio-maskable-512.png", 512, 50, "#17102b"],
 ];
 
 const browser = await chromium.launch();

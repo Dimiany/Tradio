@@ -497,30 +497,7 @@ function Dashboard({ owner }: { owner?: string }) {
           </Text>
           {active && (tab === "home" || tab === "albums") && (
             <View style={[s.row, { gap: 8 }]}>
-              {width >= 520 && (
-                <Button
-                  icon="duplicates"
-                  hint={
-                    mode === "full"
-                      ? simpleCopy[lang].duplicates
-                      : simpleCopy[lang].edit
-                  }
-                  label={
-                    width < 520
-                      ? lang === "el"
-                        ? "Διπλά"
-                        : "Duplicates"
-                      : mode === "full"
-                        ? simpleCopy[lang].duplicates
-                        : simpleCopy[lang].edit
-                  }
-                  action={() => {
-                    setSimpleOpen(true);
-                    go("albums");
-                  }}
-                />
-              )}
-              <Button icon="plus" active label={t.pack} action={add} />
+              <Button active label={t.pack} action={add} />
             </View>
           )}
         </View>

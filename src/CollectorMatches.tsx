@@ -1,3 +1,4 @@
+import { quickMatches } from "./quickMatches";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import {
@@ -165,10 +166,7 @@ export function CollectorMatches({
     });
   }
 
-  // Keep the authenticated RPC ranking, excluding offers that fill no gaps.
-  const results = quick
-    ? list?.matches.filter((match) => match.receive.length > 0).slice(0, 3)
-    : list?.matches;
+  const results = quick && list ? quickMatches(list.matches) : list?.matches;
   return (
     <View style={s.card}>
       <Text style={s.section}>
@@ -260,9 +258,9 @@ export function CollectorMatches({
                   )}
                 </>
               )}
-              {list.canEnable && list.fresh && (
+              {list.canEnable && list.fresh && (!quick || !results?.length) && (
                 <Text style={s.muted}>
-                  {results?.length ? (quick ? null : m.distance) : t.noMatch}
+                  {results?.length ? m.distance : t.noMatch}
                 </Text>
               )}
               {!busy &&
@@ -273,7 +271,12 @@ export function CollectorMatches({
                     <View key={match.id} style={{ gap: 6 }}>
                       <View style={[s.between, { flexWrap: "wrap" }]}>
                         <Text style={s.strong}>
-                          {current.alias} · {t.pairs} {current.pairs} ·{" "}
+                          {current.alias} ·{" "}
+                          {!quick && (
+                            <>
+                              {t.pairs} {current.pairs} ·{" "}
+                            </>
+                          )}
                           {m.bands[current.band]}
                         </Text>
                         <Button
@@ -284,8 +287,8 @@ export function CollectorMatches({
                       </View>
                       {quick && !expanded ? (
                         <Text style={s.text}>
-                          {t.receive} {current.receive.length} · {t.give}{" "}
-                          {current.give.length}
+                          {t.receive} {current.pairs} · {t.give}{" "}
+                          {current.give.length ? current.pairs : 0}
                         </Text>
                       ) : (
                         (["give", "receive"] as const).map((side) => {

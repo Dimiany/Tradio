@@ -247,6 +247,7 @@ export function AlbumView({
             if (!busy) void adjust([code], 1);
           }}
           style={(state) => [
+            { flexGrow: 1 },
             state.pressed && { opacity: 0.7 },
             focusRing(state) as object,
           ]}
@@ -265,6 +266,7 @@ export function AlbumView({
             }
             spare={n > 1 ? n - 1 : 0}
             style={{
+              flexGrow: 1,
               minHeight: 104,
               padding: 8,
               paddingRight: n ? 30 : 8,
@@ -413,7 +415,7 @@ export function AlbumView({
     return (
       <View
         key={variant.code}
-        style={{ flexGrow: 1, flexBasis: 140, minWidth: 128 }}
+        style={{ flexGrow: 1, flexBasis: 120, minWidth: 110 }}
       >
         <Pressable
           accessibilityRole="button"
@@ -423,7 +425,8 @@ export function AlbumView({
           }}
           style={(press) => [
             {
-              minHeight: 84,
+              flexGrow: 1,
+              minHeight: 116,
               borderRadius: radius.slot,
               borderWidth: 1.5,
               borderStyle: n ? "solid" : "dashed",
@@ -442,6 +445,7 @@ export function AlbumView({
               paddingHorizontal: 8,
               paddingVertical: 5,
               paddingRight: n ? 34 : 8,
+              minHeight: 58,
               flexDirection: "row",
               alignItems: "center",
               gap: 6,
@@ -765,32 +769,9 @@ export function AlbumView({
       {!exact && /[,;]|\d\s*-\s*\d/.test(query) && (
         <Text style={s.muted}>{a.bulk}</Text>
       )}
-      <View style={[s.row, { gap: 8 }]}>
-        <ShareListButton
-          album={album}
-          stock={stock}
-          lang={lang}
-          t={t}
-          mode={mode}
-          missingCodes={missingCodes}
-        />
-        {openSimple && viewportWidth >= 520 && (
-          <Button
-            icon="duplicates"
-            hint={mode === "full" ? c.duplicates : c.edit}
-            label={
-              viewportWidth >= 520
-                ? mode === "full"
-                  ? c.duplicates
-                  : c.edit
-                : lang === "el"
-                  ? "Διπλά"
-                  : "Duplicates"
-            }
-            action={() => openSimple()}
-          />
-        )}
-      </View>
+      {openSimple && mode === "full" && (
+        <Button icon="duplicates" label={c.entry} action={() => openSimple()} />
+      )}
       {mode !== "full" && (
         <View style={{ gap: 8 }}>
           <Text accessibilityLiveRegion="polite" style={s.muted}>
@@ -1001,6 +982,14 @@ export function AlbumView({
           )}
         </View>
       )}
+      <ShareListButton
+        album={album}
+        stock={stock}
+        lang={lang}
+        t={t}
+        mode={mode}
+        missingCodes={missingCodes}
+      />
     </View>
   );
 }
