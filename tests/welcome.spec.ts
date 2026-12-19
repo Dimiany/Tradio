@@ -1,5 +1,32 @@
 import { test, expect, type Page } from "@playwright/test";
 
+test("language switch keeps the route and updates the public address", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?from=test#login");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true }).first();
+  await button("English").click();
+  await expect(page).toHaveURL("/en/?from=test#login");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://tradio.gr/en/",
+  );
+  await expect(page).toHaveTitle(/Sticker and card swaps/);
+  await page.reload();
+  await button("Ελληνικά").click();
+  await expect(page).toHaveURL("/?from=test#login");
+  await expect(page.locator("html")).toHaveAttribute("lang", "el");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://tradio.gr/",
+  );
+  await page.goto("/en/");
+  await expect(button("Ελληνικά")).toBeVisible();
+});
+
 // Guest builds show the app to signed-out visitors, but #login and #signup
 // still open the account screens, so the routes are testable without accounts.
 

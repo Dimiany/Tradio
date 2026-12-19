@@ -1,3 +1,4 @@
+import { syncLanguageAddress } from "./languageAddress";
 import { homeAlbums } from "./catalogue";
 import { syncFollows } from "./albumFollows";
 import { activeAlbum, defaultFollowed } from "./followed";
@@ -142,6 +143,9 @@ function Dashboard({ owner }: { owner?: string }) {
     {},
   );
   const { lang } = prefs;
+  useEffect(() => {
+    if (ready) return syncLanguageAddress(lang);
+  }, [ready, lang]);
   const t = copy[lang];
   const followed = prefs.followed ?? defaultFollowed(library ?? {});
   const active = activeAlbum(followed, prefs.album);
@@ -266,9 +270,12 @@ function Dashboard({ owner }: { owner?: string }) {
     ])
       .then(([preferences, profile]) => {
         setCloud(profile);
-        setPrefs(
-          profile ? { ...preferences, lang: profile.language } : preferences,
-        );
+        // Public links specify a language. Signed-in users keep their account preference.
+        const lang =
+          !owner && typeof document !== "undefined"
+            ? deviceLanguage()
+            : (profile?.language ?? preferences.lang);
+        setPrefs({ ...preferences, lang });
       })
       .catch(() => setPrefsError(true))
       .finally(() => setReady(true));

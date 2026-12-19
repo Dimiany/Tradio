@@ -176,7 +176,7 @@ test("terms and privacy are readable without an account", async ({ page }) => {
   await expect(page.getByText(/Ένας λογαριασμός ανά άτομο/)).toBeHidden();
 });
 
-test("the landing address sets the default language and a saved choice wins", async ({
+test("the landing address takes precedence over a previous language choice", async ({
   page,
 }) => {
   const home = page.getByRole("button", { name: /^(Home|Αρχική)$/ }).first();
@@ -190,8 +190,24 @@ test("the landing address sets the default language and a saved choice wins", as
     .getByRole("button", { name: "Ελληνικά", exact: true })
     .first()
     .click();
-  await page.goto("/en/");
+  await expect(page).toHaveURL("/");
   await expect(home).toHaveAccessibleName("Αρχική");
+  await page.goto("/en/");
+  await expect(home).toHaveAccessibleName("Home");
+  await page
+    .getByRole("button", { name: "Trades", exact: true })
+    .first()
+    .click();
+  await page
+    .getByRole("button", { name: "Ελληνικά", exact: true })
+    .first()
+    .click();
+  await expect(page).toHaveURL("/#trades");
+  await page.goBack();
+  await expect(page).toHaveURL("/");
+  await expect(home).toHaveAccessibleName("Αρχική");
+  await page.goForward();
+  await expect(page).toHaveURL("/#trades");
 });
 
 test("Greek tab labels stay on one line and every control is 44 px at 320", async ({
