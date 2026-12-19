@@ -226,7 +226,9 @@ export function completionPercent(
  * Printed codes: Rare is S233-S252, confirmed on a physical S250
  * (T.J. Shorts, "Rare Toon Stars Extra Sticker", album checked 2026-12-19;
  * base 249 Facundo Campazzo, 250 T.J. Shorts). Super-Rare SR233-SR252 is
- * from the community checklist and is not yet physically confirmed.
+ * confirmed by physical listings/photos of SR236 Jordan Nwora, SR244
+ * Jaylen Hoard and SR250. Rare material is orange/red glitter, Super-Rare
+ * is purple; the UI accents mirror that (burnt-orange vs deep purple).
  * Internal codes stay 469-488 (Rare) and 489-508 (Super-Rare) so saved
  * stock, trades and the database keep working; only display/search/share
  * use the printed S/SR codes. See catalogue/sources/.

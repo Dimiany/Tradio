@@ -18,12 +18,15 @@ Checked 2026-12-19 against the owner's physical album and stickers.
   printed codes are S233-S252, tied to the base Toon Star number.
 - Base 249 is Facundo Campazzo and base 250 is T.J. Shorts.
 
-## Community source, not yet physically confirmed
+## Super-Rare prefix and materials (web listings/photos)
 
-- Super-Rare printed codes SR233-SR252 come from the community checklist
-  (stickeristas.gr). No physical Super-Rare back has been seen yet, so
-  the SR prefix stays labelled unconfirmed until one is checked.
-- Toon Star names 233-252 come from the same community checklist, in
+- Super-Rare printed codes SR233-SR252 are confirmed by physical
+  listings/photos: SR236 Jordan Nwora, SR244 Jaylen Hoard and SR250.
+- Appearance: Rare S variants have an orange/red glitter background;
+  Super-Rare SR variants have a purple background/material. The UI uses
+  a burnt-orange Rare accent and a deep purple Super-Rare accent.
+- Toon Star names 233-252 come from the community checklist
+  (stickeristas.gr), in
   album team order; 249/250 are confirmed above. 238 Kevin Punter is
   inferred from the Extra listing (the base slot was unnamed there).
 

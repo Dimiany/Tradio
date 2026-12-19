@@ -29,7 +29,7 @@ const { loadCatalogue } = load("./catalogue.ts", import.meta.url);
 const albums = loadCatalogue().filter((a) => a.status !== "demo");
 
 // Euroleague 2026-27 Extra variants print as S233-S252 (Rare, physically
-// confirmed on S250) and SR233-SR252 (Super-Rare, community checklist);
+// confirmed on S250) and SR233-SR252 (Super-Rare, listings SR236/SR244/SR250);
 // internal catalogue codes 469-508 never show to collectors.
 function displayCode(album, code) {
   if (album.id !== "euroleague-2026-27") return code;

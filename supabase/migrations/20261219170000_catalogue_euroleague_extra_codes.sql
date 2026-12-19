@@ -2,8 +2,8 @@
 -- Internal codes are unchanged: 469-488 Rare, 489-508 Super-Rare.
 -- Printed codes shown to collectors are S233-S252 (Rare, physically
 -- confirmed on S250 T.J. Shorts, album checked 2026-12-19) and
--- SR233-SR252 (Super-Rare, community checklist, not yet physically
--- confirmed). Names: community checklist (stickeristas.gr), with
+-- SR233-SR252 (Super-Rare, confirmed by physical listings SR236/SR244/
+-- SR250). Names: community checklist (stickeristas.gr), with
 -- 249 Facundo Campazzo and 250 T.J. Shorts confirmed from the physical
 -- album; 238 Kevin Punter inferred from the Extra listing.
 -- File only: apply to staging, then production, with owner approval

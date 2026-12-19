@@ -333,7 +333,7 @@ export function AlbumView({
   );
 
   // One collector row per Toon Star: the regular sticker, then its Rare
-  // (burnt-orange) and Super-Rare (deep navy foil) Extra slots with the
+  // (burnt-orange/red glitter) and Super-Rare (deep purple) Extra slots
   // printed S/SR codes, odds and ownership state as text, not colour alone.
   const variantChip = (group: ToonStarGroup, variant: ExtraVariant) => {
     const n = stock[variant.code] ?? 0;
@@ -357,12 +357,12 @@ export function AlbumView({
               borderRadius: radius.slot,
               borderWidth: rare ? 1.5 : 1,
               borderStyle: n ? "solid" : "dashed",
-              borderColor: rare ? paper.orangeBright : theme.surfaceStrong,
+              borderColor: rare ? paper.orangeBright : "#4b2a6b",
               backgroundColor: rare
                 ? n
                   ? "#fdf1e7"
                   : paper.bright
-                : theme.surfaceStrong,
+                : "#3d2358",
               padding: 8,
               paddingRight: n ? 30 : 8,
               gap: 2,
@@ -393,8 +393,8 @@ export function AlbumView({
               style={{
                 fontSize: 11,
                 fontWeight: "800",
-                color: rare ? paper.bright : theme.onGold,
-                backgroundColor: rare ? paper.orangeBright : theme.ctaMid,
+                color: paper.bright,
+                backgroundColor: rare ? paper.orangeBright : "#6d4a9e",
                 borderRadius: 4,
                 paddingHorizontal: 5,
                 paddingVertical: 1,
