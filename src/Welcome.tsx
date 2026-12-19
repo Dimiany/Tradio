@@ -987,24 +987,11 @@ function FormPane({
   );
 }
 
-function Features({ t, row }: { t: Strings; row: boolean }) {
+function Features({ t, wide = false }: { t: Strings; wide?: boolean }) {
   const points: [Glyph, string, string][] = [
     ["trades", t.welcomeAlbumsTitle, t.welcomeAlbums],
     ["chat", t.welcomeChatTitle, t.welcomeChat],
   ];
-  const number = (i: number) => (
-    <Text
-      {...hidden}
-      style={{
-        color: welcome.accent,
-        fontSize: 13,
-        fontWeight: "800",
-        letterSpacing: 2,
-      }}
-    >
-      {`0${i + 1}`}
-    </Text>
-  );
   const iconBox = (icon: Glyph) => (
     <View
       style={{
@@ -1021,11 +1008,30 @@ function Features({ t, row }: { t: Strings; row: boolean }) {
       <Icon name={icon} color={welcome.accent} size={19} />
     </View>
   );
-  // Phones: one glass panel with a short row per point.
-  if (!row)
-    return (
+  return (
+    <View
+      style={{
+        width: "100%",
+        maxWidth: 820,
+        alignSelf: "center",
+        gap: wide ? 22 : 14,
+      }}
+    >
+      <Text
+        accessibilityRole="header"
+        style={[
+          s.section,
+          { color: cream },
+          wide && { fontSize: 30, fontWeight: "800", textAlign: "center" },
+        ]}
+      >
+        {t.welcomeFeatures}
+      </Text>
       <View
-        style={[glass, { borderRadius: radius.sheet, paddingHorizontal: 16 }]}
+        style={[
+          glass,
+          { borderRadius: radius.sheet, paddingHorizontal: wide ? 26 : 16 },
+        ]}
       >
         {points.map(([icon, title, text], i) => (
           <View
@@ -1040,53 +1046,29 @@ function Features({ t, row }: { t: Strings; row: boolean }) {
           >
             {iconBox(icon)}
             <View style={{ flex: 1, gap: 3 }}>
-              {number(i)}
               <Text
                 accessibilityRole="header"
-                style={{ color: cream, fontSize: 15.5, fontWeight: "800" }}
+                style={{
+                  color: cream,
+                  fontSize: wide ? 18 : 15.5,
+                  fontWeight: "800",
+                }}
               >
                 {title}
               </Text>
-              <Text style={{ color: secondary, fontSize: 14, lineHeight: 20 }}>
+              <Text
+                style={{
+                  color: secondary,
+                  fontSize: wide ? 16 : 14,
+                  lineHeight: wide ? 24 : 20,
+                }}
+              >
                 {text}
               </Text>
             </View>
           </View>
         ))}
       </View>
-    );
-  return (
-    <View style={{ gap: 18, flexDirection: "row", alignItems: "flex-start" }}>
-      {points.map(([icon, title, text], i) => (
-        <View
-          key={title}
-          style={[
-            glass,
-            {
-              flex: i ? 1 : 1.25,
-              borderRadius: radius.sheet,
-              padding: 24,
-              gap: 8,
-              marginTop: i ? 28 : 0,
-              transform: [{ rotate: i ? "0.6deg" : "-0.6deg" }],
-            },
-          ]}
-        >
-          <View style={[s.between, { flexWrap: "nowrap" }]}>
-            {iconBox(icon)}
-            {number(i)}
-          </View>
-          <Text
-            accessibilityRole="header"
-            style={{ color: cream, fontSize: 17, fontWeight: "800" }}
-          >
-            {title}
-          </Text>
-          <Text style={{ color: secondary, fontSize: 14.5, lineHeight: 21 }}>
-            {text}
-          </Text>
-        </View>
-      ))}
     </View>
   );
 }
@@ -2224,7 +2206,7 @@ export function Welcome({
             <Spares lang={lang} t={t} wide start={start} />
           </View>
           <View style={{ paddingHorizontal: pad, paddingBottom: 72 }}>
-            <Features t={t} row />
+            <Features t={t} wide />
           </View>
           <View
             style={{ paddingHorizontal: pad, paddingBottom: 72 }}
@@ -2373,11 +2355,8 @@ export function Welcome({
               still={still}
             />
           </View>
-          <View style={{ paddingHorizontal: pad, paddingTop: 32, gap: 14 }}>
-            <Text style={[s.section, { color: cream }]}>
-              {t.welcomeFeatures}
-            </Text>
-            <Features t={t} row={false} />
+          <View style={{ paddingHorizontal: pad, paddingTop: 32 }}>
+            <Features t={t} />
           </View>
           <View style={{ paddingHorizontal: pad, paddingTop: 32 }}>
             <About t={t} wide={false} />

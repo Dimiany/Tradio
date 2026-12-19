@@ -271,20 +271,50 @@ test("the spares retry button is a 44px target", async ({ page }) => {
   expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });
 
-for (const [lang, absent, kept] of [
-  ["en", "Collectors who fit", "Agree by chat"],
-  ["el", "Συλλέκτες που ταιριάζουν", "Συμφωνία με μηνύματα"],
+for (const [lang, absent, entry, chat] of [
+  ["en", "Collectors who fit", "Easy entry", "Direct messaging"],
+  ["el", "Συλλέκτες που ταιριάζουν", "Εύκολη καταχώρηση", "Άμεση επικοινωνία"],
 ] as const) {
   for (const width of [320, 360, 390, 1280]) {
-    test(`welcome page has no matches card (${lang}, ${width}px)`, async ({
+    test(`welcome features have unnumbered titles (${lang}, ${width}px)`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto(`${lang === "en" ? "/en" : ""}/#login`);
+      const publicBuild = process.env.LOCAL_ACCOUNTS_TEST === "1";
+      await page.goto(
+        `${lang === "en" ? "/en" : ""}/${publicBuild ? "" : "#login"}`,
+      );
       await page.waitForLoadState("networkidle");
       await expect(page.getByText(absent)).toHaveCount(0);
-      if (kept && width >= 1000)
-        await expect(page.getByText(kept).first()).toBeAttached();
+      if (publicBuild || width >= 1000) {
+        const first = page.getByRole("heading", { name: entry, exact: true });
+        const second = page.getByRole("heading", { name: chat, exact: true });
+        await expect(first).toBeVisible();
+        await expect(second).toBeVisible();
+        expect((await second.boundingBox())!.y).toBeGreaterThan(
+          (await first.boundingBox())!.y,
+        );
+        await expect(page.getByText(/^(01|02)$/)).toHaveCount(0);
+        const previews = page.getByLabel(
+          lang === "el"
+            ? "Οθόνες από την εφαρμογή Tradio"
+            : "Screens from the Tradio app",
+          { exact: true },
+        );
+        await previews.scrollIntoViewIfNeeded();
+        // React Native Web gives both the wrapper and its image the img role.
+        const images = previews.locator("img");
+        await expect(images).toHaveCount(3);
+        for (const [i, screen] of ["home", "album", "pack"].entries()) {
+          const image = images.nth(i);
+          await expect(image).toHaveAttribute(
+            "src",
+            new RegExp("app-" + screen + "-" + lang + "[.]"),
+          );
+          await expect(image).toHaveAttribute("alt", /.+/);
+          await image.evaluate((img: HTMLImageElement) => img.decode());
+        }
+      }
       const scroll = await page.evaluate(
         () => document.documentElement.scrollWidth,
       );
