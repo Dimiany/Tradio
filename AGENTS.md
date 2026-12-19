@@ -19,6 +19,10 @@ Read [the implementation plan](IMPLEMENTATION_PLAN.md) for the architecture and 
 - Use server transactions, ordered locks and idempotency keys. Exercise competing acceptances, retries, expiry and cancellation. Check total copies per code before and after settlement.
 - Test unauthorized calls with a third account, including realtime topics. Reconcile from authoritative state after dropped events. Isolate caches by account and clear them on logout.
 
+## Visual design
+
+Codex owns the graphics and the visual design since 19 December 2026; Claude owns the technical work. Read [the design guide](docs/design-guide.md) before any visual change: designs in Figma first, owner approval, original artwork only, accessibility rules and the two-PR hand-off for screens that need new behaviour.
+
 ## Product and data boundaries
 
 - Keep display branding independent from package names and album metadata. Use original artwork and synthetic fixtures. Record provenance before adding real catalogue data.
