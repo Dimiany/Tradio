@@ -87,10 +87,10 @@ function escape(text) {
 }
 
 const styles = `<style>
-body{background:#0a1424;color:#fff;font:1.15rem/1.5 system-ui;margin:0;overflow-wrap:anywhere}
+body{background:#17102b;color:#fff;font:1.15rem/1.5 system-ui;margin:0;overflow-wrap:anywhere}
 header{border-bottom:1px solid rgba(255,255,255,.12);padding:1rem 5%;font-size:1.6rem;font-weight:bold}
 main{margin:2rem auto;padding:0 1rem;max-width:42rem}
-p,li,td{color:#a9b6cc}a{color:#fff;font-weight:bold}
+p,li,td{color:#c9c4d2}a{color:#fff;font-weight:bold}
 a:focus-visible{outline:3px solid white;outline-offset:3px}
 li{margin-block:.5rem}
 table{width:100%;border-collapse:collapse;text-align:left;font-size:1rem}

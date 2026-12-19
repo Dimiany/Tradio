@@ -38,7 +38,7 @@ function contrast(a: string, b: string) {
 }
 // Dual ring: deep orange outline plus a white outer shadow, so at least one
 // of the two clears 3:1 against whatever surface surrounds the control
-// (navy frame or paper sheet).
+// (purple frame or paper sheet).
 function expectVisibleRing(r: Awaited<ReturnType<typeof ring>>) {
   expect(r.style).toBe("solid");
   expect(r.width).toBeGreaterThanOrEqual(2);
@@ -53,7 +53,7 @@ function expectVisibleRing(r: Awaited<ReturnType<typeof ring>>) {
   ).toBeGreaterThanOrEqual(3);
 }
 
-test("the gold CTA and a white button show a focus ring on Tab", async ({
+test("the violet CTA and a white button show a focus ring on Tab", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });

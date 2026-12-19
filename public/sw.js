@@ -6,8 +6,8 @@ const shell = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tradio · Offline</title>
 <style>
-body{background:#0a1424;color:#fff;font:1.15rem/1.5 system-ui;margin:0}
-header{background:#0a1424;color:#fff;border-bottom:1px solid rgba(255,255,255,.12);padding:1rem 5%;font-size:1.6rem;font-weight:bold}
+body{background:#17102b;color:#fff;font:1.15rem/1.5 system-ui;margin:0}
+header{background:#17102b;color:#fff;border-bottom:1px solid rgba(255,255,255,.12);padding:1rem 5%;font-size:1.6rem;font-weight:bold}
 main{margin:12vh auto;padding:1rem;max-width:28rem}
 p{color:#a9b6cc}a{color:#fff;font-weight:bold}
 </style>

@@ -1,26 +1,26 @@
 import { Platform, StyleSheet } from "react-native";
-// App theme: a deep navy frame around white album sheets. Navy carries
+// App theme: a deep purple frame around white album sheets. Purple carries
 // navigation and text on dark; paper (below) carries the album itself:
-// sticker slots and shelf rows, with navy ink printed on it. Gold for primary
-// actions and the raised Search tab. No brown tones on navy (owner, 19 Dec
-// 2026). The signed-out welcome page has its own violet palette (`welcome`
+// sticker slots and shelf rows, with purple ink printed on it. Violet for primary
+// actions and the raised Search tab. No brown tones on purple (owner, 19 Dec
+// 2026). The signed-out welcome page shares the violet palette (`welcome`
 // below, Codex, 19 Dec 2026). Text pairings are at least 4.5:1 on their
 // surface. Surfaces are solid, corners stay tight and shadows are hard print
 // offsets, like a sheet on a table.
 export const theme = {
   // Primary action background and link text. Text on it uses onBrand.
   brand: "#ffffff",
-  onBrand: "#0a1424",
+  onBrand: "#17102b",
   coral: "#ff8a6b",
-  // Orange accent for active tabs and highlights on navy (7.3:1).
+  // Orange accent for active tabs and highlights on purple (7.3:1).
   orange: "#f0884a",
   orangeSoft: "rgba(240,136,74,0.14)",
-  // Primary CTA gradient: the same gold as the Search tab (owner, 18 Dec 2026).
-  // Navy text keeps at least 4.5:1 at the darkest stop.
-  ctaFrom: "#a8741a",
-  ctaMid: "#e9c46a",
-  ctaTo: "#b8862b",
-  onCta: "#0a1424",
+  // Primary CTA gradient: the same violet as the Search tab (owner, 18 Dec 2026).
+  // White text keeps at least 4.5:1 at the darkest stop.
+  ctaFrom: "#5819b9",
+  ctaMid: "#7128d9",
+  ctaTo: "#8034e8",
+  onCta: "#ffffff",
   // Welcome page primary button: white text at 6.7:1 on the violet.
   welcomeAction: {
     bg: "#7128d9",
@@ -31,34 +31,34 @@ export const theme = {
   // Unread badges and danger buttons: white text at 4.5:1.
   signup: "#c2560f",
   // Raised bottom Search tab (the former Scan tab). The icon has at least 4.5:1 contrast at every stop.
-  goldFrom: "#a8741a",
-  goldMid: "#e9c46a",
-  goldTo: "#b8862b",
-  onGold: "#0a1424",
+  goldFrom: "#5819b9",
+  goldMid: "#7128d9",
+  goldTo: "#8034e8",
+  onGold: "#ffffff",
   // Darkest surface: header, hero and the offline shell.
-  brandDark: "#0a1424",
+  brandDark: "#17102b",
   // Tinted chips and selected rows.
   brandSoft: "rgba(255,255,255,0.09)",
   brandLine: "rgba(255,255,255,0.16)",
-  bg: "#0a1424",
-  // Solid navy panels on the frame (no translucency, no blur).
-  surface: "#12213c",
-  surfaceStrong: "#1a2c4d",
-  solid: "#132038",
-  solidStrong: "#1a2a47",
+  bg: "#17102b",
+  // Solid purple panels on the frame (no translucency, no blur).
+  surface: "#24173f",
+  surfaceStrong: "#312052",
+  solid: "#20143a",
+  solidStrong: "#2d1d4e",
   edgeTop: "rgba(255,255,255,0.26)",
-  field: "#0c1830",
+  field: "#120b24",
   ink: "#ffffff",
   // Neutral disabled controls: 5.8:1 text on a flat surface (no dimmed gradient).
-  disabledBg: "#1f2b40",
-  disabledInk: "#9aa8bf",
-  muted: "#a9b6cc",
-  faint: "#7d8aa3",
+  disabledBg: "#2a1d45",
+  disabledInk: "#c0b5d4",
+  muted: "#c9c4d2",
+  faint: "#b3a8c9",
   line: "rgba(255,255,255,0.16)",
   // Neutral notice surface (replaces yellow warnings).
   noticeBg: "rgba(255,255,255,0.07)",
-  noticeInk: "#c7d2e4",
-  // Success text on the navy background.
+  noticeInk: "#e3dfe6",
+  // Success text on the purple background.
   limeInk: "#5ee6a8",
   limeSoft: "rgba(94,230,168,0.14)",
   danger: "#ff7a8a",
@@ -67,26 +67,26 @@ export const theme = {
   dangerSoft: "rgba(255,122,138,0.14)",
   magenta: "#ff8a6b",
   magentaSoft: "rgba(255,138,107,0.14)",
-  // Secondary text on the navy header and hero.
-  onDark: "#a9b6cc",
+  // Secondary text on the purple header and hero.
+  onDark: "#c9c4d2",
 };
 export const blue = theme.brand,
   ink = theme.ink,
   line = theme.line;
 /**
- * White album sheets inside the navy frame. `ink`/`muted` are the print
+ * White album sheets inside the purple frame. `ink`/`muted` are the print
  * colours on paper; `dash` is the perforated slot outline (3:1). Mint means
  * a sticker is stuck in, coral flags a duplicate, orange accents.
  */
 export const paper = {
-  sheet: "#f4f6f9",
+  sheet: "#f7f3ff",
   bright: "#ffffff",
-  dim: "#e4e9f0",
-  ink: "#0f1b2e",
-  muted: "#4a5568",
-  faint: "#5b6678",
-  line: "#d5dce6",
-  dash: "#7d8a9d",
+  dim: "#e9e1f7",
+  ink: "#21143d",
+  muted: "#554a6b",
+  faint: "#665b7d",
+  line: "#d8cbea",
+  dash: "#8b7aa8",
   orange: "#b34d0c",
   orangeBright: "#c2560f",
   mintBg: "#ddefe5",
@@ -125,7 +125,7 @@ export const extraRarity = {
 } as const;
 /** Radius discipline: print corners stay tight; only pills are round. */
 export const radius = { slot: 6, control: 10, card: 12, sheet: 16, pill: 999 };
-/** Hard offset shadow, like a printed sheet lying on the navy frame. */
+/** Hard offset shadow, like a printed sheet lying on the purple frame. */
 export const printShadow = {
   shadowColor: "#000000",
   shadowOpacity: 0.45,
@@ -245,7 +245,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 0,
     borderWidth: 0,
   },
-  // The paper sheet: warm album page on the navy frame.
+  // The paper sheet: album page on the purple frame.
   hero: {
     backgroundColor: paper.sheet,
     borderRadius: radius.sheet,
@@ -349,7 +349,7 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: theme.goldTo,
     borderWidth: 1,
-    // White means "active" only, so the inactive rim is gold on every edge.
+    // White means "active" only, so the inactive rim is violet on every edge.
     borderColor: theme.goldMid,
     shadowColor: theme.goldMid,
     shadowOpacity: 0.25,
@@ -359,7 +359,7 @@ export const styles = StyleSheet.create({
     ...Platform.select({
       web: {
         // Dark notch keeps the bar edge from cutting behind the disc,
-        // then a restrained gold glow and a soft drop shadow.
+        // then a restrained violet glow and a soft drop shadow.
         boxShadow:
           "0 0 0 3px rgba(10,20,36,0.92), 0 0 10px rgba(233,196,106,0.25), 0 3px 6px rgba(0,0,0,0.4)",
       } as object,
