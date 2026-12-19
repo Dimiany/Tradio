@@ -1623,7 +1623,7 @@ function Spares({
               { fontSize: 13, lineHeight: 19, textAlign: "center" },
             ]}
           >
-            {t.sparesEmpty}
+            {t.sparesEmpty(albumTitle(current, lang))}
           </Text>
         ) : !shown.length ? (
           note(t.sparesNoMatch)
