@@ -411,26 +411,24 @@ test("simple duplicates-only and missing-only lists", async ({ page }) => {
     .getByRole("button", { name: "Καταχώρηση διπλών ή ελλείψεων", exact: true })
     .first()
     .click();
-  await expect(page.getByText("Απλή λίστα")).toBeVisible();
+  await expect(page.getByText("Καταχώρηση διπλών - ελλείψεων")).toBeVisible();
   await page.getByLabel("Κωδικοί διπλών").fill("MEX 2 x2, MEX 3");
-  await expect(page.getByText(/MEX 2 ·/)).toBeVisible();
-  await page.getByRole("button", { name: "Αποθήκευση απλής λίστας" }).click();
-  await expect(page.getByText("Η απλή λίστα αποθηκεύτηκε")).toBeVisible();
-  await page.getByRole("button", { name: "Κλείσιμο" }).click();
+  await expect(page.getByTestId("saved-code")).toHaveCount(0);
+  await page.getByRole("button", { name: "Προσθήκη" }).click();
+  await expect(page.getByText("Αποθηκεύτηκε")).toBeVisible();
+  await page.getByRole("button", { name: "Πίσω" }).click();
   await expect(
     page.getByText(/2 κωδικοί διπλών · 3 διπλά αντίτυπα/).first(),
   ).toBeVisible();
-  await expect(page.getByText(/468|%/).first())
-    .toBeHidden()
-    .catch(() => {});
+  await expect(page.getByTestId("current-album")).not.toContainText("%");
   await page
-    .getByRole("button", { name: "Επεξεργασία απλής λίστας" })
+    .getByRole("button", { name: "Καταχώρηση διπλών ή ελλείψεων" })
     .first()
     .click();
-  await page.getByRole("tab", { name: "Μου λείπουν μόνο αυτά" }).click();
+  await page.getByRole("tab", { name: "Ελλείψεις" }).click();
   await page.getByLabel("Κωδικοί που λείπουν").fill("MEX 2, MEX 3");
-  await page.getByRole("button", { name: "Αποθήκευση απλής λίστας" }).click();
-  await expect(page.getByText("Η απλή λίστα αποθηκεύτηκε")).toBeVisible();
+  await page.getByRole("button", { name: "Προσθήκη" }).click();
+  await expect(page.getByText("Αποθηκεύτηκε")).toBeVisible();
   await page.reload();
   await expect(page.getByText(/2 κωδικοί που λείπουν/).first()).toBeVisible();
   expect(

@@ -89,7 +89,7 @@ export function AlbumView({
   busy: boolean;
   mode?: CollectionMode;
   missingCodes?: readonly string[];
-  openSimple?: (initial?: CollectionMode) => void;
+  openSimple?: () => void;
 }) {
   const c = simpleCopy[lang];
   const needed = new Set(missingCodes);
@@ -740,21 +740,8 @@ export function AlbumView({
       {!exact && /[,;]|\d\s*-\s*\d/.test(query) && (
         <Text style={s.muted}>{a.bulk}</Text>
       )}
-      {openSimple && mode === "full" && (
-        <Button icon="duplicates" label={c.entry} action={() => openSimple()} />
-      )}
-      {mode !== "full" && (
-        <View style={{ gap: 8 }}>
-          <Text accessibilityLiveRegion="polite" style={s.muted}>
-            {mode === "duplicates" ? c.duplicatesHelp : c.missingHelp}
-          </Text>
-          {openSimple && (
-            <View style={[s.row, { gap: 8 }]}>
-              <Button label={c.edit} action={() => openSimple()} />
-              <Button label={c.switchFull} action={() => openSimple("full")} />
-            </View>
-          )}
-        </View>
+      {openSimple && (
+        <Button icon="duplicates" label={c.entry} action={openSimple} />
       )}
       {/* Index tabs on the album sheet: the open tab is paper, the rest navy. */}
       <View

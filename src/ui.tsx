@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import { useId } from "react";
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { styles as s, blue, ink, theme } from "./styles";
@@ -91,7 +91,17 @@ export function BackButton({
           paddingHorizontal: 10,
           gap: 6,
           alignSelf: "flex-start",
-          borderRadius: 10,
+          borderRadius: 24,
+          borderWidth: 1,
+          borderColor: "rgba(224,210,255,.35)",
+          backgroundColor: "rgba(117,87,172,.3)",
+          ...(Platform.OS === "web" && {
+            backdropFilter: "blur(18px) saturate(155%)",
+            WebkitBackdropFilter: "blur(18px) saturate(155%)",
+            backgroundImage:
+              "linear-gradient(145deg,#ffffff21,#ffffff03 56%,#bc9fff14)",
+            boxShadow: "inset 0 1px 0 #ffffff35,0 3px 10px #0f042b22",
+          }),
         },
         // The keyboard ring comes from the shared :focus-visible rule, so a
         // mouse click or tap does not draw a box around the button.

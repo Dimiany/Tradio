@@ -18,7 +18,6 @@ import {
   completionLabel,
   summarizeAlbum,
   type Album,
-  type CollectionMode,
   type CollectionModes,
   type Library,
   type MissingLibrary,
@@ -38,7 +37,7 @@ type Props = {
   library: Library;
   modes?: CollectionModes;
   missing?: MissingLibrary;
-  openSimple?: (initial?: CollectionMode) => void;
+  openSimple?: () => void;
   select: (album: Album, filter?: Filter) => void;
 };
 
@@ -259,7 +258,7 @@ function OverviewCard({
           {openSimple && (
             <Button
               icon="duplicates"
-              label={mode === "full" ? c.entry : c.edit}
+              label={c.entry}
               action={() => openSimple()}
               colors={{
                 bg: paper.bright,

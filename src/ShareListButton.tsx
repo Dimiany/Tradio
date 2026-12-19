@@ -91,8 +91,8 @@ export function ShareListButton({
           mode === "full"
             ? t.shareList
             : lang === "el"
-              ? "Κοινοποίηση απλής λίστας"
-              : "Share simple list"
+              ? "Κοινοποίηση λίστας"
+              : "Share list"
         }
         action={() => void share()}
         colors={

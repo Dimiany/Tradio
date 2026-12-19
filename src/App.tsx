@@ -136,10 +136,7 @@ function Dashboard({ owner }: { owner?: string }) {
   const [prefsError, setPrefsError] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [choosing, choose] = useState(false);
-  const [simpleOpen, setSimpleOpen] = useState(false);
-  const [simpleInitial, setSimpleInitial] = useState<
-    "full" | "duplicates" | "missing" | undefined
-  >();
+  const simpleOpen = tab === "albums" && param === "entry";
   const [packets, setPackets] = useState<Partial<Record<Album["id"], string>>>(
     {},
   );
@@ -302,7 +299,6 @@ function Dashboard({ owner }: { owner?: string }) {
   }
   function navigate(next: Tab, value?: string) {
     choose(false);
-    setSimpleOpen(false);
     setFilter("all");
     go(next, value);
   }
@@ -481,6 +477,12 @@ function Dashboard({ owner }: { owner?: string }) {
       missing: { ...missing, [album.id]: [...nextMissing] },
     });
   }
+  function undoChange() {
+    if (undo)
+      void commitState(undo, false).then((ok) => {
+        if (ok) setUndone(true);
+      });
+  }
   function select(a: Album, f: Filter = "all") {
     if (a.id !== album.id) {
       forget();
@@ -494,11 +496,7 @@ function Dashboard({ owner }: { owner?: string }) {
     library,
     modes,
     missing,
-    openSimple: (initial?: "full" | "duplicates" | "missing") => {
-      setSimpleInitial(initial);
-      setSimpleOpen(true);
-      go("albums");
-    },
+    openSimple: () => navigate("albums", "entry"),
     album,
     t,
     lang,
@@ -579,23 +577,27 @@ function Dashboard({ owner }: { owner?: string }) {
           (tab === "chat" && param && (!owner || param === "requests"))) && (
           <BackButton lang={lang} action={returnToPrevious} />
         )}
-        <View style={[s.between, phoneAlbum && { flexWrap: "nowrap", gap: 6 }]}>
-          <Text
-            accessibilityRole="header"
-            style={[
-              s.title,
-              compact && { fontSize: 22 },
-              phoneAlbum && { fontSize: 18, flexShrink: 1 },
-            ]}
+        {!simpleOpen && (
+          <View
+            style={[s.between, phoneAlbum && { flexWrap: "nowrap", gap: 6 }]}
           >
-            {heading[tab]}
-          </Text>
-          {active && (tab === "home" || tab === "albums") && (
-            <View style={[s.row, { gap: 8 }]}>
-              <Button active label={t.pack} action={add} />
-            </View>
-          )}
-        </View>
+            <Text
+              accessibilityRole="header"
+              style={[
+                s.title,
+                compact && { fontSize: 22 },
+                phoneAlbum && { fontSize: 18, flexShrink: 1 },
+              ]}
+            >
+              {heading[tab]}
+            </Text>
+            {active && (tab === "home" || tab === "albums") && (
+              <View style={[s.row, { gap: 8 }]}>
+                <Button active label={t.pack} action={add} />
+              </View>
+            )}
+          </View>
+        )}
         {(prefsError || shelfError) && (
           <View style={s.card}>
             <Text accessibilityRole="alert" style={s.text}>
@@ -651,7 +653,7 @@ function Dashboard({ owner }: { owner?: string }) {
         {!active && (tab === "albums" || tab === "search") && (
           <Selector {...props} />
         )}
-        {((active && tab === "albums") ||
+        {((active && tab === "albums" && !simpleOpen) ||
           (tab === "trades" && owner && (!compact || !param))) && (
           <>
             <View
@@ -723,9 +725,10 @@ function Dashboard({ owner }: { owner?: string }) {
             lang={lang}
             t={t}
             busy={busy}
-            initialMode={simpleInitial}
             save={saveSimple}
-            close={() => setSimpleOpen(false)}
+            undo={undo ? undoChange : undefined}
+            undone={undone}
+            close={back}
           />
         )}
         {active && tab === "albums" && !simpleOpen && (
@@ -747,10 +750,7 @@ function Dashboard({ owner }: { owner?: string }) {
             adjust={adjust}
             mode={mode}
             missingCodes={missingCodes}
-            openSimple={(initial) => {
-              setSimpleInitial(initial);
-              setSimpleOpen(true);
-            }}
+            openSimple={props.openSimple}
           />
         )}
         {active && tab === "search" && (
@@ -785,11 +785,7 @@ function Dashboard({ owner }: { owner?: string }) {
             owner={owner}
             mode={mode}
             missingCodes={missingCodes}
-            openSimple={(initial) => {
-              setSimpleInitial(initial);
-              setSimpleOpen(true);
-              go("albums");
-            }}
+            openSimple={props.openSimple}
             findTrade={() => navigate("trades")}
           />
         )}
@@ -899,7 +895,7 @@ function Dashboard({ owner }: { owner?: string }) {
           </Text>
         </View>
       </ScrollView>
-      {(undo || undone) && (
+      {!simpleOpen && (undo || undone) && (
         <View
           style={{
             position: "absolute",
@@ -927,16 +923,7 @@ function Dashboard({ owner }: { owner?: string }) {
           >
             <Text style={s.strong}>{undone ? t.undone : t.changeSaved}</Text>
             {undo && (
-              <Button
-                link
-                label={t.undo}
-                disabled={busy}
-                action={() => {
-                  void commitState(undo, false).then((ok) => {
-                    if (ok) setUndone(true);
-                  });
-                }}
-              />
+              <Button link label={t.undo} disabled={busy} action={undoChange} />
             )}
           </View>
         </View>

@@ -66,7 +66,10 @@ export function useNavigation() {
   function back() {
     const parent: Route = {
       tab:
-        route.param && (route.tab === "chat" || route.tab === "trades")
+        route.param &&
+        (route.tab === "chat" ||
+          route.tab === "trades" ||
+          route.tab === "albums")
           ? route.tab
           : "home",
     };

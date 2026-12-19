@@ -62,7 +62,7 @@ export function SearchScreen({
   findTrade: () => void;
   mode?: CollectionMode;
   missingCodes?: readonly string[];
-  openSimple?: (initial?: CollectionMode) => void;
+  openSimple?: () => void;
 }) {
   const t = searchCopy[lang];
   const c = simpleCopy[lang];
@@ -302,7 +302,7 @@ export function SearchScreen({
           {openSimple && (
             <Button
               icon="duplicates"
-              label={mode === "full" ? c.entry : c.edit}
+              label={c.entry}
               action={() => openSimple()}
             />
           )}
