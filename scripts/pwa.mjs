@@ -10,8 +10,9 @@ for (const file of ["dist/index.html", "dist/en/index.html"]) {
   if (!html.includes(viewport)) throw Error("Missing Expo viewport");
   writeFileSync(
     file,
-    // viewport-fit=cover reports the notch and home bar as safe-area insets,
-    // which the layout already pads for, instead of iOS leaving bars blank.
+    // Use the default iOS status bar. A translucent bar can leave a strip
+    // below the standalone viewport (WebKit 313800). Keep viewport-fit=cover
+    // so the navigation still receives the home indicator inset.
     html
       .replace(
         viewport,
@@ -26,7 +27,6 @@ for (const file of ["dist/index.html", "dist/en/index.html"]) {
 <meta name="theme-color" content="#17102b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Tradio">
 <link rel="preload" href="/fonts/commissioner-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/commissioner-greek.woff2" as="font" type="font/woff2" crossorigin>

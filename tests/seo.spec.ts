@@ -34,6 +34,21 @@ const prefix = (lang: string) => (lang === "en" ? "en/" : "");
 test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 640 } });
 for (const lang of languages) {
   const base = "/" + prefix(lang);
+  test(`installed app uses the default iOS status bar at ${base}`, async ({
+    page,
+  }) => {
+    await page.goto(base);
+    await expect(
+      page.locator('meta[name="apple-mobile-web-app-capable"]'),
+    ).toHaveAttribute("content", "yes");
+    await expect(
+      page.locator('meta[name="apple-mobile-web-app-status-bar-style"]'),
+    ).toHaveCount(0);
+    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+      "content",
+      /viewport-fit=cover/,
+    );
+  });
   for (const path of paths) {
     test(`static HTML at ${base}${path}`, async ({ page }) => {
       const response = await page.goto(base + path);

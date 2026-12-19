@@ -213,6 +213,8 @@ test("a single-album shelf and an empty shelf survive reload in Greek", async ({
 
 for (const [width, height] of [
   [390, 844],
+  // 402 x 874 display with 62 points reserved above the app by iOS.
+  [402, 812],
   [320, 640],
 ] as const) {
   for (const el of [false, true]) {
