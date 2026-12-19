@@ -12,7 +12,7 @@ import { seasonLabel } from "./catalogue";
 
 type Sport = { sport: string; season: string };
 
-const navy = "#14224d";
+const navy = "#2a1a47";
 
 /** Regular polygon points around (x, y), first vertex at angle `turn` (degrees). */
 function polygon(x: number, y: number, r: number, turn: number, sides = 5) {

@@ -1,6 +1,12 @@
 // Runtime validation of trade and search responses, plus the pure rules the Trades
 // screen needs. No network or React here, so unit tests can import it.
-import { albums, type Album, type Stock } from "./domain";
+import {
+  albums,
+  needsCode,
+  type Album,
+  type CollectionMode,
+  type Stock,
+} from "./domain";
 
 const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 const states = [
@@ -74,6 +80,7 @@ export type CollectorCard = {
   reputation: Reputation;
   duplicates: { code: string; available: number }[];
   missing: string[];
+  mode?: CollectionMode;
 };
 export const reportReasons = [
   "no_show",
@@ -298,6 +305,10 @@ export function parseCard(album: Album, value: unknown): CollectorCard {
     reputation: parseReputation(c.reputation),
     duplicates,
     missing: codes(album, c.missing, set.size),
+    mode:
+      c.mode === "duplicates" || c.mode === "missing" || c.mode === "full"
+        ? c.mode
+        : "full",
   };
 }
 
@@ -370,17 +381,33 @@ export type Offer = {
  * Candidate lines for a proposal, in album order. My reserved copies are not known
  * on the device, so the server may still reject a line with PT409.
  */
-export function offer(album: Album, stock: Stock, card: CollectorCard): Offer {
-  const missing = new Set(card.missing);
+export function offer(
+  album: Album,
+  stock: Stock,
+  card: CollectorCard,
+  mode: CollectionMode = "full",
+  missingCodes: readonly string[] = [],
+): Offer {
   const theirs = new Map(card.duplicates.map((d) => [d.code, d.available]));
   const give: Offer["give"] = [];
   const receive: Offer["receive"] = [];
   for (const code of album.codes) {
     const mine = stock[code] ?? 0;
-    if (mine > 1 && missing.has(code))
+    if (
+      mode !== "missing" &&
+      mine > 1 &&
+      needsCode(
+        { stock: {}, mode: card.mode ?? "full", missing: card.missing },
+        code,
+      )
+    )
       give.push({ code, max: Math.min(mine - 1, maxUnits) });
     const available = theirs.get(code) ?? 0;
-    if (mine === 0 && available > 0)
+    if (
+      (card.mode ?? "full") !== "missing" &&
+      available > 0 &&
+      needsCode({ stock, mode, missing: missingCodes }, code)
+    )
       receive.push({ code, max: Math.min(available, maxUnits) });
   }
   return { give, receive };

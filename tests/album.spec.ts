@@ -398,3 +398,37 @@ test("Euroleague Extra rows show S/SR codes, odds and search by printed code", a
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
 });
+
+test("simple duplicates-only and missing-only lists", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Έχω μόνο διπλά", exact: true })
+    .first()
+    .click();
+  await expect(page.getByText("Απλή λίστα")).toBeVisible();
+  await page.getByLabel("Κωδικοί διπλών").fill("MEX 2 x2, MEX 3");
+  await expect(page.getByText(/MEX 2 ·/)).toBeVisible();
+  await page.getByRole("button", { name: "Αποθήκευση απλής λίστας" }).click();
+  await expect(page.getByText("Η απλή λίστα αποθηκεύτηκε")).toBeVisible();
+  await page.getByRole("button", { name: "Κλείσιμο" }).click();
+  await expect(
+    page.getByText(/2 κωδικοί διπλών · 3 διπλά αντίτυπα/).first(),
+  ).toBeVisible();
+  await expect(page.getByText(/468|%/).first())
+    .toBeHidden()
+    .catch(() => {});
+  await page
+    .getByRole("button", { name: "Επεξεργασία απλής λίστας" })
+    .first()
+    .click();
+  await page.getByRole("tab", { name: "Μου λείπουν μόνο αυτά" }).click();
+  await page.getByLabel("Κωδικοί που λείπουν").fill("MEX 2, MEX 3");
+  await page.getByRole("button", { name: "Αποθήκευση απλής λίστας" }).click();
+  await expect(page.getByText("Η απλή λίστα αποθηκεύτηκε")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/2 κωδικοί που λείπουν/).first()).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+});

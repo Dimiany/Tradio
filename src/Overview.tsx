@@ -12,11 +12,16 @@ import { choices, toggleAlbum } from "./followed";
 import { copy } from "./copy";
 import {
   albumTitle,
+  collectionMode,
   completionLabel,
   summarizeAlbum,
   type Album,
+  type CollectionMode,
+  type CollectionModes,
   type Library,
+  type MissingLibrary,
 } from "./domain";
+import { simpleCopy } from "./simpleCopy";
 import { ShareListButton } from "./ShareListButton";
 import { covers } from "./covers";
 import { CoverThumb, Perforation, SlotStrip, Stamp } from "./paper";
@@ -30,6 +35,9 @@ type Props = {
   lang: Language;
   album: Album;
   library: Library;
+  modes?: CollectionModes;
+  missing?: MissingLibrary;
+  openSimple?: (initial?: CollectionMode) => void;
   select: (album: Album, filter?: Filter) => void;
 };
 
@@ -37,12 +45,24 @@ type Props = {
  * The current album as a paper sheet on the navy frame: perforated top edge,
  * a small cover thumbnail for identification, progress as a strip of slots.
  */
-export function Overview({ t, lang, album, library, select }: Props) {
+export function Overview({
+  t,
+  lang,
+  album,
+  library,
+  modes = {},
+  missing = {},
+  openSimple,
+  select,
+}: Props) {
   const { width } = useWindowDimensions();
   const compact = width < 780;
   const small = width < 520;
   const tiny = width < 380;
   const stock = library[album.id] ?? {};
+  const mode = collectionMode(modes, album.id);
+  const missingCodes = missing[album.id] ?? [];
+  const c = simpleCopy[lang];
   const summary = summarizeAlbum(album, stock);
   const percent = summary.percent;
   // Base counts, so the stats agree with the completion label and percent.
@@ -50,7 +70,7 @@ export function Overview({ t, lang, album, library, select }: Props) {
   // header; the album filter tab counts the distinct codes it lists.
   const counts = {
     owned: summary.base.owned,
-    missing: summary.base.missing,
+    missing: mode === "missing" ? missingCodes.length : summary.base.missing,
     duplicates: summary.spareCopies,
   };
   return (
@@ -85,8 +105,15 @@ export function Overview({ t, lang, album, library, select }: Props) {
                   fontWeight: "700",
                 }}
               >
-                {completionLabel(album, stock, t.extraTag)}
-                {summary.complete ? ` · ${t.complete}` : ""}
+                {mode === "duplicates"
+                  ? c.currentDuplicates(
+                      summary.duplicateCodes,
+                      summary.spareCopies,
+                    )
+                  : mode === "missing"
+                    ? c.currentMissing(missingCodes.length)
+                    : completionLabel(album, stock, t.extraTag)}
+                {mode === "full" && summary.complete ? ` · ${t.complete}` : ""}
               </Text>
             </View>
             <View style={{ transform: [{ rotate: "2deg" }] }}>
@@ -105,7 +132,13 @@ export function Overview({ t, lang, album, library, select }: Props) {
               gap: 12,
             }}
           >
-            <SlotStrip percent={percent} slots={small ? 14 : 22} />
+            {mode === "full" ? (
+              <SlotStrip percent={percent} slots={small ? 14 : 22} />
+            ) : (
+              <Text style={{ color: paper.muted, fontWeight: "700" }}>
+                {mode === "duplicates" ? c.duplicates : c.missing}
+              </Text>
+            )}
             <Text
               style={{
                 color: paper.ink,
@@ -115,7 +148,7 @@ export function Overview({ t, lang, album, library, select }: Props) {
                 textAlign: "right",
               }}
             >
-              {percent}%
+              {mode === "full" ? `${percent}%` : "—"}
             </Text>
           </View>
           <Pressable
@@ -149,7 +182,21 @@ export function Overview({ t, lang, album, library, select }: Props) {
             lang={lang}
             t={t}
             tone="paper"
+            mode={mode}
+            missingCodes={missingCodes}
           />
+          {openSimple && (
+            <Button
+              icon="duplicates"
+              label={mode === "full" ? c.duplicates : c.edit}
+              action={() => openSimple()}
+              colors={{
+                bg: paper.bright,
+                fg: paper.ink,
+                border: paper.line,
+              }}
+            />
+          )}
         </View>
       </View>
       <View
@@ -161,7 +208,12 @@ export function Overview({ t, lang, album, library, select }: Props) {
         ]}
       >
         {!compact && <Text style={s.section}>{t.stats}</Text>}
-        {(["owned", "missing", "duplicates"] as const).map((key, i) => (
+        {(mode === "duplicates"
+          ? (["duplicates"] as const)
+          : mode === "missing"
+            ? (["missing"] as const)
+            : (["owned", "missing", "duplicates"] as const)
+        ).map((key, i) => (
           <Pressable
             key={key}
             accessibilityRole="button"

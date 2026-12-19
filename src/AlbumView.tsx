@@ -17,6 +17,7 @@ import {
   summarizeAlbum,
   toonStarGroups,
   type Album,
+  type CollectionMode,
   type ExtraVariant,
   type Stock,
   type Sticker,
@@ -27,6 +28,7 @@ import type { Language, Strings } from "./copy";
 import { Select } from "./Select";
 import { pageIndex, swipeStep } from "./albumPages";
 import { albumCopy } from "./albumCopy";
+import { simpleCopy } from "./simpleCopy";
 import { resolveCode } from "./preview";
 import {
   extraRarity,
@@ -72,6 +74,9 @@ export function AlbumView({
   setPage,
   adjust,
   busy,
+  mode = "full",
+  missingCodes = [],
+  openSimple,
 }: {
   album: Album;
   stock: Stock;
@@ -82,7 +87,21 @@ export function AlbumView({
   setPage: (page: number) => void;
   adjust: (items: string[], delta: 1 | -1) => Promise<boolean> | void;
   busy: boolean;
+  mode?: CollectionMode;
+  missingCodes?: readonly string[];
+  openSimple?: (initial?: CollectionMode) => void;
 }) {
+  const c = simpleCopy[lang];
+  const needed = new Set(missingCodes);
+  const stateLabel = (code: string) => {
+    const n = stock[code] ?? 0;
+    if (mode === "duplicates")
+      return n > 1
+        ? `${c.duplicates} · ${albumCopy[lang].spare(n - 1)}`
+        : c.unknown;
+    if (mode === "missing") return needed.has(code) ? c.needed : c.unknown;
+    return n ? albumCopy[lang].have : albumCopy[lang].missing;
+  };
   const a = albumCopy[lang];
   const [filter, setFilter] = useState<Filter>(initial);
   const [query, setQuery] = useState("");
@@ -102,7 +121,8 @@ export function AlbumView({
         animated: false,
       });
   }, [filter, query, stripWidth, positions]);
-  const compact = useWindowDimensions().width < 780;
+  const viewportWidth = useWindowDimensions().width;
+  const compact = viewportWidth < 780;
   const [focused, setFocused] = useState(false);
   const exact = resolveCode(album, query);
   async function addOne() {
@@ -190,6 +210,10 @@ export function AlbumView({
   };
   const passes = (code: string) => {
     const n = stock[code] ?? 0;
+    if (mode === "duplicates")
+      return filter === "duplicates" ? n > 1 : filter === "all";
+    if (mode === "missing")
+      return filter === "missing" ? needed.has(code) : filter === "all";
     return filter === "all"
       ? true
       : filter === "owned"
@@ -210,7 +234,7 @@ export function AlbumView({
     const variant = extraVariant(album, code);
     const rarityColours = variant ? extraRarity[variant.rarity] : null;
     const name = label(sticker, a);
-    const state = n ? a.have : a.missing;
+    const state = stateLabel(code);
     const section = album.sections.find((x) => x.key === sticker.section);
     const team =
       sticker.team && sticker.team !== section?.en ? sticker.team : "";
@@ -218,7 +242,7 @@ export function AlbumView({
       <View key={code} style={{ width: tileWidth }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${shown}${name ? ", " + name : ""}${team ? ", " + team : ""}. ${n ? a.copies(n) : a.missing}. ${a.addOne}`}
+          accessibilityLabel={`${shown}${name ? ", " + name : ""}${team ? ", " + team : ""}. ${state}. ${a.addOne}`}
           onPress={() => {
             if (!busy) void adjust([code], 1);
           }}
@@ -228,7 +252,17 @@ export function AlbumView({
           ]}
         >
           <StickerSlot
-            state={n > 1 ? "spare" : n ? "have" : "missing"}
+            state={
+              mode === "missing"
+                ? needed.has(code)
+                  ? "missing"
+                  : "have"
+                : n > 1
+                  ? "spare"
+                  : n && mode === "full"
+                    ? "have"
+                    : "missing"
+            }
             spare={n > 1 ? n - 1 : 0}
             style={{
               minHeight: 104,
@@ -316,7 +350,9 @@ export function AlbumView({
             )}
           </StickerSlot>
         </Pressable>
-        {n > 0 && (
+        {(mode === "missing"
+          ? needed.has(code)
+          : n > (mode === "duplicates" ? 1 : 0)) && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={a.removeOne(shown)}
@@ -373,7 +409,7 @@ export function AlbumView({
     const rare = variant.rarity === "rare";
     const rarity = rare ? a.rare : a.superRare;
     const colours = extraRarity[variant.rarity];
-    const state = n ? a.have : a.missing;
+    const state = stateLabel(variant.code);
     return (
       <View
         key={variant.code}
@@ -381,7 +417,7 @@ export function AlbumView({
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${variant.displayCode}, ${group.name}, ${rarity}, ${a.odds(variant.odds)}. ${n ? a.copies(n) : a.missing}. ${a.addOne}`}
+          accessibilityLabel={`${variant.displayCode}, ${group.name}, ${rarity}, ${a.odds(variant.odds)}. ${state}. ${a.addOne}`}
           onPress={() => {
             if (!busy) void adjust([variant.code], 1);
           }}
@@ -469,7 +505,9 @@ export function AlbumView({
             </Text>
           </View>
         </Pressable>
-        {n > 0 && (
+        {(mode === "missing"
+          ? needed.has(variant.code)
+          : n > (mode === "duplicates" ? 1 : 0)) && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={a.removeOne(variant.displayCode)}
@@ -527,7 +565,7 @@ export function AlbumView({
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${group.baseCode}, ${group.name}${group.team ? ", " + group.team : ""}, ${a.baseSticker}. ${n ? a.copies(n) : a.missing}. ${a.addOne}`}
+          accessibilityLabel={`${group.baseCode}, ${group.name}${group.team ? ", " + group.team : ""}, ${a.baseSticker}. ${stateLabel(group.baseCode)}. ${a.addOne}`}
           onPress={() => {
             if (!busy) void adjust([group.baseCode], 1);
           }}
@@ -562,7 +600,7 @@ export function AlbumView({
               color: n ? paper.mintInk : paper.faint,
             }}
           >
-            {n ? `✓ ${a.have}` : a.missing}
+            {mode === "full" && n ? `✓ ${a.have}` : stateLabel(group.baseCode)}
             {n > 1 ? ` · ${a.spare(n - 1)}` : ""}
           </Text>
         </Pressable>
@@ -648,16 +686,31 @@ export function AlbumView({
   // Missing shows base and Extra separately so it agrees with the home stats.
   const countLabel = (base: number, extra: number) =>
     summary.extra.total ? `${base} + ${extra} ${t.extraTag}` : `${base}`;
-  const filters: [Filter, string, string][] = [
-    ["all", t.all, countLabel(summary.base.total, summary.extra.total)],
-    ["owned", t.owned, countLabel(summary.base.owned, summary.extra.owned)],
-    [
-      "missing",
-      t.missing,
-      countLabel(summary.base.missing, summary.extra.missing),
-    ],
-    ["duplicates", t.duplicates, `${totals.doubles}`],
-  ];
+  const filters: [Filter, string, string][] =
+    mode === "duplicates"
+      ? [
+          ["all", t.all, countLabel(summary.base.total, summary.extra.total)],
+          ["duplicates", t.duplicates, `${totals.doubles}`],
+        ]
+      : mode === "missing"
+        ? [
+            ["all", t.all, countLabel(summary.base.total, summary.extra.total)],
+            ["missing", t.missing, `${missingCodes.length}`],
+          ]
+        : [
+            ["all", t.all, countLabel(summary.base.total, summary.extra.total)],
+            [
+              "owned",
+              t.owned,
+              countLabel(summary.base.owned, summary.extra.owned),
+            ],
+            [
+              "missing",
+              t.missing,
+              countLabel(summary.base.missing, summary.extra.missing),
+            ],
+            ["duplicates", t.duplicates, `${totals.doubles}`],
+          ];
 
   const sheet = {
     backgroundColor: paper.sheet,
@@ -712,7 +765,45 @@ export function AlbumView({
       {!exact && /[,;]|\d\s*-\s*\d/.test(query) && (
         <Text style={s.muted}>{a.bulk}</Text>
       )}
-      <ShareListButton album={album} stock={stock} lang={lang} t={t} />
+      <View style={[s.row, { gap: 8 }]}>
+        <ShareListButton
+          album={album}
+          stock={stock}
+          lang={lang}
+          t={t}
+          mode={mode}
+          missingCodes={missingCodes}
+        />
+        {openSimple && viewportWidth >= 520 && (
+          <Button
+            icon="duplicates"
+            hint={mode === "full" ? c.duplicates : c.edit}
+            label={
+              viewportWidth >= 520
+                ? mode === "full"
+                  ? c.duplicates
+                  : c.edit
+                : lang === "el"
+                  ? "Διπλά"
+                  : "Duplicates"
+            }
+            action={() => openSimple()}
+          />
+        )}
+      </View>
+      {mode !== "full" && (
+        <View style={{ gap: 8 }}>
+          <Text accessibilityLiveRegion="polite" style={s.muted}>
+            {mode === "duplicates" ? c.duplicatesHelp : c.missingHelp}
+          </Text>
+          {openSimple && (
+            <View style={[s.row, { gap: 8 }]}>
+              <Button label={c.edit} action={() => openSimple()} />
+              <Button label={c.switchFull} action={() => openSimple("full")} />
+            </View>
+          )}
+        </View>
+      )}
       {/* Index tabs on the album sheet: the open tab is paper, the rest navy. */}
       <View
         style={{

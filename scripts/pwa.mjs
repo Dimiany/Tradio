@@ -22,7 +22,7 @@ for (const file of ["dist/index.html", "dist/en/index.html"]) {
         `
 <link rel="apple-touch-icon" href="/tradio-192.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#0a1424">
+<meta name="theme-color" content="#17102b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
