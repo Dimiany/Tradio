@@ -9,6 +9,7 @@
     "web": "expo start --web",
     "test": "tsx --test tests/domain.test.ts tests/publicStats.test.ts",
     "catalogue": "tsx scripts/catalogue.ts",
+    "icons": "node scripts/mark-svg.mjs && node scripts/icons.mjs",
     "test:db": "tsx --test tests/policies.test.ts tests/trades.test.ts tests/chat.test.ts tests/trust.test.ts tests/activity.test.ts tests/admin.test.ts tests/requests.test.ts",
     "typecheck": "tsc --noEmit",
     "format": "prettier --check src tests scripts admin index.ts playwright.config.ts",

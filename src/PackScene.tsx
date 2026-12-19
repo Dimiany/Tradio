@@ -170,6 +170,7 @@ export function PackScene({ width }: { width: number }) {
   );
 }
 
+// Keep in step with scripts/mark-svg.mjs, which draws the favicon from this.
 export function PackMark({ size = 46 }: { size?: number }) {
   return (
     <Svg

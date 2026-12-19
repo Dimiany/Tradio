@@ -28,15 +28,20 @@ import type { LegalDoc } from "./legalCopy";
 import type { Tab } from "./Navigation";
 import { PackScene } from "./PackScene";
 import { fetchAlbumSpares, searchAlbum, type PublicSpare } from "./publicStats";
-import { album, motion, paper, radius, styles as s, theme } from "./styles";
+import {
+  album,
+  motion,
+  paper,
+  radius,
+  styles as s,
+  theme,
+  welcome,
+} from "./styles";
 import { covers } from "./covers";
 import { CoverThumb, StickerSlot } from "./paper";
 import { BackButton, Icon, Mark, type Glyph } from "./ui";
 
-const cream = "#fff6e8";
-const pearl = "#e3dfe6";
-const secondary = "#c9c4d2";
-const welcomeBg = "#100f20";
+const { text: cream, soft: pearl, muted: secondary, bg: welcomeBg } = welcome;
 const native = Platform.OS !== "web";
 
 /** True when the person asked the system for less motion. */
@@ -182,7 +187,7 @@ const canvas: ViewStyle = {
   }),
 };
 const glass: ViewStyle = {
-  backgroundColor: native ? "#271e40" : "rgba(36,23,65,0.54)",
+  backgroundColor: native ? welcome.glass : welcome.glassWeb,
   borderWidth: 1,
   borderColor: "rgba(220,198,255,.26)",
   ...(!native && {
@@ -218,8 +223,8 @@ function tintedSheet(from: string, to: string): ViewStyle {
     }),
   };
 }
-const albumSheet = tintedSheet("#f7f0e9", "#e9e1fa");
-const spareSheet = tintedSheet("#e5e9f8", "#f4e9f5");
+const albumSheet = tintedSheet(...welcome.albumSheet);
+const spareSheet = tintedSheet(...welcome.spareSheet);
 
 /** A notification card used as decoration in the illustration. */
 function Toast({
@@ -532,8 +537,8 @@ function AlbumCard({
             style={{
               alignSelf: "flex-start",
               fontVariant: ["tabular-nums"],
-              color: "#603199",
-              backgroundColor: "#eae1fa",
+              color: welcome.chipInk,
+              backgroundColor: welcome.chip,
               borderRadius: 6,
               paddingHorizontal: 7,
               paddingVertical: 2,
@@ -738,7 +743,7 @@ function AlbumCarousel({
                     width: on ? 22 : 8,
                     height: 8,
                     borderRadius: 4,
-                    backgroundColor: on ? "#bd91ff" : "rgba(255,255,255,0.28)",
+                    backgroundColor: on ? welcome.dotOn : welcome.dotOff,
                     ...(motion as ViewStyle),
                   }}
                 />
@@ -990,7 +995,7 @@ function Features({ t, row }: { t: Strings; row: boolean }) {
     <Text
       {...hidden}
       style={{
-        color: "#d4afff",
+        color: welcome.accent,
         fontSize: 13,
         fontWeight: "800",
         letterSpacing: 2,
@@ -1012,7 +1017,7 @@ function Features({ t, row }: { t: Strings; row: boolean }) {
         borderColor: "rgba(210,179,255,0.22)",
       }}
     >
-      <Icon name={icon} color="#d4afff" size={19} />
+      <Icon name={icon} color={welcome.accent} size={19} />
     </View>
   );
   // Phones: one glass panel with a short row per point.
@@ -1202,9 +1207,9 @@ function Phone({
         width,
         padding: bezel,
         borderRadius: radius,
-        backgroundColor: "#04070d",
+        backgroundColor: welcome.device,
         borderWidth: 1,
-        borderColor: "#2c3a57",
+        borderColor: welcome.deviceEdge,
         shadowColor: "#000",
         shadowOpacity: 0.45,
         shadowRadius: 36,
@@ -1237,7 +1242,7 @@ function Phone({
           width: width * 0.28,
           height: bar * 0.5,
           borderRadius: 999,
-          backgroundColor: "#04070d",
+          backgroundColor: welcome.device,
         }}
       />
     </View>
@@ -1522,15 +1527,15 @@ function Spares({
                 motion,
                 { paddingHorizontal: 14, minHeight: 44, borderRadius: 10 },
                 on && {
-                  backgroundColor: "#eae1fa",
-                  borderColor: "#c4b5fd",
+                  backgroundColor: welcome.chip,
+                  borderColor: welcome.chipLine,
                 },
                 !on && hovered && { backgroundColor: theme.surfaceStrong },
               ]}
             >
               <Text
                 style={{
-                  color: on ? "#452571" : cream,
+                  color: on ? welcome.chipInkOn : cream,
                   fontWeight: "700",
                   fontSize: 13,
                 }}
@@ -1662,7 +1667,7 @@ function Spares({
                       borderWidth: 1,
                       borderStyle: "dashed",
                       borderColor: paper.dash,
-                      backgroundColor: "#fff8ef",
+                      backgroundColor: welcome.card,
                       alignItems: "center",
                       justifyContent: "center",
                     },
@@ -1699,7 +1704,7 @@ function Spares({
                 <Text
                   testID="spares-more"
                   style={{
-                    color: "#6634a1",
+                    color: welcome.cardInk,
                     fontWeight: "800",
                     textDecorationLine: "underline",
                   }}
@@ -1743,7 +1748,7 @@ function Spares({
                         borderWidth: 1,
                         borderStyle: "dashed",
                         borderColor: paper.dash,
-                        backgroundColor: "#fff8ef",
+                        backgroundColor: welcome.card,
                         padding: 12,
                         gap: 3,
                       },
@@ -1869,8 +1874,8 @@ function PrimaryCta({
           paddingVertical: 14,
           paddingHorizontal: 16,
         },
-        hovered && { backgroundColor: "#8034e8" },
-        pressed && { backgroundColor: "#5819b9" },
+        hovered && { backgroundColor: theme.welcomeAction.hover },
+        pressed && { backgroundColor: theme.welcomeAction.pressed },
       ]}
     >
       <Text
@@ -1945,7 +1950,7 @@ function About({ t, wide }: { t: Strings; wide: boolean }) {
       >
         <Text
           style={{
-            color: "#d4afff",
+            color: welcome.accent,
             fontWeight: "800",
             fontSize: 15,
             textDecorationLine: "underline",
@@ -2352,7 +2357,7 @@ export function Welcome({
             paddingTop: 12,
             paddingBottom: 12 + insets.bottom,
             ...glass,
-            backgroundColor: "rgba(20,12,39,.84)",
+            backgroundColor: welcome.footer,
             borderWidth: 0,
             borderTopWidth: 1,
             borderTopColor: "rgba(197,165,255,0.2)",

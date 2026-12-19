@@ -148,3 +148,11 @@ export const covers: Record<string, string> = {
 };
 /** Cover aspect ratio (width / height) for the thumbnails above. */
 export const coverRatio = 160 / 269;
+/**
+ * Optional clip outline per cover, as SVG polygon points in the 160 x 269
+ * thumbnail space. Used when the photographed cover sits inside a white matte
+ * with a visible spine and angled edges, so only the album itself shows.
+ */
+export const coverClips: Record<string, string> = {
+  "euroleague-2026-27": "1,3 6,1 158,21 154,240 6,267 1,266",
+};
