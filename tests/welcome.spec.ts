@@ -287,6 +287,13 @@ for (const [lang, absent, entry, chat] of [
       await page.waitForLoadState("networkidle");
       await expect(page.getByText(absent)).toHaveCount(0);
       if (publicBuild || width >= 1000) {
+        const albums = page.getByRole("tab", { name: /^Panini / });
+        await expect(albums).toHaveText([
+          /Euroleague 2026-2027/,
+          /FIFA 2026|World Cup 2026/,
+          /Euroleague 2025-2026/,
+        ]);
+        await expect(albums.first()).toHaveAttribute("aria-selected", "true");
         const first = page.getByRole("heading", { name: entry, exact: true });
         const second = page.getByRole("heading", { name: chat, exact: true });
         await expect(first).toBeVisible();

@@ -1,3 +1,4 @@
+import { homeAlbums } from "./catalogue";
 import { syncFollows } from "./albumFollows";
 import { activeAlbum, defaultFollowed } from "./followed";
 import { requestCopy } from "./requestCopy";
@@ -620,7 +621,9 @@ function Dashboard({ owner }: { owner?: string }) {
             {active && (
               <Overview
                 {...props}
-                albums={shelf.filter((a) => followed.includes(a.id))}
+                albums={homeAlbums.filter(
+                  (a) => a.status !== "coming-soon" && followed.includes(a.id),
+                )}
                 swipe={(next) => {
                   forget();
                   setFilter("all");
@@ -632,7 +635,7 @@ function Dashboard({ owner }: { owner?: string }) {
               style={{ gap: 18, flexDirection: compact ? "column" : "row" }}
             >
               <View style={compact ? undefined : { flex: 1 }}>
-                <Selector {...props} />
+                <Selector {...props} options={homeAlbums} />
               </View>
               {owner && active && (
                 <View style={compact ? undefined : { flex: 1 }}>

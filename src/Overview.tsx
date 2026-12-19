@@ -319,6 +319,7 @@ function OverviewCard({
   );
 }
 type PickerProps = {
+  options?: readonly Album[];
   lang: Language;
   followed: string[];
   request: (name: string) => void;
@@ -399,12 +400,13 @@ export function AlbumPicker({
   followed,
   request,
   change,
+  options = choices,
   multi = false,
 }: PickerProps & { multi?: boolean }) {
   const t = copy[lang];
   const [query, setQuery] = useState("");
   const search = query.trim().toLocaleLowerCase(lang);
-  const shown = choices
+  const shown = options
     .filter((a) => albumTitle(a, lang).toLocaleLowerCase(lang).includes(search))
     .filter((a) => multi || !followed.includes(a.id));
   return (
@@ -496,6 +498,7 @@ export function AlbumPicker({
 }
 
 export function Selector({
+  options = choices,
   library,
   select,
   lang,
@@ -507,7 +510,7 @@ export function Selector({
 }: Props & PickerProps) {
   const [adding, setAdding] = useState(false);
   const [confirm, setConfirm] = useState<string>();
-  const mine = choices.filter((a) => followed.includes(a.id));
+  const mine = options.filter((a) => followed.includes(a.id));
   return (
     <View style={[s.card, { flexGrow: 1, flexShrink: 1 }]}>
       <Text accessibilityRole="header" style={s.section}>
@@ -594,6 +597,7 @@ export function Selector({
       />
       {adding && (
         <AlbumPicker
+          options={options}
           lang={lang}
           followed={followed}
           change={(ids) => {

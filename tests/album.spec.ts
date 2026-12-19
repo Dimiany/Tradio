@@ -195,6 +195,7 @@ test("a single-album shelf and an empty shelf survive reload in Greek", async ({
       .first()
       .click();
     await button("Αφαίρεση").click();
+    await expect(button(new RegExp("^Panini .*" + year + "$"))).toHaveCount(0);
     await page.reload();
     await expect(button("Προσθήκη άλμπουμ")).toBeVisible();
   };
@@ -495,6 +496,11 @@ test("home swipes between followed albums without opening the album", async ({
     ),
   );
   await page.goto("/en/");
+  await expect(page.getByRole("button", { name: /^Panini / })).toHaveText([
+    /Euroleague 2026-2027/,
+    /World Cup 2026/,
+    /Euroleague 2025-2026/,
+  ]);
   const hero = page.getByTestId("current-album");
   await expect(page.getByTestId("album-swipe")).toHaveCSS(
     "touch-action",

@@ -18,7 +18,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { expo } from "../app.json";
-import { albumTitle, catalogue, shelf, type Album } from "./catalogue";
+import { albumTitle, homeAlbums, type Album } from "./catalogue";
 import { displayCode, extraVariant, foldSearch } from "./domain";
 import { Access } from "./AccountPanel";
 import type { Language, Strings } from "./copy";
@@ -465,13 +465,9 @@ const mint = album.lime;
 /** Six by three sticker slots: collected, missing and spare. */
 const slots = [1, 1, 0, 1, 2, 1, 1, 0, 1, 1, 1, 0, 0, 1, 1, 2, 1, 1];
 
-/** Newly released albums: first on the welcome page, with a "New" tag. */
+/** Newly released albums get a "New" tag. */
 const fresh = new Set(["euroleague-2026-27"]);
-/** Albums shown on the welcome page: new ones first, then catalogue order, up to four. */
-const showcase = catalogue
-  .filter((a) => a.status !== "demo")
-  .sort((a, b) => Number(fresh.has(b.id)) - Number(fresh.has(a.id)))
-  .slice(0, 4);
+const showcase = homeAlbums.filter((a) => a.status !== "demo").slice(0, 4);
 
 /** Sample numbers for an album whose checklist is not out yet. */
 const placeholderCodes = Array.from({ length: 18 }, (_, i) => String(i + 1));
@@ -1390,7 +1386,7 @@ function NavLinks({ t, jump }: { t: Strings; jump: (to: Jump) => void }) {
 }
 
 /** Live albums only: the demo fixtures never appear on the public page. */
-const liveAlbums = shelf.filter((a) => a.status === "live");
+const liveAlbums = homeAlbums.filter((a) => a.status === "live");
 
 /** Public spare totals per live album. Asking for a sticker needs an account. */
 function Spares({
@@ -1504,6 +1500,7 @@ function Spares({
             <Pressable
               key={a.id}
               accessibilityRole="tab"
+              aria-selected={on}
               accessibilityState={{ selected: on }}
               onPress={() => setAlbumId(a.id)}
               style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
