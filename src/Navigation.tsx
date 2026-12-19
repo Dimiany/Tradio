@@ -1,3 +1,4 @@
+import { useMenuInset } from "./iphoneViewport";
 import { useEffect, useRef, useState } from "react";
 import { useWindowDimensions } from "react-native";
 import { BackHandler, Platform, Pressable, Text, View } from "react-native";
@@ -121,6 +122,11 @@ export function Navigation({
 }) {
   const [barHeight, setBarHeight] = useState(0);
   const insets = useSafeAreaInsets();
+  const paddingBottom = useMenuInset(
+    compact && !bare,
+    insets.top,
+    insets.bottom,
+  );
   const { width } = useWindowDimensions();
   // Greek labels need every pixel on small phones: «Ανταλλαγές» is 65 px in
   // bold at 12 px but «Αρχική» only 38. Below 380 px the bar drops its side
@@ -313,9 +319,10 @@ export function Navigation({
     bottom:
       compact && !bare ? (
         <View
+          testID="bottom-menu"
           style={[
             s.menu,
-            { paddingBottom: Math.max(4, insets.bottom) },
+            { paddingBottom },
             narrow && { paddingHorizontal: 4 },
           ]}
           onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}

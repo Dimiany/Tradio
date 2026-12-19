@@ -1,6 +1,6 @@
+import { useAlbumSwipe } from "./useAlbumSwipe";
 import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import {
-  type GestureResponderEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -26,7 +26,7 @@ import {
 import { ShareListButton } from "./ShareListButton";
 import type { Language, Strings } from "./copy";
 import { Select } from "./Select";
-import { pageIndex, swipeStep } from "./albumPages";
+import { pageIndex } from "./albumPages";
 import { albumCopy } from "./albumCopy";
 import { simpleCopy } from "./simpleCopy";
 import { resolveCode } from "./preview";
@@ -169,38 +169,9 @@ export function AlbumView({
     return () => document.removeEventListener("keydown", keydown);
   });
 
-  // Claim horizontal gestures before a sticker can register a tap.
-  const start = useRef<{ x: number; y: number } | null>(null);
-  function distance(event: GestureResponderEvent) {
-    const point = event.nativeEvent.changedTouches[0];
-    if (!point || !start.current) return { dx: 0, dy: 0 };
-    return {
-      dx: point.pageX - start.current.x,
-      dy: point.pageY - start.current.y,
-    };
-  }
-  const swipe = {
-    onStartShouldSetResponderCapture(event: GestureResponderEvent) {
-      const touch = event.nativeEvent.touches[0];
-      start.current =
-        touch && event.nativeEvent.touches.length === 1
-          ? { x: touch.pageX, y: touch.pageY }
-          : null;
-      return false;
-    },
-    onMoveShouldSetResponderCapture(event: GestureResponderEvent) {
-      const { dx, dy } = distance(event);
-      return Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5;
-    },
-    onResponderRelease(event: GestureResponderEvent) {
-      const { dx, dy } = distance(event);
-      start.current = null;
-      jump(page + swipeStep(dx, dy));
-    },
-    onResponderTerminate() {
-      start.current = null;
-    },
-  };
+  const swipe = useAlbumSwipe((step) => {
+    if (step) jump(page + step);
+  });
   const summary = useMemo(() => summarizeAlbum(album, stock), [album, stock]);
   const totals = {
     owned: summary.owned,
