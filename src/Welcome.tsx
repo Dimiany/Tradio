@@ -668,7 +668,7 @@ function AlbumCarousel({
         />
       </Animated.View>
       {count > 1 && (
-        <View style={[s.row, { justifyContent: "center", gap: 6 }]}>
+        <View style={[s.row, { justifyContent: "center", gap: 0 }]}>
           {showcase.map((a, i) => {
             const on = i === index;
             return (
@@ -686,15 +686,27 @@ function AlbumCarousel({
                   go(i);
                 }}
                 onFocus={stop}
-                hitSlop={8}
+                // hitSlop does nothing on the web: the 44 px hit area is the
+                // Pressable itself, the 8 px dot sits in its middle (S-13).
                 style={{
-                  width: on ? 22 : 8,
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: on ? theme.orange : "rgba(255,255,255,0.28)",
-                  ...(motion as ViewStyle),
+                  minWidth: 44,
+                  height: 44,
+                  alignItems: "center",
+                  justifyContent: "center",
                 }}
-              />
+              >
+                <View
+                  style={{
+                    width: on ? 22 : 8,
+                    height: 8,
+                    borderRadius: 4,
+                    backgroundColor: on
+                      ? theme.orange
+                      : "rgba(255,255,255,0.28)",
+                    ...(motion as ViewStyle),
+                  }}
+                />
+              </Pressable>
             );
           })}
         </View>
@@ -1343,7 +1355,12 @@ function NavLinks({ t, jump }: { t: Strings; jump: (to: Jump) => void }) {
         hovered?: boolean;
       }) => [
         motion,
-        { paddingVertical: 8, paddingHorizontal: 4, borderRadius: 8 },
+        {
+          minHeight: 44,
+          justifyContent: "center",
+          paddingHorizontal: 4,
+          borderRadius: 8,
+        },
         hovered && { opacity: 0.75 },
         pressed && { opacity: 0.6 },
       ]}
@@ -1813,7 +1830,13 @@ function Spares({
           <Pressable
             accessibilityRole="button"
             onPress={() => start("login")}
-            hitSlop={10}
+            style={{
+              minHeight: 44,
+              minWidth: 44,
+              paddingHorizontal: 4,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
           >
             <Text
               style={{
@@ -1932,9 +1955,8 @@ function About({ t, wide }: { t: Strings; wide: boolean }) {
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((v) => !v)}
-        hitSlop={8}
         style={({ pressed }) => [
-          { paddingVertical: 6 },
+          { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
           pressed && { opacity: 0.6 },
         ]}
       >
@@ -2240,7 +2262,13 @@ export function Welcome({
       <Pressable
         accessibilityRole="button"
         onPress={() => start("login")}
-        hitSlop={10}
+        style={{
+          minHeight: 44,
+          minWidth: 44,
+          paddingHorizontal: 4,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
       >
         <Text
           style={{

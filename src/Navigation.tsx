@@ -121,7 +121,13 @@ export function Navigation({
 }) {
   const [barHeight, setBarHeight] = useState(0);
   const insets = useSafeAreaInsets();
-  const narrow = useWindowDimensions().width < 380;
+  const { width } = useWindowDimensions();
+  // Greek labels need every pixel on small phones: «Ανταλλαγές» is 65 px in
+  // bold at 12 px but «Αρχική» only 38. Below 380 px the bar drops its side
+  // padding and each tab takes the width of its label instead of an equal
+  // share, so no label breaks mid-word at 320 px and text stays 12 px (S-13).
+  const narrow = width < 380;
+  const fit = narrow && { flexGrow: 1, flexShrink: 1, flexBasis: "auto" };
   const tabs = mainTabs.map((name) => {
     const active = name === tab;
     const label = t[name];
@@ -154,6 +160,7 @@ export function Navigation({
           onPress={() => go(name)}
           style={({ pressed }) => [
             s.scanTab,
+            fit,
             motion,
             pressed && { transform: [{ scale: 0.94 }] },
           ]}
@@ -185,7 +192,7 @@ export function Navigation({
         }) => [
           s.nav,
           compact
-            ? s.menuTab
+            ? [s.menuTab, fit]
             : {
                 paddingHorizontal: 14,
                 flexDirection: "row",
@@ -254,7 +261,10 @@ export function Navigation({
           accessibilityRole="button"
           accessibilityLabel={expo.name}
           onPress={() => go("home")}
-          style={[s.row, { gap: 10, flexWrap: "nowrap", flexShrink: 1 }]}
+          style={[
+            s.row,
+            { gap: 10, flexWrap: "nowrap", flexShrink: 1, minHeight: 44 },
+          ]}
         >
           <Mark />
           <Text
@@ -298,7 +308,11 @@ export function Navigation({
     bottom:
       compact && !bare ? (
         <View
-          style={[s.menu, { paddingBottom: 7 + insets.bottom }]}
+          style={[
+            s.menu,
+            { paddingBottom: 7 + insets.bottom },
+            narrow && { paddingHorizontal: 4 },
+          ]}
           onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
         >
           <View pointerEvents="none" style={s.menuSurface} />
