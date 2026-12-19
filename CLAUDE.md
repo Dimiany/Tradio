@@ -6,6 +6,8 @@ The engineering guide above is addressed to another agent, but its workflow, rul
 
 Δεν υπάρχει πια ομάδα ρόλων (καταργήθηκε στις 18/12/2026). Δουλεύει ένα Claude session μαζί με τον owner. Το Codex και το Muse AI μπορεί να δουλεύουν παράλληλα στα δικά τους branches.
 
+Από 19/12/2026 το Codex κάνει τα γραφικά και την εμφάνιση (σχέδια Figma/Stitch, Recraft, styles). Το Claude αναλαμβάνει τα τεχνικά: βάση, RPC, Auth, συμπεριφορά οθονών, tests, απόδοση, monitoring, hosting, και ελέγχει τα οπτικά PR του Codex για προσβασιμότητα. Οθόνη με νέα συμπεριφορά: πρώτα PR του Claude με τη λειτουργία, μετά PR του Codex με το εγκεκριμένο σχέδιο. Δες `docs/design-guide.md` και `docs/decisions/2026-12-19-design-by-codex.md`.
+
 - Επικοινωνία στα ελληνικά. Κώδικας, commits και έγγραφα στα αγγλικά.
 - Καμία δήλωση "έτοιμο" χωρίς αποδείξεις (CI run ids, logs, screenshots).
 - Πριν από κάθε πρόταση για merge ή migration, έλεγξε πρώτα την πραγματική κατάσταση (`gh pr list`, `gh pr checks`, git log του `origin/main`). Το BACKLOG.md μπορεί να μην είναι ενημερωμένο.
