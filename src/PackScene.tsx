@@ -1,3 +1,4 @@
+import { useId } from "react";
 import Svg, {
   Circle,
   Defs,
@@ -7,25 +8,18 @@ import Svg, {
   LinearGradient,
   Path,
   Polygon,
+  RadialGradient,
   Rect,
   Stop,
   Text as SvgText,
 } from "react-native-svg";
 
-/**
- * A sealed foil pack in deep ink navy with plain paper sticker slots behind
- * it. Sober collector palette: navy, white paper and a single deep orange
- * accent — no rainbow fan, no cartoon emblems, no
- * iridescent foil. The slots are printed album slots (numbers, dashed empty
- * outline, one spare badge), never invented sticker artwork. Decorative only.
- */
-const navy = "#0e1a30";
-const navyLight = "#1a2c4d";
-const paperSheet = "#f4f6f9";
-const paperBright = "#ffffff";
+/** Decorative violet foil pack with numbered album slots. */
+const paperSheet = "#fff4e4";
+const paperBright = "#f5effa";
 const paperLine = "#7d8a9d";
 const ink = "#0f1b2e";
-const orange = "#c2560f";
+const lilac = "#dac3ff";
 const mintBg = "#ddefe5";
 const mintEdge = "#3e7c5b";
 
@@ -104,8 +98,8 @@ function Slot({
             width={30}
             height={18}
             rx={4}
-            fill="#fbe4d8"
-            stroke="#9a3a10"
+            fill="#efe5ff"
+            stroke="#62249c"
             strokeWidth={1.2}
           />
           <SvgText
@@ -113,7 +107,7 @@ function Slot({
             y={y + 5}
             fontSize={11}
             fontWeight="800"
-            fill="#9a3a10"
+            fill="#62249c"
             textAnchor="middle"
           >
             +1
@@ -149,17 +143,12 @@ export function PackScene({ width }: { width: number }) {
   return (
     <Svg width={width} height={height} viewBox="0 -10 360 340">
       <Defs>
-        {/* Matte navy foil: two close stops, one quiet sheen. */}
-        <LinearGradient id="foil" x1="0" y1="0" x2="0.35" y2="1">
-          <Stop offset="0" stopColor={navyLight} />
-          <Stop offset="1" stopColor={navy} />
-        </LinearGradient>
-        <LinearGradient id="sheen" x1="0" y1="0" x2="1" y2="0">
-          <Stop offset="0" stopColor="#ffffff" stopOpacity="0" />
-          <Stop offset="0.5" stopColor="#ffffff" stopOpacity="0.09" />
-          <Stop offset="1" stopColor="#ffffff" stopOpacity="0" />
-        </LinearGradient>
+        <RadialGradient id="packGlow" cx="50%" cy="50%" rx="50%" ry="50%">
+          <Stop offset="0" stopColor="#9851eb" stopOpacity={0.38} />
+          <Stop offset="1" stopColor="#9851eb" stopOpacity={0} />
+        </RadialGradient>
       </Defs>
+      <Ellipse cx={180} cy={160} rx={180} ry={170} fill="url(#packGlow)" />
 
       {/* Ground shadow, like a pack lying on the table. */}
       <Ellipse
@@ -176,8 +165,47 @@ export function PackScene({ width }: { width: number }) {
       <Slot x={222} y={52} rotation={13} code="039" state="spare" />
       <Slot x={140} y={30} rotation={-2} code="037" state="missing" />
 
-      {/* The sealed pack. */}
-      <G rotation={-3} origin="180,215">
+      <FoilPack />
+    </Svg>
+  );
+}
+
+export function PackMark({ size = 46 }: { size?: number }) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="68 98 220 220"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      aria-hidden
+    >
+      <FoilPack small />
+    </Svg>
+  );
+}
+
+function FoilPack({ small = false }: { small?: boolean }) {
+  const id = useId().replace(/:/g, "");
+  const foil = "foil" + id,
+    sheen = "sheen" + id;
+  return (
+    <G>
+      <Defs>
+        {" "}
+        <LinearGradient id={foil} x1="0" y1="0" x2="0.35" y2="1">
+          <Stop offset="0" stopColor="#9b62cf" />
+          <Stop offset="0.35" stopColor="#542981" />
+          <Stop offset="0.7" stopColor="#271540" />
+          <Stop offset="1" stopColor="#aa306b" />
+        </LinearGradient>
+        <LinearGradient id={sheen} x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0" stopColor="#ffffff" stopOpacity="0" />
+          <Stop offset="0.5" stopColor="#ffffff" stopOpacity="0.09" />
+          <Stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        </LinearGradient>
+      </Defs>
+      <G rotation={small ? -7 : -3} origin="180,215">
         <Rect
           x={112}
           y={118}
@@ -192,7 +220,7 @@ export function PackScene({ width }: { width: number }) {
           width={140}
           height={192}
           rx={8}
-          fill="url(#foil)"
+          fill={`url(#${foil})`}
         />
         <Rect
           x={108}
@@ -201,8 +229,8 @@ export function PackScene({ width }: { width: number }) {
           height={192}
           rx={8}
           fill="none"
-          stroke="rgba(244,246,249,0.22)"
-          strokeWidth={1}
+          stroke={small ? "#b894ea" : "rgba(244,246,249,0.22)"}
+          strokeWidth={small ? 5 : 1}
         />
         <Crimp x={108} y={114} width={140} />
         <Crimp x={108} y={290} width={140} />
@@ -224,23 +252,28 @@ export function PackScene({ width }: { width: number }) {
         />
         <Polygon
           points="140,112 172,112 136,304 108,304 108,230"
-          fill="url(#sheen)"
+          fill={`url(#${sheen})`}
         />
-
-        {/* Swap arrows in a deep orange disc: the one accent. */}
-        <Circle cx={178} cy={172} r={27} fill={orange} />
         <Path
-          d="M162 164h26l-7-7M194 180h-26l7 7"
-          stroke={paperBright}
-          strokeWidth={3.4}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
+          d="M108 185 Q128 224 248 145 L248 158 Q150 234 108 206Z"
+          fill="#db75cf"
+          opacity={0.38}
         />
-
+        {/* Swap arrows in a lilac disc. */}
+        <G scale={small ? 1.45 : 1} origin="178,172">
+          <Circle cx={178} cy={172} r={27} fill={lilac} />
+          <Path
+            d="M162 164h26l-7-7M194 180h-26l7 7"
+            stroke="#361653"
+            strokeWidth={small ? 5 : 3.4}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+          />
+        </G>{" "}
         {/* Paper label band, printed like a pack front. */}
         <Rect x={108} y={222} width={140} height={42} fill={paperSheet} />
-        <Rect x={108} y={222} width={140} height={3} fill={orange} />
+        <Rect x={108} y={222} width={140} height={3} fill={lilac} />
         <SvgText
           x={178}
           y={250}
@@ -253,6 +286,6 @@ export function PackScene({ width }: { width: number }) {
           STICKERS
         </SvgText>
       </G>
-    </Svg>
+    </G>
   );
 }

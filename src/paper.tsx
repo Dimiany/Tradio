@@ -1,3 +1,10 @@
+import { useId } from "react";
+import Svg, {
+  ClipPath,
+  Defs,
+  Image as SvgImage,
+  Polygon,
+} from "react-native-svg";
 import {
   Image,
   Text,
@@ -232,23 +239,47 @@ export function CoverThumb({
   const t = copy[lang];
   const title = albumTitle(album, lang);
   const uri = covers[album.id];
+  const clipId = "cover" + useId().replace(/:/g, "");
   const height = Math.round(width / coverRatio);
   if (uri) {
     return (
       <View style={{ gap: 6, maxWidth: caption ? width + 90 : width }}>
-        <Image
-          source={{ uri }}
-          accessibilityLabel={t.coverAlt.replace("{title}", title)}
-          resizeMode="cover"
-          style={{
-            width,
-            height,
-            borderRadius: 4,
-            borderWidth: 1,
-            borderColor: paper.dash,
-            backgroundColor: paper.dim,
-          }}
-        />
+        {album.id === "euroleague-2026-27" ? (
+          <View
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel={t.coverAlt.replace("{title}", title)}
+          >
+            <Svg width={width} height={height} viewBox="0 0 160 269">
+              <Defs>
+                {/* Follow the photographed spine and angled edges inside the white matte. */}
+                <ClipPath id={clipId}>
+                  <Polygon points="1,3 6,1 158,21 154,240 6,267 1,266" />
+                </ClipPath>
+              </Defs>
+              <SvgImage
+                href={{ uri }}
+                width={160}
+                height={269}
+                clipPath={`url(#${clipId})`}
+              />
+            </Svg>
+          </View>
+        ) : (
+          <Image
+            source={{ uri }}
+            accessibilityLabel={t.coverAlt.replace("{title}", title)}
+            resizeMode="cover"
+            style={{
+              width,
+              height,
+              borderRadius: 4,
+              borderWidth: 1,
+              borderColor: paper.dash,
+              backgroundColor: paper.dim,
+            }}
+          />
+        )}
         {caption && (
           <Text style={{ fontSize: 11, lineHeight: 15, color: captionColor }}>
             {t.coverCaption}

@@ -488,6 +488,7 @@ export function Access({
         <Button
           active
           wide={plain}
+          colors={plain ? theme.welcomeAction : undefined}
           trailing={mode === "signup" ? "arrow" : undefined}
           disabled={disabled}
           label={
