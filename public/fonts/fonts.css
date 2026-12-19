@@ -24,7 +24,7 @@ html body select,
 html body button {
   font-family: "Commissioner", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
 }
-html, body { background: #0a1424; color-scheme: dark; }
+html, body { background: #17102b; color-scheme: dark; }
 /* Google's sign-in button frame is light; a dark page would paint it an opaque
    white box. Matching its scheme keeps the frame transparent. */
 iframe[src^="https://accounts.google.com/gsi/"] { color-scheme: light; }

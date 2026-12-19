@@ -27,6 +27,20 @@ export type {
 } from "./catalogue";
 export type Stock = Readonly<Record<string, number>>;
 export type Library = Readonly<Record<string, Stock>>;
+/**
+ * How an album is tracked. "full" is the classic album: unlisted codes are
+ * missing and quantity-1 is spares. "duplicates" means the collector only
+ * listed spares (quantity-1 per code) and the rest is unknown, never missing.
+ * "missing" means only the listed codes are needed; the rest is unknown,
+ * never owned and never a duplicate.
+ */
+export type CollectionMode = "full" | "duplicates" | "missing";
+export type CollectionModes = Readonly<Record<string, CollectionMode>>;
+export type MissingLibrary = Readonly<Record<string, readonly string[]>>;
+export const collectionMode = (
+  modes: CollectionModes,
+  albumId: string,
+): CollectionMode => modes[albumId] ?? "full";
 
 export function decode(raw: string | null): Library {
   if (raw === null) return {};
@@ -52,6 +66,92 @@ export function decode(raw: string | null): Library {
   return obj as Library;
 }
 
+export function decodeModes(raw: string | null): CollectionModes {
+  if (raw === null) return {};
+  const obj: unknown = JSON.parse(raw);
+  if (!obj || typeof obj !== "object" || Array.isArray(obj))
+    throw Error("Invalid collection modes");
+  for (const [id, mode] of Object.entries(obj)) {
+    if (!findAlbum(id) || (mode !== "duplicates" && mode !== "missing"))
+      throw Error("Invalid collection mode");
+  }
+  return obj as CollectionModes;
+}
+
+export function decodeMissing(raw: string | null): MissingLibrary {
+  if (raw === null) return {};
+  const obj: unknown = JSON.parse(raw);
+  if (!obj || typeof obj !== "object" || Array.isArray(obj))
+    throw Error("Invalid missing list");
+  for (const [id, codes] of Object.entries(obj)) {
+    const album = findAlbum(id);
+    if (
+      !album ||
+      !Array.isArray(codes) ||
+      codes.some((code) => typeof code !== "string" || !album.sticker(code)) ||
+      new Set(codes).size !== codes.length
+    )
+      throw Error("Invalid missing list");
+  }
+  return obj as MissingLibrary;
+}
+
+/** Spare copies a duplicates-only (or full) stock offers, code by code. */
+export function spareQuantities(stock: Stock): Record<string, number> {
+  const result: Record<string, number> = {};
+  for (const [code, quantity] of Object.entries(stock))
+    if (quantity > 1) result[code] = quantity - 1;
+  return result;
+}
+
+/**
+ * Stock for a duplicates-only list. Each listed code keeps one implicit
+ * album copy plus the spare copies, so existing spare/match/trade logic
+ * (quantity-1) keeps working; unlisted codes stay unknown.
+ */
+export function stockFromDuplicates(
+  album: Album,
+  stock: Stock,
+  spares: Readonly<Record<string, number>>,
+): Stock {
+  const next: Record<string, number> = {};
+  // Preserve a previously tracked full collection hidden behind the mode:
+  // owned-only copies survive a round trip back to "full".
+  for (const [code, quantity] of Object.entries(stock))
+    if (quantity === 1) next[code] = 1;
+  for (const [code, quantity] of Object.entries(spares)) {
+    if (!album.sticker(code) || !Number.isSafeInteger(quantity) || quantity < 1)
+      throw Error("Invalid duplicate quantity");
+    next[code] = quantity + 1;
+  }
+  return next;
+}
+
+/**
+ * Explicit merge into a full album. Duplicates-only codes become owned plus
+ * spares and everything else becomes missing. Missing-only codes stay
+ * missing and everything else becomes owned once; listed spares from a
+ * previous duplicates list are kept. Callers must confirm this assumption.
+ */
+export function mergeToFull(
+  album: Album,
+  stock: Stock,
+  missing: readonly string[],
+  mode: CollectionMode,
+): Stock {
+  if (mode === "full") return stock;
+  if (mode === "duplicates") return { ...stock };
+  const needed = new Set(missing);
+  const next: Record<string, number> = {};
+  for (const code of album.codes) {
+    const quantity = stock[code] ?? 0;
+    if (needed.has(code)) {
+      if (quantity > 1) next[code] = quantity;
+    } else next[code] = Math.max(1, quantity);
+  }
+  return next;
+}
+
 export function change(
   album: Album,
   stock: Stock,
@@ -70,6 +170,23 @@ export function change(
   return next;
 }
 
+/**
+ * Transition from a simple list to filling the full album by adding copies.
+ * Previously entered duplicates keep their exact spare quantities (adding
+ * the same code adds exactly one more copy, never double-counts the list),
+ * missing-only codes stay missing until added, and other missing codes and
+ * spares are preserved. Reconciling an already-full album is a no-op merge.
+ */
+export function fillAlbum(
+  album: Album,
+  stock: Stock,
+  missing: readonly string[],
+  mode: CollectionMode,
+  codes: string[],
+): Stock {
+  return change(album, mergeToFull(album, stock, missing, mode), codes, 1);
+}
+
 export function summarize(stock: Stock) {
   const values = Object.values(stock);
   return {
@@ -80,17 +197,56 @@ export function summarize(stock: Stock) {
 
 type Holds = { reserved?: Stock; incoming?: ReadonlySet<string> };
 
-export function reciprocal(a: Stock, b: Stock, aHolds?: Holds, bHolds?: Holds) {
-  const offer = (from: Stock, to: Stock, giver?: Holds, receiver?: Holds) =>
-    Object.keys(from).filter(
-      (code) =>
-        (from[code] ?? 0) - (giver?.reserved?.[code] ?? 0) > 1 &&
-        !to[code] &&
-        !receiver?.incoming?.has(code),
-    );
-  const give = offer(a, b, aHolds, bHolds),
-    receive = offer(b, a, bHolds, aHolds);
-  return { give, receive, pairs: Math.min(give.length, receive.length) };
+export type CollectionSide = {
+  stock: Stock;
+  mode?: CollectionMode;
+  missing?: readonly string[];
+  reserved?: Stock;
+  incoming?: ReadonlySet<string>;
+};
+
+/** Does this side actually need `code`, without inventing unknown state? */
+export function needsCode(side: CollectionSide, code: string): boolean {
+  const mode = side.mode ?? "full";
+  if (mode === "duplicates") return false;
+  if (mode === "missing") return (side.missing ?? []).includes(code);
+  return !side.stock[code];
+}
+
+export function reciprocal(
+  a: Stock,
+  b: Stock,
+  aHolds?: Holds,
+  bHolds?: Holds,
+  aSide?: Omit<CollectionSide, "stock" | "reserved" | "incoming">,
+  bSide?: Omit<CollectionSide, "stock" | "reserved" | "incoming">,
+) {
+  const offer = (
+    from: Stock,
+    to: Stock,
+    giver?: Holds,
+    receiver?: Holds,
+    fromSide?: typeof aSide,
+    toSide?: typeof bSide,
+  ) =>
+    fromSide?.mode === "missing"
+      ? []
+      : Object.keys(from).filter(
+          (code) =>
+            (from[code] ?? 0) - (giver?.reserved?.[code] ?? 0) > 1 &&
+            needsCode({ stock: to, ...toSide }, code) &&
+            !receiver?.incoming?.has(code),
+        );
+  const give = offer(a, b, aHolds, bHolds, aSide, bSide),
+    receive = offer(b, a, bHolds, aHolds, bSide, aSide);
+  return {
+    give,
+    receive,
+    pairs:
+      give.length && receive.length
+        ? Math.min(give.length, receive.length)
+        : give.length + receive.length,
+  };
 }
 
 const greekToLatin: Record<string, string> = {

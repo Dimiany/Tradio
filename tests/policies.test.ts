@@ -174,6 +174,8 @@ test("migration isolates identities, limits privileges and records area withdraw
         owner: one,
         revision: 2,
         library: { "fixture-special": { "001": 2 } },
+        modes: {},
+        missing: {},
       },
     },
   ]);
@@ -776,4 +778,185 @@ test("public spare counts list any active collector with an unreserved spare, as
     `reset role;update private.albums set status='retired' where id='${edition}';set role anon`,
   );
   assert.deepEqual(await read(), []);
+});
+
+test("simple modes match one-way and never expose false state", async (t) => {
+  const db = await database(t);
+  const dup = "11000000-0000-4000-8000-000000000011";
+  const miss = "22000000-0000-4000-8000-000000000022";
+  const query = <T extends Record<string, unknown> = Record<string, unknown>>(
+    s: string,
+    params: unknown[] = [],
+  ) => db.query<T>(s, params as never[]);
+  const asUser = (id: string) =>
+    db.exec(
+      `reset role;set role authenticated;set request.jwt.claim.sub='${id}'`,
+    );
+  for (const id of [dup, miss])
+    await query("insert into auth.users values ($1,'{\"adult\":true}')", [id]);
+  const setup = async (
+    id: string,
+    alias: string,
+    stock: Stock,
+    mode: string,
+    missing: string[],
+  ) => {
+    await asUser(id);
+    await query("select public.save_collector_profile($1,'en','athens',true)", [
+      alias,
+    ]);
+    await query("select public.accept_terms($1::uuid,1)", [id]);
+    await query("select public.commit_inventory($1::uuid,0,$2::jsonb)", [
+      id,
+      JSON.stringify(
+        Object.entries(stock).map(([code, quantity]) => ({
+          edition: "fixture-special",
+          code,
+          quantity,
+        })),
+      ),
+    ]);
+    await query("select public.commit_collection($1::uuid,1,$2::jsonb)", [
+      id,
+      JSON.stringify([{ edition: "fixture-special", mode, missing }]),
+    ]);
+    await query(
+      "select public.save_match_settings($1::uuid,'fixture-special',0::smallint)",
+      [id],
+    );
+  };
+  await setup(dup, "Dup", { "001": 3 }, "duplicates", []);
+  // Hidden spares behind missing-only must never be offered.
+  await setup(miss, "Miss", { B1: 5 }, "missing", ["001"]);
+  await asUser(dup);
+  const matches = (
+    await query<{ data: MatchList }>(
+      "select public.collector_matches($1::uuid,'fixture-special') as data",
+      [dup],
+    )
+  ).rows[0]!.data.matches;
+  assert.equal(matches.length, 1);
+  assert.deepEqual(matches[0]?.give, ["001"]);
+  assert.deepEqual(matches[0]?.receive, []);
+  const card = (
+    await query<{ data: Record<string, unknown> }>(
+      "select public.collector_card($1::uuid,$2::uuid,'fixture-special') as data",
+      [dup, matches[0]!.id],
+    )
+  ).rows[0]!.data;
+  assert.equal(card.mode, "missing");
+  assert.deepEqual(card.duplicates, []);
+  assert.deepEqual(card.missing, ["001"]);
+  const search = (
+    await query<{ data: { results: Record<string, unknown>[] } }>(
+      "select public.search_collectors($1::uuid,'fixture-special',0) as data",
+      [dup],
+    )
+  ).rows[0]!.data.results;
+  assert.equal(search[0]?.canGive, 1);
+  assert.equal(search[0]?.canReceive, 0);
+  await asUser(miss);
+  const snapshot = (
+    await query<{ data: Record<string, unknown> }>(
+      "select public.inventory_snapshot() as data",
+    )
+  ).rows[0]!.data;
+  assert.deepEqual(snapshot.modes, { "fixture-special": "missing" });
+  assert.deepEqual(snapshot.missing, { "fixture-special": ["001"] });
+});
+
+test("commit_collection writes mode, list and stock under one revision", async (t) => {
+  const db = await database(t);
+  const me = "33000000-0000-4000-8000-000000000033";
+  const other = "44000000-0000-4000-8000-000000000044";
+  const query = <T extends Record<string, unknown> = Record<string, unknown>>(
+    s: string,
+    params: unknown[] = [],
+  ) => db.query<T>(s, params as never[]);
+  const asUser = (id: string) =>
+    db.exec(
+      `reset role;set role authenticated;set request.jwt.claim.sub='${id}'`,
+    );
+  for (const id of [me, other])
+    await query("insert into auth.users values ($1,'{\"adult\":true}')", [id]);
+  await asUser(me);
+  await query(
+    "select public.save_collector_profile('Atomic','en','athens',true)",
+  );
+  const commit = (revision: number, states: unknown, changes: unknown = []) =>
+    query<{ revision: string }>(
+      "select public.commit_collection($1::uuid,$2::bigint,$3::jsonb,$4::jsonb) as revision",
+      [me, revision, JSON.stringify(states), JSON.stringify(changes)],
+    );
+  const read = async () =>
+    (
+      await query<{ data: Record<string, unknown> }>(
+        "select public.inventory_snapshot() as data",
+      )
+    ).rows[0]!.data;
+  const listed = (data: Record<string, unknown>) =>
+    [
+      ...((data.missing as Record<string, string[]>)["fixture-special"] ?? []),
+    ].sort();
+  const missing = (codes: string[]) => [
+    { edition: "fixture-special", mode: "missing", missing: codes },
+  ];
+
+  // A mode change alone bumps the revision, so the Realtime hint reaches other devices.
+  assert.equal(
+    Number((await commit(0, missing(["001"]))).rows[0]!.revision),
+    1,
+  );
+  assert.equal((await read()).revision, 1);
+
+  // Mode and stock commit together and return one new revision.
+  const both = await commit(1, missing(["001", "A1"]), [
+    { edition: "fixture-special", code: "B1", quantity: 2 },
+  ]);
+  assert.equal(Number(both.rows[0]!.revision), 2);
+  const snapshot = await read();
+  assert.equal(snapshot.revision, 2);
+  assert.deepEqual(listed(snapshot), ["001", "A1"]);
+
+  // A stale revision changes nothing.
+  await assert.rejects(
+    commit(1, [{ edition: "fixture-special", mode: "full", missing: [] }]),
+    (e: { code?: string }) => e.code === "PT409",
+  );
+  // An invalid stock line rolls back the mode written before it.
+  await assert.rejects(
+    commit(
+      2,
+      [{ edition: "fixture-special", mode: "duplicates", missing: [] }],
+      [{ edition: "fixture-special", code: "nope", quantity: 1 }],
+    ),
+  );
+  await assert.rejects(
+    commit(2, missing(["nope"])),
+    (e: { code?: string }) => e.code === "22023",
+  );
+  await assert.rejects(
+    commit(2, [{ edition: "fixture-special", mode: "secret", missing: [] }]),
+    (e: { code?: string }) => e.code === "22023",
+  );
+  const after = await read();
+  assert.equal(after.revision, 2);
+  assert.deepEqual(after.modes, { "fixture-special": "missing" });
+  assert.deepEqual(listed(after), ["001", "A1"]);
+
+  // Another session cannot write this owner's collection.
+  await query("reset role");
+  await asUser(other);
+  await assert.rejects(
+    commit(2, missing([])),
+    (e: { code?: string }) => e.code === "42501",
+  );
+  // The function runs as its own non-login role, not as a superuser.
+  await query("reset role");
+  const owner = (
+    await query<{ owner: string; login: boolean }>(
+      "select r.rolname as owner, r.rolcanlogin as login from pg_proc p join pg_roles r on r.oid=p.proowner where p.proname='commit_collection'",
+    )
+  ).rows[0]!;
+  assert.deepEqual(owner, { owner: "collection_writer", login: false });
 });

@@ -1,7 +1,14 @@
 import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import type { Album, Sticker } from "./catalogue";
-import { albumTitle, displayCode, extraVariant, type Stock } from "./domain";
+import {
+  albumTitle,
+  displayCode,
+  extraVariant,
+  type CollectionMode,
+  type Stock,
+} from "./domain";
+import { simpleCopy } from "./simpleCopy";
 import type { Language } from "./copy";
 import { albumCopy } from "./albumCopy";
 import { searchCopy } from "./searchCopy";
@@ -17,7 +24,6 @@ import { extraRarity, motion, paper, styles as s, theme } from "./styles";
 import { Button, Icon } from "./ui";
 
 const page = 30;
-const filters: SearchFilter[] = ["all", "missing", "duplicates"];
 
 /**
  * The Search tab: find a sticker by number, name or team and adjust its
@@ -36,6 +42,9 @@ export function SearchScreen({
   adjust,
   owner,
   findTrade,
+  mode = "full",
+  missingCodes = [],
+  openSimple,
 }: {
   album: Album;
   /** Followed live albums the search can switch between. */
@@ -49,8 +58,19 @@ export function SearchScreen({
   adjust: (codes: string[], delta: 1 | -1) => Promise<boolean>;
   owner?: string;
   findTrade: () => void;
+  mode?: CollectionMode;
+  missingCodes?: readonly string[];
+  openSimple?: (initial?: CollectionMode) => void;
 }) {
   const t = searchCopy[lang];
+  const c = simpleCopy[lang];
+  const needed = new Set(missingCodes);
+  const filters: SearchFilter[] =
+    mode === "duplicates"
+      ? ["all", "duplicates"]
+      : mode === "missing"
+        ? ["all", "missing"]
+        : ["all", "missing", "duplicates"];
   const a = albumCopy[lang];
   const [filter, setFilter] = useState<SearchFilter>("all");
   const [limit, setLimit] = useState(page);
@@ -84,7 +104,15 @@ export function SearchScreen({
   }, [owner, album.id]);
   const offered = spares?.id === album.id ? spares.codes : undefined;
   const pack = isPackInput(album, query);
-  const found = findStickers(album, stock, query, filter, limit);
+  const found = findStickers(
+    album,
+    stock,
+    query,
+    filter,
+    limit,
+    mode,
+    missingCodes,
+  );
   const typed = query.trim().length > 0;
   const name = (st: Sticker) =>
     st.name ||
@@ -192,8 +220,14 @@ export function SearchScreen({
             {t.packHeading}
           </Text>
           <Text style={s.strong}>
-            {t.stickers(preview.input.length)} · {t.fresh(preview.fresh)} ·{" "}
-            {t.extra(preview.duplicates)}
+            {mode === "full"
+              ? `${t.stickers(preview.input.length)} · ${t.fresh(preview.fresh)} · ${t.extra(preview.duplicates)}`
+              : mode === "duplicates"
+                ? c.currentDuplicates(
+                    preview.entries.length,
+                    preview.input.length,
+                  )
+                : c.currentMissing(preview.entries.length)}
           </Text>
           {preview.invalid.length > 0 && (
             <Text accessibilityRole="alert" style={s.error}>
@@ -216,7 +250,13 @@ export function SearchScreen({
                 {entry.name ? ` · ${entry.name}` : ""}
                 {entry.count > 1 ? ` ×${entry.count}` : ""}
                 {" · "}
-                {entry.fresh ? t.newTag : t.dupTag}
+                {mode === "duplicates"
+                  ? c.spareCopies(entry.count)
+                  : mode === "missing"
+                    ? c.needed
+                    : entry.fresh
+                      ? t.newTag
+                      : t.dupTag}
               </Text>
             ))}
           </View>
@@ -255,6 +295,13 @@ export function SearchScreen({
           <Text style={s.muted}>{t.start}</Text>
           <Text style={s.strong}>{t.packTitle}</Text>
           <Text style={s.muted}>{t.packTip}</Text>
+          {openSimple && (
+            <Button
+              icon="duplicates"
+              label={mode === "full" ? c.duplicates : c.edit}
+              action={() => openSimple()}
+            />
+          )}
         </View>
       ) : found.total === 0 ? (
         <View style={s.card}>
@@ -274,7 +321,23 @@ export function SearchScreen({
           >
             {found.rows.map((st) => {
               const quantity = stock[st.code] ?? 0;
-              const state = stickerState(quantity);
+              const state =
+                mode === "missing"
+                  ? needed.has(st.code)
+                    ? "missing"
+                    : "owned"
+                  : mode === "duplicates" && quantity < 2
+                    ? "missing"
+                    : stickerState(quantity);
+              const stateLabel =
+                mode === "duplicates" && quantity < 2
+                  ? c.unknown
+                  : mode === "missing" && !needed.has(st.code)
+                    ? c.unknown
+                    : t.state[state] +
+                      (state === "duplicate"
+                        ? " " + t.copies(quantity - 1)
+                        : "");
               return (
                 <Row
                   key={st.code}
@@ -283,16 +346,16 @@ export function SearchScreen({
                   name={name(st)}
                   meta={meta(st)}
                   quantity={quantity}
-                  state={
-                    t.state[state] +
-                    (state === "duplicate" ? " " + t.copies(quantity - 1) : "")
-                  }
+                  state={stateLabel}
                   tone={state}
                   busy={busy}
                   t={t}
                   adjust={(delta) => void adjust([st.code], delta)}
                   offer={
-                    state === "missing" && offered?.has(st.code)
+                    (mode === "missing"
+                      ? needed.has(st.code)
+                      : mode === "full" && state === "missing") &&
+                    offered?.has(st.code)
                       ? findTrade
                       : undefined
                   }

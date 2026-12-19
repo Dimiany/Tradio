@@ -1,5 +1,5 @@
 import { displayCode, type Album, type Sticker } from "./catalogue";
-import { searchScorer, type Stock } from "./domain";
+import { searchScorer, type CollectionMode, type Stock } from "./domain";
 import { parseCodes } from "./preview";
 
 export type SearchFilter = "all" | "missing" | "duplicates";
@@ -8,8 +8,18 @@ export type StickerState = "missing" | "owned" | "duplicate";
 export const stickerState = (quantity: number): StickerState =>
   quantity <= 0 ? "missing" : quantity === 1 ? "owned" : "duplicate";
 
-const inFilter = (filter: SearchFilter, quantity: number) =>
-  filter === "all" || (filter === "missing" ? quantity <= 0 : quantity >= 2);
+const inFilter = (
+  filter: SearchFilter,
+  quantity: number,
+  mode: CollectionMode,
+  needed: ReadonlySet<string>,
+  code: string,
+) => {
+  if (filter === "all") return true;
+  if (mode === "duplicates") return filter === "duplicates" && quantity >= 2;
+  if (mode === "missing") return filter === "missing" && needed.has(code);
+  return filter === "missing" ? quantity <= 0 : quantity >= 2;
+};
 
 /**
  * True when the text reads as a list of codes from a pack rather than a
@@ -35,7 +45,10 @@ export function findStickers(
   query: string,
   filter: SearchFilter,
   limit: number,
+  mode: CollectionMode = "full",
+  missingCodes: readonly string[] = [],
 ) {
+  const needed = new Set(missingCodes);
   const scorer = searchScorer(query.trim());
   const matched: { st: Sticker; index: number; score: number }[] = [];
   album.stickers.forEach((st, index) => {
@@ -53,9 +66,14 @@ export function findStickers(
   for (const { st } of matched) {
     const quantity = stock[st.code] ?? 0;
     counts.all++;
-    if (quantity <= 0) counts.missing++;
-    if (quantity >= 2) counts.duplicates++;
-    if (inFilter(filter, quantity)) rows.push(st);
+    if (
+      mode === "missing"
+        ? needed.has(st.code)
+        : mode === "full" && quantity <= 0
+    )
+      counts.missing++;
+    if (mode !== "missing" && quantity >= 2) counts.duplicates++;
+    if (inFilter(filter, quantity, mode, needed, st.code)) rows.push(st);
   }
   return {
     rows: rows.slice(0, limit),

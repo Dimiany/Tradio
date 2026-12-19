@@ -77,9 +77,18 @@ export async function fetchMatches(
         throw Error("Invalid match");
       const outgoing = codes(give);
       const incoming = codes(receive);
+      // Simple modes can match one-way: pairs counts useful stickers in
+      // whichever direction exists; preview lists are capped at three.
+      const useful = outgoing.length + incoming.length;
+      const expected =
+        outgoing.length && incoming.length
+          ? Math.min(outgoing.length, incoming.length)
+          : useful;
       if (
-        Math.min(outgoing.length, incoming.length) !==
-        (match ? pairs : Math.min(3, pairs))
+        useful < 1 ||
+        (match
+          ? expected !== pairs
+          : expected > Math.min(3, pairs) && useful > pairs)
       )
         throw Error("Invalid match counts");
       return { id, alias, band, pairs, give: outgoing, receive: incoming };

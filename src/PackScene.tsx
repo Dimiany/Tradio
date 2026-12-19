@@ -18,7 +18,7 @@ import Svg, {
 const paperSheet = "#fff4e4";
 const paperBright = "#f5effa";
 const paperLine = "#7d8a9d";
-const ink = "#0f1b2e";
+const ink = "#21143d";
 const lilac = "#dac3ff";
 const mintBg = "#ddefe5";
 const mintEdge = "#3e7c5b";

@@ -1,11 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { accounts, watchVersions } from "./accounts";
-import { readLibrary, saveLibrary } from "./storage";
+import { readCollectionState, saveCollectionState } from "./storage";
 import { inventoryPatch, snapshot } from "./inventoryPatch";
-import type { Library } from "./domain";
+import {
+  albums,
+  collectionMode,
+  type CollectionModes,
+  type Library,
+  type MissingLibrary,
+} from "./domain";
 
-type State = { library: Library; revision: number };
+export type CollectionState = {
+  library: Library;
+  modes: CollectionModes;
+  missing: MissingLibrary;
+};
+
+type State = CollectionState & { revision: number };
 function deadline() {
   if (typeof AbortSignal.timeout === "function")
     return AbortSignal.timeout(15000);
@@ -18,7 +30,7 @@ export function useInventory(owner: string | undefined) {
   const [state, setState] = useState<State>();
   const [problem, setProblem] = useState<Problem>();
   const [busy, setBusy] = useState(false);
-  const [undo, setUndo] = useState<Library>();
+  const [undo, setUndo] = useState<CollectionState>();
   const current = useRef<State | undefined>(undefined);
   const writing = useRef(false);
   const waiting = useRef(false);
@@ -34,9 +46,9 @@ export function useInventory(owner: string | undefined) {
     }
     try {
       if (!owner) {
-        const library = await readLibrary();
+        const collection = await readCollectionState();
         if (live.current) {
-          accept({ library, revision: 0 });
+          accept({ ...collection, revision: 0 });
           setProblem(undefined);
         }
         return;
@@ -88,31 +100,55 @@ export function useInventory(owner: string | undefined) {
     };
   }, [owner]);
 
-  async function commit(next: Library, remember = true) {
+  async function commitState(next: CollectionState, remember = true) {
     if (!state || writing.current || !live.current || state !== current.current)
       return false;
+    const previous: CollectionState = {
+      library: state.library,
+      modes: state.modes,
+      missing: state.missing,
+    };
     if (!owner) {
-      accept({ library: next, revision: 0 });
-      setUndo(remember ? state.library : undefined);
-      saveLibrary(next).then(
+      accept({ ...next, revision: 0 });
+      setUndo(remember ? previous : undefined);
+      saveCollectionState(next).then(
         () => setProblem(undefined),
         () => setProblem("local"),
       );
       return true;
     }
     if (problem === "offline" || problem === "uncertain") return false;
-    const changes = inventoryPatch(state.library, next);
-    if (!changes.length) return true;
+    const changes = inventoryPatch(state.library, next.library);
+    const modeChanges = albums.filter(
+      ({ id }) =>
+        collectionMode(state.modes, id) !== collectionMode(next.modes, id) ||
+        JSON.stringify(state.missing[id] ?? []) !==
+          JSON.stringify(next.missing[id] ?? []),
+    );
+    if (!changes.length && !modeChanges.length) return true;
     writing.current = true;
     setBusy(true);
     try {
-      const { data, error } = await accounts!
-        .rpc("commit_inventory", {
-          p_owner: owner,
-          p_revision: state.revision,
-          p_changes: changes,
-        })
-        .abortSignal(deadline());
+      // One compare-and-swap for mode, missing list and stock, so another
+      // device never reads a duplicates or missing list as a full album.
+      const { data, error } = await (
+        modeChanges.length
+          ? accounts!.rpc("commit_collection", {
+              p_owner: owner,
+              p_revision: state.revision,
+              p_states: modeChanges.map(({ id }) => ({
+                edition: id,
+                mode: collectionMode(next.modes, id),
+                missing: [...(next.missing[id] ?? [])],
+              })),
+              p_changes: changes,
+            })
+          : accounts!.rpc("commit_inventory", {
+              p_owner: owner,
+              p_revision: state.revision,
+              p_changes: changes,
+            })
+      ).abortSignal(deadline());
       if (!live.current) return false;
       if (error?.code === "PT409") {
         setProblem("conflict");
@@ -121,8 +157,8 @@ export function useInventory(owner: string | undefined) {
       }
       if (error || data !== state.revision + 1)
         throw Error("Unconfirmed write");
-      accept({ revision: data, library: next });
-      setUndo(remember ? state.library : undefined);
+      accept({ revision: data, ...next });
+      setUndo(remember ? previous : undefined);
       setProblem(undefined);
       return true;
     } catch {
@@ -138,9 +174,16 @@ export function useInventory(owner: string | undefined) {
       }
     }
   }
+  async function commit(next: Library, remember = true) {
+    if (!state) return false;
+    return commitState(
+      { library: next, modes: state.modes, missing: state.missing },
+      remember,
+    );
+  }
   function retry() {
     if (!owner && state) {
-      saveLibrary(state.library).then(
+      saveCollectionState(state).then(
         () => setProblem(undefined),
         () => setProblem("local"),
       );
@@ -152,6 +195,9 @@ export function useInventory(owner: string | undefined) {
   }
   return {
     library: state?.library,
+    modes: state?.modes ?? {},
+    missing: state?.missing ?? {},
+    commitState,
     problem,
     commit,
     retry,

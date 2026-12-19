@@ -335,7 +335,7 @@ export function CoverThumb({
       </View>
     );
   }
-  // Typographic spine: navy cloth, orange rule, perforated left edge.
+  // Typographic spine: purple cloth, orange rule, perforated left edge.
   const words = album[lang]
     .replace(album.publisher ?? "", "")
     .trim()
@@ -353,7 +353,7 @@ export function CoverThumb({
         width,
         height,
         borderRadius: 4,
-        backgroundColor: "#16263f",
+        backgroundColor: "#2a1a47",
         borderWidth: 1,
         borderColor: "rgba(255,255,255,0.22)",
         paddingLeft: small ? 9 : 13,
