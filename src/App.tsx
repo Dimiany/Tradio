@@ -308,6 +308,9 @@ function Dashboard({ owner }: { owner?: string }) {
   function navigate(next: Tab, value?: string) {
     choose(false);
     setFilter("all");
+    // The logo or the current tab again: back to the top of the screen.
+    if (next === tab && value === param)
+      content.current?.scrollTo({ y: 0, animated: true });
     go(next, value);
   }
   function returnToPrevious() {

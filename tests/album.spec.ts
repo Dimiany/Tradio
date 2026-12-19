@@ -509,7 +509,7 @@ test("home swipes between followed albums without opening the album", async ({
   await expect(hero).toContainText("980");
   const session = await page.context().newCDPSession(page);
   await session.send("Emulation.setTouchEmulationEnabled", { enabled: true });
-  async function swipe(x: number, end: number, cancel = false) {
+  async function swipe(x: number, end: number, cancel = false, edge = false) {
     const bounds = await hero.boundingBox();
     if (!bounds) throw Error("No album");
     const y = bounds.y + 45;
@@ -523,7 +523,7 @@ test("home swipes between followed albums without opening the album", async ({
     });
     await expect
       .poll(async () => Math.round((await hero.boundingBox())!.x - bounds.x))
-      .toBe(end - x);
+      .toBe(edge ? Math.round((end - x) / 4) : end - x);
     await session.send("Input.dispatchTouchEvent", {
       type: cancel ? "touchCancel" : "touchEnd",
       touchPoints: [],
@@ -533,14 +533,34 @@ test("home swipes between followed albums without opening the album", async ({
   await swipe(90, 180, true);
   await expect.poll(async () => (await hero.boundingBox())?.x).toBe(before?.x);
   await expect(hero).toContainText("980");
+  const dot = (n: number) =>
+    page.getByRole("button", { name: new RegExp(`^Album ${n} of 3: `) });
+  const at = async (n: number) => {
+    await expect(dot(n)).toHaveAttribute("aria-selected", "true");
+    await expect
+      .poll(async () => (await hero.boundingBox())?.x)
+      .toBe(before?.x);
+  };
+  await at(2);
   await swipe(300, 90);
   await expect(hero).toContainText("2025");
-  await swipe(300, 90);
-  await expect(hero).toContainText("468");
-  await swipe(90, 300);
+  await at(3);
+  // The last album has nothing to its right: the swipe springs back.
+  await swipe(300, 90, false, true);
+  await at(3);
   await expect(hero).toContainText("2025");
   await swipe(90, 300);
   await expect(hero).toContainText("980");
+  await at(2);
+  await swipe(90, 300);
+  await at(1);
+  await expect(hero).toContainText("2026-2027");
+  // And the first has nothing to its left.
+  await swipe(90, 300, false, true);
+  await at(1);
+  await dot(3).click();
+  await at(3);
+  await expect(hero).toContainText("2025");
   await expect(page.getByText("Share missing & duplicates")).toHaveCount(0);
   await page.getByRole("tab", { name: "Search", exact: true }).click();
   await expect(

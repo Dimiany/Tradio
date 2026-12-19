@@ -814,12 +814,29 @@ function Scene({
   );
 }
 
-function Logo({ size = 21, tagline }: { size?: number; tagline?: string }) {
+function Logo({
+  size = 21,
+  tagline,
+  home,
+}: {
+  size?: number;
+  tagline?: string;
+  /** Pressing the logo opens the start of the welcome page. */
+  home: () => void;
+}) {
   return (
-    <View
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={expo.name}
+      onPress={home}
       style={[
         s.row,
-        { gap: 6, flexWrap: "nowrap", flexShrink: tagline ? 1 : 0 },
+        {
+          gap: 6,
+          flexWrap: "nowrap",
+          flexShrink: tagline ? 1 : 0,
+          minHeight: 44,
+        },
       ]}
     >
       <Mark />
@@ -836,7 +853,7 @@ function Logo({ size = 21, tagline }: { size?: number; tagline?: string }) {
           </Text>
         )}
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -2108,6 +2125,10 @@ export function Welcome({
       animated: !still,
     });
   };
+  const home = () => {
+    if (tab !== "home") return go("home");
+    scroller.current?.scrollTo({ y: 0, animated: !still });
+  };
   const mark =
     (to: "about" | "spares") =>
     (e: { nativeEvent: { layout: { y: number } } }) =>
@@ -2126,6 +2147,7 @@ export function Welcome({
       <Logo
         size={wide ? 21 : 19}
         tagline={wide ? t.welcomeTagline : undefined}
+        home={home}
       />
       <View style={[s.row, { gap: 28, flexWrap: "nowrap" }]}>
         <NavLinks t={t} jump={jump} />
@@ -2232,7 +2254,7 @@ export function Welcome({
         { flexWrap: "nowrap", paddingHorizontal: pad, paddingVertical: 16 },
       ]}
     >
-      <Logo size={19} />
+      <Logo size={19} home={home} />
       <View style={[s.row, { gap: 8, flexWrap: "nowrap" }]}>
         <LanguagePill t={t} toggle={toggle} />
         {withSignIn && (
