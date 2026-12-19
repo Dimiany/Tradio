@@ -14,8 +14,7 @@ import { copy } from "./copy";
 import {
   albumTitle,
   completionLabel,
-  completionPercent,
-  summarize,
+  summarizeAlbum,
   type Album,
   type Library,
 } from "./domain";
@@ -23,6 +22,7 @@ import { styles as s, blue, line, album as palette, theme } from "./styles";
 import type { Strings, Language } from "./copy";
 import { Artwork } from "./Artwork";
 import { Badge, Icon, Button } from "./ui";
+import { ShareListButton } from "./ShareListButton";
 import type { Filter } from "./AlbumView";
 
 type Props = {
@@ -36,16 +36,17 @@ export function Overview({ t, lang, album, library, select }: Props) {
   const { width } = useWindowDimensions();
   const compact = width < 780;
   const small = width < 520;
-  const { owned, spares } = summarize(library[album.id] ?? {});
   const stock = library[album.id] ?? {};
-  const percent = completionPercent(album, stock);
+  // One counts model for the hero, the stats and the album filters.
+  const summary = summarizeAlbum(album, stock);
+  const percent = summary.percent;
   const size = small
     ? Math.min(138, width * 0.32)
     : Math.min(330, width * 0.33);
   const counts = {
-    owned,
-    missing: album.codes.length - owned,
-    duplicates: spares,
+    owned: summary.base.owned,
+    missing: summary.base.missing,
+    duplicates: summary.spareCopies,
   };
   return (
     <View style={{ gap: 18, flexDirection: compact ? "column" : "row" }}>
@@ -96,6 +97,7 @@ export function Overview({ t, lang, album, library, select }: Props) {
             <View style={s.between}>
               <Text style={[s.strong, s.white]}>
                 {completionLabel(album, stock, t.extraTag)}
+                {summary.complete ? ` · ${t.complete}` : ""}
               </Text>
               <View style={{ alignItems: "center", justifyContent: "center" }}>
                 <Svg width={54} height={54} viewBox="0 0 54 54">
@@ -153,6 +155,7 @@ export function Overview({ t, lang, album, library, select }: Props) {
             <Text style={[s.strong, { color: blue }]}>{t.view}</Text>
             <Icon name="arrow" color={blue} size={18} />
           </Pressable>
+          <ShareListButton album={album} stock={stock} lang={lang} t={t} />
         </View>
       </View>
       <View
@@ -348,7 +351,7 @@ export function Selector({
         .map((a) => {
           const title = albumTitle(a, lang);
           const live = a.status !== "coming-soon";
-          const n = summarize(library[a.id] ?? {}).owned;
+          const n = summarizeAlbum(a, library[a.id] ?? {}).owned;
           const current = a.id === album.id;
           return (
             <View

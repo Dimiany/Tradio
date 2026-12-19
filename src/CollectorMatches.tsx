@@ -30,6 +30,10 @@ const labels = {
     failed: "Matching could not be updated. Try again.",
     limited: "Too many match requests. Try again in a minute.",
     unavailable: "This match is no longer available.",
+    propose: "Propose a trade",
+    message: "Message",
+    matchCount: (n: number) =>
+      n === 1 ? "1 collector matches you" : `${n} collectors match you`,
     block: "Block collector",
     blockPrompt: "Hide matches with this collector in every album?",
     blocked: "Collector blocked.",
@@ -54,6 +58,12 @@ const labels = {
     failed: "Η ενημέρωση απέτυχε. Δοκιμάστε ξανά.",
     limited: "Πάρα πολλά αιτήματα. Δοκιμάστε ξανά σε ένα λεπτό.",
     unavailable: "Αυτή η πρόταση δεν είναι πλέον διαθέσιμη.",
+    propose: "Πρόταση ανταλλαγής",
+    message: "Μήνυμα",
+    matchCount: (n: number) =>
+      n === 1
+        ? "1 συλλέκτης ταιριάζει μαζί σου"
+        : `${n} συλλέκτες ταιριάζουν μαζί σου`,
     block: "Αποκλεισμός συλλέκτη",
     blockPrompt:
       "Να αποκρύπτονται οι προτάσεις με αυτόν τον συλλέκτη σε όλα τα άλμπουμ;",
@@ -68,19 +78,24 @@ export function CollectorMatches({
   lang,
   open,
   profile,
+  propose,
+  message,
 }: {
   owner: string;
   album: Album;
   lang: Language;
   open?: () => void;
   profile: () => void;
+  /** Deep links by match id, the same id collector cards and chat use. */
+  propose?: (matchId: string) => void;
+  message?: (matchId: string) => void;
 }) {
   const t = copy[lang];
   const m = labels[lang];
   const [list, setList] = useState<MatchList>();
   const [details, setDetails] = useState<CollectorMatch>();
   const [blocking, setBlocking] = useState(false);
-  const [busy, setBusy] = useState(!open);
+  const [busy, setBusy] = useState(true);
   const [notice, setNotice] = useState<"unavailable" | "blocked">();
   const [error, setError] = useState<"failed" | "limited">();
 
@@ -114,7 +129,7 @@ export function CollectorMatches({
   }
 
   useEffect(() => {
-    if (!open) void run(load);
+    void run(load);
   }, [owner, album]);
 
   function configure(band: MatchList["maxBand"]) {
@@ -152,7 +167,14 @@ export function CollectorMatches({
     <View style={s.card}>
       <Text style={s.section}>{t.matches}</Text>
       {open ? (
-        <Button link label={t.see} icon="trades" action={open} />
+        <>
+          {!!list?.matches.length && (
+            <Text accessibilityLiveRegion="polite" style={s.strong}>
+              {m.matchCount(list.matches.length)}
+            </Text>
+          )}
+          <Button link label={t.see} icon="trades" action={open} />
+        </>
       ) : (
         <>
           {error && (
@@ -245,26 +267,45 @@ export function CollectorMatches({
                           action={() => show(match)}
                         />
                       </View>
-                      <Text style={s.muted}>
-                        {t.give} ·{" "}
-                        {current.give
-                          .slice(0, current.pairs)
-                          .map((code) => "#" + code)
-                          .join(", ")}
-                      </Text>
-                      <Text style={s.muted}>
-                        {t.receive} ·{" "}
-                        {current.receive
-                          .slice(0, current.pairs)
-                          .map((code) => "#" + code)
-                          .join(", ")}
-                      </Text>
+                      {(["give", "receive"] as const).map((side) => {
+                        const all = current[side];
+                        // Collapsed rows preview a few codes; the expanded
+                        // row lists every code the match can swap.
+                        const shown = expanded ? all : all.slice(0, 3);
+                        return (
+                          <Text key={side} style={s.muted}>
+                            {t[side]}
+                            {expanded ? ` (${all.length})` : ""}
+                            {" · "}
+                            {shown.map((code) => "#" + code).join(", ")}
+                            {!expanded && current.pairs > shown.length
+                              ? " …"
+                              : ""}
+                          </Text>
+                        );
+                      })}
                       {expanded && (
                         <>
                           {blocking && (
                             <Text style={s.text}>{m.blockPrompt}</Text>
                           )}
                           <View style={[s.row, { flexWrap: "wrap" }]}>
+                            {propose && (
+                              <Button
+                                active
+                                label={m.propose}
+                                hint={`${m.propose} · ${current.alias}`}
+                                action={() => propose(current.id)}
+                              />
+                            )}
+                            {message && (
+                              <Button
+                                icon="chat"
+                                label={m.message}
+                                hint={`${m.message} · ${current.alias}`}
+                                action={() => message(current.id)}
+                              />
+                            )}
                             <Button
                               label={m.block}
                               action={() =>

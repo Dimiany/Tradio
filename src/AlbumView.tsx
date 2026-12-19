@@ -10,7 +10,14 @@ import {
   View,
   type PressableStateCallbackType,
 } from "react-native";
-import { searchMatcher, type Album, type Stock, type Sticker } from "./domain";
+import {
+  searchScorer,
+  summarizeAlbum,
+  type Album,
+  type Stock,
+  type Sticker,
+} from "./domain";
+import { ShareListButton } from "./ShareListButton";
 import type { Language, Strings } from "./copy";
 import { Select } from "./Select";
 import { pageIndex, swipeStep } from "./albumPages";
@@ -74,6 +81,8 @@ export function AlbumView({
   // in the callbacks and scroll to the current selection after rendering.
   const strip = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [stripWidth, setStripWidth] = useState(0);
+  // Longer labels (base + Extra counts) can widen the strip after layout.
+  const [stripContent, setStripContent] = useState(0);
   const [positions, setPositions] = useState<Partial<Record<Filter, number>>>(
     {},
   );
@@ -85,7 +94,7 @@ export function AlbumView({
         x: Math.max(0, (positions[filter] ?? 0) - 2),
         animated: false,
       });
-  }, [filter, query, stripWidth, positions]);
+  }, [filter, query, stripWidth, stripContent, positions]);
   const compact = useWindowDimensions().width < 780;
   const [focused, setFocused] = useState(false);
   const exact = resolveCode(album, query);
@@ -95,8 +104,8 @@ export function AlbumView({
     if (ok !== false) setQuery((value) => (value === query ? "" : value));
   }
   const [width, setWidth] = useState(0);
-  const matches = searchMatcher(query.trim());
-  const q = matches !== null;
+  const scorer = searchScorer(query.trim());
+  const q = scorer !== null;
   const browsing = !q && filter === "all";
   const sections = album.sections;
   const current = sections[page];
@@ -165,17 +174,13 @@ export function AlbumView({
       start.current = null;
     },
   };
-  const totals = useMemo(() => {
-    let owned = 0,
-      spares = 0,
-      doubles = 0;
-    for (const code of album.codes) {
-      const n = stock[code] ?? 0;
-      if (n) owned++;
-      if (n > 1) (doubles++, (spares += n - 1));
-    }
-    return { owned, spares, doubles, missing: album.codes.length - owned };
-  }, [album, stock]);
+  const summary = useMemo(() => summarizeAlbum(album, stock), [album, stock]);
+  const totals = {
+    owned: summary.owned,
+    spares: summary.spareCopies,
+    doubles: summary.duplicateCodes,
+    missing: summary.missing,
+  };
   const passes = (code: string) => {
     const n = stock[code] ?? 0;
     return filter === "all"
@@ -187,7 +192,7 @@ export function AlbumView({
           : n > 1;
   };
 
-  const columns = Math.max(3, Math.floor((width + 8) / 124));
+  const columns = Math.max(width < 340 ? 2 : 3, Math.floor((width + 8) / 124));
   const tileWidth = width ? Math.floor((width + 8) / columns - 8) : 100;
 
   const tile = (code: string) => {
@@ -360,23 +365,38 @@ export function AlbumView({
   );
 
   // Search runs across the whole album: number, name, team and section.
+  // Results are ranked: exact code first, then codes, names, other fields.
   const found = !browsing
-    ? album.stickers.filter((st) => {
-        if (!passes(st.code)) return false;
-        if (!matches || st.code === exact) return true;
-        const section = album.sections.find((x) => x.key === st.section);
-        return matches!(
-          [st.code, st.code.replace(/\s/g, "")],
-          [st.name, st.team, section?.en ?? "", section?.el ?? ""],
-        );
-      })
+    ? album.stickers
+        .map((st, index) => {
+          if (!passes(st.code)) return null;
+          if (!scorer) return { st, index, score: 0 };
+          if (st.code === exact) return { st, index, score: -1 };
+          const section = album.sections.find((x) => x.key === st.section);
+          const score = scorer(
+            [st.code, st.code.replace(/\s/g, "")],
+            [st.name, st.team, section?.en ?? "", section?.el ?? ""],
+          );
+          return score === null ? null : { st, index, score };
+        })
+        .filter((row) => row !== null)
+        .sort((a, b) => a.score - b.score || a.index - b.index)
+        .map((row) => row.st)
     : [];
 
-  const filters: [Filter, string, number][] = [
-    ["all", t.all, album.codes.length],
-    ["owned", t.owned, totals.owned],
-    ["missing", t.missing, totals.missing],
-    ["duplicates", t.duplicates, totals.doubles],
+  // Counts keep the base + Extra split visible, so Missing agrees with the
+  // home stats instead of mixing Extra variants into the album total.
+  const countLabel = (base: number, extra: number) =>
+    summary.extra.total ? `${base} + ${extra} ${t.extraTag}` : `${base}`;
+  const filters: [Filter, string, string][] = [
+    ["all", t.all, countLabel(summary.base.total, summary.extra.total)],
+    ["owned", t.owned, countLabel(summary.base.owned, summary.extra.owned)],
+    [
+      "missing",
+      t.missing,
+      countLabel(summary.base.missing, summary.extra.missing),
+    ],
+    ["duplicates", t.duplicates, `${totals.doubles}`],
   ];
 
   return (
@@ -411,6 +431,7 @@ export function AlbumView({
           horizontal
           ref={strip}
           onLayout={(e) => setStripWidth(e.nativeEvent.layout.width)}
+          onContentSizeChange={(w) => setStripContent(w)}
           keyboardShouldPersistTaps="handled"
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={{ gap: 6, padding: 2 }}
@@ -559,6 +580,8 @@ export function AlbumView({
           )}
         </View>
       )}
+      {/* Below the album, so it never pushes the search and filters down. */}
+      <ShareListButton album={album} stock={stock} lang={lang} t={t} />
     </View>
   );
 }

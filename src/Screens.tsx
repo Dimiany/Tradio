@@ -23,7 +23,11 @@ export function Pack({
   add: (input: string[]) => void;
   close: () => void;
 } & Context) {
-  const { input, invalid, fresh, duplicates } = packPreview(album, stock, pack);
+  const { input, invalid, fresh, duplicates, entries } = packPreview(
+    album,
+    stock,
+    pack,
+  );
   return (
     <View style={s.card}>
       <View style={s.row}>
@@ -46,12 +50,13 @@ export function Pack({
         placeholderTextColor={theme.muted}
       />
       <Text style={s.muted}>{t.help}</Text>
-      {invalid.length ? (
+      {invalid.length > 0 && (
         <Text accessibilityRole="alert" style={{ color: theme.danger }}>
           {t.error} · {invalid.join(", ")}
         </Text>
-      ) : (
-        input.length > 0 && (
+      )}
+      {input.length > 0 && (
+        <>
           <View style={s.row}>
             <Text style={s.strong}>
               {t.newCodes} · {fresh}
@@ -60,7 +65,21 @@ export function Pack({
               {t.duplicates} · {duplicates}
             </Text>
           </View>
-        )
+          <View style={{ gap: 4 }}>
+            <Text style={s.strong}>{t.preview}</Text>
+            {entries.map((entry) => (
+              <Text key={entry.code} style={s.muted}>
+                <Text style={s.strong}>{entry.code}</Text>
+                {entry.name ? ` · ${entry.name}` : ""}
+                {entry.team && entry.team !== entry.name
+                  ? ` · ${entry.team}`
+                  : ""}
+                {entry.count > 1 ? ` ×${entry.count}` : ""}
+                {entry.fresh ? ` · ${t.newCodes}` : ` · ${t.duplicates}`}
+              </Text>
+            ))}
+          </View>
+        </>
       )}
       <View style={s.row}>
         <Button
