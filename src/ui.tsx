@@ -44,6 +44,7 @@ const paths = {
   down: "m6 9 6 6 6-6",
   eye: "M2 12q4-7 10-7t10 7q-4 7-10 7T2 12Zm7 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
   info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13h.01M12 11v5",
+  search: "M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm4.5 10.5L20 20",
   hide: "M2 12q4-7 10-7t10 7q-4 7-10 7T2 12Zm7 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0M4 4l16 16",
 };
 export type Glyph = keyof typeof paths;
@@ -230,9 +231,9 @@ export function CtaGradient({
   );
 }
 /**
- * Keyboard focus ring for every button, link and tab on the web. The ring sits
- * 3px off the control, so it is drawn on the navy page (white on #0a1424, 18:1)
- * rather than on the control's own fill, whatever the fill colour.
+ * Keyboard focus ring for every interactive control on the web. Dual ring:
+ * deep orange outline (4.5:1 on white paper) with a white outer shadow, so
+ * it stays visible on both the navy frame and the paper sheets.
  */
 if (
   typeof document !== "undefined" &&
@@ -240,7 +241,7 @@ if (
 ) {
   const style = document.createElement("style");
   style.id = "tradio-focus";
-  style.textContent = `[role="button"]:focus-visible,[role="tab"]:focus-visible,[role="link"]:focus-visible,a:focus-visible{outline:2px solid ${theme.ink} !important;outline-offset:3px !important}`;
+  style.textContent = `[role="button"]:focus-visible,[role="tab"]:focus-visible,[role="link"]:focus-visible,[role="checkbox"]:focus-visible,[role="radio"]:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #c2560f !important;outline-offset:2px !important;box-shadow:0 0 0 4px #ffffff !important}`;
   document.head.appendChild(style);
 }
 
@@ -292,10 +293,10 @@ export function Button({
         cta && {
           backgroundColor: theme.ctaTo,
           borderColor: theme.ctaTo,
-          shadowColor: theme.ctaTo,
-          shadowOpacity: 0.35,
-          shadowRadius: 18,
-          shadowOffset: { width: 0, height: 8 },
+          shadowColor: "#000000",
+          shadowOpacity: 0.45,
+          shadowRadius: 0,
+          shadowOffset: { width: 4, height: 4 },
         },
         link && s.link,
         colors && {
@@ -353,9 +354,10 @@ export function Notice({ text }: { text: string }) {
         backgroundColor: theme.noticeBg,
         borderWidth: 1,
         borderColor: theme.line,
-        borderTopColor: theme.edgeTop,
+        borderLeftWidth: 4,
+        borderLeftColor: theme.orange,
         padding: 12,
-        borderRadius: 12,
+        borderRadius: 10,
       }}
     >
       <Icon name="info" color={theme.noticeInk} size={18} />

@@ -39,8 +39,15 @@ export function layout(page: Page, lang: Language) {
       await last.evaluate((e) => e.scrollIntoView({ block: "end" }));
       await visible(last);
     }).toPass({ timeout: 15_000 });
+    // The bar fills the home-indicator area; its buttons stay above it.
     const box = await bounds(bar);
     expect(box.y + box.height).toBeLessThanOrEqual(
+      page.viewportSize()!.height + 1,
+    );
+    const home = await bounds(
+      page.getByRole("button", { name: t.home, exact: true }),
+    );
+    expect(home.y + home.height).toBeLessThanOrEqual(
       page.viewportSize()!.height - 34,
     );
     expect(

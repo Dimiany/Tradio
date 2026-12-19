@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import type { Album, Stock } from "./domain";
 import type { Language, Strings } from "./copy";
 import { shareList } from "./shareList";
-import { styles as s, theme } from "./styles";
+import { paper, styles as s, theme } from "./styles";
 import { Button } from "./ui";
 
 async function copyText(text: string) {
@@ -38,11 +38,14 @@ export function ShareListButton({
   stock,
   lang,
   t,
+  tone = "navy",
 }: {
   album: Album;
   stock: Stock;
   lang: Language;
   t: Strings;
+  /** "paper" sits on the album sheet, "navy" on the frame. */
+  tone?: "navy" | "paper";
 }) {
   const [feedback, setFeedback] = useState<"copied" | "failed">();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -78,12 +81,25 @@ export function ShareListButton({
   }
   return (
     <View style={[s.row, { gap: 8 }]}>
-      <Button label={t.shareList} action={() => void share()} />
+      <Button
+        label={t.shareList}
+        action={() => void share()}
+        colors={
+          tone === "paper"
+            ? { bg: paper.bright, fg: paper.ink, border: paper.line }
+            : undefined
+        }
+      />
       {!!feedback && (
         <Text
           accessibilityLiveRegion="polite"
           style={{
-            color: feedback === "copied" ? theme.limeInk : theme.danger,
+            color:
+              feedback === "copied"
+                ? tone === "paper"
+                  ? paper.mintInk
+                  : theme.limeInk
+                : theme.danger,
             fontSize: 13.5,
             fontWeight: "700",
           }}

@@ -70,7 +70,7 @@ export default function App() {
   const owner = useAccount();
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={s.root}>
+      <SafeAreaView edges={["top", "left", "right"]} style={s.root}>
         <Dashboard key={owner ?? "guest"} owner={owner} />
       </SafeAreaView>
     </SafeAreaProvider>

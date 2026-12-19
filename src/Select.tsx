@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { styles as s, theme } from "./styles";
+import { paper, styles as s, theme } from "./styles";
 import { Icon } from "./ui";
 
 export type SelectProps = {
@@ -9,6 +9,8 @@ export type SelectProps = {
   options: { value: string; label: string }[];
   onChange: (value: string) => void;
   disabled?: boolean;
+  /** Printed on a paper album sheet instead of the navy frame. */
+  tone?: "paper";
 };
 
 /** Native fallback: a button that opens an inline list. The web build uses a real <select>. */
@@ -18,6 +20,7 @@ export function Select({
   options,
   onChange,
   disabled,
+  tone,
 }: SelectProps) {
   const [open, setOpen] = useState(false);
   const current = options.find((o) => o.value === value) ?? options[0];
@@ -30,12 +33,30 @@ export function Select({
         accessibilityState={{ expanded: open, disabled }}
         disabled={disabled}
         onPress={() => setOpen(!open)}
-        style={[s.field, s.between, { flexWrap: "nowrap" }]}
+        style={[
+          s.field,
+          s.between,
+          { flexWrap: "nowrap" },
+          tone === "paper" && {
+            backgroundColor: paper.bright,
+            borderColor: paper.dash,
+          },
+        ]}
       >
-        <Text style={{ color: theme.ink, fontSize: 16, flexShrink: 1 }}>
+        <Text
+          style={{
+            color: tone === "paper" ? paper.ink : theme.ink,
+            fontSize: 16,
+            flexShrink: 1,
+          }}
+        >
           {current?.label}
         </Text>
-        <Icon name="down" color={theme.muted} size={18} />
+        <Icon
+          name="down"
+          color={tone === "paper" ? paper.muted : theme.muted}
+          size={18}
+        />
       </Pressable>
       {open && (
         <View style={[s.card, { padding: 6, gap: 0 }]}>

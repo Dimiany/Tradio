@@ -146,7 +146,9 @@ test("follow, confirm removal and recover stock at 320px", async ({ page }) => {
   const title = "Sample special edition 2026";
   await button("Add album").press("Enter");
   await button("Follow Panini Euroleague 2026-2027").click();
-  await expect(page.getByText("0 / 508").first()).toBeVisible();
+  await expect(
+    page.getByText("0 / 468 + 0/40 Extra · 0%").first(),
+  ).toBeVisible();
   await button("Add album").click();
   await button("Follow " + title).press("Enter");
   await button(title).click();
@@ -194,7 +196,7 @@ test("a single-album shelf and an empty shelf survive reload in Greek", async ({
     await expect(button("Προσθήκη άλμπουμ")).toBeVisible();
   };
   await remove("2026");
-  await expect(page.getByText("0 / 508").first()).toBeVisible();
+  await expect(page.getByText(/0 \/ 468 \+ 0\/40 Έξτρα/).first()).toBeVisible();
   await remove("2027");
   await expect(button(/^Αφαίρεση /)).toHaveCount(0);
   await button("Προσθήκη άλμπουμ").click();
@@ -240,7 +242,8 @@ for (const [width, height] of [
         const box = (await locator.boundingBox())!;
         return box.y + box.height;
       };
-      await expect.poll(() => bottom(bar)).toBeLessThanOrEqual(height - 34);
+      await expect.poll(() => bottom(bar)).toBe(height);
+      expect(await bottom(home)).toBeLessThanOrEqual(height - 34);
       if (width === 390)
         expect(await bottom(first)).toBeLessThanOrEqual(await barTop());
       await expect(back).toHaveCount(0);
