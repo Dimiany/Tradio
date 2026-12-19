@@ -42,6 +42,8 @@ test("sync preserves edition codes and sends only absolute changes", () => {
   const value = { library: before, owner: "account", revision: 2 };
   assert.deepEqual(snapshot("account", value), {
     library: before,
+    modes: {},
+    missing: {},
     revision: 2,
   });
   assert.throws(() => snapshot("other", value));
@@ -107,13 +109,13 @@ test("rejects malformed or out-of-catalogue storage", () => {
   ])
     assert.throws(() => decode(JSON.stringify(v)));
 });
-test("one pair per distinct gap, both directions required", () => {
+test("one pair per distinct gap, one-way matches count too", () => {
   assert.deepEqual(reciprocal({ "1": 5, "2": 3 }, { "3": 2 }), {
     give: ["1", "2"],
     receive: ["3"],
     pairs: 1,
   });
-  assert.equal(reciprocal({ "1": 3 }, { "1": 1, "3": 4 }).pairs, 0);
+  assert.equal(reciprocal({ "1": 3 }, { "1": 1, "3": 4 }).pairs, 1);
 });
 test("chat responses are validated before use", () => {
   const partner = {
@@ -1134,4 +1136,166 @@ test("search tab: packs, filters, counts and ranking", async () => {
   assert.equal(stickerState(0), "missing");
   assert.equal(stickerState(1), "owned");
   assert.equal(stickerState(4), "duplicate");
+});
+
+test("simple modes never invent owned, missing or duplicate state", async () => {
+  const { mergeToFull, needsCode, spareQuantities, stockFromDuplicates } =
+    await import("../src/domain");
+  const euro = album("euroleague-2026-27");
+  // Duplicates-only: S250 x2 spares + SR250; unlisted stays unknown.
+  const dupStock = stockFromDuplicates(
+    euro,
+    { "001": 1 },
+    {
+      "486": 2,
+      "506": 1,
+    },
+  );
+  assert.deepEqual(spareQuantities(dupStock), { "486": 2, "506": 1 });
+  assert.equal(dupStock["001"], 1); // hidden owned row survives round trip
+  assert.equal(
+    needsCode({ stock: dupStock, mode: "duplicates" }, "002"),
+    false,
+  );
+  assert.equal(
+    needsCode({ stock: dupStock, mode: "duplicates" }, "486"),
+    false,
+  );
+  // Missing-only: only listed codes are needed; nothing is owned/duplicate.
+  const missing = ["250", "486", "506"];
+  assert.equal(needsCode({ stock: {}, mode: "missing", missing }, "486"), true);
+  assert.equal(
+    needsCode({ stock: {}, mode: "missing", missing }, "002"),
+    false,
+  );
+  // Share lists carry no completion % and no false sections.
+  const dupShare = shareList(euro, dupStock, "el", undefined, "duplicates");
+  assert.match(dupShare, /Μόνο διπλά/);
+  assert.match(dupShare, /S250 ×2/);
+  assert.match(dupShare, /SR250 ×1/);
+  assert.doesNotMatch(dupShare, /%|Μου λείπουν/);
+  const missShare = shareList(euro, {}, "en", undefined, "missing", missing);
+  assert.match(missShare, /Only these are missing \(3\): 250, S250, SR250/);
+  assert.doesNotMatch(missShare, /%|Duplicates/);
+  // Search counts respect the mode.
+  const { findStickers } = await import("../src/stickerSearch");
+  assert.equal(
+    findStickers(euro, dupStock, "", "missing", 5, "duplicates").counts.missing,
+    0,
+  );
+  assert.equal(
+    findStickers(euro, {}, "", "missing", 5, "missing", missing).counts.missing,
+    3,
+  );
+  assert.equal(
+    findStickers(euro, {}, "", "duplicates", 5, "missing", missing).counts
+      .duplicates,
+    0,
+  );
+  // One-way reciprocal matches.
+  const dupSide = { mode: "duplicates" as const };
+  const missSide = { mode: "missing" as const, missing };
+  assert.deepEqual(
+    reciprocal(
+      dupStock,
+      {},
+      undefined,
+      undefined,
+      dupSide,
+      missSide,
+    ).give.sort(),
+    ["486", "506"],
+  );
+  assert.deepEqual(
+    reciprocal(dupStock, {}, undefined, undefined, dupSide, missSide).receive,
+    [],
+  );
+  assert.deepEqual(
+    reciprocal(
+      {},
+      dupStock,
+      undefined,
+      undefined,
+      missSide,
+      dupSide,
+    ).receive.sort(),
+    ["486", "506"],
+  );
+  // Explicit merge assumptions only.
+  const mergedDup = mergeToFull(euro, dupStock, [], "duplicates");
+  assert.equal(mergedDup["486"], 3);
+  assert.equal(mergedDup["002"], undefined);
+  const mergedMiss = mergeToFull(euro, dupStock, missing, "missing");
+  assert.equal(mergedMiss["002"], 1);
+  assert.equal(mergedMiss["250"], undefined);
+  assert.equal(mergedMiss["486"], 3); // prior spares kept
+});
+
+test("simple-mode offers are one-way and respect listed needs", async () => {
+  const euro = album("euroleague-2026-27");
+  const card = parseCard(euro, {
+    id: "11111111-1111-4111-8111-111111111111",
+    alias: "bea",
+    avatar: null,
+    area: null,
+    band: null,
+    reputation: {
+      rating: null,
+      ratings: 0,
+      completed: 0,
+      cancelled: 0,
+      newCollector: true,
+      verified: false,
+    },
+    duplicates: [{ code: "486", available: 2 }],
+    missing: ["250"],
+    mode: "missing",
+  });
+  // I am duplicates-only, they are missing-only: I can give 250, receive none.
+  const options = offer(euro, { "250": 2 }, card, "duplicates", []);
+  assert.deepEqual(options.give, [{ code: "250", max: 1 }]);
+  assert.deepEqual(options.receive, []);
+});
+
+test("filling the album preserves simple duplicates and missing lists", async () => {
+  const { fillAlbum, mergeToFull, spareQuantities, stockFromDuplicates } =
+    await import("../src/domain");
+  const euro = album("euroleague-2026-27");
+  // Duplicates-only: 3 codes with quantities.
+  const dupStock = stockFromDuplicates(
+    euro,
+    {},
+    {
+      "001": 1,
+      "002": 2,
+      "486": 1, // S250
+    },
+  );
+  // Add a different sticker in the full album: duplicates unchanged.
+  const addedOther = fillAlbum(euro, dupStock, [], "duplicates", ["003"]);
+  assert.equal(addedOther["003"], 1);
+  assert.deepEqual(spareQuantities(addedOther), {
+    "001": 1,
+    "002": 2,
+    "486": 1,
+  });
+  // Add the same sticker: exactly one more spare, no double-counting.
+  const addedSame = fillAlbum(euro, dupStock, [], "duplicates", ["002"]);
+  assert.equal(addedSame["002"], 4);
+  assert.equal(spareQuantities(addedSame)["002"], 3);
+  assert.equal(spareQuantities(addedSame)["001"], 1);
+  // Merge itself is idempotent.
+  assert.deepEqual(mergeToFull(euro, addedOther, [], "full"), addedOther);
+  // Missing-only with a preserved duplicate, then fill the album.
+  const missStock = stockFromDuplicates(euro, {}, { "010": 2 });
+  const missing = ["001", "002", "486"];
+  const filled = fillAlbum(euro, missStock, missing, "missing", ["001"]);
+  assert.equal(filled["001"], 1); // added: no longer missing
+  assert.equal(filled["002"], undefined); // other missing preserved
+  assert.equal(filled["486"], undefined); // S250 still missing
+  assert.equal(spareQuantities(filled)["010"], 2); // duplicates preserved
+  assert.equal(filled["003"], 1); // unlisted assumed owned on merge
+  const filledExtra = fillAlbum(euro, missStock, missing, "missing", ["486"]);
+  assert.equal(filledExtra["486"], 1);
+  assert.equal(filledExtra["001"], undefined);
 });

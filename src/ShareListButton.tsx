@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
-import type { Album, Stock } from "./domain";
+import type { Album, CollectionMode, Stock } from "./domain";
 import type { Language, Strings } from "./copy";
 import { shareList } from "./shareList";
 import { paper, styles as s, theme } from "./styles";
@@ -39,11 +39,15 @@ export function ShareListButton({
   lang,
   t,
   tone = "navy",
+  mode = "full",
+  missingCodes = [],
 }: {
   album: Album;
   stock: Stock;
   lang: Language;
   t: Strings;
+  mode?: CollectionMode;
+  missingCodes?: readonly string[];
   /** "paper" sits on the album sheet, "navy" on the frame. */
   tone?: "navy" | "paper";
 }) {
@@ -56,7 +60,7 @@ export function ShareListButton({
     timer.current = setTimeout(() => setFeedback(undefined), 4000);
   }
   async function share() {
-    const text = shareList(album, stock, lang);
+    const text = shareList(album, stock, lang, undefined, mode, missingCodes);
     const nav = globalThis.navigator as
       | (Navigator & {
           share?: (data: { title: string; text: string }) => Promise<void>;
@@ -82,7 +86,13 @@ export function ShareListButton({
   return (
     <View style={[s.row, { gap: 8 }]}>
       <Button
-        label={t.shareList}
+        label={
+          mode === "full"
+            ? t.shareList
+            : lang === "el"
+              ? "Κοινοποίηση απλής λίστας"
+              : "Share simple list"
+        }
         action={() => void share()}
         colors={
           tone === "paper"

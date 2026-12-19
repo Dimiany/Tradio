@@ -1,4 +1,10 @@
-import { albums, decode, type Library } from "./domain";
+import {
+  albums,
+  decode,
+  decodeMissing,
+  decodeModes,
+  type Library,
+} from "./domain";
 
 export function inventoryPatch(before: Library, after: Library) {
   const result: { edition: string; code: string; quantity: number }[] = [];
@@ -25,8 +31,18 @@ export function snapshot(owner: string, value: unknown) {
     !value.library
   )
     throw Error("Invalid inventory snapshot");
+  const modes =
+    "modes" in value && value.modes
+      ? decodeModes(JSON.stringify(value.modes))
+      : {};
+  const missing =
+    "missing" in value && value.missing
+      ? decodeMissing(JSON.stringify(value.missing))
+      : {};
   return {
     revision: value.revision,
     library: decode(JSON.stringify(value.library)),
+    modes,
+    missing,
   };
 }

@@ -3,7 +3,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import { clientId } from "./chat";
 import { errorCode } from "./accounts";
-import { displayCode, type Album, type Stock } from "./domain";
+import {
+  displayCode,
+  type Album,
+  type CollectionMode,
+  type Stock,
+} from "./domain";
+import { simpleCopy } from "./simpleCopy";
 import {
   chosenLines,
   fetchCard,
@@ -148,6 +154,8 @@ export function TradesScreen({
   lang,
   album,
   stock,
+  mode = "full",
+  missingCodes = [],
   hint,
   changed,
   message,
@@ -156,6 +164,8 @@ export function TradesScreen({
   lang: Language;
   album: Album;
   stock: Stock;
+  mode?: CollectionMode;
+  missingCodes?: readonly string[];
   hint: unknown;
   screen?: string;
   open: (screen?: string) => void;
@@ -210,6 +220,8 @@ export function TradesScreen({
         lang={lang}
         album={album}
         stock={stock}
+        mode={mode}
+        missingCodes={missingCodes}
         id={id}
         propose={
           panel === "collector" ? () => open("proposal:" + id) : undefined
@@ -780,6 +792,8 @@ function CollectorPanel({
   lang,
   album,
   stock,
+  mode = "full",
+  missingCodes = [],
   id,
   propose,
   message,
@@ -789,6 +803,8 @@ function CollectorPanel({
   lang: Language;
   album: Album;
   stock: Stock;
+  mode?: CollectionMode;
+  missingCodes?: readonly string[];
   id: string;
   propose?: () => void;
   message: (partner: string) => void;
@@ -818,12 +834,11 @@ function CollectorPanel({
         {!notice && <Text style={s.muted}>{t.loading}</Text>}
       </View>
     );
-  const options = offer(album, stock, card);
+  const options = offer(album, stock, card, mode, missingCodes);
   const giveLines = chosenLines(album, give);
   const receiveLines = chosenLines(album, receive);
   const ready =
-    giveLines.length > 0 &&
-    receiveLines.length > 0 &&
+    giveLines.length + receiveLines.length > 0 &&
     giveLines.length <= maxLines &&
     receiveLines.length <= maxLines;
   function choose(side: "give" | "receive", code: string, n: number) {
@@ -930,6 +945,13 @@ function CollectorPanel({
             />
             {!!place(card.area, card.band, t) && (
               <Text style={s.muted}>{place(card.area, card.band, t)}</Text>
+            )}
+            {card.mode && card.mode !== "full" && (
+              <Text style={s.muted}>
+                {card.mode === "duplicates"
+                  ? simpleCopy[lang].duplicates
+                  : simpleCopy[lang].missing}
+              </Text>
             )}
           </View>
           {!phone && messageButton}

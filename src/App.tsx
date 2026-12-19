@@ -15,6 +15,7 @@ import "./viewportReset";
 import {
   albumTitle,
   change,
+  collectionMode,
   defaultAlbum,
   shelf,
   summarize,
@@ -28,6 +29,8 @@ import { styles as s, theme } from "./styles";
 import { Navigation, useNavigation, type Tab } from "./Navigation";
 import { AlbumView, type Filter } from "./AlbumView";
 import { SearchScreen } from "./SearchScreen";
+import { SimpleListScreen } from "./SimpleListScreen";
+import { simpleCopy } from "./simpleCopy";
 import { CollectorMatches } from "./CollectorMatches";
 import { TradesScreen } from "./TradeScreens";
 import { LegalDialog, LegalLinks, LegalPage } from "./Legal";
@@ -98,8 +101,19 @@ function Dashboard({ owner }: { owner?: string }) {
     lang: deviceLanguage(),
     album: defaultAlbum.id,
   });
-  const { library, commit, retry, problem, busy, saving, undo, forget } =
-    useInventory(owner);
+  const {
+    library,
+    modes,
+    missing,
+    commit,
+    commitState,
+    retry,
+    problem,
+    busy,
+    saving,
+    undo,
+    forget,
+  } = useInventory(owner);
   const [undone, setUndone] = useState(false);
   // The undo toast lives a few seconds after a tile or pack change, then
   // the snapshot is dropped so a stale undo can never fire later.
@@ -118,6 +132,10 @@ function Dashboard({ owner }: { owner?: string }) {
   const [prefsError, setPrefsError] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [choosing, choose] = useState(false);
+  const [simpleOpen, setSimpleOpen] = useState(false);
+  const [simpleInitial, setSimpleInitial] = useState<
+    "full" | "duplicates" | "missing" | undefined
+  >();
   const [packets, setPackets] = useState<Partial<Record<Album["id"], string>>>(
     {},
   );
@@ -191,6 +209,7 @@ function Dashboard({ owner }: { owner?: string }) {
   }
   function navigate(next: Tab, value?: string) {
     choose(false);
+    setSimpleOpen(false);
     setFilter("all");
     go(next, value);
   }
@@ -321,11 +340,53 @@ function Dashboard({ owner }: { owner?: string }) {
       </ScrollView>
     );
   const stock = library[album.id] ?? {};
+  const mode = collectionMode(modes, album.id);
+  const missingCodes = missing[album.id] ?? [];
   const summary = summarizeAlbum(album, stock);
   async function adjust(items: string[], delta: 1 | -1) {
+    if (mode === "missing") {
+      const needed = new Set(missingCodes);
+      for (const code of items) {
+        if (delta > 0) needed.add(code);
+        else needed.delete(code);
+      }
+      return commitState({
+        library: library ?? {},
+        modes,
+        missing: {
+          ...missing,
+          [album.id]: album.codes.filter((code) => needed.has(code)),
+        },
+      });
+    }
+    if (mode === "duplicates") {
+      const next = { ...stock };
+      for (const code of items) {
+        const quantity = next[code] ?? 1;
+        const updated = Math.max(1, quantity + delta);
+        if (updated > 1) next[code] = updated;
+        else if (stock[code] === 1) next[code] = 1;
+        else delete next[code];
+      }
+      return commit({ ...library, [album.id]: next });
+    }
     const next = change(album, stock, items, delta);
     if (!(await commit({ ...library, [album.id]: next }))) return false;
     return true;
+  }
+  async function saveSimple(
+    nextMode: typeof mode,
+    nextStock: typeof stock,
+    nextMissing: readonly string[],
+  ) {
+    const nextModes = { ...modes };
+    if (nextMode === "full") delete nextModes[album.id];
+    else nextModes[album.id] = nextMode;
+    return commitState({
+      library: { ...library, [album.id]: nextStock },
+      modes: nextModes,
+      missing: { ...missing, [album.id]: [...nextMissing] },
+    });
   }
   function select(a: Album, f: Filter = "all") {
     if (a.id !== album.id) {
@@ -338,6 +399,13 @@ function Dashboard({ owner }: { owner?: string }) {
   }
   const props = {
     library,
+    modes,
+    missing,
+    openSimple: (initial?: "full" | "duplicates" | "missing") => {
+      setSimpleInitial(initial);
+      setSimpleOpen(true);
+      go("albums");
+    },
     album,
     t,
     lang,
@@ -428,7 +496,32 @@ function Dashboard({ owner }: { owner?: string }) {
             {heading[tab]}
           </Text>
           {active && (tab === "home" || tab === "albums") && (
-            <Button icon="plus" active label={t.pack} action={add} />
+            <View style={[s.row, { gap: 8 }]}>
+              {width >= 520 && (
+                <Button
+                  icon="duplicates"
+                  hint={
+                    mode === "full"
+                      ? simpleCopy[lang].duplicates
+                      : simpleCopy[lang].edit
+                  }
+                  label={
+                    width < 520
+                      ? lang === "el"
+                        ? "Διπλά"
+                        : "Duplicates"
+                      : mode === "full"
+                        ? simpleCopy[lang].duplicates
+                        : simpleCopy[lang].edit
+                  }
+                  action={() => {
+                    setSimpleOpen(true);
+                    go("albums");
+                  }}
+                />
+              )}
+              <Button icon="plus" active label={t.pack} action={add} />
+            </View>
           )}
         </View>
         {prefsError && (
@@ -487,12 +580,21 @@ function Dashboard({ owner }: { owner?: string }) {
                 </Text>
                 <View style={[s.row, phoneAlbum && { gap: 4 }]}>
                   <Text style={s.strong}>
-                    {completionLabel(album, stock, t.extraTag)}
+                    {mode === "duplicates"
+                      ? simpleCopy[lang].currentDuplicates(
+                          summary.duplicateCodes,
+                          summary.spareCopies,
+                        )
+                      : mode === "missing"
+                        ? simpleCopy[lang].currentMissing(missingCodes.length)
+                        : completionLabel(album, stock, t.extraTag)}
                   </Text>
-                  <Text style={s.muted}>
-                    {summary.spareCopies} {t.extras}
-                  </Text>
-                  {summary.complete && (
+                  {mode === "full" && (
+                    <Text style={s.muted}>
+                      {summary.spareCopies} {t.extras}
+                    </Text>
+                  )}
+                  {mode === "full" && summary.complete && (
                     <Text style={[s.muted, { color: theme.limeInk }]}>
                       {t.complete}
                     </Text>
@@ -520,7 +622,27 @@ function Dashboard({ owner }: { owner?: string }) {
             )}
           </>
         )}
-        {active && tab === "albums" && (
+        {active && tab === "albums" && simpleOpen && (
+          <SimpleListScreen
+            album={album}
+            albums={shelf.filter((a) => followed.includes(a.id))}
+            choose={(a) => {
+              if (a.id === album.id) return;
+              forget();
+              void update({ ...prefs, album: a.id });
+            }}
+            stock={stock}
+            mode={mode}
+            missingCodes={missingCodes}
+            lang={lang}
+            t={t}
+            busy={busy}
+            initialMode={simpleInitial}
+            save={saveSimple}
+            close={() => setSimpleOpen(false)}
+          />
+        )}
+        {active && tab === "albums" && !simpleOpen && (
           <AlbumView
             key={filter}
             album={album}
@@ -537,6 +659,12 @@ function Dashboard({ owner }: { owner?: string }) {
             }
             busy={busy}
             adjust={adjust}
+            mode={mode}
+            missingCodes={missingCodes}
+            openSimple={(initial) => {
+              setSimpleInitial(initial);
+              setSimpleOpen(true);
+            }}
           />
         )}
         {active && tab === "search" && (
@@ -555,6 +683,13 @@ function Dashboard({ owner }: { owner?: string }) {
             setQuery={(v) => setPackets({ ...packets, [album.id]: v })}
             adjust={adjust}
             owner={owner}
+            mode={mode}
+            missingCodes={missingCodes}
+            openSimple={(initial) => {
+              setSimpleInitial(initial);
+              setSimpleOpen(true);
+              go("albums");
+            }}
             findTrade={() => navigate("trades")}
           />
         )}
@@ -568,6 +703,8 @@ function Dashboard({ owner }: { owner?: string }) {
                 lang={lang}
                 album={album}
                 stock={stock}
+                mode={mode}
+                missingCodes={missingCodes}
                 hint={chat.inbox}
                 changed={chat.refresh}
                 message={(partner) => navigate("chat", partner)}
@@ -695,7 +832,7 @@ function Dashboard({ owner }: { owner?: string }) {
                 label={t.undo}
                 disabled={busy}
                 action={() => {
-                  void commit(undo, false).then((ok) => {
+                  void commitState(undo, false).then((ok) => {
                     if (ok) setUndone(true);
                   });
                 }}

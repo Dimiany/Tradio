@@ -3,6 +3,7 @@ import {
   displayCode,
   summarizeAlbum,
   type Album,
+  type CollectionMode,
   type Stock,
 } from "./domain";
 import type { Language } from "./copy";
@@ -20,6 +21,8 @@ const words = {
       n === 1 ? "1 spare copy" : `${n} spare copies`,
     none: "none",
     complete: "Album complete",
+    duplicatesOnly: "Duplicates only",
+    missingOnly: "Only these are missing",
   },
   el: {
     progress: "Πρόοδος",
@@ -33,6 +36,8 @@ const words = {
       n === 1 ? "1 διπλό αντίτυπο" : `${n} διπλά αντίτυπα`,
     none: "κανένα",
     complete: "Πλήρες άλμπουμ",
+    duplicatesOnly: "Μόνο διπλά",
+    missingOnly: "Μου λείπουν μόνο αυτά",
   },
 };
 
@@ -59,12 +64,34 @@ export function shareList(
   stock: Stock,
   lang: Language,
   url: string = albumUrl(album, lang),
+  mode: CollectionMode = "full",
+  missingCodes: readonly string[] = [],
 ) {
   const w = words[lang];
   const summary = summarizeAlbum(album, stock);
   const missing = album.baseCodes.filter((c) => !stock[c]);
   const extraMissing = album.extraCodes.filter((c) => !stock[c]);
   const duplicates = album.codes.filter((c) => (stock[c] ?? 0) > 1);
+  if (mode !== "full") {
+    const list = (codes: readonly string[]) =>
+      codes.length
+        ? codes.map((c) => displayCode(album, c)).join(", ")
+        : w.none;
+    const duplicateList = duplicates.length
+      ? duplicates
+          .map((c) => `${displayCode(album, c)} ×${(stock[c] ?? 1) - 1}`)
+          .join(", ")
+      : w.none;
+    return [
+      `Tradio · ${albumTitle(album, lang)}`,
+      mode === "duplicates"
+        ? `${w.duplicatesOnly} (${w.codes(summary.duplicateCodes)}, ${w.spareCopies(summary.spareCopies)}): ${duplicateList}`
+        : `${w.missingOnly} (${missingCodes.length}): ${list(
+            album.codes.filter((code) => missingCodes.includes(code)),
+          )}`,
+      url,
+    ].join("\n");
+  }
   const extraTag = lang === "el" ? "Έξτρα" : "Extra";
   const progress = summary.extra.total
     ? `${summary.base.owned}/${summary.base.total} + ${summary.extra.owned}/${summary.extra.total} ${extraTag}`
