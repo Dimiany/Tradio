@@ -8,7 +8,6 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useState } from "react";
-import Svg, { Circle } from "react-native-svg";
 import { choices, toggleAlbum } from "./followed";
 import { copy } from "./copy";
 import {
@@ -18,11 +17,12 @@ import {
   type Album,
   type Library,
 } from "./domain";
-import { styles as s, blue, line, album as palette, theme } from "./styles";
-import type { Strings, Language } from "./copy";
-import { Artwork } from "./Artwork";
-import { Badge, Icon, Button } from "./ui";
 import { ShareListButton } from "./ShareListButton";
+import { covers } from "./covers";
+import { CoverThumb, Perforation, SlotStrip, Stamp } from "./paper";
+import { paper, radius, styles as s, theme } from "./styles";
+import type { Strings, Language } from "./copy";
+import { Badge, Icon, Button } from "./ui";
 import type { Filter } from "./AlbumView";
 
 type Props = {
@@ -32,17 +32,22 @@ type Props = {
   library: Library;
   select: (album: Album, filter?: Filter) => void;
 };
+
+/**
+ * The current album as a paper sheet on the navy frame: perforated top edge,
+ * a small cover thumbnail for identification, progress as a strip of slots.
+ */
 export function Overview({ t, lang, album, library, select }: Props) {
   const { width } = useWindowDimensions();
   const compact = width < 780;
   const small = width < 520;
+  const tiny = width < 380;
   const stock = library[album.id] ?? {};
-  // One counts model for the hero, the stats and the album filters.
   const summary = summarizeAlbum(album, stock);
   const percent = summary.percent;
-  const size = small
-    ? Math.min(138, width * 0.32)
-    : Math.min(330, width * 0.33);
+  // Base counts, so the stats agree with the completion label and percent.
+  // Duplicates here are spare copies available to swap, matching the app
+  // header; the album filter tab counts the distinct codes it lists.
   const counts = {
     owned: summary.base.owned,
     missing: summary.base.missing,
@@ -51,111 +56,100 @@ export function Overview({ t, lang, album, library, select }: Props) {
   return (
     <View style={{ gap: 18, flexDirection: compact ? "column" : "row" }}>
       <View style={[s.hero, compact ? {} : { flex: 1 }]}>
-        <View
-          style={{
-            position: "absolute",
-            right: -120,
-            top: -124,
-            width: 530,
-            height: 530,
-            borderRadius: 265,
-            backgroundColor: palette.empty,
-          }}
-        />
-        <View
-          style={{
-            position: "absolute",
-            right: -120,
-            top: -80,
-            width: 425,
-            height: 425,
-            borderWidth: 1,
-            borderRadius: 215,
-            borderColor: palette.emptyEdge,
-          }}
-        />
-        <View
-          style={{
-            position: "absolute",
-            right: small ? 3 : 12,
-            top: small ? 18 : "50%",
-            marginTop: small ? 0 : -size * 0.41,
-          }}
-        >
-          <Artwork width={size} album={album} />
-        </View>
-        <View style={{ gap: small ? 14 : 20, padding: small ? 20 : 30 }}>
-          <View style={{ marginRight: size * 0.88, gap: 10 }}>
-            <Text style={[s.label, { color: palette.lime }]}>
-              {t.active.toLocaleUpperCase(lang)}
-            </Text>
-            <Text style={[s.title, s.white, { fontSize: small ? 23 : 33 }]}>
-              {albumTitle(album, lang)}
-            </Text>
-          </View>
-          <View style={{ gap: 9, marginRight: small ? 0 : size * 0.89 }}>
-            <View style={s.between}>
-              <Text style={[s.strong, s.white]}>
+        <View style={{ padding: small ? 18 : 26, gap: 14 }}>
+          <Perforation count={small ? 16 : 30} />
+          <View
+            style={{
+              flexDirection: "row",
+              gap: tiny ? 10 : small ? 14 : 22,
+              alignItems: "flex-start",
+            }}
+          >
+            <View style={{ flex: 1, gap: 10, minWidth: 0 }}>
+              <Stamp label={t.active.toLocaleUpperCase(lang)} tone="mint" />
+              <Text
+                style={{
+                  color: paper.ink,
+                  fontSize: tiny ? 20 : small ? 23 : 32,
+                  lineHeight: tiny ? 25 : small ? 28 : 37,
+                  fontWeight: "800",
+                  letterSpacing: -0.6,
+                }}
+              >
+                {albumTitle(album, lang)}
+              </Text>
+              <Text
+                style={{
+                  color: paper.muted,
+                  fontSize: 15,
+                  fontWeight: "700",
+                }}
+              >
                 {completionLabel(album, stock, t.extraTag)}
                 {summary.complete ? ` · ${t.complete}` : ""}
               </Text>
-              <View style={{ alignItems: "center", justifyContent: "center" }}>
-                <Svg width={54} height={54} viewBox="0 0 54 54">
-                  <Circle
-                    cx={27}
-                    cy={27}
-                    r={23}
-                    stroke={theme.line}
-                    strokeWidth={5}
-                    fill="none"
-                  />
-                  <Circle
-                    cx={27}
-                    cy={27}
-                    r={23}
-                    stroke={palette.lime}
-                    strokeWidth={5}
-                    fill="none"
-                    strokeLinecap="round"
-                    strokeDasharray={`${(percent / 100) * 144.5} 144.5`}
-                    transform="rotate(-90 27 27)"
-                  />
-                </Svg>
-                <Text
-                  style={{
-                    position: "absolute",
-                    color: theme.ink,
-                    fontWeight: "800",
-                    fontSize: 13,
-                  }}
-                >
-                  {percent}%
-                </Text>
-              </View>
             </View>
-            <View style={s.track}>
-              <View
-                style={{
-                  height: 8,
-                  width: `${percent}%`,
-                  backgroundColor: palette.lime,
-                }}
+            <View style={{ transform: [{ rotate: "2deg" }] }}>
+              <CoverThumb
+                album={album}
+                lang={lang}
+                width={tiny ? 54 : small ? 68 : 92}
+                caption={!!covers[album.id]}
               />
             </View>
+          </View>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 12,
+            }}
+          >
+            <SlotStrip percent={percent} slots={small ? 14 : 22} />
+            <Text
+              style={{
+                color: paper.ink,
+                fontWeight: "800",
+                fontSize: 20,
+                minWidth: 52,
+                textAlign: "right",
+              }}
+            >
+              {percent}%
+            </Text>
           </View>
           <Pressable
             onPress={() => select(album)}
             accessibilityLabel={t.view}
             accessibilityRole="button"
             style={({ pressed }) => [
-              s.button,
-              { alignSelf: "flex-start", opacity: pressed ? 0.8 : 1 },
+              {
+                alignSelf: "flex-start",
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 8,
+                minHeight: 46,
+                paddingHorizontal: 18,
+                borderRadius: radius.control,
+                backgroundColor: paper.ink,
+                opacity: pressed ? 0.8 : 1,
+              },
             ]}
           >
-            <Text style={[s.strong, { color: blue }]}>{t.view}</Text>
-            <Icon name="arrow" color={blue} size={18} />
+            <Text
+              style={{ color: paper.bright, fontWeight: "800", fontSize: 15 }}
+            >
+              {t.view}
+            </Text>
+            <Icon name="arrow" color={theme.orange} size={18} />
           </Pressable>
-          <ShareListButton album={album} stock={stock} lang={lang} t={t} />
+          <ShareListButton
+            album={album}
+            stock={stock}
+            lang={lang}
+            t={t}
+            tone="paper"
+          />
         </View>
       </View>
       <View
@@ -209,33 +203,72 @@ type PickerProps = {
   change: (ids: string[]) => void;
 };
 
-function Cover({ album, lang }: { album: Album; lang: Language }) {
+/** One album on the shelf: a paper row with a small cover thumbnail. */
+function ShelfRow({
+  album,
+  lang,
+  current,
+  progress,
+  children,
+}: {
+  album: Album;
+  lang: Language;
+  current?: boolean;
+  /** Owned / total line with a mini slot strip, when the album is live. */
+  progress?: { owned: number; total: number; label: string };
+  children?: React.ReactNode;
+}) {
   const t = copy[lang];
   return (
-    <>
-      <View style={{ backgroundColor: palette.page, borderRadius: 8 }}>
-        <Artwork width={54} album={album} />
-      </View>
-      <View style={{ flex: 1, gap: 5 }}>
-        <Text style={s.strong}>{albumTitle(album, lang)}</Text>
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 14,
+        backgroundColor: paper.sheet,
+        borderRadius: radius.card,
+        borderWidth: 1,
+        borderColor: paper.line,
+        borderLeftWidth: current ? 5 : 1,
+        borderLeftColor: current ? paper.orangeBright : paper.line,
+        padding: 12,
+      }}
+    >
+      <CoverThumb album={album} lang={lang} width={46} />
+      <View style={{ flex: 1, gap: 5, minWidth: 0 }}>
+        <Text style={{ color: paper.ink, fontSize: 15, fontWeight: "700" }}>
+          {albumTitle(album, lang)}
+        </Text>
         {album.status === "coming-soon" && (
-          <Text
-            style={[
-              s.label,
-              {
-                color: theme.limeInk,
-                backgroundColor: theme.limeSoft,
-                padding: 5,
-                borderRadius: 6,
-                alignSelf: "flex-start",
-              },
-            ]}
-          >
-            {t.comingSoon}
-          </Text>
+          <Stamp label={t.comingSoon.toLocaleUpperCase(lang)} rotate={-3} />
+        )}
+        {progress && (
+          <>
+            <SlotStrip
+              percent={
+                progress.total ? (progress.owned * 100) / progress.total : 0
+              }
+              slots={12}
+              style={{ flex: 0, maxWidth: 260 }}
+            />
+            <Text style={{ color: paper.muted, fontSize: 13 }}>
+              {progress.label}
+            </Text>
+          </>
         )}
       </View>
-    </>
+      {children}
+    </View>
+  );
+}
+
+/** Independence note, printed once under a list that shows a real cover. */
+function CoverCaption({ lang, albums }: { lang: Language; albums: Album[] }) {
+  if (!albums.some((a) => covers[a.id])) return null;
+  return (
+    <Text style={{ color: theme.muted, fontSize: 11.5, lineHeight: 16 }}>
+      {copy[lang].coverCaption}
+    </Text>
   );
 }
 
@@ -249,6 +282,9 @@ export function AlbumPicker({
   const t = copy[lang];
   const [query, setQuery] = useState("");
   const search = query.trim().toLocaleLowerCase(lang);
+  const shown = choices
+    .filter((a) => albumTitle(a, lang).toLocaleLowerCase(lang).includes(search))
+    .filter((a) => multi || !followed.includes(a.id));
   return (
     <View style={{ gap: 10 }}>
       <TextInput
@@ -260,55 +296,60 @@ export function AlbumPicker({
         value={query}
         onChangeText={setQuery}
       />
-      {choices
-        .filter((a) =>
-          albumTitle(a, lang).toLocaleLowerCase(lang).includes(search),
-        )
-        .filter((a) => multi || !followed.includes(a.id))
-        .map((a) => {
-          const checked = followed.includes(a.id);
-          const toggle = () => change(toggleAlbum(followed, a.id));
-          const title =
-            albumTitle(a, lang) +
-            (a.status === "coming-soon" ? " · " + t.comingSoon : "");
-          return (
-            <Pressable
-              key={a.id}
-              accessibilityRole={multi ? "checkbox" : "button"}
-              accessibilityState={multi ? { checked } : undefined}
-              aria-checked={multi ? checked : undefined}
-              accessibilityLabel={multi ? title : t.follow + " " + title}
-              // React Native Web only handles Enter for role="checkbox".
-              onKeyDown={(event) => {
-                if (
-                  !multi ||
-                  Platform.OS !== "web" ||
-                  event.nativeEvent.key !== " "
-                )
-                  return;
-                event.preventDefault();
-                if (!event.nativeEvent.repeat) toggle();
-              }}
-              onPress={toggle}
-              style={({ pressed }) => [
-                s.tile,
-                {
-                  alignItems: "stretch",
-                  padding: 12,
-                  borderColor: checked ? blue : line,
-                  opacity: pressed ? 0.7 : 1,
-                },
-              ]}
+      {shown.map((a) => {
+        const checked = followed.includes(a.id);
+        const toggle = () => change(toggleAlbum(followed, a.id));
+        const title =
+          albumTitle(a, lang) +
+          (a.status === "coming-soon" ? " · " + t.comingSoon : "");
+        return (
+          <Pressable
+            key={a.id}
+            accessibilityRole={multi ? "checkbox" : "button"}
+            accessibilityState={multi ? { checked } : undefined}
+            aria-checked={multi ? checked : undefined}
+            accessibilityLabel={multi ? title : t.follow + " " + title}
+            // React Native Web only handles Enter for role="checkbox".
+            onKeyDown={(event) => {
+              if (
+                !multi ||
+                Platform.OS !== "web" ||
+                event.nativeEvent.key !== " "
+              )
+                return;
+              event.preventDefault();
+              if (!event.nativeEvent.repeat) toggle();
+            }}
+            onPress={toggle}
+            style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
+          >
+            <View
+              style={
+                checked
+                  ? {
+                      borderWidth: 2,
+                      borderColor: theme.orange,
+                      borderRadius: radius.card + 2,
+                    }
+                  : undefined
+              }
             >
-              <View style={s.row}>
-                <Cover album={a} lang={lang} />
-              </View>
-              <Text style={[s.strong, { color: blue }]}>
-                {checked ? "✓ " + t.selectedAlbum : "+ " + t.follow}
-              </Text>
-            </Pressable>
-          );
-        })}
+              <ShelfRow album={a} lang={lang} current={checked}>
+                <Text
+                  style={{
+                    color: checked ? paper.mintInk : paper.orange,
+                    fontWeight: "800",
+                    fontSize: 14,
+                  }}
+                >
+                  {checked ? "✓ " + t.selectedAlbum : "+ " + t.follow}
+                </Text>
+              </ShelfRow>
+            </View>
+          </Pressable>
+        );
+      })}
+      <CoverCaption lang={lang} albums={shown} />
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={t.requestAlbum}
@@ -320,7 +361,10 @@ export function AlbumPicker({
         style={{ minHeight: 44, justifyContent: "center" }}
       >
         <Text
-          style={[s.strong, { color: blue, textDecorationLine: "underline" }]}
+          style={[
+            s.strong,
+            { color: theme.orange, textDecorationLine: "underline" },
+          ]}
         >
           {t.requestAlbum}
         </Text>
@@ -341,86 +385,86 @@ export function Selector({
 }: Props & PickerProps) {
   const [adding, setAdding] = useState(false);
   const [confirm, setConfirm] = useState<string>();
+  const mine = choices.filter((a) => followed.includes(a.id));
   return (
     <View style={[s.card, { flexGrow: 1, flexShrink: 1 }]}>
       <Text accessibilityRole="header" style={s.section}>
         {t.albums}
       </Text>
-      {choices
-        .filter((a) => followed.includes(a.id))
-        .map((a) => {
-          const title = albumTitle(a, lang);
-          const live = a.status !== "coming-soon";
-          const n = summarizeAlbum(a, library[a.id] ?? {}).owned;
-          const current = a.id === album.id;
-          return (
-            <View
-              key={a.id}
-              style={{
-                gap: 6,
-                borderBottomWidth: 1,
-                borderColor: line,
-                paddingBottom: 10,
-              }}
-            >
-              {live ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={title}
-                  accessibilityState={{ selected: current }}
-                  onPress={() => select(a)}
-                  style={({ pressed }) => [
-                    s.row,
-                    { opacity: pressed ? 0.6 : 1 },
-                  ]}
-                >
-                  <Cover album={a} lang={lang} />
-                  <Icon name="right" color={theme.muted} size={18} />
-                </Pressable>
-              ) : (
-                <View style={s.row}>
-                  <Cover album={a} lang={lang} />
-                </View>
-              )}
-              {live && (
-                <Text style={s.muted}>
-                  {current ? t.active + " · " : ""}
-                  {n} / {a.codes.length} ·{" "}
-                  {Math.floor((100 * n) / a.codes.length)}%
+      {mine.map((a) => {
+        const title = albumTitle(a, lang);
+        const live = a.status !== "coming-soon";
+        const shelfSummary = summarizeAlbum(a, library[a.id] ?? {});
+        const current = a.id === album.id;
+        const row = (
+          <ShelfRow
+            album={a}
+            lang={lang}
+            current={current}
+            progress={
+              live
+                ? {
+                    owned: shelfSummary.base.owned,
+                    total: shelfSummary.base.total,
+                    label:
+                      (current ? t.active + " · " : "") +
+                      `${completionLabel(a, library[a.id] ?? {}, t.extraTag)} · ${shelfSummary.percent}%` +
+                      (shelfSummary.complete ? ` · ${t.complete}` : ""),
+                  }
+                : undefined
+            }
+          >
+            {live && <Icon name="right" color={paper.muted} size={18} />}
+          </ShelfRow>
+        );
+        return (
+          <View key={a.id} style={{ gap: 6 }}>
+            {live ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={title}
+                accessibilityState={{ selected: current }}
+                onPress={() => select(a)}
+                style={({ pressed }) => [{ opacity: pressed ? 0.6 : 1 }]}
+              >
+                {row}
+              </Pressable>
+            ) : (
+              row
+            )}
+            {confirm === a.id ? (
+              <>
+                <Text accessibilityRole="alert" style={s.text}>
+                  {t.removeAlbum.replace("{title}", title)}
                 </Text>
-              )}
-              {confirm === a.id ? (
-                <>
-                  <Text accessibilityRole="alert" style={s.text}>
-                    {t.removeAlbum.replace("{title}", title)}
-                  </Text>
-                  <View style={s.between}>
-                    <Button
-                      label={t.keepAlbum}
-                      action={() => setConfirm(undefined)}
-                    />
-                    <Button
-                      label={t.unfollow}
-                      action={() => {
-                        setConfirm(undefined);
-                        change(toggleAlbum(followed, a.id));
-                      }}
-                    />
-                  </View>
-                </>
-              ) : (
-                <View style={{ alignItems: "flex-start" }}>
+                <View style={s.between}>
                   <Button
-                    link
+                    label={t.keepAlbum}
+                    action={() => setConfirm(undefined)}
+                  />
+                  <Button
                     label={t.unfollow}
-                    hint={t.unfollow + " " + title}
-                    action={() => setConfirm(a.id)}
+                    action={() => {
+                      setConfirm(undefined);
+                      change(toggleAlbum(followed, a.id));
+                    }}
                   />
                 </View>
-              )}
-            </View>
-          );
-        })}
+              </>
+            ) : (
+              <View style={{ alignItems: "flex-start" }}>
+                <Button
+                  link
+                  label={t.unfollow}
+                  hint={t.unfollow + " " + title}
+                  action={() => setConfirm(a.id)}
+                />
+              </View>
+            )}
+          </View>
+        );
+      })}
+      <CoverCaption lang={lang} albums={mine} />
       <Button
         label={adding ? t.hideAlbums : t.addAlbum}
         icon={adding ? undefined : "plus"}

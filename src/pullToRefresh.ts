@@ -71,7 +71,7 @@ if (
     badge.style.transition = "none";
     badge.style.opacity = String(Math.min(1, distance / threshold));
     badge.style.transform = `translateY(${Math.min(distance, maxPull) - 40}px) rotate(${distance * 3}deg)`;
-    badge.style.color = ready ? "#c6f36b" : "#ffffff";
+    badge.style.color = ready ? "#7fb99a" : "#ffffff";
   };
   const hide = () => {
     badge.style.transition = "transform 180ms ease, opacity 180ms ease";

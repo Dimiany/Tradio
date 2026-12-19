@@ -189,6 +189,9 @@ export const copy = {
     footerRights: "© 2026 Tradio. All rights reserved.",
     footerUnofficial:
       "Not an official app of the leagues or the sticker publishers.",
+    coverAlt: "Album cover: {title}",
+    coverCaption:
+      "Cover shown small for identification only. Tradio is independent and not affiliated with the publisher.",
   },
   el: {
     cloud: "Αποθηκεύεται στον λογαριασμό σου",
@@ -380,6 +383,9 @@ export const copy = {
     footerRights: "© 2026 Tradio. Με την επιφύλαξη παντός δικαιώματος.",
     footerUnofficial:
       "Δεν είναι επίσημη εφαρμογή των διοργανωτριών ή των εκδοτών αυτοκόλλητων.",
+    coverAlt: "Εξώφυλλο άλμπουμ: {title}",
+    coverCaption:
+      "Το εξώφυλλο εμφανίζεται μικρό, μόνο για αναγνώριση. Το Tradio είναι ανεξάρτητο και δεν συνδέεται με τον εκδότη.",
   },
 };
 export type Strings = typeof copy.en;

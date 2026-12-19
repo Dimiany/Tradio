@@ -33,8 +33,8 @@ import {
 } from "./trades";
 import { tradeCopy, type TradeStrings } from "./tradeCopy";
 import { Avatar } from "./Avatar";
-import { Button } from "./ui";
-import { styles as s, theme } from "./styles";
+import { Button, Icon } from "./ui";
+import { paper, radius, styles as s, theme } from "./styles";
 import type { Language } from "./copy";
 
 const locale = (lang: Language) => (lang === "el" ? "el-GR" : "en-GB");
@@ -391,12 +391,61 @@ function TradeItem({
           />
         )}
       </View>
-      <Text style={s.muted}>
-        {t.give} · {codes(trade.give, t)}
-      </Text>
-      <Text style={s.muted}>
-        {t.receive} · {codes(trade.receive, t)}
-      </Text>
+      {/* The swap as a paper slip: what leaves, what arrives. */}
+      <View
+        style={{
+          backgroundColor: paper.sheet,
+          borderRadius: radius.card,
+          borderWidth: 1,
+          borderColor: paper.line,
+          padding: 12,
+          gap: 6,
+        }}
+      >
+        <Text style={{ color: paper.muted, fontSize: 14, lineHeight: 20 }}>
+          <Text style={{ color: paper.orange, fontWeight: "800" }}>
+            {t.give}
+          </Text>
+          {" · "}
+          <Text style={{ color: paper.ink, fontWeight: "700" }}>
+            {codes(trade.give, t)}
+          </Text>
+        </Text>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+          }}
+        >
+          <View
+            style={{
+              flex: 1,
+              borderTopWidth: 1,
+              borderTopColor: paper.dash,
+              borderStyle: "dashed",
+            }}
+          />
+          <Icon name="trades" color={paper.orange} size={16} />
+          <View
+            style={{
+              flex: 1,
+              borderTopWidth: 1,
+              borderTopColor: paper.dash,
+              borderStyle: "dashed",
+            }}
+          />
+        </View>
+        <Text style={{ color: paper.muted, fontSize: 14, lineHeight: 20 }}>
+          <Text style={{ color: paper.mintInk, fontWeight: "800" }}>
+            {t.receive}
+          </Text>
+          {" · "}
+          <Text style={{ color: paper.ink, fontWeight: "700" }}>
+            {codes(trade.receive, t)}
+          </Text>
+        </Text>
+      </View>
       {detail && (
         <Button label={t.view} hint={`${t.view} · ${alias}`} action={detail} />
       )}
@@ -685,10 +734,10 @@ function Stepper({
           paddingHorizontal: 10,
           gap: 8,
           paddingVertical: 6,
-          borderRadius: 14,
+          borderRadius: 10,
           borderWidth: 1,
-          borderColor: value ? theme.brand : theme.line,
-          backgroundColor: value ? theme.brandSoft : theme.surface,
+          borderColor: value ? theme.orange : theme.line,
+          backgroundColor: value ? theme.orangeSoft : theme.surface,
         },
       ]}
     >
@@ -696,7 +745,7 @@ function Stepper({
         <Text style={s.strong}>
           #{code}
           {rarity ? (
-            <Text style={{ color: theme.coral }}> · {rarity}</Text>
+            <Text style={{ color: theme.orange }}> · {rarity}</Text>
           ) : null}
         </Text>
         {!!subtitle && (
@@ -842,10 +891,7 @@ function CollectorPanel({
         />
       </View>
       {atLimit && (
-        <Text
-          accessibilityLiveRegion="polite"
-          style={{ color: theme.noticeInk }}
-        >
+        <Text accessibilityLiveRegion="polite" style={{ color: theme.orange }}>
           {t.maxLinesWarning(maxLines)}
         </Text>
       )}

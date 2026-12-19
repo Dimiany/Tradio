@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { useWindowDimensions } from "react-native";
 import { BackHandler, Platform, Pressable, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { expo } from "../app.json";
-import { styles as s, theme, glass, motion } from "./styles";
+import { styles as s, theme, motion } from "./styles";
 import { CtaGradient, Icon, Mark } from "./ui";
 import type { Strings } from "./copy";
 
@@ -110,11 +112,14 @@ export function Navigation({
   bare?: boolean;
 }) {
   const [barHeight, setBarHeight] = useState(0);
+  const insets = useSafeAreaInsets();
+  const narrow = useWindowDimensions().width < 380;
   const tabs = mainTabs.map((name) => {
     const active = name === tab;
     const label = t[name];
+    const displayLabel = compact && name === "albums" ? t.albumsShort : label;
     const count = name === "chat" && unread > 0 ? unread : 0;
-    const color = active ? theme.ink : theme.muted;
+    const color = active ? theme.orange : theme.muted;
     const tabLabel = (
       <Text
         numberOfLines={compact ? 3 : 1}
@@ -122,11 +127,12 @@ export function Navigation({
           maxWidth: "100%",
           color,
           fontSize: compact ? 12 : 15,
+          letterSpacing: narrow ? -0.4 : 0,
           fontWeight: active ? "700" : "500",
           textAlign: "center",
         }}
       >
-        {label}
+        {displayLabel}
       </Text>
     );
     if (compact && name === "scan") {
@@ -175,14 +181,13 @@ export function Navigation({
             : {
                 paddingHorizontal: 14,
                 flexDirection: "row",
-                borderRadius: 999,
+                borderRadius: 10,
               },
           { borderWidth: 1, borderColor: "transparent", ...motion },
           hovered && !active && { backgroundColor: theme.brandSoft },
           active && {
-            backgroundColor: "rgba(255,255,255,0.13)",
-            borderColor: "rgba(255,255,255,0.14)",
-            borderTopColor: theme.edgeTop,
+            backgroundColor: theme.orangeSoft,
+            borderColor: "rgba(240,136,74,0.45)",
           },
           pressed && { transform: [{ scale: 0.94 }] },
         ]}
@@ -199,7 +204,7 @@ export function Navigation({
                 height: 18,
                 borderRadius: 9,
                 paddingHorizontal: 4,
-                backgroundColor: theme.dangerStrong,
+                backgroundColor: theme.signup,
                 alignItems: "center",
                 justifyContent: "center",
               }}
@@ -219,11 +224,10 @@ export function Navigation({
       style={[
         s.header,
         {
-          borderBottomWidth: 1,
-          borderColor: theme.line,
-          backgroundColor: "rgba(10,20,36,0.72)",
+          borderBottomWidth: 2,
+          borderColor: "rgba(240,136,74,0.35)",
+          backgroundColor: theme.brandDark,
           zIndex: 5,
-          ...glass,
         },
       ]}
     >
@@ -286,14 +290,14 @@ export function Navigation({
     bottom:
       compact && !bare ? (
         <View
-          style={s.menu}
+          style={[s.menu, { paddingBottom: 7 + insets.bottom }]}
           onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
         >
           <View pointerEvents="none" style={s.menuSurface} />
           {tabs}
         </View>
       ) : null,
-    // SafeAreaView already reserves the home indicator. Only overlays need the measured height.
+    // The bar itself fills the home-indicator area; overlays use its full height.
     clearance: compact && !bare ? barHeight : 0,
   };
 }

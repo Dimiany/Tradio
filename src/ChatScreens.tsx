@@ -30,7 +30,7 @@ import { chatCopy } from "./chatCopy";
 import { errorCode } from "./accounts";
 import { Avatar } from "./Avatar";
 import { BackButton, Button, Icon, Notice } from "./ui";
-import { styles as s, theme } from "./styles";
+import { paper, styles as s, theme } from "./styles";
 import type { Language } from "./copy";
 
 const locale = (lang: Language) => (lang === "el" ? "el-GR" : "en-GB");
@@ -250,7 +250,7 @@ export function ChatInbox({
                         minWidth: 22,
                         height: 22,
                         borderRadius: 11,
-                        backgroundColor: theme.brand,
+                        backgroundColor: theme.signup,
                         alignItems: "center",
                         justifyContent: "center",
                         paddingHorizontal: 6,
@@ -258,7 +258,7 @@ export function ChatInbox({
                     >
                       <Text
                         style={{
-                          color: theme.onBrand,
+                          color: "#ffffff",
                           fontSize: 12,
                           fontWeight: "800",
                         }}
@@ -577,8 +577,8 @@ export function ChatThread({
                   {
                     alignSelf: "center",
                     fontSize: 12,
-                    backgroundColor: theme.brandSoft,
-                    color: theme.brand,
+                    backgroundColor: theme.orangeSoft,
+                    color: theme.orange,
                     paddingHorizontal: 12,
                     paddingVertical: 4,
                     borderRadius: 12,
@@ -600,12 +600,12 @@ export function ChatThread({
                 <View
                   style={{
                     backgroundColor:
-                      m.from === "me" ? theme.brand : theme.surfaceStrong,
-                    borderWidth: m.from === "me" ? 0 : 1,
-                    borderColor: theme.line,
-                    borderRadius: 18,
-                    borderBottomRightRadius: m.from === "me" ? 4 : 18,
-                    borderBottomLeftRadius: m.from === "me" ? 18 : 4,
+                      m.from === "me" ? paper.sheet : theme.surfaceStrong,
+                    borderWidth: 1,
+                    borderColor: m.from === "me" ? paper.line : theme.line,
+                    borderRadius: 14,
+                    borderBottomRightRadius: m.from === "me" ? 4 : 14,
+                    borderBottomLeftRadius: m.from === "me" ? 14 : 4,
                     paddingHorizontal: 14,
                     paddingVertical: 9,
                   }}
@@ -614,7 +614,7 @@ export function ChatThread({
                     selectable
                     style={{
                       ...wrapMessage,
-                      color: m.from === "me" ? theme.onBrand : theme.ink,
+                      color: m.from === "me" ? paper.ink : theme.ink,
                       fontSize: 15,
                       lineHeight: 21,
                       fontStyle: m.hidden ? "italic" : "normal",
@@ -682,9 +682,9 @@ export function ChatThread({
                 style={{
                   backgroundColor: pending.failed
                     ? theme.dangerSoft
-                    : theme.brand,
+                    : paper.sheet,
                   opacity: pending.failed ? 1 : 0.6,
-                  borderRadius: 18,
+                  borderRadius: 14,
                   borderBottomRightRadius: 4,
                   paddingHorizontal: 14,
                   paddingVertical: 9,
@@ -693,7 +693,7 @@ export function ChatThread({
                 <Text
                   style={{
                     ...wrapMessage,
-                    color: pending.failed ? theme.danger : theme.onBrand,
+                    color: pending.failed ? theme.danger : paper.ink,
                     fontSize: 15,
                   }}
                 >
@@ -760,7 +760,7 @@ export function ChatThread({
             }}
             style={[
               s.field,
-              { flex: 1, minWidth: 0, maxHeight: 88, borderRadius: 22 },
+              { flex: 1, minWidth: 0, maxHeight: 88, borderRadius: 12 },
               focused && {
                 outlineWidth: 2,
                 outlineStyle: "solid",
@@ -777,14 +777,14 @@ export function ChatThread({
             style={({ pressed }) => ({
               width: 46,
               height: 46,
-              borderRadius: 23,
-              backgroundColor: theme.brand,
+              borderRadius: 12,
+              backgroundColor: theme.signup,
               alignItems: "center",
               justifyContent: "center",
               opacity: pressed || !text.trim() ? 0.5 : 1,
             })}
           >
-            <Icon name="send" color={theme.onBrand} size={20} />
+            <Icon name="send" color="#ffffff" size={20} />
           </Pressable>
         </View>
       ) : (
