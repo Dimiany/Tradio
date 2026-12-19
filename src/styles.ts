@@ -1,10 +1,12 @@
 import { Platform, StyleSheet } from "react-native";
 // App theme: a deep navy frame around white album sheets. Navy carries
 // navigation and text on dark; paper (below) carries the album itself:
-// sticker slots, shelf rows and the welcome sheet, with navy ink printed on
-// it. Gold for primary actions and the Scan tab. No brown tones on navy (owner, 19 Dec 2026). Text
-// pairings are at least 4.5:1 on their surface. Surfaces are solid, corners
-// stay tight and shadows are hard print offsets, like a sheet on a table.
+// sticker slots and shelf rows, with navy ink printed on it. Gold for primary
+// actions and the raised Search tab. No brown tones on navy (owner, 19 Dec
+// 2026). The signed-out welcome page has its own violet palette (`welcome`
+// below, Codex, 19 Dec 2026). Text pairings are at least 4.5:1 on their
+// surface. Surfaces are solid, corners stay tight and shadows are hard print
+// offsets, like a sheet on a table.
 export const theme = {
   // Primary action background and link text. Text on it uses onBrand.
   brand: "#ffffff",
@@ -13,15 +15,22 @@ export const theme = {
   // Orange accent for active tabs and highlights on navy (7.3:1).
   orange: "#f0884a",
   orangeSoft: "rgba(240,136,74,0.14)",
-  // Primary CTA gradient: the same gold as the Scan tab (owner, 18 Dec 2026).
+  // Primary CTA gradient: the same gold as the Search tab (owner, 18 Dec 2026).
   // Navy text keeps at least 4.5:1 at the darkest stop.
   ctaFrom: "#a8741a",
   ctaMid: "#e9c46a",
   ctaTo: "#b8862b",
   onCta: "#0a1424",
-  welcomeAction: { bg: "#7128d9", fg: "#fff8ee" },
+  // Welcome page primary button: white text at 6.7:1 on the violet.
+  welcomeAction: {
+    bg: "#7128d9",
+    fg: "#fff8ee",
+    hover: "#8034e8",
+    pressed: "#5819b9",
+  },
+  // Unread badges and danger buttons: white text at 4.5:1.
   signup: "#c2560f",
-  // Bottom Scan tab. The icon has at least 4.5:1 contrast at every stop.
+  // Raised bottom Search tab (the former Scan tab). The icon has at least 4.5:1 contrast at every stop.
   goldFrom: "#a8741a",
   goldMid: "#e9c46a",
   goldTo: "#b8862b",
@@ -119,8 +128,37 @@ export const album = {
   red: "#8a1029",
 };
 const scanSize = 56;
-// Align the Scan label with the other tabs' 22px icons and 8px top inset.
+// Align the raised Search tab label with the other tabs' 22px icons and 8px top inset.
 const tabOffset = scanSize - 22 - 8;
+// Signed-out welcome page (violet glass, Codex, 19 Dec 2026). Text tokens
+// keep at least 4.5:1 on their surface: text, soft and muted on bg and on the
+// glass panels; chipInk and chipInkOn on chip; cardInk on card. Decorative
+// glows, gradients and shadows stay next to their component in Welcome.tsx.
+export const welcome = {
+  bg: "#100f20",
+  text: "#fff6e8",
+  soft: "#e3dfe6",
+  muted: "#c9c4d2",
+  accent: "#d4afff",
+  // Glass panels: translucent with blur on the web, solid on native.
+  glass: "#271e40",
+  glassWeb: "rgba(36,23,65,0.54)",
+  footer: "rgba(20,12,39,.84)",
+  chip: "#eae1fa",
+  chipLine: "#c4b5fd",
+  chipInk: "#603199",
+  chipInkOn: "#452571",
+  card: "#fff8ef",
+  cardInk: "#6634a1",
+  dotOn: "#bd91ff",
+  dotOff: "rgba(255,255,255,0.28)",
+  // Phone frame around the app preview.
+  device: "#04070d",
+  deviceEdge: "#2c3a57",
+  // Tinted sheets behind the album and spares previews (from, to).
+  albumSheet: ["#f7f0e9", "#e9e1fa"],
+  spareSheet: ["#e5e9f8", "#f4e9f5"],
+} as const;
 export const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.bg },
   body: {

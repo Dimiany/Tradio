@@ -62,7 +62,9 @@ export function Icon({
     </Svg>
   );
 }
-// Same artwork as assets/favicon.svg, so the header matches the browser tab.
+// The header mark is the welcome page's foil pack. assets/favicon.svg and the
+// web app icons are generated from the same geometry by scripts/mark-svg.mjs
+// and scripts/icons.mjs, so the header matches the browser tab.
 export { PackMark as Mark } from "./PackScene";
 
 export function BackButton({

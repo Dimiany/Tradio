@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import { albumTitle, type Album } from "./catalogue";
 import { copy, type Language } from "./copy";
-import { coverRatio, covers } from "./covers";
+import { coverClips, coverRatio, covers } from "./covers";
 import { paper, radius, theme } from "./styles";
 
 /**
@@ -239,12 +239,13 @@ export function CoverThumb({
   const t = copy[lang];
   const title = albumTitle(album, lang);
   const uri = covers[album.id];
+  const clip = coverClips[album.id];
   const clipId = "cover" + useId().replace(/:/g, "");
   const height = Math.round(width / coverRatio);
   if (uri) {
     return (
       <View style={{ gap: 6, maxWidth: caption ? width + 90 : width }}>
-        {album.id === "euroleague-2026-27" ? (
+        {clip ? (
           <View
             accessible
             accessibilityRole="image"
@@ -252,9 +253,8 @@ export function CoverThumb({
           >
             <Svg width={width} height={height} viewBox="0 0 160 269">
               <Defs>
-                {/* Follow the photographed spine and angled edges inside the white matte. */}
                 <ClipPath id={clipId}>
-                  <Polygon points="1,3 6,1 158,21 154,240 6,267 1,266" />
+                  <Polygon points={clip} />
                 </ClipPath>
               </Defs>
               <SvgImage
