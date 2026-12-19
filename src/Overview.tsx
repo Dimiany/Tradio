@@ -7,7 +7,7 @@ import {
   Pressable,
   useWindowDimensions,
 } from "react-native";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { choices, toggleAlbum } from "./followed";
 import { copy } from "./copy";
 import {
@@ -54,7 +54,9 @@ export function Overview({
   missing = {},
   openSimple,
   select,
-}: Props) {
+  swipe,
+}: Props & { swipe: (step: 1 | -1) => void }) {
+  const start = useRef<{ x: number; y: number } | null>(null);
   const { width } = useWindowDimensions();
   const compact = width < 780;
   const small = width < 520;
@@ -75,7 +77,26 @@ export function Overview({
   };
   return (
     <View style={{ gap: 18, flexDirection: compact ? "column" : "row" }}>
-      <View style={[s.hero, compact ? {} : { flex: 1 }]}>
+      <View
+        testID="current-album"
+        onTouchStart={({ nativeEvent: e }) => {
+          start.current =
+            e.touches.length === 1 ? { x: e.pageX, y: e.pageY } : null;
+        }}
+        onTouchCancel={() => {
+          start.current = null;
+        }}
+        onTouchEnd={({ nativeEvent: e }) => {
+          const origin = start.current;
+          start.current = null;
+          if (!origin) return;
+          const dx = e.pageX - origin.x;
+          const dy = e.pageY - origin.y;
+          if (Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.6)
+            swipe(dx < 0 ? 1 : -1);
+        }}
+        style={[s.hero, compact ? {} : { flex: 1 }]}
+      >
         <View style={{ padding: small ? 18 : 26, gap: 14 }}>
           <Perforation count={small ? 16 : 30} />
           <View

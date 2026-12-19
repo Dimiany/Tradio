@@ -33,6 +33,7 @@ const page = 30;
 export function SearchScreen({
   album,
   albums,
+  quickMatches,
   choose,
   stock,
   lang,
@@ -46,6 +47,7 @@ export function SearchScreen({
   missingCodes = [],
   openSimple,
 }: {
+  quickMatches?: React.ReactNode;
   album: Album;
   /** Followed live albums the search can switch between. */
   albums: Album[];
@@ -290,6 +292,7 @@ export function SearchScreen({
           />
         ))}
       </View>
+      {!browse && quickMatches}
       {!browse ? (
         <View style={[s.card, { gap: 10 }]}>
           <Text style={s.muted}>{t.start}</Text>

@@ -73,6 +73,7 @@ const labels = {
 };
 
 export function CollectorMatches({
+  quick = false,
   owner,
   album,
   lang,
@@ -81,6 +82,7 @@ export function CollectorMatches({
   propose,
   message,
 }: {
+  quick?: boolean;
   owner: string;
   album: Album;
   lang: Language;
@@ -163,9 +165,19 @@ export function CollectorMatches({
     });
   }
 
+  // Keep the authenticated RPC ranking, excluding offers that fill no gaps.
+  const results = quick
+    ? list?.matches.filter((match) => match.receive.length > 0).slice(0, 3)
+    : list?.matches;
   return (
     <View style={s.card}>
-      <Text style={s.section}>{t.matches}</Text>
+      <Text style={s.section}>
+        {quick
+          ? lang === "el"
+            ? "Γρήγορη αναζήτηση"
+            : "Quick search"
+          : t.matches}
+      </Text>
       {open ? (
         <>
           {!!list?.matches.length && (
@@ -190,7 +202,10 @@ export function CollectorMatches({
           )}
           {list && (
             <>
-              {list.canEnable ? (
+              {quick &&
+              list.canEnable &&
+              list.fresh &&
+              list.maxBand !== null ? null : list.canEnable ? (
                 <>
                   <Text style={s.strong}>{m.settings}</Text>
                   {list.maxBand === null ? (
@@ -247,11 +262,11 @@ export function CollectorMatches({
               )}
               {list.canEnable && list.fresh && (
                 <Text style={s.muted}>
-                  {list.matches.length ? m.distance : t.noMatch}
+                  {results?.length ? (quick ? null : m.distance) : t.noMatch}
                 </Text>
               )}
               {!busy &&
-                list.matches.map((match) => {
+                results?.map((match) => {
                   const current = details?.id === match.id ? details : match;
                   const expanded = current === details;
                   return (
@@ -267,44 +282,51 @@ export function CollectorMatches({
                           action={() => show(match)}
                         />
                       </View>
-                      {(["give", "receive"] as const).map((side) => {
-                        const all = current[side];
-                        // Collapsed rows preview a few codes; the expanded
-                        // row lists every code the match can swap.
-                        const shown = expanded ? all : all.slice(0, 3);
-                        return (
-                          <Text key={side} style={s.muted}>
-                            {t[side]}
-                            {expanded ? ` (${all.length})` : ""}
-                            {" · "}
-                            {shown.map((code, index) => {
-                              const variant = extraVariant(album, code);
-                              return (
-                                <Text
-                                  key={code}
-                                  style={
-                                    variant
-                                      ? {
-                                          color:
-                                            variant.rarity === "superRare"
-                                              ? extraRarity.superRare.accent
-                                              : theme.orange,
-                                          fontWeight: "800",
-                                        }
-                                      : undefined
-                                  }
-                                >
-                                  {index ? ", " : ""}
-                                  {"#" + displayCode(album, code)}
-                                </Text>
-                              );
-                            })}
-                            {!expanded && current.pairs > shown.length
-                              ? " …"
-                              : ""}
-                          </Text>
-                        );
-                      })}
+                      {quick && !expanded ? (
+                        <Text style={s.text}>
+                          {t.receive} {current.receive.length} · {t.give}{" "}
+                          {current.give.length}
+                        </Text>
+                      ) : (
+                        (["give", "receive"] as const).map((side) => {
+                          const all = current[side];
+                          // Collapsed rows preview a few codes; the expanded
+                          // row lists every code the match can swap.
+                          const shown = expanded ? all : all.slice(0, 3);
+                          return (
+                            <Text key={side} style={s.muted}>
+                              {t[side]}
+                              {expanded ? ` (${all.length})` : ""}
+                              {" · "}
+                              {shown.map((code, index) => {
+                                const variant = extraVariant(album, code);
+                                return (
+                                  <Text
+                                    key={code}
+                                    style={
+                                      variant
+                                        ? {
+                                            color:
+                                              variant.rarity === "superRare"
+                                                ? extraRarity.superRare.accent
+                                                : theme.orange,
+                                            fontWeight: "800",
+                                          }
+                                        : undefined
+                                    }
+                                  >
+                                    {index ? ", " : ""}
+                                    {"#" + displayCode(album, code)}
+                                  </Text>
+                                );
+                              })}
+                              {!expanded && current.pairs > shown.length
+                                ? " …"
+                                : ""}
+                            </Text>
+                          );
+                        })
+                      )}
                       {expanded && (
                         <>
                           {blocking && (

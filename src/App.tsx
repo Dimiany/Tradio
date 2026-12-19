@@ -539,7 +539,23 @@ function Dashboard({ owner }: { owner?: string }) {
         )}
         {tab === "home" && (
           <>
-            {active && <Overview {...props} />}
+            {active && (
+              <Overview
+                {...props}
+                swipe={(step) => {
+                  const mine = shelf.filter((a) => followed.includes(a.id));
+                  if (mine.length < 2) return;
+                  const next =
+                    mine[
+                      (mine.indexOf(album) + step + mine.length) % mine.length
+                    ];
+                  if (!next) return;
+                  forget();
+                  setFilter("all");
+                  void update({ ...prefs, album: next.id });
+                }}
+              />
+            )}
             <View
               style={{ gap: 18, flexDirection: compact ? "column" : "row" }}
             >
@@ -669,6 +685,20 @@ function Dashboard({ owner }: { owner?: string }) {
         )}
         {active && tab === "search" && (
           <SearchScreen
+            quickMatches={
+              owner && (
+                <CollectorMatches
+                  key={owner + ":" + album.id}
+                  quick
+                  owner={owner}
+                  album={album}
+                  lang={lang}
+                  profile={() => navigate("profile")}
+                  propose={(id) => navigate("trades", "proposal:" + id)}
+                  message={(id) => navigate("chat", id)}
+                />
+              )
+            }
             album={album}
             albums={shelf.filter((a) => followed.includes(a.id))}
             choose={(a) => {
