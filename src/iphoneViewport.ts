@@ -2,10 +2,16 @@ import { useLayoutEffect, useState } from "react";
 import { Platform } from "react-native";
 import { theme } from "./styles";
 
+// The home indicator is a short pill in the bottom 13 px of the 34 px inset.
+// Native tab bars keep their labels just above it, not above the whole inset,
+// so the installed app reclaims the free top part of the inset.
+const indicatorClearance = 14;
+
 // Some installed iPhone apps expose a viewport shortened by exactly the
 // status bar even though the same inset is still present inside the app.
 export function useMenuInset(visible: boolean, top: number, bottom: number) {
   const [outside, setOutside] = useState(0);
+  const [installed, setInstalled] = useState(false);
   useLayoutEffect(() => {
     if (
       Platform.OS !== "web" ||
@@ -19,6 +25,7 @@ export function useMenuInset(visible: boolean, top: number, bottom: number) {
       return;
     const root = document.getElementById("root");
     if (!root) return;
+    setInstalled(true);
     const css = document.createElement("style");
     css.textContent = `html,body{height:100%;background:${theme.surface}}
       #root{position:fixed;inset:0;height:auto;box-shadow:0 100vh 0 ${theme.surface}}`;
@@ -41,11 +48,15 @@ export function useMenuInset(visible: boolean, top: number, bottom: number) {
     viewport?.addEventListener("resize", measure);
     viewport?.addEventListener("scroll", measure);
     return () => {
+      setInstalled(false);
       css.remove();
       window.removeEventListener("resize", measure);
       viewport?.removeEventListener("resize", measure);
       viewport?.removeEventListener("scroll", measure);
     };
   }, [visible, top]);
-  return Math.max(4, bottom - outside);
+  return Math.max(
+    4,
+    bottom - outside - (installed && bottom > 20 ? indicatorClearance : 0),
+  );
 }
