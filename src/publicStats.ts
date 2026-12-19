@@ -1,5 +1,5 @@
 import type { Album, Sticker } from "./catalogue";
-import { searchScorer } from "./domain";
+import { displayCode, searchScorer } from "./domain";
 
 export type PublicSpare = { code: string; collectors: number; spares: number };
 
@@ -50,7 +50,7 @@ export function searchAlbum(album: Album, query: string, limit: number) {
     .map((st, index) => {
       const section = album.sections.find((x) => x.key === st.section);
       const score = scorer(
-        [st.code, st.code.replace(/\s/g, "")],
+        [displayCode(album, st.code), st.code.replace(/\s/g, "")],
         [st.name, st.team, section?.en ?? "", section?.el ?? ""],
       );
       return score === null ? null : { st, index, score };

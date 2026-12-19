@@ -11,8 +11,20 @@ export {
   defaultAlbum,
   catalogue,
   upcoming,
+  displayCode,
+  extraVariant,
+  extraCodeForPrinted,
+  toonStarGroups,
 } from "./catalogue";
-export type { Album, AlbumSummary, Section, Sticker, Kind } from "./catalogue";
+export type {
+  Album,
+  AlbumSummary,
+  Section,
+  Sticker,
+  Kind,
+  ExtraVariant,
+  ToonStarGroup,
+} from "./catalogue";
 export type Stock = Readonly<Record<string, number>>;
 export type Library = Readonly<Record<string, Stock>>;
 

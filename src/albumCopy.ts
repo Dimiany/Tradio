@@ -30,6 +30,13 @@ const en = {
   legend: "Legend",
   soon: "Coming soon · checklist when the album is released",
   tip: "Tap a sticker to add it. Tap again when you get a spare.",
+  extraTitle: "Extra Stickers · 40 variants",
+  extraInfo:
+    "Each of the 20 Toon Stars (233-252) also has a Rare S233-S252 and a Super-Rare SR233-SR252 variant. They are not needed to complete the 468, and you may stick one in place of the regular Toon Star. Rare averages 1 in 50 packets, Super-Rare 1 in 150; a packet with an Extra holds 5 regular stickers plus 1 Extra.",
+  rare: "Rare",
+  superRare: "Super-Rare",
+  odds: (n: number) => `1 in ${n} packets`,
+  baseSticker: "Regular Toon Star",
 };
 type AlbumStrings = typeof en;
 const el: AlbumStrings = {
@@ -63,5 +70,12 @@ const el: AlbumStrings = {
   legend: "Θρύλος",
   soon: "Έρχεται σύντομα · ο κατάλογος μόλις κυκλοφορήσει το άλμπουμ",
   tip: "Πάτα ένα αυτοκόλλητο για να το προσθέσεις. Ξαναπάτα όταν έχεις διπλό.",
+  extraTitle: "Έξτρα αυτοκόλλητα · 40 παραλλαγές",
+  extraInfo:
+    "Καθένας από τους 20 Toon Stars (233-252) έχει και παραλλαγή Rare S233-S252 και Super-Rare SR233-SR252. Δεν χρειάζονται για να ολοκληρωθούν τα 468 και μπορείς να κολλήσεις μία αντί για το κανονικό Toon Star. Το Rare βγαίνει κατά μέσο όρο 1 στα 50 πακετάκια, το Super-Rare 1 στα 150· το πακετάκι με Extra έχει 5 κανονικά αυτοκόλλητα και 1 Extra.",
+  rare: "Rare",
+  superRare: "Super-Rare",
+  odds: (n) => `1 στα ${n} πακετάκια`,
+  baseSticker: "Κανονικό Toon Star",
 };
 export const albumCopy: Record<Language, AlbumStrings> = { en, el };

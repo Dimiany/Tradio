@@ -19,7 +19,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { expo } from "../app.json";
 import { albumTitle, catalogue, shelf, type Album } from "./catalogue";
-import { foldSearch } from "./domain";
+import { displayCode, foldSearch } from "./domain";
 import { Access } from "./AccountPanel";
 import type { Language, Strings } from "./copy";
 import { Contact } from "./RequestScreens";
@@ -1468,7 +1468,8 @@ function Spares({
   const label = (row: PublicSpare) => {
     const name = current.sticker(row.code)?.name ?? "";
     const count = row.collectors ? t.sparesSome : t.sparesNoneYet;
-    return `${row.code} ${name}, ${count}. ${t.sparesAsk.replace("{code}", row.code)}`;
+    const shown = displayCode(current, row.code);
+    return `${shown} ${name}, ${count}. ${t.sparesAsk.replace("{code}", shown)}`;
   };
   const note = (text: string) => (
     <Text
@@ -1686,7 +1687,7 @@ function Spares({
                       fontSize: 15,
                     }}
                   >
-                    {row.code}
+                    {displayCode(current, row.code)}
                   </Text>
                 </Pressable>
               ))}
@@ -1767,7 +1768,7 @@ function Spares({
                         fontSize: 15,
                       }}
                     >
-                      {row.code}
+                      {displayCode(current, row.code)}
                     </Text>
                     <Text
                       numberOfLines={1}

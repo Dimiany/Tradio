@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import { clientId } from "./chat";
 import { errorCode } from "./accounts";
-import type { Album, Stock } from "./domain";
+import { displayCode, type Album, type Stock } from "./domain";
 import {
   chosenLines,
   fetchCard,
@@ -743,7 +743,7 @@ function Stepper({
     >
       <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
         <Text style={s.strong}>
-          #{code}
+          #{displayCode(album, code)}
           {rarity ? (
             <Text style={{ color: theme.orange }}> · {rarity}</Text>
           ) : null}

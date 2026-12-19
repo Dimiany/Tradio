@@ -350,3 +350,51 @@ test("tile changes offer undo and the missing list copies to the clipboard", asy
   expect(copied).toContain("Missing (980): 00");
   expect(copied).toContain("https://tradio.gr/en/albums/fifa-world-cup-2026/");
 });
+
+test("Euroleague Extra rows show S/SR codes, odds and search by printed code", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en/");
+  const button = (name: string | RegExp) =>
+    page.getByRole("button", { name, exact: typeof name === "string" }).first();
+  await button("Add album").click();
+  await button("Follow Panini Euroleague 2026-2027").click();
+  await button("Panini Euroleague 2026-2027").click();
+  await expect(page.getByText(/0 \/ 468 \+ 0\/40 Extra/).first()).toBeVisible();
+  const picker = page.getByLabel("Sections", { exact: true });
+  await picker.selectOption({ label: "31 · Extra Stickers" });
+  await expect(page.getByText("Extra Stickers · 40 variants")).toBeVisible();
+  await expect(page.getByText(/not needed to complete the 468/)).toBeVisible();
+  await expect(
+    page.getByText(/1 in 50 packets, Super-Rare 1 in 150/),
+  ).toBeVisible();
+  await expect(
+    button(/^250, T\.J\. Shorts, Valencia Basket, Regular Toon Star/),
+  ).toBeVisible();
+  await expect(
+    button(/^S250, T\.J\. Shorts, Rare, 1 in 50 packets/),
+  ).toBeVisible();
+  await expect(
+    button(/^SR250, T\.J\. Shorts, Super-Rare, 1 in 150 packets/),
+  ).toBeVisible();
+  await expect(page.getByText("486", { exact: true })).toHaveCount(0);
+  // Adding the Rare Extra keeps completion at 0/468, Extra moves to 1/40.
+  await button(/^S250, T\.J\. Shorts, Rare/).click();
+  await expect(page.getByText(/0 \/ 468 \+ 1\/40 Extra/).first()).toBeVisible();
+  // Search by printed code and by name lands on the same collector row.
+  await page.getByLabel("Find or add").fill("SR250");
+  await expect(
+    button(/^S250, T\.J\. Shorts, Rare, 1 in 50 packets/),
+  ).toBeVisible();
+  await expect(
+    button(/^SR250, T\.J\. Shorts, Super-Rare, 1 in 150 packets/),
+  ).toBeVisible();
+  await page.getByLabel("Find or add").fill("Shorts");
+  await expect(
+    button(/^250, T\.J\. Shorts, Valencia Basket, Regular Toon Star/),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+});

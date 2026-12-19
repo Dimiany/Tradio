@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import type { Album, Sticker } from "./catalogue";
-import { albumTitle, type Stock } from "./domain";
+import { albumTitle, displayCode, type Stock } from "./domain";
 import type { Language } from "./copy";
 import { albumCopy } from "./albumCopy";
 import { searchCopy } from "./searchCopy";
@@ -278,7 +278,7 @@ export function SearchScreen({
               return (
                 <Row
                   key={st.code}
-                  code={st.code}
+                  code={displayCode(album, st.code)}
                   name={name(st)}
                   meta={meta(st)}
                   quantity={quantity}

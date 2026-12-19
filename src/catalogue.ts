@@ -215,3 +215,105 @@ export function completionPercent(
 ) {
   return summarizeAlbum(album, stock).percent;
 }
+
+/**
+ * Euroleague 2026-27 Extra Stickers: the 20 Toon Stars (base 233-252) each
+ * have a Rare and a Super-Rare variant, 40 Extra in total. They are not
+ * needed to complete the 468-sticker album and may be stuck in place of the
+ * regular Toon Star. Rare odds are 1 in 50 packets, Super-Rare 1 in 150;
+ * a packet with an Extra holds 5 regular stickers plus 1 Extra.
+ *
+ * Printed codes: Rare is S233-S252, confirmed on a physical S250
+ * (T.J. Shorts, "Rare Toon Stars Extra Sticker", album checked 2026-12-19;
+ * base 249 Facundo Campazzo, 250 T.J. Shorts). Super-Rare SR233-SR252 is
+ * from the community checklist and is not yet physically confirmed.
+ * Internal codes stay 469-488 (Rare) and 489-508 (Super-Rare) so saved
+ * stock, trades and the database keep working; only display/search/share
+ * use the printed S/SR codes. See catalogue/sources/.
+ */
+export interface ExtraVariant {
+  /** Internal code (469-508), the key stock and trades use. */
+  readonly code: string;
+  /** Printed code collectors see: S250 / SR250. */
+  readonly displayCode: string;
+  /** Base Toon Star code, 233-252. */
+  readonly baseCode: string;
+  readonly rarity: "rare" | "superRare";
+  /** Average packets per variant, as printed in the album. */
+  readonly odds: 50 | 150;
+}
+
+const extraAlbumId = "euroleague-2026-27";
+
+export function extraVariant(album: Album, code: string): ExtraVariant | null {
+  if (album.id !== extraAlbumId) return null;
+  const n = Number(code);
+  if (!Number.isInteger(n)) return null;
+  if (n >= 469 && n <= 488) {
+    const base = 233 + (n - 469);
+    return {
+      code,
+      displayCode: `S${base}`,
+      baseCode: String(base),
+      rarity: "rare",
+      odds: 50,
+    };
+  }
+  if (n >= 489 && n <= 508) {
+    const base = 233 + (n - 489);
+    return {
+      code,
+      displayCode: `SR${base}`,
+      baseCode: String(base),
+      rarity: "superRare",
+      odds: 150,
+    };
+  }
+  return null;
+}
+
+/** Printed code for display, search and sharing; internal code otherwise. */
+export function displayCode(album: Album, code: string): string {
+  return extraVariant(album, code)?.displayCode ?? code;
+}
+
+/** Internal code for a printed Extra code (S250/SR250), or null. */
+export function extraCodeForPrinted(
+  album: Album,
+  printed: string,
+): string | null {
+  if (album.id !== extraAlbumId) return null;
+  const m = /^(SR|S)(\d{3})$/.exec(printed.trim().toUpperCase());
+  if (!m) return null;
+  const base = Number(m[2]);
+  if (base < 233 || base > 252) return null;
+  return String((m[1] === "SR" ? 489 : 469) + (base - 233));
+}
+
+export interface ToonStarGroup {
+  readonly baseCode: string;
+  readonly name: string;
+  readonly team: string;
+  readonly rare: ExtraVariant;
+  readonly superRare: ExtraVariant;
+}
+
+/** The 20 Toon Stars with their two Extra variants, in album order. */
+export function toonStarGroups(album: Album): ToonStarGroup[] {
+  if (album.id !== extraAlbumId) return [];
+  const groups: ToonStarGroup[] = [];
+  for (let base = 233; base <= 252; base++) {
+    const sticker = album.sticker(String(base));
+    const rare = extraVariant(album, String(469 + (base - 233)));
+    const superRare = extraVariant(album, String(489 + (base - 233)));
+    if (sticker && rare && superRare)
+      groups.push({
+        baseCode: String(base),
+        name: sticker.name,
+        team: sticker.team,
+        rare,
+        superRare,
+      });
+  }
+  return groups;
+}
