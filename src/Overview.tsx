@@ -23,7 +23,6 @@ import {
   type MissingLibrary,
 } from "./domain";
 import { simpleCopy } from "./simpleCopy";
-import { covers } from "./covers";
 import { CoverThumb, Perforation, SlotStrip, Stamp } from "./paper";
 import { paper, radius, styles as s, theme } from "./styles";
 import type { Strings, Language } from "./copy";
@@ -195,15 +194,9 @@ function OverviewCard({
                 album={album}
                 lang={lang}
                 width={tiny ? 54 : small ? 68 : 92}
-                caption={!small && !!covers[album.id]}
               />
             </View>
           </View>
-          {small && covers[album.id] && (
-            <Text style={{ fontSize: 11, lineHeight: 15, color: paper.muted }}>
-              {t.coverCaption}
-            </Text>
-          )}
           <View
             style={{
               flexDirection: "row",
@@ -385,16 +378,6 @@ function ShelfRow({
   );
 }
 
-/** Independence note, printed once under a list that shows a real cover. */
-function CoverCaption({ lang, albums }: { lang: Language; albums: Album[] }) {
-  if (!albums.some((a) => covers[a.id])) return null;
-  return (
-    <Text style={{ color: theme.muted, fontSize: 11.5, lineHeight: 16 }}>
-      {copy[lang].coverCaption}
-    </Text>
-  );
-}
-
 export function AlbumPicker({
   lang,
   followed,
@@ -473,7 +456,6 @@ export function AlbumPicker({
           </Pressable>
         );
       })}
-      <CoverCaption lang={lang} albums={shown} />
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={t.requestAlbum}
@@ -589,7 +571,6 @@ export function Selector({
           </View>
         );
       })}
-      <CoverCaption lang={lang} albums={mine} />
       <Button
         label={adding ? t.hideAlbums : t.addAlbum}
         icon={adding ? undefined : "plus"}
