@@ -4,6 +4,7 @@ import type { Album, Sticker } from "./catalogue";
 import {
   albumTitle,
   displayCode,
+  extraVariant,
   type CollectionMode,
   type Stock,
 } from "./domain";
@@ -19,7 +20,7 @@ import {
   stickerState,
   type SearchFilter,
 } from "./stickerSearch";
-import { motion, paper, styles as s, theme } from "./styles";
+import { extraRarity, motion, paper, styles as s, theme } from "./styles";
 import { Button, Icon } from "./ui";
 
 const page = 30;
@@ -341,6 +342,7 @@ export function SearchScreen({
                 <Row
                   key={st.code}
                   code={displayCode(album, st.code)}
+                  rarity={extraVariant(album, st.code)?.rarity}
                   name={name(st)}
                   meta={meta(st)}
                   quantity={quantity}
@@ -416,6 +418,7 @@ const tones = {
 
 function Row({
   code,
+  rarity,
   name,
   meta,
   quantity,
@@ -427,6 +430,7 @@ function Row({
   offer,
 }: {
   code: string;
+  rarity?: "rare" | "superRare";
   name: string;
   meta: string;
   quantity: number;
@@ -438,6 +442,7 @@ function Row({
   offer?: () => void;
 }) {
   const colors = tones[tone];
+  const extra = rarity ? extraRarity[rarity] : null;
   const step = (delta: 1 | -1) => (
     <Pressable
       accessibilityRole="button"
@@ -480,13 +485,29 @@ function Row({
             borderRadius: 6,
             borderWidth: 1.5,
             borderStyle: tone === "missing" ? "dashed" : "solid",
-            borderColor: tone === "missing" ? paper.dash : colors.ink,
-            backgroundColor: tone === "missing" ? paper.sheet : colors.bg,
+            borderColor: extra
+              ? extra.border
+              : tone === "missing"
+                ? paper.dash
+                : colors.ink,
+            borderTopWidth: extra ? 5 : 1.5,
+            borderTopColor: extra ? extra.head : undefined,
+            backgroundColor: extra
+              ? extra.body
+              : tone === "missing"
+                ? paper.sheet
+                : colors.bg,
             alignItems: "center",
             justifyContent: "center",
           }}
         >
-          <Text style={{ color: paper.ink, fontWeight: "800", fontSize: 14 }}>
+          <Text
+            style={{
+              color: extra ? extra.bodyInk : paper.ink,
+              fontWeight: "800",
+              fontSize: 14,
+            }}
+          >
             {code}
           </Text>
         </View>

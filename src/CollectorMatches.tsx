@@ -7,9 +7,9 @@ import {
   type CollectorMatch,
   type MatchList,
 } from "./matching";
-import type { Album } from "./domain";
+import { displayCode, extraVariant, type Album } from "./domain";
 import { copy, type Language } from "./copy";
-import { styles as s } from "./styles";
+import { extraRarity, styles as s, theme } from "./styles";
 import { Button } from "./ui";
 
 const labels = {
@@ -277,7 +277,28 @@ export function CollectorMatches({
                             {t[side]}
                             {expanded ? ` (${all.length})` : ""}
                             {" · "}
-                            {shown.map((code) => "#" + code).join(", ")}
+                            {shown.map((code, index) => {
+                              const variant = extraVariant(album, code);
+                              return (
+                                <Text
+                                  key={code}
+                                  style={
+                                    variant
+                                      ? {
+                                          color:
+                                            variant.rarity === "superRare"
+                                              ? extraRarity.superRare.accent
+                                              : theme.orange,
+                                          fontWeight: "800",
+                                        }
+                                      : undefined
+                                  }
+                                >
+                                  {index ? ", " : ""}
+                                  {"#" + displayCode(album, code)}
+                                </Text>
+                              );
+                            })}
                             {!expanded && current.pairs > shown.length
                               ? " …"
                               : ""}

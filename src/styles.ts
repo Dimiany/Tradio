@@ -94,6 +94,35 @@ export const paper = {
   coralBg: "#fbe4d8",
   coralInk: "#9a3a10",
 };
+/**
+ * Euroleague Extra backs (owner photo, 19 Dec 2026): Rare S is a pale
+ * orange head over a saturated orange body; Super-Rare SR is a silver-grey
+ * head over a deep indigo-purple body. Tokens only — no Panini artwork,
+ * logos or glitter texture. Text pairs keep at least 4.5:1 contrast.
+ */
+export const extraRarity = {
+  rare: {
+    head: "#ffe3c2",
+    headInk: "#7a3405",
+    body: "#b34d0c",
+    bodyInk: "#ffffff",
+    soft: "#fff3e4",
+    ink: "#8a3a08",
+    border: "#c2560f",
+    accent: "#e67e22",
+  },
+  superRare: {
+    head: "#d7dce6",
+    headInk: "#24143f",
+    body: "#2a1a47",
+    bodyInk: "#ffffff",
+    soft: "#24143f",
+    ink: "#ffffff",
+    muted: "#cfc8de",
+    border: "#9aa7ba",
+    accent: "#c7cedb",
+  },
+} as const;
 /** Radius discipline: print corners stay tight; only pills are round. */
 export const radius = { slot: 6, control: 10, card: 12, sheet: 16, pill: 999 };
 /** Hard offset shadow, like a printed sheet lying on the navy frame. */

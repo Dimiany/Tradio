@@ -3,6 +3,7 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import {
   albumTitle,
   displayCode,
+  extraVariant,
   mergeToFull,
   spareQuantities,
   stockFromDuplicates,
@@ -14,7 +15,8 @@ import type { Language, Strings } from "./copy";
 import { simpleCopy } from "./simpleCopy";
 import { parseCodes } from "./preview";
 import { ShareListButton } from "./ShareListButton";
-import { paper, radius, styles as s, theme } from "./styles";
+import { extraRarity, paper, radius, styles as s, theme } from "./styles";
+import { ExtraCodeBadge } from "./paper";
 import { Button } from "./ui";
 
 type Props = {
@@ -287,6 +289,7 @@ export function SimpleListScreen({
             <View style={{ gap: 8 }}>
               {entries.map(({ code, quantity }) => {
                 const sticker = album.sticker(code);
+                const variant = extraVariant(album, code);
                 return (
                   <View
                     key={code}
@@ -298,17 +301,49 @@ export function SimpleListScreen({
                         padding: 10,
                         borderRadius: radius.control,
                         borderWidth: 1,
-                        borderColor: theme.line,
-                        backgroundColor: theme.surface,
+                        borderColor: variant
+                          ? extraRarity[variant.rarity].border
+                          : theme.line,
+                        borderTopWidth: variant ? 5 : 1,
+                        borderTopColor: variant
+                          ? extraRarity[variant.rarity].head
+                          : undefined,
+                        backgroundColor:
+                          variant?.rarity === "superRare"
+                            ? extraRarity.superRare.body
+                            : variant
+                              ? extraRarity.rare.soft
+                              : theme.surface,
                       },
                     ]}
                   >
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={s.strong}>
-                        {displayCode(album, code)}
-                        {sticker?.name ? ` · ${sticker.name}` : ""}
+                    <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                      {variant ? (
+                        <ExtraCodeBadge album={album} code={code} compact />
+                      ) : null}
+                      <Text
+                        style={[
+                          s.strong,
+                          variant?.rarity === "superRare"
+                            ? { color: extraRarity.superRare.bodyInk }
+                            : variant
+                              ? { color: extraRarity.rare.ink }
+                              : null,
+                        ]}
+                      >
+                        {variant ? "" : displayCode(album, code)}
+                        {sticker?.name
+                          ? `${variant ? "" : " · "}${sticker.name}`
+                          : ""}
                       </Text>
-                      <Text style={s.muted}>
+                      <Text
+                        style={[
+                          s.muted,
+                          variant?.rarity === "superRare"
+                            ? { color: extraRarity.superRare.muted }
+                            : null,
+                        ]}
+                      >
                         {draftMode === "duplicates"
                           ? c.spareCopies(quantity)
                           : c.needed}

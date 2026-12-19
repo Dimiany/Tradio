@@ -19,7 +19,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { expo } from "../app.json";
 import { albumTitle, catalogue, shelf, type Album } from "./catalogue";
-import { displayCode, foldSearch } from "./domain";
+import { displayCode, extraVariant, foldSearch } from "./domain";
 import { Access } from "./AccountPanel";
 import type { Language, Strings } from "./copy";
 import { Contact } from "./RequestScreens";
@@ -30,6 +30,7 @@ import { PackScene } from "./PackScene";
 import { fetchAlbumSpares, searchAlbum, type PublicSpare } from "./publicStats";
 import {
   album,
+  extraRarity,
   motion,
   paper,
   radius,
@@ -1667,8 +1668,23 @@ function Spares({
                       borderRadius: radius.slot,
                       borderWidth: 1,
                       borderStyle: "dashed",
-                      borderColor: paper.dash,
-                      backgroundColor: welcome.card,
+                      borderColor:
+                        extraVariant(current, row.code)?.rarity === "superRare"
+                          ? extraRarity.superRare.border
+                          : extraVariant(current, row.code)
+                            ? extraRarity.rare.border
+                            : paper.dash,
+                      borderTopWidth: extraVariant(current, row.code) ? 5 : 1,
+                      borderTopColor:
+                        extraVariant(current, row.code)?.rarity === "superRare"
+                          ? extraRarity.superRare.head
+                          : extraRarity.rare.head,
+                      backgroundColor:
+                        extraVariant(current, row.code)?.rarity === "superRare"
+                          ? extraRarity.superRare.body
+                          : extraVariant(current, row.code)
+                            ? extraRarity.rare.soft
+                            : welcome.card,
                       alignItems: "center",
                       justifyContent: "center",
                     },
@@ -1682,7 +1698,12 @@ function Spares({
                 >
                   <Text
                     style={{
-                      color: paper.ink,
+                      color:
+                        extraVariant(current, row.code)?.rarity === "superRare"
+                          ? extraRarity.superRare.bodyInk
+                          : extraVariant(current, row.code)
+                            ? extraRarity.rare.ink
+                            : paper.ink,
                       fontWeight: "800",
                       fontSize: 15,
                     }}
@@ -1748,8 +1769,26 @@ function Spares({
                         borderRadius: radius.slot,
                         borderWidth: 1,
                         borderStyle: "dashed",
-                        borderColor: paper.dash,
-                        backgroundColor: welcome.card,
+                        borderColor:
+                          extraVariant(current, row.code)?.rarity ===
+                          "superRare"
+                            ? extraRarity.superRare.border
+                            : extraVariant(current, row.code)
+                              ? extraRarity.rare.border
+                              : paper.dash,
+                        borderTopWidth: extraVariant(current, row.code) ? 5 : 1,
+                        borderTopColor:
+                          extraVariant(current, row.code)?.rarity ===
+                          "superRare"
+                            ? extraRarity.superRare.head
+                            : extraRarity.rare.head,
+                        backgroundColor:
+                          extraVariant(current, row.code)?.rarity ===
+                          "superRare"
+                            ? extraRarity.superRare.body
+                            : extraVariant(current, row.code)
+                              ? extraRarity.rare.soft
+                              : welcome.card,
                         padding: 12,
                         gap: 3,
                       },
@@ -1772,7 +1811,14 @@ function Spares({
                     </Text>
                     <Text
                       numberOfLines={1}
-                      style={{ color: paper.muted, fontSize: 13 }}
+                      style={{
+                        color:
+                          extraVariant(current, row.code)?.rarity ===
+                          "superRare"
+                            ? extraRarity.superRare.muted
+                            : paper.muted,
+                        fontSize: 13,
+                      }}
                     >
                       {name}
                       {current.sticker(row.code)?.team

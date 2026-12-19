@@ -30,7 +30,14 @@ import { pageIndex, swipeStep } from "./albumPages";
 import { albumCopy } from "./albumCopy";
 import { simpleCopy } from "./simpleCopy";
 import { resolveCode } from "./preview";
-import { paper, printShadow, radius, styles as s, theme } from "./styles";
+import {
+  extraRarity,
+  paper,
+  printShadow,
+  radius,
+  styles as s,
+  theme,
+} from "./styles";
 import { Perforation, SlotStrip, StickerSlot } from "./paper";
 import { Button, Icon } from "./ui";
 
@@ -224,6 +231,8 @@ export function AlbumView({
     if (!sticker) return null;
     const n = stock[code] ?? 0;
     const shown = displayCode(album, code);
+    const variant = extraVariant(album, code);
+    const rarityColours = variant ? extraRarity[variant.rarity] : null;
     const name = label(sticker, a);
     const state = stateLabel(code);
     const section = album.sections.find((x) => x.key === sticker.section);
@@ -260,6 +269,14 @@ export function AlbumView({
               padding: 8,
               paddingRight: n ? 30 : 8,
               gap: 2,
+              ...(rarityColours
+                ? {
+                    borderColor: rarityColours.border,
+                    borderTopWidth: 5,
+                    borderTopColor: rarityColours.head,
+                    backgroundColor: rarityColours.soft,
+                  }
+                : null),
             }}
           >
             <Text
@@ -267,7 +284,11 @@ export function AlbumView({
                 fontSize: 16,
                 fontWeight: "800",
                 letterSpacing: 0.2,
-                color: n ? paper.ink : paper.faint,
+                color: rarityColours
+                  ? rarityColours.ink
+                  : n
+                    ? paper.ink
+                    : paper.faint,
               }}
             >
               {shown}
@@ -278,7 +299,11 @@ export function AlbumView({
                 style={{
                   fontSize: 12.5,
                   lineHeight: 16,
-                  color: n ? paper.ink : paper.muted,
+                  color: rarityColours
+                    ? rarityColours.ink
+                    : n
+                      ? paper.ink
+                      : paper.muted,
                 }}
               >
                 {name}
@@ -287,7 +312,14 @@ export function AlbumView({
             {!!team && (
               <Text
                 numberOfLines={1}
-                style={{ fontSize: 11.5, lineHeight: 15, color: paper.muted }}
+                style={{
+                  fontSize: 11.5,
+                  lineHeight: 15,
+                  color:
+                    variant?.rarity === "superRare"
+                      ? extraRarity.superRare.muted
+                      : paper.muted,
+                }}
               >
                 {team}
               </Text>
@@ -368,13 +400,15 @@ export function AlbumView({
     </View>
   );
 
-  // One collector row per Toon Star: the regular sticker, then its Rare
-  // (burnt-orange/red glitter) and Super-Rare (deep purple) Extra slots
-  // printed S/SR codes, odds and ownership state as text, not colour alone.
+  // One collector row per Toon Star: the regular sticker, then its Extra
+  // slots in the physical-back colours (Rare orange head/body, Super-Rare
+  // silver-grey head over deep indigo-purple), with printed S/SR codes,
+  // odds and ownership state as text, not colour alone.
   const variantChip = (group: ToonStarGroup, variant: ExtraVariant) => {
     const n = stock[variant.code] ?? 0;
     const rare = variant.rarity === "rare";
     const rarity = rare ? a.rare : a.superRare;
+    const colours = extraRarity[variant.rarity];
     const state = stateLabel(variant.code);
     return (
       <View
@@ -389,19 +423,14 @@ export function AlbumView({
           }}
           style={(press) => [
             {
-              minHeight: 76,
+              minHeight: 84,
               borderRadius: radius.slot,
-              borderWidth: rare ? 1.5 : 1,
+              borderWidth: 1.5,
               borderStyle: n ? "solid" : "dashed",
-              borderColor: rare ? paper.orangeBright : "#4b2a6b",
-              backgroundColor: rare
-                ? n
-                  ? "#fdf1e7"
-                  : paper.bright
-                : "#3d2358",
-              padding: 8,
-              paddingRight: n ? 30 : 8,
-              gap: 2,
+              borderColor: colours.border,
+              backgroundColor: colours.body,
+              overflow: "hidden",
+              gap: 0,
             },
             press.pressed && { opacity: 0.7 },
             focusRing(press) as object,
@@ -409,6 +438,10 @@ export function AlbumView({
         >
           <View
             style={{
+              backgroundColor: colours.head,
+              paddingHorizontal: 8,
+              paddingVertical: 5,
+              paddingRight: n ? 34 : 8,
               flexDirection: "row",
               alignItems: "center",
               gap: 6,
@@ -420,7 +453,7 @@ export function AlbumView({
                 fontSize: 16,
                 fontWeight: "800",
                 letterSpacing: 0.2,
-                color: rare ? paper.orange : theme.ink,
+                color: colours.headInk,
               }}
             >
               {variant.displayCode}
@@ -429,8 +462,8 @@ export function AlbumView({
               style={{
                 fontSize: 11,
                 fontWeight: "800",
-                color: paper.bright,
-                backgroundColor: rare ? paper.orangeBright : "#6d4a9e",
+                color: colours.bodyInk,
+                backgroundColor: colours.body,
                 borderRadius: 4,
                 paddingHorizontal: 5,
                 paddingVertical: 1,
@@ -440,34 +473,37 @@ export function AlbumView({
               {rarity} · 1/{variant.odds}
             </Text>
           </View>
-          <Text
+          <View
             style={{
-              fontSize: 11.5,
-              lineHeight: 15,
-              color: rare ? paper.muted : theme.muted,
+              flex: 1,
+              padding: 8,
+              paddingRight: n ? 30 : 8,
+              gap: 2,
             }}
           >
-            {a.odds(variant.odds)}
-          </Text>
-          <Text
-            style={{
-              marginTop: "auto",
-              fontSize: 12,
-              lineHeight: 15,
-              fontWeight: "700",
-              color: n
-                ? rare
-                  ? paper.mintInk
-                  : theme.limeInk
-                : rare
-                  ? paper.faint
-                  : theme.muted,
-            }}
-          >
-            {n ? "✓ " : ""}
-            {state}
-            {n > 1 ? ` · ${a.spare(n - 1)}` : ""}
-          </Text>
+            <Text
+              style={{
+                fontSize: 11.5,
+                lineHeight: 15,
+                color: rare ? "#ffe3c2" : extraRarity.superRare.muted,
+              }}
+            >
+              {a.odds(variant.odds)}
+            </Text>
+            <Text
+              style={{
+                marginTop: "auto",
+                fontSize: 12,
+                lineHeight: 15,
+                fontWeight: "700",
+                color: colours.bodyInk,
+              }}
+            >
+              {n ? "✓ " : ""}
+              {state}
+              {n > 1 ? ` · ${a.spare(n - 1)}` : ""}
+            </Text>
+          </View>
         </Pressable>
         {(mode === "missing"
           ? needed.has(variant.code)
