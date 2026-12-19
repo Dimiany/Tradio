@@ -134,7 +134,10 @@ begin
   on conflict(user_id) do update set revision=excluded.revision;
   return p_revision+1;
 end $$;
+-- Hosted Postgres requires CREATE on the schema to hand a function to a new owner.
+grant create on schema public to collection_writer;
 alter function public.commit_collection(uuid,bigint,jsonb,jsonb) owner to collection_writer;
+revoke create on schema public from collection_writer;
 revoke all on function public.commit_collection(uuid,bigint,jsonb,jsonb) from public,anon,authenticated;
 grant execute on function public.commit_collection(uuid,bigint,jsonb,jsonb) to authenticated;
 revoke collection_writer from current_user;
