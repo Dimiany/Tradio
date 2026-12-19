@@ -241,7 +241,7 @@ for (const [width, height] of [
       await page.goto(path + "#albums");
       const first = button(/^00, /);
       await expect(first).toBeVisible();
-      const bar = home.locator("..");
+      const bar = page.getByTestId("bottom-menu");
       const barTop = async () => (await bar.boundingBox())!.y;
       const bottom = async (locator: typeof first) => {
         const box = (await locator.boundingBox())!;

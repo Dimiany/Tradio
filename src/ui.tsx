@@ -117,15 +117,18 @@ export function BackButton({
 /** Gradient fill clipped to the button's own radius. */
 export function CtaGradient({
   radius = 999,
-  gold = false,
+  search,
 }: {
   radius?: number;
-  gold?: boolean;
+  search?: "idle" | "active";
 }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const [from, mid, to] = gold
-    ? [theme.goldFrom, theme.goldMid, theme.goldTo]
-    : [theme.ctaFrom, theme.ctaMid, theme.ctaTo];
+  const [from, mid, to] =
+    search === "active"
+      ? theme.searchFaceActive
+      : search === "idle"
+        ? theme.searchFace
+        : [theme.ctaFrom, theme.ctaMid, theme.ctaTo];
   return (
     <View
       pointerEvents="none"

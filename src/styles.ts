@@ -15,7 +15,7 @@ export const theme = {
   // Orange accent for active tabs and highlights on purple (7.3:1).
   orange: "#f0884a",
   orangeSoft: "rgba(240,136,74,0.14)",
-  // Primary CTA gradient: the same violet as the Search tab (owner, 18 Dec 2026).
+  // Primary CTA gradient.
   // White text keeps at least 4.5:1 at the darkest stop.
   ctaFrom: "#5819b9",
   ctaMid: "#7128d9",
@@ -30,11 +30,10 @@ export const theme = {
   },
   // Unread badges and danger buttons: white text at 4.5:1.
   signup: "#c2560f",
-  // Raised bottom Search tab (the former Scan tab). The icon has at least 4.5:1 contrast at every stop.
-  goldFrom: "#5819b9",
-  goldMid: "#7128d9",
-  goldTo: "#8034e8",
-  onGold: "#ffffff",
+  searchRing: "#c496ff",
+  searchRingActive: "#ead4ff",
+  searchFace: ["#51307c", "#271541", "#180e2a"],
+  searchFaceActive: ["#8140dc", "#582294", "#351454"],
   // Darkest surface: header, hero and the offline shell.
   brandDark: "#17102b",
   // Tinted chips and selected rows.
@@ -156,9 +155,7 @@ export const album = {
   // Duplicate counts on the mint tile. Contrast with mint is above 4.5:1.
   red: "#8a1029",
 };
-const scanSize = 46;
-// Align the raised Search tab label with the other tabs' 22px icons and 8px top inset.
-const tabOffset = scanSize - 22 - 8;
+const searchSize = 60;
 // Signed-out welcome page (violet glass, Codex, 19 Dec 2026). Text tokens
 // keep at least 4.5:1 on their surface: text, soft and muted on bg and on the
 // glass panels; chipInk and chipInkOn on chip; cardInk on card. Decorative
@@ -304,41 +301,61 @@ export const styles = StyleSheet.create({
   header: { backgroundColor: theme.brandDark },
   // The surface continues through the safe area below the controls.
   menu: {
-    paddingTop: 6,
-    backgroundColor: theme.surface,
     flexDirection: "row",
-    paddingHorizontal: 19,
-    paddingBottom: 7,
+    paddingHorizontal: 12,
   },
+  // Keep the entire raised touch target inside the measured bar.
+  menuSurface: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    top: 18,
+    backgroundColor: theme.surface,
+    borderTopWidth: 1,
+    borderTopColor: theme.brandLine,
+  },
+  menuSide: { flex: 1, flexDirection: "row", marginTop: searchSize - 30 },
   menuTab: {
-    flex: 1.08,
-    marginTop: tabOffset,
+    flex: 1,
     borderRadius: radius.card,
-    gap: 3,
-    paddingVertical: 7,
+    gap: 4,
+    paddingTop: 7,
+    paddingBottom: 4,
   },
-  scanTab: {
-    // As wide as the other tabs, so «Αναζήτηση» never breaks mid-word.
-    flex: 1.08,
-    minWidth: scanSize,
-    borderRadius: scanSize / 2,
+  searchTab: {
+    width: "20%",
+    minWidth: searchSize + 2,
+    borderRadius: searchSize / 2,
+    alignItems: "center",
+    gap: 4,
+    paddingBottom: 5,
+  },
+  searchDisc: {
+    width: searchSize,
+    height: searchSize,
+    borderRadius: searchSize / 2,
     alignItems: "center",
     justifyContent: "center",
-    gap: 3,
-    paddingBottom: 8,
+    backgroundColor: theme.brandDark,
+    borderWidth: 2,
+    borderColor: theme.searchRing,
+    shadowColor: "#aa67ff",
+    shadowOpacity: 0.4,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 9,
+    elevation: 5,
+    ...(Platform.OS === "web" && {
+      boxShadow: "0 0 0 4px #17102b, 0 4px 16px #9e52ff70",
+    }),
   },
-  scanDisc: {
-    width: scanSize,
-    height: scanSize,
-    borderRadius: scanSize / 2,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: theme.goldTo,
-    overflow: "hidden",
+  searchSelected: {
+    borderColor: theme.searchRingActive,
+    shadowOpacity: 0.65,
+    ...(Platform.OS === "web" && {
+      boxShadow: "0 0 0 4px #17102b, 0 4px 20px #ac60ff99",
+    }),
   },
-  // The gradient fill is absolutely positioned, so the icon needs its own
-  // stacking level or the fill paints over it.
-  scanIcon: { zIndex: 1 },
   nav: {
     alignItems: "center",
     justifyContent: "center",

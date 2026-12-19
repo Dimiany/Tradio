@@ -66,8 +66,17 @@ test("the Search tab is reachable on a narrow phone", async ({ page }) => {
   const bounds = (await search.boundingBox())!;
   expect(bounds.height).toBeGreaterThanOrEqual(44);
   expect(bounds.width).toBeGreaterThanOrEqual(44);
-  const disc = search.locator("div").first();
-  await expect(disc).toHaveCSS("border-top-width", "0px");
+  const disc = search.getByTestId("search-disc");
+  await expect(disc.locator("svg").last().locator("..")).toHaveCSS(
+    "z-index",
+    "1",
+  );
+  const circle = (await disc.boundingBox())!;
+  expect(circle.width).toBe(60);
+  expect(circle.height).toBe(circle.width);
+  expect(circle.x + circle.width / 2).toBeCloseTo(160);
+  const ring = await disc.evaluate((el) => getComputedStyle(el).borderTopColor);
+  await expect(disc).toHaveCSS("border-top-width", "2px");
   expect(
     await search.evaluate(
       (el) => el.parentElement!.getBoundingClientRect().bottom,
@@ -80,7 +89,8 @@ test("the Search tab is reachable on a narrow phone", async ({ page }) => {
   await search.click();
   await expect(page).toHaveURL(/#search$/);
   await expect(search).toHaveAttribute("aria-selected", "true");
-  await expect(disc).toHaveCSS("border-top-width", "0px");
+  await expect(disc).not.toHaveCSS("border-top-color", ring);
+  await expect(disc).toHaveCSS("border-top-width", "2px");
   await expect(page.getByLabel("Search stickers")).toHaveCSS(
     "box-shadow",
     "none",

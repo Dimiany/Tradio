@@ -142,7 +142,11 @@ export function Navigation({
     const label = t[name];
     const displayLabel = compact && name === "albums" ? t.albumsShort : label;
     const count = name === "chat" && unread > 0 ? unread : 0;
-    const color = active ? theme.ink : theme.muted;
+    const color = active
+      ? theme.ink
+      : compact && name === "search"
+        ? theme.searchRingActive
+        : theme.muted;
     const tabLabel = (
       <Text
         numberOfLines={compact ? 3 : 1}
@@ -168,16 +172,18 @@ export function Navigation({
           accessibilityLabel={label}
           onPress={() => go(name)}
           style={({ pressed }) => [
-            s.scanTab,
-            fit,
+            s.searchTab,
             motion,
             pressed && { transform: [{ scale: 0.94 }] },
           ]}
         >
-          <View style={s.scanDisc}>
-            <CtaGradient gold />
-            <View style={s.scanIcon}>
-              <Icon name={name} size={28} color={theme.onGold} />
+          <View
+            testID="search-disc"
+            style={[s.searchDisc, motion, active && s.searchSelected]}
+          >
+            <CtaGradient search={active ? "active" : "idle"} />
+            <View style={{ zIndex: 1 }}>
+              <Icon name={name} size={34} color={theme.ink} />
             </View>
           </View>
           {tabLabel}
@@ -326,11 +332,14 @@ export function Navigation({
           style={[
             s.menu,
             { paddingBottom },
-            narrow && { paddingHorizontal: 4 },
+            narrow && { paddingHorizontal: width < 350 ? 0 : 4 },
           ]}
           onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
         >
-          {tabs}
+          <View pointerEvents="none" style={s.menuSurface} />
+          <View style={s.menuSide}>{tabs.slice(0, 2)}</View>
+          {tabs[2]}
+          <View style={s.menuSide}>{tabs.slice(3)}</View>
         </View>
       ) : null,
     // The bar itself fills the home-indicator area; overlays use its full height.
