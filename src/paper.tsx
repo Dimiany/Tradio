@@ -21,8 +21,7 @@ import { extraRarity, paper, radius, theme } from "./styles";
  * The collector's paper kit: perforated edges, sticker slots printed on warm
  * album sheets, rubber stamps and small album-cover thumbnails. Everything
  * here is typographic or geometric — never invented album artwork. The one
- * real cover (Euroleague 2026-27) appears only small, for identification,
- * with the independence caption next to it.
+ * real cover (Euroleague 2026-27) appears only small, for identification.
  */
 
 const hidden = {
@@ -268,20 +267,15 @@ export function SlotStrip({
  * Small album thumbnail. Albums with a real cover on file (only Euroleague
  * 2026-27) show it small with alt text; every other album gets a typographic
  * spine — publisher, title and season set like print, never fake artwork.
- * Pass `caption` to print the independence note under a real cover.
  */
 export function CoverThumb({
   album,
   lang,
   width = 54,
-  caption = false,
-  captionColor = paper.muted,
 }: {
   album: Album;
   lang: Language;
   width?: number;
-  caption?: boolean;
-  captionColor?: string;
 }) {
   const t = copy[lang];
   const title = albumTitle(album, lang);
@@ -293,7 +287,7 @@ export function CoverThumb({
   );
   if (uri) {
     return (
-      <View style={{ gap: 6, maxWidth: caption ? width + 90 : width }}>
+      <View style={{ maxWidth: width }}>
         {clip ? (
           <View
             accessible
@@ -328,11 +322,6 @@ export function CoverThumb({
               backgroundColor: paper.dim,
             }}
           />
-        )}
-        {caption && (
-          <Text style={{ fontSize: 11, lineHeight: 15, color: captionColor }}>
-            {t.coverCaption}
-          </Text>
         )}
       </View>
     );

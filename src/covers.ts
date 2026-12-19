@@ -1,6 +1,5 @@
 // Small album-cover thumbnails, shown only at thumbnail size so collectors
-// can recognise the album they own. Never used as hero artwork, and always
-// paired with the independence caption (copy.coverCaption).
+// can recognise the album they own. Never used as hero artwork.
 // Source: the Euroleague 2026-27 album cover image supplied by the owner
 // (image-17dc75c7.png), resized to 160px wide WebP on 18 Dec 2026.
 const euroleague202627 =

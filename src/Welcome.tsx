@@ -604,11 +604,6 @@ function AlbumCard({
           );
         })}
       </View>
-      {!!covers[album.id] && (
-        <Text style={{ fontSize: 11, lineHeight: 15, color: paper.muted }}>
-          {t.coverCaption}
-        </Text>
-      )}
     </View>
   );
 }
