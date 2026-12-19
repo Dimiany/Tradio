@@ -24,7 +24,7 @@ for (const width of [375, 1280]) {
     await expect(button(/^00, /)).toHaveCount(0);
     await button(/^MEX 2, Luis Malagón/).click();
     await expect(page.getByText("1 / 980")).toBeVisible();
-    await button("Add a pack").click();
+    await button("Add stickers").click();
     await page.getByLabel("Search stickers").fill("mex 2, MEX 3-4, MEX 21");
     await expect(button("Add 3 stickers to the collection")).toBeDisabled();
     await page.getByLabel("Search stickers").fill("mex 2, MEX 3-4");
@@ -51,7 +51,7 @@ for (const width of [375, 1280]) {
     await expect(button("+1")).toBeDisabled();
     await page.getByLabel("Find or add").press("Enter");
     await expect(page.getByText("3 / 980")).toBeVisible();
-    await button("Add a pack").click();
+    await button("Add stickers").click();
     await page.getByLabel("Search stickers").fill("bra 1-3, XYZ 9");
     await expect(button("Add 3 stickers to the collection")).toBeDisabled();
     await page.getByLabel("Search stickers").fill("bra 1-3");
@@ -90,7 +90,7 @@ test("Euroleague 2025-2026 shows team sections, names and zero-padded numbers", 
   await button("Follow Panini Euroleague 2025-2026").click();
   await button("Panini Euroleague 2025-2026").click();
   await expect(page.getByText("0 / 448")).toBeVisible();
-  await button("Add a pack").click();
+  await button("Add stickers").click();
   await page.getByLabel("Search stickers").fill("46-48");
   await button("Add 3 stickers to the collection").click();
   await button("My Albums").click();
@@ -199,7 +199,7 @@ test("a single-album shelf and an empty shelf survive reload in Greek", async ({
     await expect(button("Προσθήκη άλμπουμ")).toBeVisible();
   };
   await remove("2026");
-  await expect(page.getByText(/0 \/ 468 \+ 0\/40 Έξτρα/).first()).toBeVisible();
+  await expect(page.getByText(/0 \/ 468 \+ 0\/40 Extra/).first()).toBeVisible();
   await remove("2027");
   await expect(button(/^Αφαίρεση /)).toHaveCount(0);
   await button("Προσθήκη άλμπουμ").click();
@@ -379,6 +379,9 @@ test("Euroleague Extra rows show S/SR codes, odds and search by printed code", a
     button(/^SR250, T\.J\. Shorts, Super-Rare, 1 in 150 packets/),
   ).toBeVisible();
   await expect(page.getByText("486", { exact: true })).toHaveCount(0);
+  const rareBox = await button(/^S250, T/).boundingBox();
+  const superBox = await button(/^SR250, T/).boundingBox();
+  expect(rareBox?.height).toBe(superBox?.height);
   // Adding the Rare Extra keeps completion at 0/468, Extra moves to 1/40.
   await button(/^S250, T\.J\. Shorts, Rare/).click();
   await expect(page.getByText(/0 \/ 468 \+ 1\/40 Extra/).first()).toBeVisible();
@@ -403,7 +406,7 @@ test("simple duplicates-only and missing-only lists", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page
-    .getByRole("button", { name: "Έχω μόνο διπλά", exact: true })
+    .getByRole("button", { name: "Καταχώρηση διπλών ή ελλείψεων", exact: true })
     .first()
     .click();
   await expect(page.getByText("Απλή λίστα")).toBeVisible();
@@ -431,4 +434,59 @@ test("simple duplicates-only and missing-only lists", async ({ page }) => {
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
+});
+
+test("home swipes between followed albums without opening the album", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "preferences-v1",
+      JSON.stringify({
+        album: "fifa-world-cup-2026",
+        followed: [
+          "fifa-world-cup-2026",
+          "euroleague-2025-26",
+          "euroleague-2026-27",
+        ],
+      }),
+    ),
+  );
+  await page.goto("/en/");
+  const hero = page.getByTestId("current-album");
+  await expect(hero).toContainText("980");
+  const session = await page.context().newCDPSession(page);
+  await session.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  async function swipe(x: number, end: number) {
+    const bounds = await hero.boundingBox();
+    if (!bounds) throw Error("No album");
+    const y = bounds.y + 45;
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x, y }],
+    });
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: end, y }],
+    });
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+  }
+  await swipe(300, 90);
+  await expect(hero).toContainText("2025");
+  await swipe(300, 90);
+  await expect(hero).toContainText("468");
+  await swipe(90, 300);
+  await expect(hero).toContainText("2025");
+  await swipe(90, 300);
+  await expect(hero).toContainText("980");
+  await expect(page.getByText("Share missing & duplicates")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Search", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Enter duplicates or missing stickers" }),
+  ).toBeVisible();
+  await expect(page.getByText(/Greeklish works too/)).toHaveCount(0);
 });

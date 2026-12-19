@@ -33,6 +33,7 @@ const page = 30;
 export function SearchScreen({
   album,
   albums,
+  quickMatches,
   choose,
   stock,
   lang,
@@ -46,6 +47,7 @@ export function SearchScreen({
   missingCodes = [],
   openSimple,
 }: {
+  quickMatches?: React.ReactNode;
   album: Album;
   /** Followed live albums the search can switch between. */
   albums: Album[];
@@ -133,11 +135,13 @@ export function SearchScreen({
     }
   }
 
+  const [focused, setFocused] = useState(false);
   const header = (
     <View style={{ gap: 12 }}>
       <View
         style={[
           s.field,
+          focused && { borderColor: "#c4a4ff" },
           {
             flexDirection: "row",
             alignItems: "center",
@@ -149,7 +153,9 @@ export function SearchScreen({
       >
         <Icon name="search" size={20} color={theme.muted} />
         <TextInput
-          autoFocus
+          nativeID="sticker-search"
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           accessibilityLabel={t.field}
           value={query}
           onChangeText={setQuery}
@@ -290,15 +296,13 @@ export function SearchScreen({
           />
         ))}
       </View>
+      {!browse && quickMatches}
       {!browse ? (
         <View style={[s.card, { gap: 10 }]}>
-          <Text style={s.muted}>{t.start}</Text>
-          <Text style={s.strong}>{t.packTitle}</Text>
-          <Text style={s.muted}>{t.packTip}</Text>
           {openSimple && (
             <Button
               icon="duplicates"
-              label={mode === "full" ? c.duplicates : c.edit}
+              label={mode === "full" ? c.entry : c.edit}
               action={() => openSimple()}
             />
           )}
@@ -397,14 +401,18 @@ function Chip({
         s.pill,
         motion,
         { minHeight: 44, paddingHorizontal: 14, gap: 6 },
-        on && { backgroundColor: theme.orangeSoft, borderColor: theme.orange },
+        on && { backgroundColor: theme.ctaMid, borderColor: theme.ctaMid },
       ]}
     >
       <Text style={{ color: theme.ink, fontWeight: on ? "700" : "600" }}>
         {label}
       </Text>
       {count !== undefined && (
-        <Text style={{ color: theme.orange, fontWeight: "700" }}>{count}</Text>
+        <Text
+          style={{ color: on ? theme.onCta : "#d0c2ed", fontWeight: "700" }}
+        >
+          {count}
+        </Text>
       )}
     </Pressable>
   );

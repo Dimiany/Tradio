@@ -156,7 +156,7 @@ export const album = {
   // Duplicate counts on the mint tile. Contrast with mint is above 4.5:1.
   red: "#8a1029",
 };
-const scanSize = 56;
+const scanSize = 46;
 // Align the raised Search tab label with the other tabs' 22px icons and 8px top inset.
 const tabOffset = scanSize - 22 - 8;
 // Signed-out welcome page (violet glass, Codex, 19 Dec 2026). Text tokens
@@ -302,27 +302,13 @@ export const styles = StyleSheet.create({
   },
   numberLabel: { fontWeight: "600", fontSize: 12 },
   header: { backgroundColor: theme.brandDark },
-  // Keep the entire hit area in flow. Only the solid bar starts lower.
+  // The surface continues through the safe area below the controls.
   menu: {
-    marginTop: 6,
+    paddingTop: 6,
+    backgroundColor: theme.surface,
     flexDirection: "row",
     paddingHorizontal: 19,
     paddingBottom: 7,
-  },
-  menuSurface: {
-    position: "absolute",
-    top: tabOffset - 7,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: "#0d1a30",
-    borderTopWidth: 1,
-    borderTopColor: "rgba(217,122,68,0.5)",
-    shadowColor: "#000",
-    shadowOpacity: 0.5,
-    shadowRadius: 0,
-    shadowOffset: { width: 0, height: -6 },
-    elevation: 8,
   },
   menuTab: {
     flex: 1.08,
@@ -348,40 +334,11 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: theme.goldTo,
-    borderWidth: 1,
-    // White means "active" only, so the inactive rim is violet on every edge.
-    borderColor: theme.goldMid,
-    shadowColor: theme.goldMid,
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 5,
-    ...Platform.select({
-      web: {
-        // Dark notch keeps the bar edge from cutting behind the disc,
-        // then a restrained violet glow and a soft drop shadow.
-        boxShadow:
-          "0 0 0 3px rgba(10,20,36,0.92), 0 0 10px rgba(233,196,106,0.25), 0 3px 6px rgba(0,0,0,0.4)",
-      } as object,
-      default: {},
-    }),
-  },
-  // 1 px inner highlight on the upper edge, above the gradient fill.
-  scanHighlight: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderRadius: scanSize / 2,
-    borderWidth: 1,
-    borderColor: "transparent",
-    borderTopColor: "rgba(255,255,255,0.45)",
+    overflow: "hidden",
   },
   // The gradient fill is absolutely positioned, so the icon needs its own
   // stacking level or the fill paints over it.
   scanIcon: { zIndex: 1 },
-  scanSelected: { borderWidth: 4, borderColor: theme.ink },
   nav: {
     alignItems: "center",
     justifyContent: "center",

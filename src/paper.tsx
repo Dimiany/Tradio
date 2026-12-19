@@ -288,7 +288,9 @@ export function CoverThumb({
   const uri = covers[album.id];
   const clip = coverClips[album.id];
   const clipId = "cover" + useId().replace(/:/g, "");
-  const height = Math.round(width / coverRatio);
+  const height = Math.round(
+    width / (album.id === "fifa-world-cup-2026" ? 200 / 258 : coverRatio),
+  );
   if (uri) {
     return (
       <View style={{ gap: 6, maxWidth: caption ? width + 90 : width }}>

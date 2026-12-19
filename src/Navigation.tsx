@@ -133,7 +133,7 @@ export function Navigation({
     const label = t[name];
     const displayLabel = compact && name === "albums" ? t.albumsShort : label;
     const count = name === "chat" && unread > 0 ? unread : 0;
-    const color = active ? theme.orange : theme.muted;
+    const color = active ? theme.ink : theme.muted;
     const tabLabel = (
       <Text
         numberOfLines={compact ? 3 : 1}
@@ -165,9 +165,8 @@ export function Navigation({
             pressed && { transform: [{ scale: 0.94 }] },
           ]}
         >
-          <View style={[s.scanDisc, active && s.scanSelected]}>
+          <View style={s.scanDisc}>
             <CtaGradient gold />
-            <View pointerEvents="none" style={s.scanHighlight} />
             <View style={s.scanIcon}>
               <Icon name={name} size={28} color={theme.onGold} />
             </View>
@@ -201,8 +200,8 @@ export function Navigation({
           { borderWidth: 1, borderColor: "transparent", ...motion },
           hovered && !active && { backgroundColor: theme.brandSoft },
           active && {
-            backgroundColor: theme.orangeSoft,
-            borderColor: "rgba(240,136,74,0.45)",
+            backgroundColor: theme.surfaceStrong,
+            borderColor: "transparent",
           },
           pressed && { transform: [{ scale: 0.94 }] },
         ]}
@@ -263,7 +262,12 @@ export function Navigation({
           onPress={() => go("home")}
           style={[
             s.row,
-            { gap: 10, flexWrap: "nowrap", flexShrink: 1, minHeight: 44 },
+            {
+              gap: narrow ? 5 : 10,
+              flexWrap: "nowrap",
+              flexShrink: 1,
+              minHeight: 44,
+            },
           ]}
         >
           <Mark />
@@ -288,12 +292,13 @@ export function Navigation({
               hovered?: boolean;
             }) => [
               s.pill,
+              { minWidth: 44, justifyContent: "center" },
               motion,
               hovered && { backgroundColor: theme.brandSoft },
               pressed && { opacity: 0.6 },
             ]}
           >
-            <Icon name="globe" size={16} color={theme.ink} />
+            {!narrow && <Icon name="globe" size={16} color={theme.ink} />}
             <Text style={{ color: theme.ink, fontWeight: "700", fontSize: 13 }}>
               {t.shortLanguage}
             </Text>
@@ -310,12 +315,11 @@ export function Navigation({
         <View
           style={[
             s.menu,
-            { paddingBottom: 7 + insets.bottom },
+            { paddingBottom: Math.max(4, insets.bottom) },
             narrow && { paddingHorizontal: 4 },
           ]}
           onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
         >
-          <View pointerEvents="none" style={s.menuSurface} />
           {tabs}
         </View>
       ) : null,

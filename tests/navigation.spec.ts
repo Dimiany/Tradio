@@ -66,16 +66,13 @@ test("the Search tab is reachable on a narrow phone", async ({ page }) => {
   const bounds = (await search.boundingBox())!;
   expect(bounds.height).toBeGreaterThanOrEqual(44);
   expect(bounds.width).toBeGreaterThanOrEqual(44);
-  // White means active only: the inactive disc rim is violet on every edge.
-  const rims = await search.locator("div").evaluateAll((els) =>
-    els
-      .map((el) => getComputedStyle(el))
-      .filter((c) => c.borderTopWidth === "1px" && c.borderRadius !== "0px")
-      .map((c) => [c.borderTopColor, c.borderBottomColor]),
-  );
-  expect(rims.length).toBeGreaterThan(0);
-  expect(rims[0]![0]).toBe("rgb(113, 40, 217)");
-  expect(rims[0]![1]).toBe("rgb(113, 40, 217)");
+  const disc = search.locator("div").first();
+  await expect(disc).toHaveCSS("border-top-width", "0px");
+  expect(
+    await search.evaluate(
+      (el) => el.parentElement!.getBoundingClientRect().bottom,
+    ),
+  ).toBe(640);
   await page.getByRole("button", { name: "My Albums", exact: true }).focus();
   await page.keyboard.press("Tab");
   await expect(search).toBeFocused();
@@ -83,7 +80,15 @@ test("the Search tab is reachable on a narrow phone", async ({ page }) => {
   await search.click();
   await expect(page).toHaveURL(/#search$/);
   await expect(search).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByLabel("Search stickers")).toBeFocused();
+  await expect(disc).toHaveCSS("border-top-width", "0px");
+  await expect(page.getByLabel("Search stickers")).toHaveCSS(
+    "box-shadow",
+    "none",
+  );
+  const field = page.getByLabel("Search stickers");
+  await expect(field).not.toBeFocused();
+  await field.click();
+  await expect(field).toBeFocused();
   const width = await page.evaluate(() => document.body.scrollWidth);
   expect(width).toBeLessThanOrEqual(320);
 });
@@ -224,5 +229,51 @@ test("Greek tab labels stay on one line and every control is 44 px at 320", asyn
         ),
     );
     expect(small, hash || "#home").toEqual([]);
+  }
+});
+
+test("opening Search by touch never focuses the field before a tap", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 390, height: 844 },
+  });
+  try {
+    await page.addInitScript(() =>
+      document.addEventListener("focusin", (event) => {
+        if (
+          event.target instanceof HTMLElement &&
+          event.target.id === "sticker-search"
+        )
+          document.documentElement.dataset.searchFocused = "yes";
+      }),
+    );
+    await page.goto("/");
+    const tab = page.getByRole("tab", { name: "Αναζήτηση", exact: true });
+    await tab.tap();
+    const field = page.getByLabel("Αναζήτηση αυτοκόλλητων");
+    await expect(
+      page.getByRole("heading", { name: "Βρες αυτοκόλλητα" }),
+    ).toBeVisible();
+    await expect(field).toBeVisible();
+    await page.getByRole("tab", { name: /^Λείπουν/ }).tap();
+    await expect(page.getByText(/^\d+ αυτοκόλλητα$/)).toBeVisible();
+    await expect(page.locator("html")).not.toHaveAttribute(
+      "data-search-focused",
+      "yes",
+    );
+    await field.tap();
+    await expect(field).toBeFocused();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-search-focused",
+      "yes",
+    );
+    await page.reload();
+    await expect(field).toBeVisible();
+    await expect(field).not.toBeFocused();
+  } finally {
+    await page.close();
   }
 });

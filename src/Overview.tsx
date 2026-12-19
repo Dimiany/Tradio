@@ -7,7 +7,7 @@ import {
   Pressable,
   useWindowDimensions,
 } from "react-native";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { choices, toggleAlbum } from "./followed";
 import { copy } from "./copy";
 import {
@@ -22,7 +22,6 @@ import {
   type MissingLibrary,
 } from "./domain";
 import { simpleCopy } from "./simpleCopy";
-import { ShareListButton } from "./ShareListButton";
 import { covers } from "./covers";
 import { CoverThumb, Perforation, SlotStrip, Stamp } from "./paper";
 import { paper, radius, styles as s, theme } from "./styles";
@@ -54,7 +53,9 @@ export function Overview({
   missing = {},
   openSimple,
   select,
-}: Props) {
+  swipe,
+}: Props & { swipe: (step: 1 | -1) => void }) {
+  const start = useRef<{ x: number; y: number } | null>(null);
   const { width } = useWindowDimensions();
   const compact = width < 780;
   const small = width < 520;
@@ -75,7 +76,30 @@ export function Overview({
   };
   return (
     <View style={{ gap: 18, flexDirection: compact ? "column" : "row" }}>
-      <View style={[s.hero, compact ? {} : { flex: 1 }]}>
+      <View
+        testID="current-album"
+        onTouchStart={({ nativeEvent: e }) => {
+          const touch = e.touches[0];
+          start.current =
+            e.touches.length === 1 && touch
+              ? { x: touch.pageX, y: touch.pageY }
+              : null;
+        }}
+        onTouchCancel={() => {
+          start.current = null;
+        }}
+        onTouchEnd={({ nativeEvent: e }) => {
+          const origin = start.current;
+          start.current = null;
+          const touch = e.changedTouches[0];
+          if (!origin || !touch) return;
+          const dx = touch.pageX - origin.x;
+          const dy = touch.pageY - origin.y;
+          if (Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.6)
+            swipe(dx < 0 ? 1 : -1);
+        }}
+        style={[s.hero, compact ? {} : { flex: 1 }]}
+      >
         <View style={{ padding: small ? 18 : 26, gap: 14 }}>
           <Perforation count={small ? 16 : 30} />
           <View
@@ -121,10 +145,15 @@ export function Overview({
                 album={album}
                 lang={lang}
                 width={tiny ? 54 : small ? 68 : 92}
-                caption={!!covers[album.id]}
+                caption={!small && !!covers[album.id]}
               />
             </View>
           </View>
+          {small && covers[album.id] && (
+            <Text style={{ fontSize: 11, lineHeight: 15, color: paper.muted }}>
+              {t.coverCaption}
+            </Text>
+          )}
           <View
             style={{
               flexDirection: "row",
@@ -176,19 +205,10 @@ export function Overview({
             </Text>
             <Icon name="arrow" color={theme.orange} size={18} />
           </Pressable>
-          <ShareListButton
-            album={album}
-            stock={stock}
-            lang={lang}
-            t={t}
-            tone="paper"
-            mode={mode}
-            missingCodes={missingCodes}
-          />
           {openSimple && (
             <Button
               icon="duplicates"
-              label={mode === "full" ? c.duplicates : c.edit}
+              label={mode === "full" ? c.entry : c.edit}
               action={() => openSimple()}
               colors={{
                 bg: paper.bright,

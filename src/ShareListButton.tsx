@@ -86,6 +86,7 @@ export function ShareListButton({
   return (
     <View style={[s.row, { gap: 8 }]}>
       <Button
+        icon="share"
         label={
           mode === "full"
             ? t.shareList

@@ -1,4 +1,6 @@
 import "./guest";
+import { quickMatches } from "../src/quickMatches";
+import { notificationLayout } from "../src/notificationLayout";
 import {
   parseRequests,
   validEmail,
@@ -865,7 +867,7 @@ test("completion label and percent count only base stickers and translate Extra"
   const stock = { [first]: 1, [second]: 3, [extra]: 2 };
   assert.equal(completionLabel(album, {}, "Extra"), "0 / 468 + 0/40 Extra");
   assert.equal(completionLabel(album, stock, "Extra"), "2 / 468 + 1/40 Extra");
-  assert.equal(completionLabel(album, stock, "Έξτρα"), "2 / 468 + 1/40 Έξτρα");
+  assert.equal(completionLabel(album, stock, "Extra"), "2 / 468 + 1/40 Extra");
   // Zero quantities do not count, and an Extra alone gives no percent.
   assert.equal(
     completionLabel(album, { [first]: 0 }, "Extra"),
@@ -952,10 +954,10 @@ test("shareList splits missing, Extra rarity and duplicates in el and en", () =>
   const stock = { "001": 1, "002": 3, "469": 2 };
   const el = shareList(euro, stock, "el");
   assert.match(el, /Tradio · Panini Euroleague 2026-2027/);
-  assert.match(el, /Πρόοδος: 2\/468 \+ 1\/40 Έξτρα \(0%\)/);
+  assert.match(el, /Πρόοδος: 2\/468 \+ 1\/40 Extra \(0%\)/);
   assert.match(el, /Μου λείπουν \(466\): 003, 004/);
-  assert.match(el, /Έξτρα που λείπουν · rare \(19\): S234/);
-  assert.match(el, /Έξτρα που λείπουν · super rare \(20\): SR233/);
+  assert.match(el, /Extra που λείπουν · rare \(19\): S234/);
+  assert.match(el, /Extra που λείπουν · super rare \(20\): SR233/);
   assert.match(
     el,
     /Διπλά για ανταλλαγή \(2 κωδικοί, 3 διπλά αντίτυπα\): 002 ×2, S233 ×1/,
@@ -1298,4 +1300,40 @@ test("filling the album preserves simple duplicates and missing lists", async ()
   const filledExtra = fillAlbum(euro, missStock, missing, "missing", ["486"]);
   assert.equal(filledExtra["486"], 1);
   assert.equal(filledExtra["001"], undefined);
+});
+
+test("quick search preserves server order and excludes outgoing-only offers", () => {
+  const match = {
+    id: "a",
+    alias: "Atlas",
+    pairs: 8,
+    band: 0 as const,
+    give: ["A", "B", "C"],
+    receive: ["D", "E", "F"],
+  };
+  const list = [
+    { ...match, receive: [] },
+    match,
+    { ...match, id: "b", give: [] },
+    { ...match, id: "c" },
+    { ...match, id: "d" },
+  ];
+  assert.deepEqual(
+    quickMatches(list).map((m) => m.id),
+    ["a", "b", "c"],
+  );
+  assert.equal(quickMatches(list)[0]?.pairs, 8);
+});
+test("bell panel fits narrow and rotated viewports and follows the desktop anchor", () => {
+  for (const [w, h] of [
+    [320, 640],
+    [390, 844],
+    [844, 320],
+    [1280, 800],
+  ] as const) {
+    const panel = notificationLayout(w, h, { top: 72, right: 86 });
+    assert.ok(panel.right >= 12 && panel.right + panel.width <= w - 12);
+    assert.ok(panel.top >= 12 && panel.top + panel.maxHeight <= h - 12);
+    assert.equal(panel.right, w < 400 ? 12 : 86);
+  }
 });

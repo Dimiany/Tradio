@@ -1,3 +1,4 @@
+import { quickMatches } from "./quickMatches";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import {
@@ -73,6 +74,7 @@ const labels = {
 };
 
 export function CollectorMatches({
+  quick = false,
   owner,
   album,
   lang,
@@ -81,6 +83,7 @@ export function CollectorMatches({
   propose,
   message,
 }: {
+  quick?: boolean;
   owner: string;
   album: Album;
   lang: Language;
@@ -163,9 +166,16 @@ export function CollectorMatches({
     });
   }
 
+  const results = quick && list ? quickMatches(list.matches) : list?.matches;
   return (
     <View style={s.card}>
-      <Text style={s.section}>{t.matches}</Text>
+      <Text style={s.section}>
+        {quick
+          ? lang === "el"
+            ? "Συλλέκτες με όσα σου λείπουν"
+            : "Collectors with stickers you need"
+          : t.matches}
+      </Text>
       {open ? (
         <>
           {!!list?.matches.length && (
@@ -190,7 +200,10 @@ export function CollectorMatches({
           )}
           {list && (
             <>
-              {list.canEnable ? (
+              {quick &&
+              list.canEnable &&
+              list.fresh &&
+              list.maxBand !== null ? null : list.canEnable ? (
                 <>
                   <Text style={s.strong}>{m.settings}</Text>
                   {list.maxBand === null ? (
@@ -245,20 +258,25 @@ export function CollectorMatches({
                   )}
                 </>
               )}
-              {list.canEnable && list.fresh && (
+              {list.canEnable && list.fresh && (!quick || !results?.length) && (
                 <Text style={s.muted}>
-                  {list.matches.length ? m.distance : t.noMatch}
+                  {results?.length ? m.distance : t.noMatch}
                 </Text>
               )}
               {!busy &&
-                list.matches.map((match) => {
+                results?.map((match) => {
                   const current = details?.id === match.id ? details : match;
                   const expanded = current === details;
                   return (
                     <View key={match.id} style={{ gap: 6 }}>
                       <View style={[s.between, { flexWrap: "wrap" }]}>
                         <Text style={s.strong}>
-                          {current.alias} · {t.pairs} {current.pairs} ·{" "}
+                          {current.alias} ·{" "}
+                          {!quick && (
+                            <>
+                              {t.pairs} {current.pairs} ·{" "}
+                            </>
+                          )}
                           {m.bands[current.band]}
                         </Text>
                         <Button
@@ -267,44 +285,51 @@ export function CollectorMatches({
                           action={() => show(match)}
                         />
                       </View>
-                      {(["give", "receive"] as const).map((side) => {
-                        const all = current[side];
-                        // Collapsed rows preview a few codes; the expanded
-                        // row lists every code the match can swap.
-                        const shown = expanded ? all : all.slice(0, 3);
-                        return (
-                          <Text key={side} style={s.muted}>
-                            {t[side]}
-                            {expanded ? ` (${all.length})` : ""}
-                            {" · "}
-                            {shown.map((code, index) => {
-                              const variant = extraVariant(album, code);
-                              return (
-                                <Text
-                                  key={code}
-                                  style={
-                                    variant
-                                      ? {
-                                          color:
-                                            variant.rarity === "superRare"
-                                              ? extraRarity.superRare.accent
-                                              : theme.orange,
-                                          fontWeight: "800",
-                                        }
-                                      : undefined
-                                  }
-                                >
-                                  {index ? ", " : ""}
-                                  {"#" + displayCode(album, code)}
-                                </Text>
-                              );
-                            })}
-                            {!expanded && current.pairs > shown.length
-                              ? " …"
-                              : ""}
-                          </Text>
-                        );
-                      })}
+                      {quick && !expanded ? (
+                        <Text style={s.text}>
+                          {t.receive} {current.pairs} · {t.give}{" "}
+                          {current.give.length ? current.pairs : 0}
+                        </Text>
+                      ) : (
+                        (["give", "receive"] as const).map((side) => {
+                          const all = current[side];
+                          // Collapsed rows preview a few codes; the expanded
+                          // row lists every code the match can swap.
+                          const shown = expanded ? all : all.slice(0, 3);
+                          return (
+                            <Text key={side} style={s.muted}>
+                              {t[side]}
+                              {expanded ? ` (${all.length})` : ""}
+                              {" · "}
+                              {shown.map((code, index) => {
+                                const variant = extraVariant(album, code);
+                                return (
+                                  <Text
+                                    key={code}
+                                    style={
+                                      variant
+                                        ? {
+                                            color:
+                                              variant.rarity === "superRare"
+                                                ? extraRarity.superRare.accent
+                                                : theme.orange,
+                                            fontWeight: "800",
+                                          }
+                                        : undefined
+                                    }
+                                  >
+                                    {index ? ", " : ""}
+                                    {"#" + displayCode(album, code)}
+                                  </Text>
+                                );
+                              })}
+                              {!expanded && current.pairs > shown.length
+                                ? " …"
+                                : ""}
+                            </Text>
+                          );
+                        })
+                      )}
                       {expanded && (
                         <>
                           {blocking && (

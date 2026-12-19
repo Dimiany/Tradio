@@ -20,7 +20,8 @@ for (const file of ["dist/index.html", "dist/en/index.html"]) {
       .replace(
         "</head>",
         `
-<link rel="apple-touch-icon" href="/tradio-192.png">
+<style>@media(display-mode:standalone){html,body,#root{height:100dvh;background:#17102b}}</style>
+<link rel="apple-touch-icon" href="/tradio-192.png?v=2">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#17102b">
 <meta name="apple-mobile-web-app-capable" content="yes">

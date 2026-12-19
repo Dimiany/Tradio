@@ -28,6 +28,7 @@ import { copy, type Strings } from "./copy";
 import { styles as s, theme } from "./styles";
 import { Navigation, useNavigation, type Tab } from "./Navigation";
 import { AlbumView, type Filter } from "./AlbumView";
+import { searchCopy } from "./searchCopy";
 import { SearchScreen } from "./SearchScreen";
 import { SimpleListScreen } from "./SimpleListScreen";
 import { simpleCopy } from "./simpleCopy";
@@ -417,7 +418,7 @@ function Dashboard({ owner }: { owner?: string }) {
   const heading = {
     home: t.overview,
     albums: t.albums,
-    search: t.search,
+    search: searchCopy[lang].heading,
     trades: t.trades,
     chat: t.chat,
     profile: owner ? t.myProfile : t.account,
@@ -497,30 +498,7 @@ function Dashboard({ owner }: { owner?: string }) {
           </Text>
           {active && (tab === "home" || tab === "albums") && (
             <View style={[s.row, { gap: 8 }]}>
-              {width >= 520 && (
-                <Button
-                  icon="duplicates"
-                  hint={
-                    mode === "full"
-                      ? simpleCopy[lang].duplicates
-                      : simpleCopy[lang].edit
-                  }
-                  label={
-                    width < 520
-                      ? lang === "el"
-                        ? "Διπλά"
-                        : "Duplicates"
-                      : mode === "full"
-                        ? simpleCopy[lang].duplicates
-                        : simpleCopy[lang].edit
-                  }
-                  action={() => {
-                    setSimpleOpen(true);
-                    go("albums");
-                  }}
-                />
-              )}
-              <Button icon="plus" active label={t.pack} action={add} />
+              <Button active label={t.pack} action={add} />
             </View>
           )}
         </View>
@@ -539,7 +517,23 @@ function Dashboard({ owner }: { owner?: string }) {
         )}
         {tab === "home" && (
           <>
-            {active && <Overview {...props} />}
+            {active && (
+              <Overview
+                {...props}
+                swipe={(step) => {
+                  const mine = shelf.filter((a) => followed.includes(a.id));
+                  if (mine.length < 2) return;
+                  const next =
+                    mine[
+                      (mine.indexOf(album) + step + mine.length) % mine.length
+                    ];
+                  if (!next) return;
+                  forget();
+                  setFilter("all");
+                  void update({ ...prefs, album: next.id });
+                }}
+              />
+            )}
             <View
               style={{ gap: 18, flexDirection: compact ? "column" : "row" }}
             >
@@ -669,6 +663,20 @@ function Dashboard({ owner }: { owner?: string }) {
         )}
         {active && tab === "search" && (
           <SearchScreen
+            quickMatches={
+              owner && (
+                <CollectorMatches
+                  key={owner + ":" + album.id}
+                  quick
+                  owner={owner}
+                  album={album}
+                  lang={lang}
+                  profile={() => navigate("profile")}
+                  propose={(id) => navigate("trades", "proposal:" + id)}
+                  message={(id) => navigate("chat", id)}
+                />
+              )
+            }
             album={album}
             albums={shelf.filter((a) => followed.includes(a.id))}
             choose={(a) => {
