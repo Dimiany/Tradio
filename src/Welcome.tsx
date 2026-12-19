@@ -1444,6 +1444,7 @@ function Spares({
       spareByCode.get(st.code) ?? { code: st.code, collectors: 0, spares: 0 },
   );
   const shown = q ? searched : rows.slice(0, limit);
+  const empty = ready && !ready.failed && !q && !rows.length;
   const label = (row: PublicSpare) => {
     const name = current.sticker(row.code)?.name ?? "";
     const count = row.collectors ? t.sparesSome : t.sparesNoneYet;
@@ -1572,10 +1573,12 @@ function Spares({
       )}
       <View
         accessibilityLiveRegion="polite"
-        style={[
-          spareSheet,
-          { borderRadius: radius.sheet, padding: wide ? 22 : 14, gap: 14 },
-        ]}
+        style={
+          !empty && [
+            spareSheet,
+            { borderRadius: radius.sheet, padding: wide ? 22 : 14, gap: 14 },
+          ]
+        }
       >
         {!ready ? (
           note(t.sparesLoading)
@@ -1613,8 +1616,17 @@ function Spares({
               </Text>
             </Pressable>
           </View>
+        ) : empty ? (
+          <Text
+            style={[
+              s.white,
+              { fontSize: 13, lineHeight: 19, textAlign: "center" },
+            ]}
+          >
+            {t.sparesEmpty}
+          </Text>
         ) : !shown.length ? (
-          note(q ? t.sparesNoMatch : t.sparesEmpty)
+          note(t.sparesNoMatch)
         ) : !q ? (
           <>
             <Text

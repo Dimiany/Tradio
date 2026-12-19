@@ -150,19 +150,24 @@ for (const width of [320, 360, 390]) {
   });
 }
 
-test("phones say there are no spares yet, without explaining a threshold", async ({
-  page,
-}) => {
-  test.skip(
-    process.env.LOCAL_ACCOUNTS_TEST !== "1",
-    "Requires a build with accounts and no guest mode",
-  );
-  await mockSpares(page, {});
-  await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto("/en/");
-  await page.getByRole("tab", { name: /Euroleague 2025/ }).click();
-  await expect(page.getByText("No spares yet", { exact: true })).toBeVisible();
-});
+for (const [width, path, message] of [
+  [360, "/en/", "No spares yet"],
+  [1280, "/", "Δεν υπάρχουν ακόμη διπλά"],
+] as const) {
+  test(`empty spares are plain text at ${width}px`, async ({ page }) => {
+    test.skip(process.env.LOCAL_ACCOUNTS_TEST !== "1", "Requires accounts");
+    await mockSpares(page, {});
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(path);
+    await page.getByRole("tab", { name: /Euroleague 2025/ }).click();
+    const note = page.getByText(message, { exact: true });
+    await expect(note).toBeVisible();
+    await expect(note).toHaveCSS("font-size", "13px");
+    await expect(note).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(note.locator("..")).toHaveCSS("background-image", "none");
+    await expect(note.locator("..")).toHaveCSS("border-top-width", "0px");
+  });
+}
 
 // UI_REPORT_PR92 minors: album chips and the retry button are 44 px targets, and
 // the Greek placeholder is short enough not to be cut at 320 px.
