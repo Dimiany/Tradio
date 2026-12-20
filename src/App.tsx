@@ -917,9 +917,11 @@ function Dashboard({ owner }: { owner?: string }) {
             contact={!owner ? () => navigate("contact") : undefined}
           />
           <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
-          <Text style={[s.muted, { textAlign: "center", fontSize: 12 }]}>
-            {owner ? t.cloud : t.localOnly}
-          </Text>
+          {!owner && (
+            <Text style={[s.muted, { textAlign: "center", fontSize: 12 }]}>
+              {t.localOnly}
+            </Text>
+          )}
         </View>
       </ScrollView>
       {!simpleOpen && (undo || undone) && (

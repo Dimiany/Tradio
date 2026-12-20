@@ -875,9 +875,9 @@ export function AlbumView({
             }
             return (
               <View style={{ gap: 8 }}>
+                {tiles.length ? grid(tiles) : null}
                 {rows.length ? extraInfo : null}
                 {rows.map(extraRow)}
-                {tiles.length ? grid(tiles) : null}
               </View>
             );
           })()}
