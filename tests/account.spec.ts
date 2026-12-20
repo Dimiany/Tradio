@@ -492,11 +492,23 @@ test("access starts empty and masks the next password after clearing or switchin
   const password = page.getByLabel("Password", { exact: true });
   const show = page.getByRole("button", { name: "Show password" });
   await expect(password).toBeVisible();
-  await expect(page.getByLabel("Email", { exact: true })).not.toHaveAttribute(
+  await expect(page.getByLabel("Email", { exact: true })).toHaveAttribute(
     "placeholder",
-    /.+/,
+    "e.g. name@example.com",
   );
-  await expect(password).not.toHaveAttribute("placeholder", /.+/);
+  await expect(password).toHaveAttribute("placeholder", "Enter your password");
+  if (process.env.EXPO_PUBLIC_AUTH_GOOGLE === "1") {
+    const google = page.getByRole("button", { name: "Continue with Google" });
+    const divider = page.getByText("or", { exact: true });
+    const tabs = page.getByRole("tablist", { name: accountCopy.en.modes });
+    await expect(google).toBeVisible();
+    await expect(divider).toBeVisible();
+    await expect(tabs).toBeVisible();
+    const top = (element: typeof google) =>
+      element.evaluate((node) => node.getBoundingClientRect().top);
+    expect(await top(google)).toBeLessThan(await top(divider));
+    expect(await top(divider)).toBeLessThan(await top(tabs));
+  }
   await expect(show).toHaveCount(0);
   await password.fill("sample");
   await show.click();
@@ -510,9 +522,10 @@ test("access starts empty and masks the next password after clearing or switchin
   await expect(password).toHaveValue("");
   await expect(password).toHaveAttribute("type", "password");
   await expect(show).toHaveCount(0);
+  await expect(password).toHaveAttribute("placeholder", "Create a password");
   await expect(
     page.getByLabel("Confirm password", { exact: true }),
-  ).not.toHaveAttribute("placeholder", /.+/);
+  ).toHaveAttribute("placeholder", "Enter your password again");
 });
 
 test("public contact preserves a rate-limited message and sends only the three fields", async ({
