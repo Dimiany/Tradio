@@ -1,5 +1,46 @@
 import { test, expect, type Page } from "@playwright/test";
 
+test("rotating notifications and albums keep the following section in place", async ({
+  page,
+}) => {
+  test.skip(
+    process.env.LOCAL_ACCOUNTS_TEST !== "1",
+    "Needs the public welcome page",
+  );
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/en/");
+  const heading = page.getByRole("heading", {
+    name: "Find stickers",
+    exact: true,
+  });
+  await expect(heading).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const position = () =>
+    heading.evaluate((node) => node.getBoundingClientRect().top);
+  const maria = page.getByText("Maria proposed a 10 for 10 swap", {
+    exact: true,
+  });
+  const john = page.getByText("John has 5 stickers you are missing", {
+    exact: true,
+  });
+  const shown = (item: typeof maria) =>
+    item.evaluateAll((nodes) =>
+      nodes.some((node) => {
+        for (let el: Element | null = node; el; el = el.parentElement) {
+          if (Number(getComputedStyle(el).opacity) < 0.9) return false;
+        }
+        return true;
+      }),
+    );
+  await expect.poll(() => shown(maria)).toBe(true);
+  const start = await position();
+  await expect.poll(() => shown(john), { timeout: 8000 }).toBe(true);
+  expect(await position()).toBe(start);
+  await expect.poll(() => shown(maria), { timeout: 8000 }).toBe(true);
+  expect(await position()).toBe(start);
+});
+
 test("language switch keeps the route and updates the public address", async ({
   page,
 }) => {

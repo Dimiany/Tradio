@@ -356,6 +356,36 @@ const hidden = {
   importantForAccessibility: "no-hide-descendants" as const,
 };
 
+/** Overlap full-width siblings in one flex row. All contribute to its
+ * height, even when a longer translation or larger text wraps. */
+function SlideStack({
+  active,
+  children,
+}: {
+  active: number;
+  children: React.ReactElement[];
+}) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center" }}>
+      {children.map((child, i) => (
+        <View
+          key={child.key ?? i}
+          {...(i !== active ? hidden : {})}
+          pointerEvents={i === active ? "auto" : "none"}
+          style={{
+            width: "100%",
+            flexShrink: 0,
+            marginLeft: i === 0 ? 0 : "-100%",
+            opacity: i === active ? 1 : 0,
+          }}
+        >
+          {child}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** Two demo notifications that arrive one after the other. */
 function Popups({ t, still }: { t: Strings; still: boolean }) {
   return (
@@ -428,6 +458,8 @@ function RotatingToast({ t, still }: { t: Strings; still: boolean }) {
     >
       <Animated.View
         style={{
+          width: "100%",
+          maxWidth: 300,
           opacity: fade,
           transform: [
             {
@@ -439,21 +471,20 @@ function RotatingToast({ t, still }: { t: Strings; still: boolean }) {
           ],
         }}
       >
-        {index === 0 ? (
+        <SlideStack active={index}>
           <Toast
             initials={t.toastOfferInitial}
             tint={cream}
             text={t.toastOffer}
             time={t.toastNow}
           />
-        ) : (
           <Toast
             initials={t.toastMatchInitial}
             tint={album.lime}
             text={t.toastMatch}
             time={t.toastAgo}
           />
-        )}
+        </SlideStack>
       </Animated.View>
     </View>
   );
@@ -481,6 +512,69 @@ function sampleCodes(album: Album) {
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 
+function AlbumSummary({
+  album,
+  shift,
+  t,
+  lang,
+}: {
+  album: Album;
+  shift: number;
+  t: Strings;
+  lang: Language;
+}) {
+  const soon = album.status === "coming-soon";
+  const total = album.baseCodes.length;
+  const owned = Math.round(total * (0.72 - shift * 0.11));
+  const spares = Math.round(total * 0.04);
+  const pct = total ? Math.round((owned / total) * 100) : 0;
+  return (
+    <View
+      style={[
+        s.between,
+        { flexWrap: "nowrap", minHeight: 48, alignItems: "flex-start" },
+      ]}
+    >
+      <CoverThumb
+        album={album}
+        lang={lang}
+        width={covers[album.id] ? 56 : 42}
+      />
+      <View style={{ gap: 2, flexShrink: 1, flex: 1 }}>
+        <Text
+          style={{
+            alignSelf: "flex-start",
+            fontVariant: ["tabular-nums"],
+            color: welcome.chipInk,
+            backgroundColor: welcome.chip,
+            borderRadius: 6,
+            paddingHorizontal: 7,
+            paddingVertical: 2,
+            fontWeight: "800",
+            fontSize: 11,
+          }}
+        >
+          {soon ? t.comingSoon : fresh.has(album.id) ? t.newAlbum : pct + "%"}
+        </Text>
+        <Text style={{ color: paper.ink, fontWeight: "800", fontSize: 15 }}>
+          {albumTitle(album, lang)}
+        </Text>
+        <Text style={{ color: paper.muted, fontSize: 12.5 }}>
+          {soon
+            ? t.comingSoonPreview
+            : fill(t.sampleStats, {
+                owned,
+                total: album.extraCodes.length
+                  ? `${total} + ${album.extraCodes.length} ${t.extraTag}`
+                  : total,
+                spares,
+              })}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 /** One album page as a paper sheet: small cover, real codes, sample progress. */
 function AlbumCard({
   t,
@@ -500,10 +594,6 @@ function AlbumCard({
   const padding = width < 340 ? 14 : 20;
   const tile = Math.floor((width - 2 * (padding + 1) - gap * 5) / 6);
   const soon = album.status === "coming-soon";
-  const total = album.baseCodes.length;
-  const owned = Math.round(total * (0.72 - shift * 0.11));
-  const spares = Math.round(total * 0.04);
-  const pct = total ? Math.round((owned / total) * 100) : 0;
   // Albums without a checklist yet show placeholder numbers, not question marks.
   const codes = soon ? placeholderCodes : sampleCodes(album);
   return (
@@ -518,49 +608,17 @@ function AlbumCard({
         },
       ]}
     >
-      <View
-        style={[
-          s.between,
-          { flexWrap: "nowrap", minHeight: 48, alignItems: "flex-start" },
-        ]}
-      >
-        <CoverThumb
-          album={album}
-          lang={lang}
-          width={covers[album.id] ? 56 : 42}
-        />
-        <View style={{ gap: 2, flexShrink: 1, flex: 1 }}>
-          <Text
-            style={{
-              alignSelf: "flex-start",
-              fontVariant: ["tabular-nums"],
-              color: welcome.chipInk,
-              backgroundColor: welcome.chip,
-              borderRadius: 6,
-              paddingHorizontal: 7,
-              paddingVertical: 2,
-              fontWeight: "800",
-              fontSize: 11,
-            }}
-          >
-            {soon ? t.comingSoon : fresh.has(album.id) ? t.newAlbum : pct + "%"}
-          </Text>
-          <Text style={{ color: paper.ink, fontWeight: "800", fontSize: 15 }}>
-            {albumTitle(album, lang)}
-          </Text>
-          <Text style={{ color: paper.muted, fontSize: 12.5 }}>
-            {soon
-              ? t.comingSoonPreview
-              : fill(t.sampleStats, {
-                  owned,
-                  total: album.extraCodes.length
-                    ? `${total} + ${album.extraCodes.length} ${t.extraTag}`
-                    : total,
-                  spares,
-                })}
-          </Text>
-        </View>
-      </View>
+      <SlideStack active={shift}>
+        {showcase.map((item, index) => (
+          <AlbumSummary
+            key={item.id}
+            album={item}
+            shift={index}
+            t={t}
+            lang={lang}
+          />
+        ))}
+      </SlideStack>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap }}>
         {slots.map((base, i) => {
           const v = slots[(i + shift * 5) % slots.length] ?? base;
