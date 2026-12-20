@@ -92,13 +92,13 @@ export const legalCopy: Record<
           body: [
             "Η εφαρμογή αποθηκεύει τοπικά τη συνεδρία σύνδεσης, τη γλώσσα, τις ρυθμίσεις και την επιλογή σου για τα cookies. Με την επιλογή «Μόνο απαραίτητα», η σύνδεση μέσω Google γίνεται με ανακατεύθυνση όταν την επιλέξεις.",
             "Με τη συγκατάθεσή σου φορτώνεται το ενσωματωμένο κουμπί της Google. Η Google λαμβάνει στοιχεία σύνδεσης, όπως τη διεύθυνση IP και πληροφορίες του προγράμματος περιήγησης, και μπορεί να χρησιμοποιήσει cookies όπως το g_state για την κατάσταση σύνδεσης ή να εμφανίσει τον λογαριασμό σου στο κουμπί. Η επιλογή σου αποθηκεύεται για έξι μήνες και αλλάζει από τις «Ρυθμίσεις cookies».",
-            "Το Tradio δεν χρησιμοποιεί διαφημιστικούς ιχνηλάτες. Για να βελτιώνουμε την υπηρεσία, μετράμε πόσα μέλη τη χρησιμοποιούν ανά ημέρα, εβδομάδα και μήνα. Ο διακομιστής καταγράφει ανά λογαριασμό τις ημέρες αλλαγών στη συλλογή, ενεργειών σε ανταλλαγές και αποστολής μηνυμάτων. Βασιζόμαστε στο έννομο συμφέρον μας για τη λειτουργία της υπηρεσίας.",
+            "Το Tradio δεν χρησιμοποιεί διαφημιστικούς ιχνηλάτες. Για τη βελτίωση της ταχύτητας και των σελίδων που επισκέπτονται, η Cloudflare καταγράφει ανώνυμα σελίδα, χώρα, τύπο συσκευής και χρόνους φόρτωσης, χωρίς cookies και χωρίς να αποθηκεύει τη διεύθυνση IP. Για να βελτιώνουμε την υπηρεσία, μετράμε πόσα μέλη τη χρησιμοποιούν ανά ημέρα, εβδομάδα και μήνα. Ο διακομιστής καταγράφει ανά λογαριασμό τις ημέρες αλλαγών στη συλλογή, ενεργειών σε ανταλλαγές και αποστολής μηνυμάτων. Βασιζόμαστε στο έννομο συμφέρον μας για τη λειτουργία της υπηρεσίας.",
           ],
         },
         {
           title: "Πάροχοι και χρόνοι διατήρησης",
           body: [
-            `Η Cloudflare φιλοξενεί τον ιστότοπο. Η Supabase παρέχει τη σύνδεση, τη βάση δεδομένων στη Φρανκφούρτη και τις ζωντανές ενημερώσεις. Η Resend αποστέλλει τα email λογαριασμού από περιοχή της ΕΕ. Για πληροφορίες σχετικά με τυχόν διαβιβάσεις εκτός ΕΟΧ και τις σχετικές εγγυήσεις, επικοινώνησε στο ${contact}.`,
+            `Η Cloudflare φιλοξενεί τον ιστότοπο και μετράει ανώνυμα τις επισκέψεις (Web Analytics, χωρίς cookies και χωρίς προφίλ χρηστών). Η Supabase παρέχει τη σύνδεση, τη βάση δεδομένων στη Φρανκφούρτη και τις ζωντανές ενημερώσεις. Η Resend αποστέλλει τα email λογαριασμού από περιοχή της ΕΕ. Για πληροφορίες σχετικά με τυχόν διαβιβάσεις εκτός ΕΟΧ και τις σχετικές εγγυήσεις, επικοινώνησε στο ${contact}.`,
             "Τα αναγνωριστικά εντολών ανταλλαγής διαγράφονται σε 7 ημέρες, οι ημερομηνίες δραστηριότητας σε 30 και οι ειδοποιήσεις σε 90. Τα μηνύματα διαγράφονται μετά από 90 ημέρες, εκτός αν εκκρεμεί ανταλλαγή ή αναφορά μεταξύ των δύο μελών. Διατηρούμε τα ανώνυμα ημερήσια σύνολα.",
             "Με τη διαγραφή λογαριασμού διαγράφονται το email, το προφίλ, η περιοχή, η συλλογή, οι φιλίες, οι αποκλεισμοί, οι συνομιλίες, τα αιτήματα υποστήριξης του λογαριασμού και οι ημερομηνίες δραστηριότητας. Οι ολοκληρωμένες ανταλλαγές, οι αξιολογήσεις και οι αναφορές παραμένουν με την ένδειξη «Διαγραμμένος συλλέκτης». Για αυτά τα αρχεία και τα μηνύματα της δημόσιας φόρμας επικοινωνίας δεν έχει οριστεί αυτόματη ημερομηνία διαγραφής.",
           ],
@@ -193,13 +193,13 @@ export const legalCopy: Record<
           body: [
             "The app stores your session, language, settings and cookie choice locally. With “Necessary only”, Google sign-in redirects you to Google when you choose it.",
             "With your consent we load Google’s embedded button. Google receives connection details such as your IP address and browser information. It may use cookies such as g_state to manage sign-in state or show your account on the button. We remember your choice for six months. You can change it in “Cookie settings”.",
-            "Tradio uses no advertising trackers. To improve the service we count daily, weekly and monthly active members. For each account the server records the days on which you edit a collection, act on a swap or send a message. We rely on our legitimate interest in running the service.",
+            "Tradio uses no advertising trackers. To improve speed and see which pages are visited, Cloudflare records page, country, device type and load times anonymously, with no cookies and without storing your IP address. To improve the service we count daily, weekly and monthly active members. For each account the server records the days on which you edit a collection, act on a swap or send a message. We rely on our legitimate interest in running the service.",
           ],
         },
         {
           title: "Providers and retention",
           body: [
-            `Cloudflare hosts the website. Supabase provides sign-in, the database in Frankfurt and live updates. Resend sends account emails from its EU region. Contact ${contact} for information about any transfers outside the EEA and related safeguards.`,
+            `Cloudflare hosts the website and counts visits anonymously (Web Analytics, with no cookies and no user profiles). Supabase provides sign-in, the database in Frankfurt and live updates. Resend sends account emails from its EU region. Contact ${contact} for information about any transfers outside the EEA and related safeguards.`,
             "We delete swap command IDs after 7 days, activity dates after 30 days and notifications after 90 days. We delete messages after 90 days unless the pair has an open swap or report. We keep anonymous daily totals.",
             "Account deletion removes your email, profile, area, collection, friends, blocks, conversations, support requests linked to your account and activity dates. Completed swaps, ratings and reports remain under “Deleted collector”. These records and messages from the public contact form have no automatic deletion date.",
           ],
