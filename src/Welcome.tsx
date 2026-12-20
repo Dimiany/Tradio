@@ -2292,6 +2292,12 @@ export function Welcome({
               />
             </View>
           </View>
+          <View
+            style={{ paddingHorizontal: pad, paddingBottom: 88 }}
+            onLayout={mark("spares")}
+          >
+            <Spares lang={lang} t={t} wide start={start} />
+          </View>
           <View style={{ paddingHorizontal: pad, paddingBottom: 88 }}>
             <Phones
               t={t}
@@ -2300,12 +2306,6 @@ export function Welcome({
               row
               still={still}
             />
-          </View>
-          <View
-            style={{ paddingHorizontal: pad, paddingBottom: 88 }}
-            onLayout={mark("spares")}
-          >
-            <Spares lang={lang} t={t} wide start={start} />
           </View>
           <View style={{ paddingHorizontal: pad, paddingBottom: 72 }}>
             <Features t={t} wide />
