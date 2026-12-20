@@ -37,7 +37,7 @@ const column = {
 } as const;
 export function Contact({ lang, back }: { lang: Language; back: () => void }) {
   return (
-    <View style={{ width: "100%", maxWidth: 760, gap: 24 }}>
+    <View style={{ ...column, maxWidth: 760, gap: 24 }}>
       <BackButton lang={lang} action={back} />
       <RequestForm lang={lang} kind="contact" />
       <CookieOptions lang={lang} />
