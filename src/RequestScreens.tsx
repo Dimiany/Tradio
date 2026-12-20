@@ -3,6 +3,7 @@ import { View, Text, TextInput } from "react-native";
 import { errorCode } from "./accounts";
 import type { Language } from "./copy";
 import { requestCopy } from "./requestCopy";
+import { CookieOptions } from "./CookieOptions";
 import {
   limits,
   validEmail,
@@ -36,9 +37,10 @@ const column = {
 } as const;
 export function Contact({ lang, back }: { lang: Language; back: () => void }) {
   return (
-    <View style={column}>
+    <View style={{ width: "100%", maxWidth: 760, gap: 24 }}>
       <BackButton lang={lang} action={back} />
       <RequestForm lang={lang} kind="contact" />
+      <CookieOptions lang={lang} />
     </View>
   );
 }
@@ -163,8 +165,11 @@ function RequestForm(props: FormProps) {
   }
   const success = message === "sent" || message === "albumSent";
   return (
-    <View style={s.card}>
-      <Text accessibilityRole="header" style={s.section}>
+    <View style={contact ? { gap: 20 } : s.card}>
+      <Text
+        accessibilityRole="header"
+        style={contact ? [s.title, { fontSize: 32 }] : s.section}
+      >
         {t[kind]}
       </Text>
       {contact && <Text style={s.text}>{t.contactIntro}</Text>}

@@ -97,7 +97,7 @@ function legalPage(lang, key) {
       doc.title,
       ...doc.sections.slice(0, 3).map((s) => s.title),
     ].join(" · "),
-    body: `<p>${escape(doc.updated)}</p><p>${escape(copy.draft)}</p>
+    body: `<p>${escape(doc.updated)}</p>
  ${doc.sections.map((s) => `<h2>${escape(s.title)}</h2>${s.body.map((p) => `<p>${escape(p)}</p>`).join("")}`).join("\n")}
  <a href="${root(lang)}">${escape(copy.back)} · Tradio</a>`,
   };

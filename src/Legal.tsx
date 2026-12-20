@@ -1,4 +1,5 @@
 import { requestCopy } from "./requestCopy";
+import { CookieOptions } from "./CookieOptions";
 import { useEffect } from "react";
 import {
   Modal,
@@ -9,7 +10,7 @@ import {
   View,
 } from "react-native";
 import { legalCopy, type LegalDoc } from "./legalCopy";
-import { BackButton, Button, Icon, Notice } from "./ui";
+import { BackButton, Button, Icon } from "./ui";
 import { styles as s, theme } from "./styles";
 import type { Language } from "./copy";
 
@@ -20,7 +21,6 @@ function LegalContent({ doc, lang }: { doc: LegalDoc; lang: Language }) {
   return (
     <View style={{ gap: 14 }}>
       <Text style={s.muted}>{page.updated}</Text>
-      <Notice text={t.draft} />
       {page.sections.map((section) => (
         <View key={section.title} style={{ gap: 6 }}>
           <Text accessibilityRole="header" style={s.section}>
@@ -201,6 +201,7 @@ export function LegalLinks({
     <View style={[s.row, { justifyContent: "center", flexWrap: "wrap" }]}>
       <Button link label={t.terms.title} action={() => open("terms")} />
       <Button link label={t.privacy.title} action={() => open("privacy")} />
+      <CookieOptions lang={lang} />
       {contact && (
         <Button link label={requestCopy[lang].contact} action={contact} />
       )}

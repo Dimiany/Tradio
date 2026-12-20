@@ -138,6 +138,21 @@ export function SearchScreen({
   const [focused, setFocused] = useState(false);
   const header = (
     <View style={{ gap: 12 }}>
+      <Text style={s.strong}>{t.chooseAlbum}</Text>
+      <View
+        accessibilityRole="tablist"
+        accessibilityLabel={t.album}
+        style={[s.row, { gap: 8 }]}
+      >
+        {albums.map((x) => (
+          <Chip
+            key={x.id}
+            label={albumTitle(x, lang)}
+            on={x.id === album.id}
+            press={() => choose(x)}
+          />
+        ))}
+      </View>
       <View
         style={[
           s.field,
@@ -192,22 +207,6 @@ export function SearchScreen({
           </Pressable>
         )}
       </View>
-      {albums.length > 1 && (
-        <View
-          accessibilityRole="tablist"
-          accessibilityLabel={t.album}
-          style={[s.row, { gap: 8 }]}
-        >
-          {albums.map((x) => (
-            <Chip
-              key={x.id}
-              label={albumTitle(x, lang)}
-              on={x.id === album.id}
-              press={() => choose(x)}
-            />
-          ))}
-        </View>
-      )}
       {added > 0 && (
         <Text accessibilityLiveRegion="polite" style={s.success}>
           {t.added(added)}

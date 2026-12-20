@@ -90,7 +90,6 @@ for (const lang of languages) {
         await expect(heading).toHaveText(doc.title);
         await expect(page.locator("main p")).toHaveText([
           doc.updated,
-          copy.draft,
           ...doc.sections.flatMap((s) => s.body),
         ]);
         return;

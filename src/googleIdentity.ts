@@ -95,6 +95,8 @@ export async function renderGoogleButton(
   signIn: (token: string, rawNonce: string) => void,
 ) {
   const [gsi, pair] = await Promise.all([load(), nonce()]);
+  // Consent can be withdrawn while the Google script is loading.
+  if (!parent.isConnected) return;
   gsi.initialize({
     client_id: clientId,
     callback: ({ credential }) => {
