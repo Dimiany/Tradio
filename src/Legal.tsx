@@ -12,7 +12,7 @@ import {
 import { legalCopy, type LegalDoc } from "./legalCopy";
 import { BackButton, Button, Icon } from "./ui";
 import { styles as s, theme } from "./styles";
-import type { Language } from "./copy";
+import { copy, type Language } from "./copy";
 
 /** The text of the terms or the privacy notice, without a frame. */
 function LegalContent({ doc, lang }: { doc: LegalDoc; lang: Language }) {
@@ -191,10 +191,10 @@ export function LegalLinks({
   lang,
   open,
   contact,
-  support,
+  signedIn,
 }: {
-  support?: () => void;
   contact?: () => void;
+  signedIn?: boolean;
   lang: Language;
   open: (doc: LegalDoc) => void;
 }) {
@@ -204,12 +204,32 @@ export function LegalLinks({
       <Button link label={t.terms.title} action={() => open("terms")} />
       <Button link label={t.privacy.title} action={() => open("privacy")} />
       <CookieOptions lang={lang} />
-      {support && (
-        <Button link label={requestCopy[lang].support} action={support} />
-      )}
       {contact && (
-        <Button link label={requestCopy[lang].contact} action={contact} />
+        <Button
+          link
+          label={
+            signedIn ? requestCopy[lang].support : requestCopy[lang].contact
+          }
+          action={contact}
+        />
       )}
     </View>
+  );
+}
+
+/** The credit, copyright and non-affiliation lines shown under every page. */
+export function FooterNotice({ lang }: { lang: Language }) {
+  const t = copy[lang];
+  return (
+    <>
+      {[t.footerCreated, t.footerRights, t.footerUnofficial].map((line) => (
+        <Text
+          key={line}
+          style={{ color: theme.faint, fontSize: 12.5, textAlign: "center" }}
+        >
+          {line}
+        </Text>
+      ))}
+    </>
   );
 }

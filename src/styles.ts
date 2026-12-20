@@ -169,7 +169,6 @@ export const welcome = {
   // Glass panels: translucent with blur on the web, solid on native.
   glass: "#271e40",
   glassWeb: "rgba(36,23,65,0.54)",
-  footer: "rgba(20,12,39,.84)",
   chip: "#eae1fa",
   chipLine: "#c4b5fd",
   chipInk: "#603199",

@@ -38,7 +38,7 @@ import { SimpleListScreen } from "./SimpleListScreen";
 import { simpleCopy } from "./simpleCopy";
 import { CollectorMatches } from "./CollectorMatches";
 import { TradesScreen } from "./TradeScreens";
-import { LegalDialog, LegalLinks, LegalPage } from "./Legal";
+import { FooterNotice, LegalDialog, LegalLinks, LegalPage } from "./Legal";
 import { legalCopy, type LegalDoc } from "./legalCopy";
 import { Overview, Selector } from "./Overview";
 import { BackButton, Badge, Button, Icon } from "./ui";
@@ -914,9 +914,10 @@ function Dashboard({ owner }: { owner?: string }) {
           <LegalLinks
             lang={lang}
             open={read}
-            contact={!owner ? () => navigate("contact") : undefined}
-            support={owner ? () => navigate("support") : undefined}
+            contact={() => navigate(owner ? "support" : "contact")}
+            signedIn={!!owner}
           />
+          <FooterNotice lang={lang} />
           <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
           {!owner && (
             <Text style={[s.muted, { textAlign: "center", fontSize: 12 }]}>

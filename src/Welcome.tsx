@@ -23,7 +23,7 @@ import { displayCode, extraVariant, foldSearch } from "./domain";
 import { Access } from "./AccountPanel";
 import type { Language, Strings } from "./copy";
 import { Contact } from "./RequestScreens";
-import { LegalDialog, LegalLinks, LegalPage } from "./Legal";
+import { FooterNotice, LegalDialog, LegalLinks, LegalPage } from "./Legal";
 import type { LegalDoc } from "./legalCopy";
 import type { Tab } from "./Navigation";
 import { PackScene } from "./PackScene";
@@ -187,6 +187,14 @@ const canvas: ViewStyle = {
       "radial-gradient(ellipse 58% 470px at 88% 0%, #57249596, transparent), radial-gradient(ellipse 62% 380px at 5% 420px, #45148970, transparent), radial-gradient(ellipse 42% 320px at 67% 640px, #9d21742e, transparent)",
   }),
 };
+// Fade only the edge of the scrolling content. The signup button has its own
+// space below the viewport, so it cannot cover links or intercept their taps.
+const fade = "linear-gradient(to bottom, black calc(100% - 20px), transparent)";
+const scrollFade = {
+  maskImage: fade,
+  WebkitMaskImage: fade,
+  scrollPaddingBottom: 24,
+} as ViewStyle;
 const glass: ViewStyle = {
   backgroundColor: native ? welcome.glass : welcome.glassWeb,
   borderWidth: 1,
@@ -1970,7 +1978,9 @@ function Spares({
 function PrimaryCta({
   label,
   onPress,
+  floating = false,
 }: {
+  floating?: boolean;
   label: string;
   onPress: () => void;
 }) {
@@ -1991,15 +2001,15 @@ function PrimaryCta({
         {
           alignSelf: "center",
           width: "100%",
-          maxWidth: 420,
+          maxWidth: floating ? 360 : 420,
           flexDirection: "row",
           justifyContent: "center",
           alignItems: "center",
           gap: 10,
           ...glassAction,
-          borderRadius: 19,
-          minHeight: 54,
-          paddingVertical: 14,
+          borderRadius: floating ? 28 : 19,
+          minHeight: floating ? 50 : 54,
+          paddingVertical: floating ? 12 : 14,
           paddingHorizontal: 16,
         },
         hovered && { backgroundColor: theme.welcomeAction.hover },
@@ -2113,14 +2123,7 @@ function Footer({
       }}
     >
       <LegalLinks lang={lang} open={go} contact={() => go("contact")} />
-      {[t.footerCreated, t.footerRights, t.footerUnofficial].map((line) => (
-        <Text
-          key={line}
-          style={{ color: theme.faint, fontSize: 12.5, textAlign: "center" }}
-        >
-          {line}
-        </Text>
-      ))}
+      <FooterNotice lang={lang} />
     </View>
   );
 }
@@ -2411,6 +2414,7 @@ export function Welcome({
       <ScrollView
         ref={scroller}
         keyboardShouldPersistTaps="handled"
+        style={sticky && !native ? scrollFade : undefined}
         scrollEventThrottle={64}
         onScroll={(e) => {
           const past = e.nativeEvent.contentOffset.y > ctaEnd.current;
@@ -2473,7 +2477,7 @@ export function Welcome({
             style={{
               paddingHorizontal: pad,
               paddingTop: 32,
-              paddingBottom: 96,
+              paddingBottom: 4,
             }}
           >
             <Footer lang={lang} t={t} go={go} />
@@ -2483,23 +2487,16 @@ export function Welcome({
       {sticky && (
         <View
           style={{
-            position: "absolute",
-            left: 0,
-            right: 0,
-            bottom: 0,
             paddingHorizontal: pad,
-            paddingTop: 12,
-            paddingBottom: 12 + insets.bottom,
-            ...glass,
-            backgroundColor: welcome.footer,
-            borderWidth: 0,
-            borderTopWidth: 1,
-            borderTopColor: "rgba(197,165,255,0.2)",
+            paddingTop: 10,
+            paddingBottom: 18 + insets.bottom,
           }}
         >
-          <View style={{ width: "100%", maxWidth: 520, alignSelf: "center" }}>
-            <PrimaryCta label={t.sparesCta} onPress={() => start("signup")} />
-          </View>
+          <PrimaryCta
+            floating
+            label={t.sparesCta}
+            onPress={() => start("signup")}
+          />
         </View>
       )}
     </View>
