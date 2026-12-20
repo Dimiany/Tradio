@@ -16,6 +16,7 @@ import { albumTitle, extraVariant, type Album } from "./catalogue";
 import { copy, type Language } from "./copy";
 import { coverClips, coverRatio, covers } from "./covers";
 import { extraRarity, paper, radius, theme } from "./styles";
+import { Icon } from "./ui";
 
 /**
  * The collector's paper kit: perforated edges, sticker slots printed on warm
@@ -191,16 +192,27 @@ export function Stamp({
   label,
   tone = "orange",
   rotate = -6,
+  check = false,
 }: {
   label: string;
-  tone?: "orange" | "mint";
+  tone?: "orange" | "mint" | "light";
   rotate?: number;
+  /** A check mark before the label, e.g. for the active album. */
+  check?: boolean;
 }) {
-  const color = tone === "orange" ? paper.orange : paper.mintInk;
+  const color =
+    tone === "orange"
+      ? paper.orange
+      : tone === "light"
+        ? paper.bright
+        : paper.mintInk;
   return (
     <View
       style={{
         alignSelf: "flex-start",
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 5,
         borderWidth: 2,
         borderColor: color,
         borderRadius: 4,
@@ -209,6 +221,7 @@ export function Stamp({
         transform: [{ rotate: `${rotate}deg` }],
       }}
     >
+      {check && <Icon name="check" color={color} size={13} />}
       <Text
         style={{
           color,
@@ -232,9 +245,12 @@ export function SlotStrip({
   percent,
   slots = 20,
   style,
+  light = false,
 }: {
   percent: number;
   slots?: number;
+  /** White slots, for use on the green active-album card. */
+  light?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const filled = Math.round(
@@ -254,8 +270,19 @@ export function SlotStrip({
             borderRadius: 2,
             borderWidth: 1,
             borderStyle: i < filled ? "solid" : "dashed",
-            borderColor: i < filled ? "#3e7c5b" : paper.dash,
-            backgroundColor: i < filled ? paper.mintBg : "transparent",
+            borderColor: light
+              ? i < filled
+                ? paper.bright
+                : "rgba(255,255,255,0.6)"
+              : i < filled
+                ? "#3e7c5b"
+                : paper.dash,
+            backgroundColor:
+              i < filled
+                ? light
+                  ? paper.bright
+                  : paper.mintBg
+                : "transparent",
           }}
         />
       ))}

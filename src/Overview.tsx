@@ -200,7 +200,17 @@ function OverviewCard({
   };
   return (
     <View style={{ gap: 18, flexDirection: compact ? "column" : "row" }}>
-      <View style={[s.hero, compact ? {} : { flex: 1 }]}>
+      <View
+        style={[
+          s.hero,
+          {
+            backgroundColor: paper.mintInk,
+            shadowOpacity: 0,
+            elevation: 0,
+          },
+          compact ? {} : { flex: 1 },
+        ]}
+      >
         <View style={{ padding: small ? 18 : 26, gap: 14 }}>
           <Perforation count={small ? 16 : 30} />
           <View
@@ -211,10 +221,14 @@ function OverviewCard({
             }}
           >
             <View style={{ flex: 1, gap: 10, minWidth: 0 }}>
-              <Stamp label={t.active.toLocaleUpperCase(lang)} tone="mint" />
+              <Stamp
+                label={t.active.toLocaleUpperCase(lang)}
+                tone="light"
+                check
+              />
               <Text
                 style={{
-                  color: paper.ink,
+                  color: paper.bright,
                   fontSize: tiny ? 20 : small ? 23 : 32,
                   lineHeight: tiny ? 25 : small ? 28 : 37,
                   fontWeight: "800",
@@ -225,7 +239,7 @@ function OverviewCard({
               </Text>
               <Text
                 style={{
-                  color: paper.muted,
+                  color: "rgba(255,255,255,0.88)",
                   fontSize: 15,
                   fontWeight: "700",
                 }}
@@ -257,15 +271,17 @@ function OverviewCard({
             }}
           >
             {mode === "full" ? (
-              <SlotStrip percent={percent} slots={small ? 14 : 22} />
+              <SlotStrip percent={percent} slots={small ? 14 : 22} light />
             ) : (
-              <Text style={{ color: paper.muted, fontWeight: "700" }}>
+              <Text
+                style={{ color: "rgba(255,255,255,0.88)", fontWeight: "700" }}
+              >
                 {mode === "duplicates" ? c.duplicates : c.missing}
               </Text>
             )}
             <Text
               style={{
-                color: paper.ink,
+                color: paper.bright,
                 fontWeight: "800",
                 fontSize: 20,
                 minWidth: 52,
@@ -288,27 +304,27 @@ function OverviewCard({
                 minHeight: 46,
                 paddingHorizontal: 18,
                 borderRadius: radius.control,
-                backgroundColor: paper.ink,
+                backgroundColor: paper.bright,
                 opacity: pressed ? 0.8 : 1,
               },
             ]}
           >
             <Text
-              style={{ color: paper.bright, fontWeight: "800", fontSize: 15 }}
+              style={{ color: paper.mintInk, fontWeight: "800", fontSize: 15 }}
             >
               {t.view}
             </Text>
-            <Icon name="arrow" color={theme.orange} size={18} />
+            <Icon name="arrow" color={paper.mintInk} size={18} />
           </Pressable>
           {openSimple && (
             <Button
-              icon="duplicates"
+              icon="entry"
               label={c.entry}
               action={() => openSimple()}
               colors={{
-                bg: paper.bright,
-                fg: paper.ink,
-                border: paper.line,
+                bg: "rgba(255,255,255,0.14)",
+                fg: paper.bright,
+                border: "rgba(255,255,255,0.7)",
               }}
             />
           )}

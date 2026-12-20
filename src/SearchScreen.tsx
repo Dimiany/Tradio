@@ -299,11 +299,7 @@ export function SearchScreen({
       {!browse ? (
         <View style={[s.card, { gap: 10 }]}>
           {openSimple && (
-            <Button
-              icon="duplicates"
-              label={c.entry}
-              action={() => openSimple()}
-            />
+            <Button icon="entry" label={c.entry} action={() => openSimple()} />
           )}
         </View>
       ) : found.total === 0 ? (

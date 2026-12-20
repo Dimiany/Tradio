@@ -741,7 +741,7 @@ export function AlbumView({
         <Text style={s.muted}>{a.bulk}</Text>
       )}
       {openSimple && (
-        <Button icon="duplicates" label={c.entry} action={openSimple} />
+        <Button icon="entry" label={c.entry} action={openSimple} />
       )}
       {/* Index tabs on the album sheet: the open tab is paper, the rest navy. */}
       <View
