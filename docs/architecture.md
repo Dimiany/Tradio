@@ -42,17 +42,17 @@ Routes (`Navigation.tsx`): tabs `home`, `albums`, `search`, `trades`, `chat`; pa
 - **Schemas.** `private` holds every business table, with RLS. `public` holds RPCs and two Realtime tables, `inventory_versions` and `chat_versions` (one counter per user, readable by its owner). The API exposes `public` only.
 - **Definer roles.** All are non-login roles, each owning the functions of one area:
 
-  | Role                  | Owns                                                                  |
-  | --------------------- | --------------------------------------------------------------------- |
-  | `sticker_matcher`     | opt-in matching, match blocks                                         |
-  | `sticker_trader`      | trades, collector search and cards, reports, ratings, expiry          |
-  | `sticker_messenger`   | chat, friends, blocks, message reports, notifications, purges         |
-  | `collection_writer`   | `commit_collection`                                                   |
-  | `album_follower`      | `album_follows`                                                       |
-  | `album_spares_reader` | `album_spares` (anon)                                                 |
-  | `request_agent`       | support requests, contact form, request handling in the cockpit       |
-  | `activity_recorder`   | daily activity rows (30-day retention)                                |
-  | `cockpit_reader`      | `admin_metrics`, `admin_totals` (owner rows in `private.admin_roles`) |
+  | Role                  | Owns                                                                                                         |
+  | --------------------- | ------------------------------------------------------------------------------------------------------------ |
+  | `sticker_matcher`     | opt-in matching, match blocks                                                                                |
+  | `sticker_trader`      | trades, collector search and cards, reports, ratings, expiry                                                 |
+  | `sticker_messenger`   | chat, friends, blocks, message reports, notifications, purges                                                |
+  | `collection_writer`   | `commit_collection`                                                                                          |
+  | `album_follower`      | `album_follows`                                                                                              |
+  | `album_spares_reader` | `album_spares` (anon)                                                                                        |
+  | `request_agent`       | support requests and attached files (`private.support_files`), contact form, request handling in the cockpit |
+  | `activity_recorder`   | daily activity rows (30-day retention)                                                                       |
+  | `cockpit_reader`      | `admin_metrics`, `admin_totals` (owner rows in `private.admin_roles`)                                        |
 
   Functions that must touch `auth.users` stay owned by the migration role: `register_collector`, `sync_verification`, `erase_collector`, `delete_account`, the deletion guard and `check_alias`. `private.apply_inventory` predates the role pattern.
 
@@ -68,7 +68,7 @@ Routes (`Navigation.tsx`): tabs `home`, `albums`, `search`, `trades`, `chat`; pa
   - Matching, trades, trust: `000300`, `000400`, `000500`, `001100`, `001200` (definer fixes, `request_uid`), `…500000_trust_tiers`.
   - Chat and notifications: `000600`, `…600000_notifications`.
   - Catalogue: `…17000100_catalogue`, then generated upserts per album change.
-  - Operations: `000900` (schedules), `…510000_activity`, `…540000_admin_cockpit`, `…580000_requests` (+ hardening), `…590000_public_spares` (+ `_any`), `…520000_retire_demo_albums`.
+  - Operations: `000900` (schedules), `…510000_activity`, `…540000_admin_cockpit`, `…580000_requests` (+ hardening, `…20120000_support_files`), `…590000_public_spares` (+ `_any`), `…520000_retire_demo_albums`.
 - **Checks.** Read-only SQL in `supabase/checks/`. Run the matching file before or after applying a migration.
 - **Tests.** `tests/migrations.ts` loads every migration in order, adds a Storage stub and seeds the demo albums as live fixtures (`fixture-hoops`, `fixture-special`).
 

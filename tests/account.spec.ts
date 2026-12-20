@@ -221,6 +221,31 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await btn("Let's go!").click();
   await expect(btn("Account menu")).toBeVisible();
   await btn("Home").click();
+  await btn("Help & support").press("Enter");
+  await field("Subject").fill("Synthetic case");
+  await field("Message").fill("Sample description");
+  const attach = async (buffer: Buffer) => {
+    const picker = page.waitForEvent("filechooser");
+    await btn("Add attachment").click();
+    await (
+      await picker
+    ).setFiles({ name: "sample.pdf", mimeType: "application/pdf", buffer });
+  };
+  await attach(Buffer.from("invalid file"));
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Choose a valid" }),
+  ).toBeVisible();
+  const pdf = Buffer.from("%PDF-1.4\n%%EOF");
+  await attach(pdf);
+  await btn("Remove attachment").click();
+  await expect(field("Message")).toHaveValue("Sample description");
+  await attach(pdf);
+  await expect(btn("Remove attachment")).toBeVisible();
+  await btn("Send message").click();
+  await expect(page.getByText("Attachment included")).toBeVisible();
+  await expect(field("Message")).toHaveValue("");
+  await expect(btn("Add attachment")).toBeVisible();
+  await btn("Home").click();
   const shelf = page.getByRole("button", { name: /^Unfollow / });
   await expect(shelf).toHaveCount(2);
   await expect(btn("Unfollow Panini FIFA World Cup 2026")).toBeVisible();

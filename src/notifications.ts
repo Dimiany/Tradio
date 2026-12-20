@@ -1,5 +1,5 @@
 // Notifications for the bell: network calls. The UI lives in NotificationBell.tsx.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { accounts } from "./accounts";
 import { parseNotifications, type Notifications } from "./notificationParse";
 export * from "./notificationParse";
@@ -45,23 +45,37 @@ export async function markNotificationsRead(owner: string, upto: number) {
  */
 export function useNotifications(owner: string | undefined, hint: unknown) {
   const [data, setData] = useState<Notifications>();
+  const generation = useRef(0);
   const refresh = useCallback(() => {
     if (!owner) return;
-    fetchNotifications(owner).then(setData, () => {
-      // Keep what we have; the next hint or resume retries.
-    });
+    const requestId = ++generation.current;
+    fetchNotifications(owner).then(
+      (value) => {
+        if (requestId === generation.current) setData(value);
+      },
+      () => {
+        // Keep what we have; the next hint or resume retries.
+      },
+    );
   }, [owner]);
   useEffect(refresh, [refresh, hint]);
   const markRead = useCallback(async () => {
     const top = data?.items[0];
     if (!owner || !top || !data.unread) return;
-    setData({
-      ...data,
-      unread: 0,
-      items: data.items.map((i) => ({ ...i, read: true })),
-    });
     try {
-      await markNotificationsRead(owner, top.id);
+      const remaining = await markNotificationsRead(owner, top.id);
+      // A newer page may have arrived while the receipt was in flight.
+      setData((current) =>
+        current === data
+          ? {
+              ...data,
+              unread: remaining,
+              items: data.items.map((i) => ({ ...i, read: true })),
+            }
+          : current,
+      );
+    } catch {
+      // Keep unread state when offline. Closing the panel again retries.
     } finally {
       refresh();
     }

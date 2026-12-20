@@ -1,3 +1,4 @@
+import type { SupportFile } from "./supportFile";
 import { accounts } from "./accounts";
 import { parseRequests } from "./requestParse";
 
@@ -29,7 +30,18 @@ export async function submitRequest(
   subject: string,
   body: string,
   album?: { name: string; count: number },
+  file?: SupportFile,
 ) {
+  if (file) {
+    await rpc("submit_support_file", {
+      p_owner: owner,
+      p_subject: subject,
+      p_body: body,
+      p_key: file.key,
+      p_file: file.data,
+    });
+    return;
+  }
   await rpc("submit_request", {
     p_owner: owner,
     p_kind: album ? "album" : "incident",

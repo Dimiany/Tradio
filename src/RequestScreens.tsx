@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { View, Text, TextInput } from "react-native";
+import { chooseSupportFile, type SupportFile } from "./supportFile";
+import { Platform, View, Text, TextInput } from "react-native";
 import { errorCode } from "./accounts";
 import type { Language } from "./copy";
 import { requestCopy } from "./requestCopy";
@@ -63,6 +64,8 @@ function RequestForm(props: FormProps) {
   const [title, setTitle] = useState(props.albumName ?? "");
   const [count, setCount] = useState("");
   const [body, setBody] = useState("");
+  const [file, setFile] = useState<SupportFile>();
+  const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>();
   const [focus, setFocus] = useState<Field>();
@@ -70,7 +73,7 @@ function RequestForm(props: FormProps) {
   const bodyLimit = kind === "contact" ? limits.contact : limits.body;
 
   async function send() {
-    if (busy) return;
+    if (busy || reading) return;
     if (
       !title.trim() ||
       !body.trim() ||
@@ -100,7 +103,9 @@ function RequestForm(props: FormProps) {
           subject,
           body.trim(),
           album && number ? { name, count: number } : undefined,
+          file,
         );
+        setFile(undefined);
         props.sent();
       }
       setEmail("");
@@ -177,6 +182,34 @@ function RequestForm(props: FormProps) {
       {field(album ? "name" : "subject", title, setTitle, titleLimit)}
       {album && field("count", count, setCount)}
       {field(album ? "notes" : "body", body, setBody, bodyLimit)}
+      {kind === "incident" && Platform.OS === "web" && (
+        <View style={{ gap: 6 }}>
+          <Text style={s.muted}>{t.formats}</Text>
+          {file && (
+            <Text
+              accessibilityLiveRegion="polite"
+              numberOfLines={2}
+              style={s.text}
+            >
+              {file.name}
+            </Text>
+          )}
+          <Button
+            disabled={busy || reading}
+            label={file ? t.removeFile : t.addFile}
+            action={() => {
+              setMessage(undefined);
+              if (file) setFile(undefined);
+              else
+                chooseSupportFile(
+                  setFile,
+                  () => setMessage("invalidFile"),
+                  setReading,
+                );
+            }}
+          />
+        </View>
+      )}
       {message && (
         <Text accessibilityRole="alert" style={success ? s.success : s.error}>
           {t[message]}
@@ -186,7 +219,7 @@ function RequestForm(props: FormProps) {
         active
         wide
         icon={album ? "albums" : "send"}
-        disabled={busy}
+        disabled={busy || reading}
         action={send}
         label={busy ? t.sending : album ? t.suggest : t.send}
       />
@@ -269,6 +302,7 @@ export function Support({
                 </Text>
               )}
               <Text style={s.text}>{row.body}</Text>
+              {row.attached && <Text style={s.muted}>{t.attached}</Text>}
             </View>
           ))
         )}

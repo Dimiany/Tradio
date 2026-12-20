@@ -686,6 +686,11 @@ test("request history accepts SQL variants and rejects malformed rows", () => {
     ["open", "closed", "approved", "rejected"],
   );
   assert.equal(rows[0]?.stickerCount, 100000);
+  assert.equal(rows[0]?.attached, false);
+  const path = row.id + "/" + row.id;
+  const [withFile] = parseRequests([{ ...incident, attachment_path: path }]);
+  assert.equal(withFile?.attached, true);
+  assert.equal(JSON.stringify(withFile).includes(path), false);
   assert.deepEqual(parseRequests([]), []);
   for (const invalid of [null, {}, [null]])
     assert.throws(() => parseRequests(invalid));

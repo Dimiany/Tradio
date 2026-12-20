@@ -161,3 +161,75 @@ test("anonymous contact safety cap covers rotating addresses and releases expire
     { code: "PT429" },
   );
 });
+
+test("support file retries, access, size, signature and account erasure", async (t) => {
+  const db = await database(t);
+  const actor = "10000000-0000-4000-8000-000000000001",
+    admin = "10000000-0000-4000-8000-000000000002",
+    third = "10000000-0000-4000-8000-000000000003";
+  const login = (id: string) =>
+    db.exec(
+      `reset role;set role authenticated;set request.jwt.claim.sub='${id}'`,
+    );
+  await db.exec(`insert into auth.users(id) values ('${actor}'),('${admin}'),('${third}');
+  insert into private.admin_roles(user_id,role) values ('${admin}','owner');set role anon`);
+  const file = Buffer.from("%PDF-1.4\n%%EOF").toString("base64");
+  const send = (data = file) =>
+    db.query<{ id: string }>(
+      "select public.submit_support_file($1,'Help','Message',$2,$3) id",
+      [actor, third, data],
+    );
+  const denied = { code: "42501" };
+  await assert.rejects(send(), denied);
+  await login(third);
+  await assert.rejects(send(), denied);
+  await login(actor);
+  await assert.rejects(send(Buffer.from("invalid file").toString("base64")), {
+    code: "22023",
+  });
+  await assert.rejects(send("A".repeat(6990509)), { code: "22023" });
+  const id = (await send()).rows[0]!.id;
+  assert.equal((await send()).rows[0]!.id, id);
+  assert.equal(
+    (await db.query("select * from public.my_requests($1)", [actor])).rows
+      .length,
+    1,
+  );
+  // A full-size file and one byte over have the same encoded length.
+  const large = Buffer.alloc(5242881);
+  large.write("%PDF-1.4");
+  await assert.rejects(send(large.toString("base64")), { code: "22023" });
+  await db.query(
+    "select public.submit_support_file($1,'Size','Boundary',$2,$3)",
+    [actor, admin, large.subarray(0, 5242880).toString("base64")],
+  );
+  for (let i = 0; i < 3; i++)
+    await db.query(
+      "select public.submit_request($1,'incident','Help','Text')",
+      [actor],
+    );
+  await assert.rejects(
+    db.query("select public.submit_support_file($1,'Help','Extra',$2,$3)", [
+      actor,
+      actor,
+      file,
+    ]),
+    { code: "PT429" },
+  );
+  // A lost response must still be retryable after reaching the shared cap.
+  assert.equal((await send()).rows[0]!.id, id);
+  const read = (owner: string) =>
+    db.query("select public.admin_support_file($1,$2) data", [owner, id]);
+  await assert.rejects(read(actor), denied);
+  await login(third);
+  await assert.rejects(read(admin), denied);
+  await assert.rejects(read(third), denied);
+  await assert.rejects(db.exec("select * from private.support_files"), denied);
+  await login(admin);
+  assert.deepEqual((await read(admin)).rows, [{ data: file }]);
+  await db.exec("reset role;delete from auth.users where id='" + actor + "'");
+  assert.deepEqual(
+    (await db.query("select * from private.support_files")).rows,
+    [],
+  );
+});
