@@ -481,6 +481,40 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   }
 });
 
+test("access starts empty and masks the next password after clearing or switching tabs", async ({
+  page,
+}) => {
+  test.skip(
+    process.env.LOCAL_ACCOUNTS_TEST !== "1" && process.env.CONTACT_TEST !== "1",
+    "Needs a configured client",
+  );
+  await page.goto("/en/#login");
+  const password = page.getByLabel("Password", { exact: true });
+  const show = page.getByRole("button", { name: "Show password" });
+  await expect(password).toBeVisible();
+  await expect(page.getByLabel("Email", { exact: true })).not.toHaveAttribute(
+    "placeholder",
+    /.+/,
+  );
+  await expect(password).not.toHaveAttribute("placeholder", /.+/);
+  await expect(show).toHaveCount(0);
+  await password.fill("sample");
+  await show.click();
+  await expect(password).toHaveJSProperty("type", "text");
+  await password.clear();
+  await expect(show).toHaveCount(0);
+  await password.fill("next");
+  await expect(password).toHaveAttribute("type", "password");
+  await show.click();
+  await page.getByRole("tab", { name: "Create account" }).click();
+  await expect(password).toHaveValue("");
+  await expect(password).toHaveAttribute("type", "password");
+  await expect(show).toHaveCount(0);
+  await expect(
+    page.getByLabel("Confirm password", { exact: true }),
+  ).not.toHaveAttribute("placeholder", /.+/);
+});
+
 test("public contact preserves a rate-limited message and sends only the three fields", async ({
   page,
 }) => {

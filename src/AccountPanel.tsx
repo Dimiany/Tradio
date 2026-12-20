@@ -187,6 +187,7 @@ export function Access({
     fail(false);
     setGoogleFailed(false);
     setPassword("");
+    setReveal(false);
     setRepeat("");
     setCode("");
     acceptTermsBox(false);
@@ -374,7 +375,7 @@ export function Access({
           autoComplete="email"
           editable={!busy && !verify}
           accessibilityLabel={t.email}
-          placeholder={plain ? "name@example.com" : t.email}
+          placeholder={plain ? undefined : t.email}
           placeholderTextColor={theme.faint}
           value={email}
           onChangeText={setEmail}
@@ -386,8 +387,9 @@ export function Access({
           {label(t.password)}
           <View style={{ justifyContent: "center" }}>
             <TextInput
+              nativeID="access-password"
               accessibilityLabel={t.password}
-              placeholder={plain ? "••••••••••••" : t.password}
+              placeholder={plain ? undefined : t.password}
               placeholderTextColor={theme.faint}
               value={password}
               editable={!busy}
@@ -395,34 +397,39 @@ export function Access({
               autoComplete={
                 mode === "signup" ? "new-password" : "current-password"
               }
-              onChangeText={setPassword}
+              onChangeText={(value) => {
+                setPassword(value);
+                if (!value) setReveal(false);
+              }}
               style={[
                 s.field,
                 { paddingRight: 52 },
                 plain && { minHeight: 52 },
               ]}
             />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={reveal ? t.hide : t.show}
-              accessibilityState={{ checked: reveal }}
-              onPress={() => setReveal(!reveal)}
-              style={({ pressed }) => ({
-                position: "absolute",
-                right: 4,
-                width: 44,
-                height: 44,
-                alignItems: "center",
-                justifyContent: "center",
-                opacity: pressed ? 0.6 : 1,
-              })}
-            >
-              <Icon
-                name={reveal ? "hide" : "eye"}
-                color={theme.muted}
-                size={20}
-              />
-            </Pressable>
+            {!!password && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={reveal ? t.hide : t.show}
+                accessibilityState={{ checked: reveal }}
+                onPress={() => setReveal(!reveal)}
+                style={({ pressed }) => ({
+                  position: "absolute",
+                  right: 4,
+                  width: 44,
+                  height: 44,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  opacity: pressed ? 0.6 : 1,
+                })}
+              >
+                <Icon
+                  name={reveal ? "hide" : "eye"}
+                  color={theme.muted}
+                  size={20}
+                />
+              </Pressable>
+            )}
           </View>
         </View>
       )}
@@ -432,8 +439,9 @@ export function Access({
           <View style={s.input}>
             {label(t.repeat)}
             <TextInput
+              nativeID="access-repeat"
               accessibilityLabel={t.repeat}
-              placeholder={plain ? "••••••••••••" : t.repeat}
+              placeholder={plain ? undefined : t.repeat}
               placeholderTextColor={theme.faint}
               value={repeat}
               editable={!busy}
