@@ -1,3 +1,4 @@
+import { copy } from "../src/copy";
 import { test, expect, type Page } from "@playwright/test";
 
 test("rotating notifications and albums keep the following section in place", async ({
@@ -414,4 +415,66 @@ for (const [lang, absent, entry, chat] of [
       expect(scroll).toBeLessThanOrEqual(width);
     });
   }
+}
+
+for (const [width, height, lang] of [
+  [706, 756, "el"],
+  [320, 640, "el"],
+  [390, 844, "en"],
+] as const) {
+  test(
+    "scrolling keeps signup clear of the welcome page " + width,
+    async ({ page }) => {
+      test.skip(
+        process.env.LOCAL_ACCOUNTS_TEST !== "1",
+        "Requires the signed-out landing page",
+      );
+      await mockSpares(page, {});
+      await page.setViewportSize({ width, height });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/en/");
+      if (lang === "el")
+        await page
+          .getByRole("button", { name: "Ελληνικά", exact: true })
+          .click();
+      const t = copy[lang];
+      const signup = page.getByRole("button", {
+        name: t.sparesCta,
+        exact: true,
+      });
+      await expect(signup).toHaveCount(1);
+      const chat = page.getByRole("button", {
+        name: t.sparesTradeCta,
+        exact: true,
+      });
+      await chat.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await expect(signup).toHaveCount(2);
+      const floating = signup.last();
+      const bounds = () =>
+        chat.evaluate((el) => {
+          for (let p = el.parentElement; p; p = p.parentElement) {
+            if (
+              ["auto", "scroll"].includes(getComputedStyle(p).overflowY) &&
+              p.scrollHeight > p.clientHeight
+            )
+              return p.getBoundingClientRect().bottom;
+          }
+          throw Error("Missing scroll container");
+        });
+      const box = (await floating.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(await bounds());
+      expect(box.y + box.height).toBeLessThanOrEqual(height - 10);
+      expect(box.x).toBeGreaterThanOrEqual(10);
+      expect(box.x + box.width).toBeLessThanOrEqual(width - 10);
+      const footer = page.getByRole("contentinfo");
+      await footer.evaluate((el) => el.scrollIntoView({ block: "end" }));
+      await expect(footer).toBeInViewport({ ratio: 0.98 });
+      const end = (await footer.boundingBox())!;
+      expect(end.y + end.height).toBeLessThanOrEqual(
+        (await floating.boundingBox())!.y + 1,
+      );
+      await floating.press("Enter");
+      await expect(page).toHaveURL(/#signup$/);
+    },
+  );
 }
