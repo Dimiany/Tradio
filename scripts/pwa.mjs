@@ -1,4 +1,5 @@
 // Only exported web builds include the registration script.
+import { stripTypeScriptTypes } from "node:module";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 // Cloudflare Web Analytics (cookieless). The token is public by design.
@@ -51,3 +52,24 @@ for (const file of ["dist/index.html", "dist/en/index.html"]) {
       ),
   );
 }
+
+async function pureModule(file) {
+  const code = stripTypeScriptTypes(readFileSync(file, "utf8"));
+  return import(
+    "data:text/javascript;base64," + Buffer.from(code).toString("base64")
+  );
+}
+const { pushCopy } = await pureModule("src/pushCopy.ts");
+const { parsePushPayload } = await pureModule(
+  "supabase/functions/push-deliveries/payload.ts",
+);
+const table = { el: pushCopy.el.events, en: pushCopy.en.events };
+writeFileSync(
+  "dist/sw.js",
+  "const pushText = " +
+    JSON.stringify(table) +
+    ";\n" +
+    parsePushPayload.toString() +
+    "\n" +
+    readFileSync("public/sw.js", "utf8"),
+);

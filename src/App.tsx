@@ -49,6 +49,7 @@ import {
   ProfilePanel,
   SettingsPanel,
 } from "./AccountPanel";
+import { leaveAccount } from "./push";
 import { accountCopy } from "./accountCopy";
 import { UserMenu } from "./UserMenu";
 import { NotificationBell } from "./NotificationBell";
@@ -58,7 +59,6 @@ import { Welcome } from "./Welcome";
 import { CookieOptions, CookieProvider } from "./CookieOptions";
 import { ChatInbox, ChatThread, ThreadViewport, useChat } from "./ChatScreens";
 import {
-  accounts,
   accountEmail,
   useAccount,
   remoteProfile,
@@ -331,7 +331,9 @@ function Dashboard({ owner }: { owner?: string }) {
   useEffect(() => {
     if (owner && (tab === "login" || tab === "signup")) back();
   }, [owner, tab]);
-  const signOut = () => void accounts?.auth.signOut({ scope: "local" });
+  const signOut = () => {
+    if (owner) void leaveAccount(owner).catch(() => undefined);
+  };
   const user =
     owner && cloud?.alias ? (
       <View style={[s.row, { gap: 10, flexWrap: "nowrap" }]}>
@@ -407,12 +409,7 @@ function Dashboard({ owner }: { owner?: string }) {
       <View style={s.card}>
         <Text style={s.text}>{owner ? t.offline : t.storage}</Text>
         <Button label={t.reload} action={retry} />
-        {owner && (
-          <Button
-            label={lang === "el" ? "Αποσύνδεση" : "Sign out"}
-            action={() => void accounts?.auth.signOut({ scope: "local" })}
-          />
-        )}
+        {owner && <Button label={accountCopy[lang].signOut} action={signOut} />}
       </View>
     ) : (
       <ActivityIndicator style={{ marginTop: 80 }} color={theme.brand} />

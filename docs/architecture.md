@@ -34,6 +34,7 @@ Routes (`Navigation.tsx`): tabs `home`, `albums`, `search`, `trades`, `chat`; pa
 
 - **Collection.** `useInventory` keeps a guest collection in AsyncStorage, or a signed-in one on the server. A stock edit calls `commit_inventory`. A change of collection mode (full, duplicates only, missing only) or of the missing list calls `commit_collection`. Both are a revision compare-and-swap; `PT409` means stale, and the client refetches. Refetch triggers: the `inventory_versions` hint, app resume, and every 60 s.
 - **Shelf** (followed albums). `albumFollows.ts` syncs add/remove deltas under its own revision. It retries up to three times on `PT409`.
+- **Web Push.** [Owner decision pending](decisions/2026-12-20-web-push.md). Settings calls `push.ts` to opt in on this device. The `push_agent` role owns subscription and delivery RPCs. The minute job `push-deliveries` calls the Edge sender. The build embeds `pushCopy.ts` translations and the shared parser into the worker. Database tests live in `chat.test.ts` with a two-session check in `supabase-local.mjs`.
 - **Chat, trades, notifications.** `chat_versions` is the single hint for all three. Trade and friendship events bump it, and the inbox, trades and the bell refetch.
 - **Public pages.** Signed-out visitors see `Welcome`, whose spares list comes from `album_spares` (anonymous counts). Guest use of the app exists only in builds with `EXPO_PUBLIC_GUEST_MODE=1`.
 
@@ -109,13 +110,12 @@ Routes (`Navigation.tsx`): tabs `home`, `albums`, `search`, `trades`, `chat`; pa
 These break the rules in AGENTS.md today. Fix one when you touch the code around it. Do not copy the pattern.
 
 - **Three early RPCs take no `p_owner`:** `collector_profile`, `save_collector_profile` and `inventory_snapshot` (invoker, scoped by RLS; the snapshot returns `owner`, which the client compares). New RPCs always take `p_owner`.
-- **Screens call Supabase Auth directly** instead of going through an RPC module: `AccountPanel.tsx` (sign-out, password change), `App.tsx` (sign-out).
 - **`useInventory.ts` calls RPCs inline.** It has no `inventory.ts` module.
 - **Screens read storage directly:** `AccountPanel.tsx` (`readLibrary`).
 - **Validation outside a parse module:** `matching.ts`, `accounts.ts` (`remoteProfile`), `albumFollows.ts`. `publicStats.ts` mixes pure helpers with a network call.
 - **The RPC timeout wrapper is copied four times** (`chat.ts`, `trades.ts`, `notifications.ts`, `matching.ts`). `requests.ts`, `accounts.ts` and `publicStats.ts` have no timeout.
 - **Error codes are read inline** instead of with `errorCode()`: `CollectorMatches.tsx`, `useInventory.ts`.
-- **Strings outside `*Copy.ts`:** `CollectorMatches.tsx` (`labels`), `CookieOptions.tsx`, `ShareListButton.tsx`, `ChatScreens.tsx` (one line), `App.tsx` (sign out), `AccountPanel.tsx` (legal link phrases).
+- **Strings outside `*Copy.ts`:** `CollectorMatches.tsx` (`labels`), `CookieOptions.tsx`, `ShareListButton.tsx`, `ChatScreens.tsx` (one line), `AccountPanel.tsx` (legal link phrases).
 - **Dead code:** `src/Artwork.tsx`, `src/react-dom.d.ts`, `saveLibrary` (`storage.ts`) and `ExtraCodeBadge` (`paper.tsx`) are imported nowhere.
 - **SQL leftovers from before `request_uid`:**
   - policy `chat_block` uses `auth.uid()`;

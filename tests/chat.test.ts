@@ -673,3 +673,224 @@ test("notifications for trade events and friend requests", async (t) => {
     0,
   );
 });
+
+test("push device isolation, transfers, limits and erasure", async (t) => {
+  const { db, as, run, admin, query } = await setup(t);
+  await admin();
+  // pg_cron is the only hosted-only part of the rollout check.
+  const checks = readFileSync("supabase/checks/push.sql", "utf8").split(
+    "-- Hosted schedule",
+  )[0]!;
+  const [role, functions, tables] = await db.exec(checks);
+  assert.deepEqual(role?.rows, [{ isolated: true }]);
+  assert.equal(functions?.rows.length, 5);
+  for (const row of functions!.rows) assert.equal(row.correct, true);
+  assert.equal(tables?.rows.length, 2);
+  for (const row of tables!.rows) assert.equal(row.isolated, true);
+  const endpoint = "https://fcm.googleapis.com/send/test";
+  const save = (
+    owner: string,
+    url = endpoint,
+    key = "B" + "A".repeat(86),
+    auth = "A".repeat(22),
+  ) =>
+    query("select save_push_subscription($1,$2,$3,$4,'el')", [
+      owner,
+      url,
+      key,
+      auth,
+    ]);
+  await as(ana);
+  await save(ana);
+  await save(ana);
+  for (const url of [
+    "https://example.org/a",
+    "https://fcm.googleapis.com@localhost/a",
+    endpoint.replace("https", "http"),
+    "https://fcm.googleapis.com.invalid/a",
+  ])
+    await assert.rejects(save(ana, url), { code: "22023" });
+  await assert.rejects(
+    query("select delete_push_subscription($1,$2)", [
+      ana,
+      "https://invalid.example/device",
+    ]),
+    { code: "22023" },
+  );
+  await assert.rejects(save(ana, endpoint, "bad"), { code: "22023" });
+  await assert.rejects(save(ana, endpoint, undefined, "bad"), {
+    code: "22023",
+  });
+  await as(cal);
+  for (const sql of [
+    "select delete_push_subscription('" + ana + "','x')",
+    "select claim_push_deliveries(1)",
+    "select complete_push_deliveries('[]')",
+    "select * from private.push_subscriptions",
+  ])
+    await assert.rejects(run(sql), { code: "42501" });
+  await assert.rejects(save(ana), { code: "42501" });
+  await run("reset role; set role anon");
+  await assert.rejects(save(ana), { code: "42501" });
+  await as(bea);
+  await save(bea);
+  await admin();
+  assert.equal(
+    await query("select user_id as data from private.push_subscriptions"),
+    bea,
+  );
+  await as(bea);
+  await query("select delete_push_subscription($1,$2)", [bea, endpoint]);
+  for (let i = 0; i < 5; i++) await save(bea, endpoint + i);
+  await admin();
+  await run(
+    "update private.push_subscriptions set created_at=now()-interval '1 day' where endpoint='" +
+      endpoint +
+      "0'",
+  );
+  await as(bea);
+  await save(bea);
+  await admin();
+  assert.deepEqual(
+    await query(
+      "select jsonb_build_object('count',count(*)::int,'oldest',count(*) filter (where endpoint=$1)::int) as data from private.push_subscriptions",
+      [endpoint + "0"],
+    ),
+    { count: 5, oldest: 0 },
+  );
+  await as(bea);
+  await query("select delete_account($1)", [bea]);
+  await admin();
+  assert.equal(
+    await query("select count(*)::int as data from private.push_subscriptions"),
+    0,
+  );
+});
+test("push claim excludes read and answered proposals, leases, retries and retires a device", async (t) => {
+  const { as, run, admin, query, propose } = await setup(t);
+  await as(bea);
+  await query(
+    "select save_push_subscription($1,'https://web.push.apple.com/test','B'||repeat('A',86),repeat('A',22),'en')",
+    [bea],
+  );
+  const trade = await propose(ana, bea);
+  await admin();
+  const claim = () =>
+    query<
+      {
+        subscription: string;
+        attempt: number;
+        payload: { notification_id: string; event: string };
+      }[]
+    >("select claim_push_deliveries(10) as data");
+  const service = () => run("reset role; set role service_role");
+  await run("update private.notifications set read_at=now()");
+  await service();
+  assert.deepEqual(await claim(), []);
+  await admin();
+  await run(
+    "update private.notifications set read_at=null; update private.trades set state='rejected'",
+  );
+  await service();
+  assert.deepEqual(await claim(), []);
+  await admin();
+  await run("update private.trades set state='proposed'");
+  await service();
+  const both = (await Promise.all([claim(), claim()])).flat();
+  assert.equal(both.length, 1);
+  const first = both[0]!;
+  assert.deepEqual(first.payload, {
+    event: "proposed",
+    notification_id: first.payload.notification_id,
+    trade_id: trade.id,
+  });
+  const complete = (attempt: number, status: number) =>
+    query("select complete_push_deliveries($1)", [
+      JSON.stringify([
+        {
+          subscription: first.subscription,
+          notification_id: first.payload.notification_id,
+          attempt,
+          status,
+        },
+      ]),
+    ]);
+  await complete(1, 503);
+  assert.equal((await claim())[0]?.attempt, 2);
+  await complete(1, 410);
+  await complete(2, 410);
+  await admin();
+  assert.equal(
+    await query("select count(*)::int as data from private.push_subscriptions"),
+    0,
+  );
+});
+
+test("push event eligibility, lease expiry and five attempt cap", async (t) => {
+  const { as, run, admin, query } = await setup(t);
+  await as(bea);
+  await query(
+    "select save_push_subscription($1,'https://updates.push.services.mozilla.com/wpush/v2/x','B'||repeat('A',86),repeat('A',22),'en')",
+    [bea],
+  );
+  await admin();
+  await run(`
+ insert into private.trades(edition,proposer,recipient,state,expires_at,proposer_cancel_at)
+ select 'fixture-special','${ana}','${bea}',state,now()+interval '1 day',cancelled from (values
+ ('proposed',null::timestamptz),('accepted',null),('accepted',now()),('completed',null),('expired',null)) t(state,cancelled);
+ insert into private.notifications(user_id,partner,event,trade_id)
+ select recipient,proposer,case when proposer_cancel_at is not null then 'cancel_requested' else state end,id from private.trades;
+ insert into private.trade_reports(trade_id,reporter,reason) select id,proposer,'other' from private.trades where state='completed';
+ set role service_role;`);
+  const claim = () =>
+    query<
+      {
+        subscription: string;
+        attempt: number;
+        payload: { notification_id: string; event: string };
+      }[]
+    >("select claim_push_deliveries(10) as data");
+  const batch = await claim();
+  assert.deepEqual(batch.map((x) => x.payload.event).sort(), [
+    "accepted",
+    "cancel_requested",
+    "completed",
+    "expired",
+    "proposed",
+    "reported",
+  ]);
+  assert.deepEqual(await claim(), []);
+  await run(
+    "reset role; update private.push_deliveries set claimed_at=now()-interval '11 minutes';set role service_role",
+  );
+  for (let i = 2; i <= 5; i++) {
+    const rows = await claim();
+    assert.equal(rows.length, i === 2 ? 6 : 1);
+    assert.equal(rows[0]?.attempt, i);
+    await query("select complete_push_deliveries($1)", [
+      JSON.stringify(
+        rows.map(({ subscription, attempt, payload }, index) => ({
+          subscription,
+          attempt,
+          notification_id: payload.notification_id,
+          status: index === 0 ? 500 : 201,
+        })),
+      ),
+    ]);
+  }
+  assert.deepEqual(await claim(), []);
+  await admin();
+  assert.equal(
+    await query(
+      "select count(*)::int as data from private.push_deliveries where status='sent'",
+    ),
+    5,
+  );
+  await run(
+    "update private.profiles set active=false where user_id='" + bea + "'",
+  );
+  assert.equal(
+    await query("select count(*)::int as data from private.push_subscriptions"),
+    0,
+  );
+});

@@ -344,7 +344,51 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await field("Email").fill(email);
   await btn(links ? "Send reset link" : "Send reset code").click();
   await getCode("Reset");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    let subscription: PushSubscription | null = null;
+    Object.defineProperty(Notification, "requestPermission", {
+      value: async () => {
+        sessionStorage.setItem("prompted", "yes");
+        return "granted";
+      },
+    });
+    Object.defineProperty(PushManager.prototype, "getSubscription", {
+      value: async () => subscription,
+    });
+    Object.defineProperty(PushManager.prototype, "subscribe", {
+      value: async () => {
+        const device = Object.create(PushSubscription.prototype, {
+          endpoint: { value: "https://fcm.googleapis.com/send/mock" },
+          toJSON: {
+            value: () => ({
+              keys: { p256dh: "B" + "A".repeat(86), auth: "A".repeat(22) },
+            }),
+          },
+          unsubscribe: {
+            value: async () => {
+              subscription = null;
+              sessionStorage.setItem("unsubscribed", "yes");
+              return true;
+            },
+          },
+        });
+        subscription = device;
+        return device;
+      },
+    });
+  });
   await menu("Settings");
+  await expect(btn("Enable notifications")).toBeEnabled();
+  expect(
+    await page.evaluate(() => sessionStorage.getItem("prompted")),
+  ).toBeNull();
+  await btn("Enable notifications").click();
+  await expect(btn("Disable notifications")).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("prompted"))).toBe(
+    "yes",
+  );
+
   const next = randomUUID() + "Aa1!";
   await field("New password").fill(next);
   await expect(btn("Change password")).toBeDisabled();
@@ -352,8 +396,17 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await btn("Change password").click();
   await expect(page.getByText("Password updated")).toBeVisible();
   // Reuse the same browser storage with a different verified collector.
+  const removal = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/rpc/delete_push_subscription") &&
+      r.request().method() === "POST",
+  );
   await menu("Sign out");
   await welcome();
+  expect((await removal).ok()).toBeTruthy();
+  expect(
+    await page.evaluate(() => sessionStorage.getItem("unsubscribed")),
+  ).toBe("yes");
   const another = randomUUID() + "@example.com";
   await page.getByRole("tab", { name: "Create account" }).click();
   await field("Email").fill(another);
