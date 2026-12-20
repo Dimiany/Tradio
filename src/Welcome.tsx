@@ -1748,11 +1748,13 @@ function Spares({
                             : paper.dash,
                       borderTopWidth: extraVariant(current, row.code) ? 5 : 1,
                       ...(extraVariant(current, row.code) && {
-                        borderTopColor:
-                          extraVariant(current, row.code)?.rarity ===
-                          "superRare"
-                            ? extraRarity.superRare.head
-                            : extraRarity.rare.head,
+                        ...(extraVariant(current, row.code) && {
+                          borderTopColor:
+                            extraVariant(current, row.code)?.rarity ===
+                            "superRare"
+                              ? extraRarity.superRare.head
+                              : extraRarity.rare.head,
+                        }),
                       }),
                       backgroundColor:
                         extraVariant(current, row.code)?.rarity === "superRare"
@@ -1852,11 +1854,13 @@ function Spares({
                               ? extraRarity.rare.border
                               : paper.dash,
                         borderTopWidth: extraVariant(current, row.code) ? 5 : 1,
-                        borderTopColor:
-                          extraVariant(current, row.code)?.rarity ===
-                          "superRare"
-                            ? extraRarity.superRare.head
-                            : extraRarity.rare.head,
+                        ...(extraVariant(current, row.code) && {
+                          borderTopColor:
+                            extraVariant(current, row.code)?.rarity ===
+                            "superRare"
+                              ? extraRarity.superRare.head
+                              : extraRarity.rare.head,
+                        }),
                         backgroundColor:
                           extraVariant(current, row.code)?.rarity ===
                           "superRare"
@@ -1985,7 +1989,9 @@ function PrimaryCta({
       }) => [
         motion,
         {
-          alignSelf: "stretch",
+          alignSelf: "center",
+          width: "100%",
+          maxWidth: 420,
           flexDirection: "row",
           justifyContent: "center",
           alignItems: "center",
