@@ -284,7 +284,7 @@ test("phones at 320px get 44px spares targets and an uncut Greek placeholder", a
   });
   expect(fits).toBe(true);
   await tab.click();
-  const label = page.getByText("Κάποιος έχει διπλό από καθένα από αυτά.");
+  const label = page.getByText("Βρέθηκαν διπλά!");
   await expect(label).toHaveCSS("font-size", "13px");
 });
 

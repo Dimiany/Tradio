@@ -154,7 +154,8 @@ export const copy = {
     ],
     sparesTitle: "Find stickers",
     sparesSearch: "Search by number, name or team…",
-    sparesSearchShort: "Number, name or team…",
+    sparesSearchShort:
+      "Enter Sticker/Card number, name, or team you are missing…",
     sparesNoMatch: "No sticker matches your search.",
     sparesResults: (n: number) =>
       n === 1 ? "1 sticker found" : `${n} stickers found`,
@@ -168,7 +169,7 @@ export const copy = {
     sparesRetry: "Try again",
     sparesSome: "Someone has a spare",
     sparesAsk: "Create a free account to ask for {code}",
-    sparesLegend: "Someone has a spare of each of these.",
+    sparesLegend: "Spares Found!",
     sparesMoreSignup:
       "+{n} more spares. Create a free account to see them all.",
     sparesCta: "Create a free account",
@@ -334,7 +335,8 @@ export const copy = {
     ],
     sparesTitle: "Βρες αυτοκόλλητα",
     sparesSearch: "Αναζήτηση με αριθμό, όνομα ή ομάδα…",
-    sparesSearchShort: "Αριθμός, όνομα ή ομάδα…",
+    sparesSearchShort:
+      "Γράψε αριθμό, όνομα ή ομάδα του αυτοκόλλητου/κάρτας που σου λείπει…",
     sparesNoMatch: "Κανένα αυτοκόλλητο δεν ταιριάζει με την αναζήτησή σου.",
     sparesResults: (n: number) =>
       n === 1 ? "Βρέθηκε 1 αυτοκόλλητο" : `Βρέθηκαν ${n} αυτοκόλλητα`,
@@ -348,7 +350,7 @@ export const copy = {
     sparesRetry: "Δοκίμασε ξανά",
     sparesSome: "Κάποιος το έχει διπλό",
     sparesAsk: "Φτιάξε δωρεάν λογαριασμό για να ζητήσεις το {code}",
-    sparesLegend: "Κάποιος έχει διπλό από καθένα από αυτά.",
+    sparesLegend: "Βρέθηκαν διπλά!",
     sparesMoreSignup:
       "+{n} ακόμη διπλά. Φτιάξε δωρεάν λογαριασμό για να τα δεις όλα.",
     sparesCta: "Φτιάξε δωρεάν λογαριασμό",
