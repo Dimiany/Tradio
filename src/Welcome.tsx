@@ -1700,7 +1700,12 @@ function Spares({
         ) : !q ? (
           <>
             <Text
-              style={{ color: paper.mintInk, fontSize: 13, fontWeight: "700" }}
+              style={{
+                color: paper.mintInk,
+                fontSize: 22,
+                lineHeight: 28,
+                fontWeight: "800",
+              }}
             >
               {t.sparesLegend}
             </Text>
