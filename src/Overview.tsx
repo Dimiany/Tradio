@@ -98,6 +98,7 @@ export function Overview({
   );
   // Previous/next buttons beside the dots: the swipe is not discoverable
   // on a desktop, and the dots alone do not say there are more albums.
+  const phone = useWindowDimensions().width < 780;
   const arrow = (step: 1 | -1) => {
     const target = neighbor(step);
     return (
@@ -110,90 +111,118 @@ export function Overview({
         disabled={!target}
         onPress={() => target && jump(target)}
         style={{
-          minWidth: 44,
-          height: 44,
+          position: "absolute",
+          top: "50%",
+          // The dots row sits below the card: centre on the card itself.
+          marginTop: -41,
+          // Straddle the album card's own edge. On a wide screen the stats
+          // column (31%, 18 px gap) sits to the right of the card.
+          [step > 0 ? "right" : "left"]:
+            step > 0 && !phone ? (width - 16) * 0.31 + 1 : -8,
+          zIndex: 2,
+          width: 34,
+          height: 34,
+          borderRadius: 17,
           alignItems: "center",
           justifyContent: "center",
-          opacity: target ? 1 : 0.25,
+          backgroundColor: theme.surface,
+          borderWidth: 1,
+          borderColor: "rgba(214,191,255,0.4)",
+          opacity: target ? 1 : 0,
         }}
       >
         <Icon
           name={step > 0 ? "right" : "left"}
-          color={theme.brand}
+          color={paper.bright}
           size={22}
         />
       </Pressable>
     );
   };
   return (
-    <View
-      testID="album-swipe"
-      {...gesture}
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={{ overflow: "hidden", margin: -8, padding: 8 }}
-    >
-      <Animated.View style={{ transform: [{ translateX: offset }] }}>
-        <View testID="current-album">
-          <OverviewCard {...props} />
-        </View>
-        {!!preview && (
+    <View>
+      {albums.length > 1 && index >= 0 && (
+        <>
+          {arrow(-1)}
+          {arrow(1)}
+        </>
+      )}
+      <View
+        testID="album-swipe"
+        {...gesture}
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        style={{ overflow: "hidden", margin: -8, padding: 8 }}
+      >
+        <Animated.View style={{ transform: [{ translateX: offset }] }}>
+          <View testID="current-album">
+            <OverviewCard {...props} />
+          </View>
+          {!!preview && (
+            <View
+              pointerEvents="none"
+              aria-hidden
+              importantForAccessibility="no-hide-descendants"
+              style={{
+                position: "absolute",
+                top: 0,
+                width: "100%",
+                left: side * span,
+              }}
+            >
+              <OverviewCard {...props} album={preview} />
+            </View>
+          )}
+        </Animated.View>
+        {albums.length > 1 && index >= 0 && (
           <View
-            pointerEvents="none"
-            aria-hidden
-            importantForAccessibility="no-hide-descendants"
-            style={{
-              position: "absolute",
-              top: 0,
-              width: "100%",
-              left: side * span,
-            }}
+            testID="album-dots"
+            style={[
+              s.row,
+              {
+                justifyContent: "center",
+                gap: 0,
+                marginTop: 4,
+                // Centre the dots under the album card, not under the stats.
+                paddingRight: phone ? 0 : (width - 16) * 0.31 + 18,
+              },
+            ]}
           >
-            <OverviewCard {...props} album={preview} />
+            {albums.map((a, i) => {
+              const on = i === index;
+              return (
+                <Pressable
+                  key={a.id}
+                  accessibilityRole="button"
+                  aria-selected={on}
+                  accessibilityLabel={fill(props.t.slideLabel, {
+                    n: i + 1,
+                    count: albums.length,
+                    title: albumTitle(a, props.lang),
+                  })}
+                  onPress={() => jump(a)}
+                  // The 44 px Pressable is the hit area; the dot sits inside.
+                  style={{
+                    minWidth: 44,
+                    height: 44,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <View
+                    style={{
+                      width: on ? 22 : 8,
+                      height: 8,
+                      borderRadius: 4,
+                      backgroundColor: on ? theme.brand : theme.muted,
+                      opacity: on ? 1 : 0.6,
+                    }}
+                  />
+                </Pressable>
+              );
+            })}
           </View>
         )}
-      </Animated.View>
-      {albums.length > 1 && index >= 0 && (
-        <View
-          testID="album-dots"
-          style={[s.row, { justifyContent: "center", gap: 0, marginTop: 4 }]}
-        >
-          {arrow(-1)}
-          {albums.map((a, i) => {
-            const on = i === index;
-            return (
-              <Pressable
-                key={a.id}
-                accessibilityRole="button"
-                aria-selected={on}
-                accessibilityLabel={fill(props.t.slideLabel, {
-                  n: i + 1,
-                  count: albums.length,
-                  title: albumTitle(a, props.lang),
-                })}
-                onPress={() => jump(a)}
-                // The 44 px Pressable is the hit area; the dot sits inside.
-                style={{
-                  minWidth: 44,
-                  height: 44,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <View
-                  style={{
-                    width: on ? 22 : 8,
-                    height: 8,
-                    borderRadius: 4,
-                    backgroundColor: on ? theme.brand : theme.muted,
-                    opacity: on ? 1 : 0.6,
-                  }}
-                />
-              </Pressable>
-            );
-          })}
-          {arrow(1)}
-        </View>
-      )}
+      </View>
     </View>
   );
 }
