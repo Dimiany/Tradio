@@ -133,10 +133,7 @@ for (const lang of languages) {
         );
         return;
       }
-      await expect(page.locator("main a.cta")).toHaveAttribute(
-        "href",
-        base,
-      );
+      await expect(page.locator("main a.cta")).toHaveAttribute("href", base);
       await expect(page.locator("main li")).toHaveText(
         album.sections.map(
           (s) =>

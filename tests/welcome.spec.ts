@@ -11,7 +11,7 @@ test("rotating notifications and albums keep the following section in place", as
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/en/");
   const heading = page.getByRole("heading", {
-    name: "Find stickers",
+    name: "Find stickers and cards",
     exact: true,
   });
   await expect(heading).toBeVisible();
@@ -202,7 +202,9 @@ for (const width of [320, 360, 390]) {
     });
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/en/");
-    const heading = page.getByRole("heading", { name: "Find stickers" });
+    const heading = page.getByRole("heading", {
+      name: "Find stickers and cards",
+    });
     await heading.scrollIntoViewIfNeeded();
     await expect(heading).toBeVisible();
     await page.getByRole("tab", { name: /Euroleague 2025/ }).click();
