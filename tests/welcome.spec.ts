@@ -55,7 +55,7 @@ test("language switch keeps the route and updates the public address", async ({
     "href",
     "https://tradio.gr/en/",
   );
-  await expect(page).toHaveTitle(/Sticker and card swaps/);
+  await expect(page).toHaveTitle(/Sticker swaps/);
   await page.reload();
   await button("Ελληνικά").click();
   await expect(page).toHaveURL("/?from=test#login");
