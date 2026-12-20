@@ -845,7 +845,7 @@ function Scene({
     );
   const card = Math.min(360, width * 0.56);
   return (
-    <View style={{ width, height: card * 1.02 + 130 }}>
+    <View style={{ width, height: Math.max(card * 0.84 + 150, card + 90) }}>
       <View {...hidden} style={{ position: "absolute", right: 0, top: -10 }}>
         <Float still={still} delay={250} drift={7}>
           <PackScene width={Math.min(330, width - card + 90)} />
@@ -1014,11 +1014,17 @@ function FormPane({
   // The documents open over the form, so nothing typed is lost.
   const [reading, read] = useState<LegalDoc | null>(null);
   return (
-    <Float still={still} drift={0} delay={150}>
+    <Float
+      still={still}
+      drift={0}
+      delay={150}
+      style={wide ? { flex: 1 } : undefined}
+    >
       <View
         style={[
           glass,
           {
+            flex: wide ? 1 : undefined,
             gap: 20,
             width: "100%",
             maxWidth: 460,
@@ -1044,7 +1050,7 @@ function FormPane({
           </Text>
         </View>
         <Access lang={lang} plain request={request} />
-        <View style={{ gap: 6 }}>
+        <View style={{ gap: 6, marginTop: wide ? "auto" : undefined }}>
           <LegalLinks lang={lang} open={read} contact={contact} />
         </View>
         <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
@@ -2239,28 +2245,32 @@ export function Welcome({
               paddingHorizontal: pad,
               paddingTop: 36,
               paddingBottom: 72,
-              alignItems: "flex-start",
+              alignItems: "stretch",
             }}
           >
-            <View style={{ width: left, gap: 22 }}>
-              <Float still={still} drift={0} delay={80}>
-                <Headline
-                  t={t}
-                  size={Math.min(left / 9.5, lang === "el" ? 54 : 62)}
-                />
-              </Float>
-              <Float still={still} drift={0} delay={160}>
-                <Text
-                  style={{
-                    color: secondary,
-                    fontSize: 18,
-                    lineHeight: 28,
-                    maxWidth: 520,
-                  }}
-                >
-                  {t.welcomeIntro}
-                </Text>
-              </Float>
+            <View
+              style={{ width: left, gap: 22, justifyContent: "space-between" }}
+            >
+              <View style={{ gap: 22 }}>
+                <Float still={still} drift={0} delay={80}>
+                  <Headline
+                    t={t}
+                    size={Math.min(left / 9.5, lang === "el" ? 54 : 62)}
+                  />
+                </Float>
+                <Float still={still} drift={0} delay={160}>
+                  <Text
+                    style={{
+                      color: secondary,
+                      fontSize: 18,
+                      lineHeight: 28,
+                      maxWidth: 520,
+                    }}
+                  >
+                    {t.welcomeIntro}
+                  </Text>
+                </Float>
+              </View>
               <View style={{ marginTop: 18 }}>
                 <Scene
                   t={t}
