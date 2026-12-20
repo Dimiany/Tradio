@@ -23,7 +23,7 @@ import { displayCode, extraVariant, foldSearch } from "./domain";
 import { Access } from "./AccountPanel";
 import type { Language, Strings } from "./copy";
 import { Contact } from "./RequestScreens";
-import { LegalDialog, LegalLinks, LegalPage } from "./Legal";
+import { FooterNotice, LegalDialog, LegalLinks, LegalPage } from "./Legal";
 import type { LegalDoc } from "./legalCopy";
 import type { Tab } from "./Navigation";
 import { PackScene } from "./PackScene";
@@ -2123,14 +2123,7 @@ function Footer({
       }}
     >
       <LegalLinks lang={lang} open={go} contact={() => go("contact")} />
-      {[t.footerCreated, t.footerRights, t.footerUnofficial].map((line) => (
-        <Text
-          key={line}
-          style={{ color: theme.faint, fontSize: 12.5, textAlign: "center" }}
-        >
-          {line}
-        </Text>
-      ))}
+      <FooterNotice lang={lang} />
     </View>
   );
 }
