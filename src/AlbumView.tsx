@@ -741,7 +741,9 @@ export function AlbumView({
         <Text style={s.muted}>{a.bulk}</Text>
       )}
       {openSimple && (
-        <Button icon="entry" label={c.entry} action={openSimple} />
+        <View style={{ alignSelf: "flex-start" }}>
+          <Button icon="entry" label={c.entry} action={openSimple} />
+        </View>
       )}
       {/* Index tabs on the album sheet: the open tab is paper, the rest navy. */}
       <View

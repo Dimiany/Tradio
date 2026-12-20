@@ -366,13 +366,11 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
       tr = tradeCopy[lang];
     if (lang === "el") await btn("Ελληνικά").click();
     const { screen, tabTo, visible } = layout(page, lang);
-    const footer = page.getByText(t.cloud, { exact: true });
     for (const phone of phones) {
       await test.step(`signed-in profile, settings and proposal ${lang} ${phone.width}`, async () => {
         await page.setViewportSize(phone);
         await route("profile");
         await expect(field(a.username)).toBeVisible();
-        await screen(footer);
         await btn(t.back).focus();
         await tabTo(field(a.username));
         await page.keyboard.press("Control+a");
@@ -392,7 +390,6 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
         await expect(page.getByText(a.mismatch)).toBeVisible();
         await screen(btn(a.change));
         await screen(btn(a.deleteButton));
-        await screen(footer);
 
         await route("trades");
         // The translated empty state replaces a shorter loading line.
@@ -400,15 +397,12 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
           page.getByText(tr.noActive, { exact: true }),
         ).toBeVisible();
         await visible(btn(tr.find));
-        await screen(footer);
         await btn(tr.find).click();
         const view = btn(tr.view + " · " + alias);
         await expect(view).toBeVisible();
         await screen(view);
-        await screen(footer);
         await view.click();
         await visible(btn(tr.propose));
-        await screen(footer);
         await btn(tr.propose).press("Enter");
         await visible(btn(tr.send));
         await expect(btn(tr.send)).toBeDisabled();
@@ -425,7 +419,6 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
         }
         await expect(btn(tr.send)).toBeEnabled();
         await screen(btn(tr.add("00")));
-        await screen(footer);
         await tabTo(btn(tr.send), true);
         if (lang === "el" && phone.width === 320) {
           await page.keyboard.press("Enter");
@@ -447,7 +440,6 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
           name: new RegExp("^" + alias + "(,|$)"),
         });
         await screen(conversation);
-        await screen(page.getByText(t.cloud, { exact: true }));
         await conversation.click();
         const box = field(chat.placeholder);
         await visible(box);

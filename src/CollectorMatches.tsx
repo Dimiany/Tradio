@@ -372,11 +372,14 @@ export function CollectorMatches({
                 })}
             </>
           )}
-          <Button
-            disabled={busy}
-            label={m.refresh}
-            action={() => void run(load)}
-          />
+          <View style={{ alignSelf: "flex-start" }}>
+            <Button
+              disabled={busy}
+              icon="refresh"
+              label={m.refresh}
+              action={() => void run(load)}
+            />
+          </View>
         </>
       )}
     </View>
