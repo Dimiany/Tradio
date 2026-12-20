@@ -298,6 +298,12 @@ function Dashboard({ owner }: { owner?: string }) {
   }
   function setLanguage(language: typeof lang) {
     void update({ ...prefs, lang: language });
+    // An explicit choice ends the first-visit redirect (public/lang-redirect.js).
+    try {
+      window.localStorage.setItem("tradio-language-seen", "1");
+    } catch {
+      // Storage can be unavailable; the choice still applies this session.
+    }
     // Signed-in collectors keep their language on the server too.
     if (owner && cloud?.alias)
       remoteProfile({ alias: cloud.alias, language, area: cloud.area }).then(
