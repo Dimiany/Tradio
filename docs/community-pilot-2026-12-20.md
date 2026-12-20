@@ -1,34 +1,77 @@
-# Πιλοτική δοκιμή Tradio · 20 Δεκεμβρίου 2026
+# Tradio pilot check · 20 December 2026
 
-## Τι ελέγχθηκε τοπικά
+## What was checked locally
 
-Οι σουίτες PGlite εκτελούν τις migrations με συνθετικούς λογαριασμούς και προσομοίωση Auth. Καλύπτουν αναζήτηση, προτάσεις, συνομιλία, αποκλεισμό, αιτήματα φιλίας, ειδοποιήσεις, ακύρωση και παράδοση. Δεν αποδεικνύουν παράδοση email ή push, ταυτόχρονη λειτουργία δύο συσκευών ή παράδοση Realtime μετά από διακοπή.
+The PGlite suites run the migrations with synthetic accounts and simulated Auth. They cover search, proposals, chat, blocks, friend requests, notifications, cancellation and handover. They do not prove email or push delivery, two devices working at the same time, or Realtime delivery after a dropped connection.
 
-- Στο νέο σενάριο του tests/trades.test.ts η Ana προσφέρει «001» για «1». Δίνει το διπλό εκτός εφαρμογής, αλλάζει το πλήθος σε ένα και η Bea δοκιμάζει να αποδεχτεί. Η αποδοχή αποτυγχάνει χωρίς νέα δέσμευση και το «001» παύει να εμφανίζεται ως διαθέσιμο από την Ana.
-- Σε Chromium με προσομοίωση αποτυχίας εγγραφής και επαναφόρτωσης, το κλείσιμο του πίνακα μηδένιζε τις αδιάβαστες ειδοποιήσεις και άφηνε σφάλμα χωρίς χειρισμό. Με τη διόρθωση παραμένει μία αδιάβαστη. Η επόμενη ανανέωση συμφωνεί με τον διακομιστή.
-- Στην αναφορά προβλήματος του web, μετά από αποτυχία αποστολής διατηρούνται κείμενο και συνημμένο. Η επανάληψη με ίδιο περιεχόμενο και κλειδί επιστρέφει το ίδιο αίτημα. Το tests/requests.test.ts ελέγχει τρίτο λογαριασμό, δικαιώματα, μέγεθος, υπογραφή αρχείου και διαγραφή.
+- New case in `tests/trades.test.ts`: Ana offers "001" for "1", gives the duplicate away outside the app, corrects her count to one, and Bea then tries to accept. Acceptance fails without a new reservation, and "001" is no longer shown as available from Ana.
+- In Chromium, with a simulated failed receipt and reload, closing the bell panel used to reset unread notifications to zero and leave an unhandled error. With the fix one unread notification remains, and the next refresh agrees with the server.
+- In the web problem report, text and attachment are kept after a failed send. A retry with the same content and key returns the same request. `tests/requests.test.ts` checks a third account, permissions, size, file signature and account erasure.
 
-Συμπληρωματικός έλεγχος σε Chromium με τοπική γέφυρα προς PGlite αντί για Supabase HTTP, συνθετική ταυτότητα και προσομοίωση εικονιδίων. Ελληνικά και αγγλικά σε 320, 390 και 1280 px. Άνοιγμα από το footer με Enter, απόρριψη άκυρου περιεχομένου, μακρύ όνομα αρχείου, απώλεια της πρώτης απάντησης μετά την αποθήκευση και επανάληψη. Και στις έξι περιπτώσεις το ιστορικό έδειξε συνημμένο, η βάση είχε ένα αίτημα και η σελίδα δεν είχε οριζόντια υπερχείλιση.
+An extra check ran in Chromium against a local bridge to PGlite instead of Supabase HTTP, with a synthetic identity and stubbed icons, in Greek and English at 320, 390 and 1280 px. It covered:
 
-## Πρόταση για παλιά διπλά
+- opening the form from the footer with Enter;
+- rejecting invalid content;
+- a long file name;
+- losing the first response after the save, then retrying.
 
-1. Στην καταχώριση να φαίνεται «Έχεις 4 · Κρατάς 1 · Δεσμευμένα 2 · Διαθέσιμο 1». Δίπλα στο διαθέσιμο να υπάρχει «Το έδωσα αλλού» με αναίρεση που ελέγχει ξανά τη σημερινή ποσότητα και τις δεσμεύσεις. Για καταχώριση μόνο διπλών να εμφανίζεται η πραγματική πληροφορία που δήλωσε ο χρήστης.
-2. Ανά συλλέκτη και άλμπουμ να κρατάμε πότε επιβεβαιώθηκε ολόκληρη η λίστα. Η αλλαγή ενός κωδικού επιβεβαιώνει μόνο αυτόν. Σύνδεση, chat και αυτόματη ανανέωση δεν επιβεβαιώνουν απόθεμα. Η επιβεβαίωση αφορά συγκεκριμένη έκδοση της λίστας ώστε μια δεύτερη συσκευή να μην επιβεβαιώσει παλιό αντίγραφο.
-3. Δοκιμή μετά από 14 ημέρες με μία υπενθύμιση εντός εφαρμογής «Ισχύουν ακόμα τα 12 διπλά σου;» και επιλογές επιβεβαίωσης ή διόρθωσης. Στις 30 ημέρες να δοκιμαστεί πρώτα ένδειξη παλαιότητας. Αν χρειαστεί απόκρυψη, να αφορά μόνο ανεπιβεβαίωτες προσφορές σε νέες αναζητήσεις. Καμία αυτόματη διαγραφή, αλλαγή κατάταξης ή ακύρωση αποδεκτής ανταλλαγής.
-4. Πριν από την αποδοχή να φαίνεται συνοπτικά τι παραδίδω και πόσα αντίτυπα. Αν λείπουν, η ενέργεια «Δεν το έχω πια» ανοίγει διόρθωση και ξεχωριστή απόρριψη. Σε αποδεκτή ανταλλαγή παραμένουν η αμοιβαία ακύρωση και η αναφορά.
-5. Μέτρηση ανά εβδομάδα με σύνολα και παρονομαστές. Προτάσεις που απορρίφθηκαν λόγω αποθέματος προς προτάσεις που απαντήθηκαν. Αποδεκτές ανταλλαγές με έλλειψη ή απουσία προς όλες τις αποδεκτές, με ξεχωριστή αιτία και κάθε ανταλλαγή μία φορά. Το BUSINESS_PLAN.md θέτει όριο παρέμβασης πάνω από 20% για το δεύτερο. Παρακολουθούμε και αναζητήσεις χωρίς αποτέλεσμα ώστε να μην εξαφανιστούν οι λίγοι αρχικοί συλλέκτες.
+In all six runs the history showed the attachment, the database held one request, and the page had no horizontal overflow.
 
-## Επικοινωνία και ειδοποιήσεις σε επόμενο κύκλο
+## Proposal for stale duplicates
 
-| Γεγονός | Προτεινόμενη ενέργεια | Πότε σταματά |
-| --- | --- | --- |
-| Πρόταση ή αίτημα ακύρωσης | Καμπανάκι και προαιρετικό push που ανοίγει την ανταλλαγή | Αν έχει απαντηθεί, λήξει ή διαβαστεί |
-| Αδιάβαστα μηνύματα | Μία ειδοποίηση ανά συζήτηση σε 15 λεπτά, χωρίς κείμενο συνομιλίας στην κλειδωμένη οθόνη | Με ανάγνωση από οποιαδήποτε συσκευή ή αποκλεισμό |
-| Εκκρεμής ενέργεια | Προαιρετική ημερήσια σύνοψη email με σύνδεσμο στην εφαρμογή | Νέος έλεγχος κατά την αποστολή και άμεση εξαίρεση με απενεργοποίηση |
-| Απάντηση υποστήριξης | Ιστορικό και ειδοποίηση με αριθμό αιτήματος | Με ανάγνωση της απάντησης |
+1. **Show the real stock in the listing.** For example: "You have 4 · You keep 1 · Reserved 2 · Available 1". Next to the available count, offer "I gave it away elsewhere", with an undo that rechecks today's quantity and reservations. A duplicates-only listing shows exactly what the collector entered.
+2. **Record when each list was last confirmed,** per collector and album. Changing one code confirms only that code. Signing in, chatting or an automatic refresh never confirm stock. A confirmation applies to one version of the list, so a second device cannot confirm an old copy.
+3. **Remind before hiding anything.**
+   - At 14 days, show one in-app reminder: "Are your 12 duplicates still current?", with options to confirm or correct.
+   - At 30 days, first try a staleness label.
+   - If hiding turns out to be needed, hide only unconfirmed offers, and only from new searches.
+   - Never delete automatically, change the ranking or cancel an accepted trade.
+4. **Before accepting, show what I hand over and how many copies.** If copies are missing, "I no longer have it" opens a correction and a separate rejection. In an accepted trade, mutual cancellation and reporting stay available.
+5. **Measure weekly, as totals with their denominators:**
+   - Proposals rejected for stock, out of proposals answered.
+   - Accepted trades with a missing copy or a no-show, out of all accepted trades. Record each cause separately and count each trade once. BUSINESS_PLAN.md sets the intervention threshold for this measure above 20%.
+   - Searches with no result, so the few early collectors do not disappear.
 
-Η βασική έκδοση δείχνει κατάσταση αιτήματος. Λείπει διάλογος απαντήσεων με την υποστήριξη. Η εργασία email στο feat/email-notifications χρειάζεται συντονισμό πριν από νέα ουρά. Για push χρειάζονται συγκατάθεση ανά συσκευή, ασφαλής αποσύνδεση συνδρομής σε logout και δοκιμή με κλειστή εφαρμογή. Μία αποστολή ανά γεγονός, παραλήπτη και κανάλι με αποφυγή διπλής υπενθύμισης εφόσον έχει ήδη διαβαστεί. Οι κωδικοί σύνδεσης μένουν ανεξάρτητοι.
+## Contact and notifications in a later cycle
 
-## Πριν από διάθεση συνημμένων
+| Event                            | Proposed action                                                               | Stops when                                              |
+| -------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Proposal or cancellation request | Bell, and an optional push that opens the trade                               | Answered, expired or read                               |
+| Unread messages                  | One notice per conversation every 15 minutes, no chat text on the lock screen | Read on any device, or blocked                          |
+| Pending action                   | Optional daily email digest with a link into the app                          | Rechecked at send time; opting out takes effect at once |
+| Support reply                    | History entry and a notice with the request number                            | The reply is read                                       |
 
-Με έγκριση ιδιοκτήτη εφαρμόζεται πρώτα η 20261220120000_support_files.sql σε staging. Δοκιμή 5 MiB μέσα από το πραγματικό HTTP όριο με περίπου 6,67 MiB base64, παράλληλες επαναλήψεις και διαγραφή λογαριασμού. Έλεγχος κόστους και περιόδου διατήρησης. Το όριο πέντε αιτημάτων ανά ώρα επιτρέπει έως 25 MiB ανά λογαριασμό ανά ώρα. Η υπογραφή αρχείου δεν αποτελεί έλεγχο κακόβουλου περιεχομένου. Η ανάκτηση γίνεται μόνο μέσω admin_support_file από ρόλο owner. Εκκρεμεί ασφαλής λήψη σε εργαλείο υποστήριξης χωρίς αυτόματη προβολή και χωρίς καταγραφή περιεχομένου. Το admin dashboard παραμένει συγκεντρωτικό. Η παλιά διαδρομή χωρίς αρχείο συνεχίζει να λειτουργεί. Επαναφορά πρώτα του client και έπειτα των δύο νέων RPC, με διατήρηση των ανοιχτών υποθέσεων.
+**What exists today and what is missing:**
+
+- The basic version shows the status of a request. A reply thread with support is missing.
+- The email work on `feat/email-notifications` needs coordinating before a new queue is added.
+
+**What push needs:**
+
+- consent per device;
+- a safe end of the subscription on sign-out;
+- a test with the app closed.
+
+**Delivery rules for every channel:**
+
+- one send per event, recipient and channel;
+- no second reminder once the notice has been read.
+
+Sign-in codes stay independent of all of this.
+
+## Before attachments go live
+
+Migration `20261220120000_support_files.sql` was applied to staging and production on 20 December 2026. `supabase/checks/support_files.sql` passed on both.
+
+Still to do:
+
+- **Size limits.** Test a 5 MiB file, about 6.67 MiB of base64, through the real HTTP limit of the hosted API.
+- **Retries and erasure.** Test parallel retries and account deletion.
+- **Cost and retention.** Check the cost and set a retention period. Five requests an hour allow up to 25 MiB per account per hour.
+- **Content.** The file signature check is not a malware check.
+- **Access.**
+  - Files can be read only through `admin_support_file`, by an owner.
+  - A safe download in a support tool is still missing: no automatic preview, and no logging of content.
+  - The admin dashboard stays aggregate only.
+- **Compatibility.** The old path without a file keeps working.
+- **Rollback.** Roll back the client first, then the two new RPCs. Keep open cases.
