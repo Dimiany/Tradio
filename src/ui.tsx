@@ -174,6 +174,8 @@ if (
   const style = document.createElement("style");
   style.id = "tradio-focus";
   style.textContent = `[role="button"]:focus-visible,[role="tab"]:focus-visible,[role="link"]:focus-visible,[role="checkbox"]:focus-visible,[role="radio"]:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #c2560f !important;outline-offset:2px !important;box-shadow:0 0 0 4px #ffffff !important}
+/* Access has its own password visibility button. */
+#access-password::-ms-reveal,#access-repeat::-ms-reveal{display:none}
 #sticker-search:focus-visible{outline:none !important;box-shadow:none !important}`;
   document.head.appendChild(style);
 }
