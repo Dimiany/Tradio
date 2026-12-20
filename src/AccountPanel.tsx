@@ -305,6 +305,38 @@ export function Access({
           <Text style={s.muted}>{t.scope}</Text>
         </>
       )}
+      {/* New Google accounts accept the terms in the first-sign-in wizard. */}
+      {tabs && googleSignIn && (
+        <>
+          {googleClientId ? (
+            <GoogleIdentity
+              clientId={googleClientId}
+              lang={lang}
+              disabled={busy}
+              signIn={(token, rawNonce) => void googleToken(token, rawNonce)}
+              unavailable={
+                <GoogleButton
+                  label={t.google}
+                  disabled={busy}
+                  action={google}
+                />
+              }
+            />
+          ) : (
+            <GoogleButton label={t.google} disabled={busy} action={google} />
+          )}
+          {googleFailed && (
+            <Text accessibilityRole="alert" style={s.error}>
+              {t.googleFailed}
+            </Text>
+          )}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <View style={{ flex: 1, height: 1, backgroundColor: theme.line }} />
+            <Text style={s.muted}>{t.or}</Text>
+            <View style={{ flex: 1, height: 1, backgroundColor: theme.line }} />
+          </View>
+        </>
+      )}
       {tabs && (
         <View
           accessibilityRole="tablist"
@@ -375,7 +407,7 @@ export function Access({
           autoComplete="email"
           editable={!busy && !verify}
           accessibilityLabel={t.email}
-          placeholder={plain ? undefined : t.email}
+          placeholder={plain ? t.emailHint : t.email}
           placeholderTextColor={theme.faint}
           value={email}
           onChangeText={setEmail}
@@ -389,7 +421,13 @@ export function Access({
             <TextInput
               nativeID="access-password"
               accessibilityLabel={t.password}
-              placeholder={plain ? undefined : t.password}
+              placeholder={
+                plain
+                  ? mode === "signup"
+                    ? t.newPasswordHint
+                    : t.passwordHint
+                  : t.password
+              }
               placeholderTextColor={theme.faint}
               value={password}
               editable={!busy}
@@ -441,7 +479,7 @@ export function Access({
             <TextInput
               nativeID="access-repeat"
               accessibilityLabel={t.repeat}
-              placeholder={plain ? undefined : t.repeat}
+              placeholder={plain ? t.repeatHint : t.repeat}
               placeholderTextColor={theme.faint}
               value={repeat}
               editable={!busy}
@@ -536,38 +574,6 @@ export function Access({
           />
         )}
       </View>
-      {/* New Google accounts accept the terms in the first-sign-in wizard. */}
-      {tabs && googleSignIn && (
-        <>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <View style={{ flex: 1, height: 1, backgroundColor: theme.line }} />
-            <Text style={s.muted}>{t.or}</Text>
-            <View style={{ flex: 1, height: 1, backgroundColor: theme.line }} />
-          </View>
-          {googleClientId ? (
-            <GoogleIdentity
-              clientId={googleClientId}
-              lang={lang}
-              disabled={busy}
-              signIn={(token, rawNonce) => void googleToken(token, rawNonce)}
-              unavailable={
-                <GoogleButton
-                  label={t.google}
-                  disabled={busy}
-                  action={google}
-                />
-              }
-            />
-          ) : (
-            <GoogleButton label={t.google} disabled={busy} action={google} />
-          )}
-        </>
-      )}
-      {googleFailed && (
-        <Text accessibilityRole="alert" style={s.error}>
-          {t.googleFailed}
-        </Text>
-      )}
     </View>
   );
 }
