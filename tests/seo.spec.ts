@@ -98,6 +98,9 @@ for (const lang of languages) {
         await expect(page.locator("main li a")).toHaveText(
           albums.map((a) => a.title[lang]),
         );
+        await expect(page.locator("main")).toContainText(
+          lang === "el" ? "468 + 40 Έξτρα" : "468 + 40 Extra",
+        );
         return;
       }
       if (sectionPaths.includes(path)) {
@@ -130,7 +133,7 @@ for (const lang of languages) {
         );
         return;
       }
-      await expect(page.locator("main a").first()).toHaveAttribute(
+      await expect(page.locator("main a.cta")).toHaveAttribute(
         "href",
         base,
       );
@@ -163,7 +166,7 @@ const files = (dir: string): string[] =>
   );
 const html = files("dist").filter((f) => f.endsWith(".html"));
 
-test("page counts: sections only, no sticker pages", () => {
+test("page counts: album, section, sticker and guide pages", () => {
   expect(sectionPaths.length).toBeGreaterThanOrEqual(50);
   expect(sectionPaths.length).toBeLessThanOrEqual(200);
   const sectionPages = (dir: string) =>
@@ -172,7 +175,50 @@ test("page counts: sections only, no sticker pages", () => {
     );
   expect(sectionPages("")).toHaveLength(sectionPaths.length);
   expect(sectionPages("en/")).toHaveLength(sectionPaths.length);
-  expect(html.filter((f) => f.includes("/stickers/"))).toHaveLength(0);
+  const stickerCount = live.reduce((n, a) => n + a.stickers.length, 0);
+  const stickerPages = html.filter((f) => f.includes("/stickers/"));
+  expect(stickerPages).toHaveLength(stickerCount * 2);
+  // Cloudflare Workers Free allows 20,000 static asset files per version.
+  expect(html.length).toBeLessThan(12000);
+  for (const slug of [
+    "euroleague-extra-stickers",
+    "swap-duplicates-missing",
+    "complete-sticker-album",
+  ]) {
+    expect(existsSync(`dist/guides/${slug}/index.html`)).toBe(true);
+    expect(existsSync(`dist/en/guides/${slug}/index.html`)).toBe(true);
+  }
+  expect(existsSync("dist/404.html")).toBe(true);
+  expect(readFileSync("dist/404.html", "utf8")).toContain("noindex");
+});
+
+test("sticker pages carry code, name, rarity and neighbours", () => {
+  const vezenkov = readFileSync(
+    "dist/albums/euroleague-2026-27/stickers/245/index.html",
+    "utf8",
+  );
+  expect(vezenkov).toContain("245 Sasha Vezenkov");
+  expect(vezenkov).toContain(
+    'rel="canonical" href="https://tradio.gr/albums/euroleague-2026-27/stickers/245/"',
+  );
+  const sr = readFileSync(
+    "dist/albums/euroleague-2026-27/stickers/sr250/index.html",
+    "utf8",
+  );
+  expect(sr).toContain("SR250");
+  expect(sr).toContain("Super-Rare");
+  expect(sr).not.toContain(">506<");
+  const guide = readFileSync(
+    "dist/guides/euroleague-extra-stickers/index.html",
+    "utf8",
+  );
+  expect(guide).toContain("S233-S252");
+  expect(guide).toContain("SR233-SR252");
+  // No hidden keyword machinery anywhere in the export.
+  for (const f of html) {
+    const text = readFileSync(f, "utf8");
+    expect(text, f).not.toMatch(/name="keywords"|display:\s*none[^}]*keyword/i);
+  }
 });
 
 test("every referenced social image exists in dist", () => {
@@ -233,7 +279,9 @@ test("sitemap lists exactly the public pages and their alternates", async ({
     },
     await res.text(),
   );
-  expect(entries).toHaveLength(paths.length * 2);
+  const stickerCount = live.reduce((n, a) => n + a.stickers.length, 0);
+  // core paths + guides index + 3 guides + one page per sticker, per language
+  expect(entries).toHaveLength((paths.length + 4 + stickerCount) * 2);
   for (const path of paths)
     for (const lang of languages)
       expect(entries).toContainEqual({
