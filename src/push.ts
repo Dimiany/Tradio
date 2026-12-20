@@ -2,7 +2,15 @@ import { accounts, deleteAccount } from "./accounts";
 import type { Language } from "./copy";
 import { parsePushResult } from "./notificationParse";
 
-const publicKey = process.env.EXPO_PUBLIC_VAPID_PUBLIC_KEY;
+// The VAPID public key is public by design. Builds against production Supabase
+// use the production key unless the build variable overrides it.
+const productionKey =
+  "BF3AG74F2piEoASkLt-EY9gRSmkOI63_PfYsudFAwMeUF_IMN3ubKv8ayC5orS2pcIizWCJzP6phISbsIyUsRh8";
+const publicKey =
+  process.env.EXPO_PUBLIC_VAPID_PUBLIC_KEY ||
+  (process.env.EXPO_PUBLIC_SUPABASE_URL?.includes("zztwmvjrddrvnxcpnvba")
+    ? productionKey
+    : undefined);
 const cacheName = "tradio-push";
 const enabled = () =>
   typeof window !== "undefined" &&

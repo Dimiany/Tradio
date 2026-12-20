@@ -38,6 +38,7 @@ CI: `checks.yml` runs gitleaks, `npm audit --audit-level=high`, format, typechec
 | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Account backend; without them the app has no accounts                                        |
 | `EXPO_PUBLIC_AUTH_EMAIL_MODE`                                      | `code` (8-digit codes, production) or `link` (hosted email links)                            |
 | `EXPO_PUBLIC_AUTH_GOOGLE`                                          | `1` shows Google sign-in on the web (provider must be enabled in Auth)                       |
+| `EXPO_PUBLIC_VAPID_PUBLIC_KEY`                                     | Web Push public key; builds against production Supabase default to the key in `src/push.ts`  |
 | `EXPO_PUBLIC_GUEST_MODE`                                           | `1` lets signed-out visitors use the app locally and loads the demo albums; test builds only |
 
 ## Hosted environments
