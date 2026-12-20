@@ -18,7 +18,7 @@ Previews use the production Supabase project because the CSP and the staging Aut
 
 All client variables are public. Keep guest mode off and secrets out of builds. With owner approval, [apply migrations](../supabase/README.md#applying-migrations-to-a-hosted-project) to staging, verify, then apply to production before merging dependent code.
 
-Expo copies `public/_headers` into the export. Auth and RPC calls use HTTPS and inventory and chat subscriptions use WSS on the two listed hosts. Google sign-in navigates via Supabase and returns to the current origin at / for PKCE exchange. It needs no Google connection in the CSP. Keep local Supabase permissions confined to local tests.
+Expo copies `public/_headers` into the export. Auth and RPC calls use HTTPS and inventory and chat subscriptions use WSS on the two listed hosts. Google sign-in either navigates via Supabase and returns to the current origin at / for the PKCE exchange, or, after cookie consent, uses the embedded Google Identity button; the CSP allows `accounts.google.com/gsi` for that button only. The Cloudflare Web Analytics beacon is allowed as well (`static.cloudflareinsights.com`, `cloudflareinsights.com`). Keep local Supabase permissions confined to local tests.
 
 ## 2. Domain
 
@@ -37,12 +37,12 @@ Authentication → URL Configuration on the production project:
 
 ## 4. Email from the domain
 
-The default Supabase sender only delivers to team members. Before inviting testers:
+Live since 17 December 2026 on staging and production:
 
-1. Pick an SMTP provider (for example Resend, Postmark or Amazon SES) and verify `tradio.gr` with it. Add the SPF, DKIM and return-path records it lists in Cloudflare DNS.
-2. Add a DMARC record, starting with monitoring only: `_dmarc.tradio.gr TXT "v=DMARC1; p=none; rua=mailto:<mailbox>"`.
-3. Supabase → Authentication → SMTP Settings: sender `no-reply@tradio.gr`, sender name `Tradio`, then the provider's host, port, user and password. These are secrets: enter them only in the dashboard.
-4. To receive mail at the domain (for example `support@tradio.gr`), use Cloudflare Email Routing to forward it to an existing mailbox.
+- Account emails go through Resend SMTP (`smtp.resend.com:465`, user `resend`, EU region) as `Tradio <no-reply@tradio.gr>`. Resend's DNS records sit on `send`, `rsend` and `resend._domainkey`. The API key is pushed to Auth as `env(...)` from a file outside the repository; it never goes into Git or chat.
+- Templates (`supabase/templates/code.html`, confirmation and recovery) are pushed with `config push`.
+- The `info@tradio.gr` mailbox is hosted at Papaki (root MX and SPF).
+- Still to do: a DMARC record, starting with monitoring only (`_dmarc.tradio.gr TXT "v=DMARC1; p=none; rua=mailto:<mailbox>"`), later BIMI.
 
 ## 5. Checks after go-live
 
