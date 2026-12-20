@@ -575,3 +575,24 @@ test("automatic completion, reports, blocks, limits and deletion guard", async (
     /Too many pending trades/,
   );
 });
+
+test("a spare given away offline after proposal cannot be reserved after stock correction", async (t) => {
+  const { idOf, propose, as, stock, accept, totals, search } = await setup(t);
+  const offer = await propose(
+    ana,
+    await idOf(ana, "Bea"),
+    [{ code: "001", units: 1 }],
+    [{ code: "1", units: 1 }],
+  );
+  await as(ana);
+  await stock(ana, 1, { "001": 1 });
+  const before = await totals();
+  await assert.rejects(accept(bea, offer), /No longer available/);
+  assert.deepEqual(await totals(), before);
+  assert.equal(
+    (await search(bea)).results
+      .find((r) => r.alias === "Ana")
+      ?.receive.includes("001"),
+    false,
+  );
+});
