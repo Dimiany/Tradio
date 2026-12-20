@@ -2363,7 +2363,7 @@ export function Welcome({
       >
         <View style={{ width: "100%", maxWidth: 560, alignSelf: "center" }}>
           {phoneTop(false)}
-          <View style={{ paddingHorizontal: 10, marginBottom: 6 }}>
+          <View style={{ paddingHorizontal: 10, marginBottom: 20 }}>
             <BackButton lang={lang} action={back} />
           </View>
           <View style={{ paddingHorizontal: 12 }}>
