@@ -505,6 +505,14 @@ test("public contact preserves a rate-limited message and sends only the three f
     .first()
     .click();
   await expect(page).toHaveURL(/#contact$/);
+  await expect(page.getByText(/We’ll reply as soon as we can/)).toBeVisible();
+  await expect(page.getByPlaceholder("e.g. name@example.com")).toBeVisible();
+  await expect(
+    page.getByPlaceholder("e.g. A question about my album"),
+  ).toBeVisible();
+  await expect(page.getByPlaceholder("Write your message here…")).toBeVisible();
+  await expect(page.getByText("0/1500", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^0\/(254|120)$/)).toHaveCount(0);
   const email = page.getByLabel("Email", { exact: true });
   const body = page.getByLabel("Message", { exact: true });
   const send = page.getByRole("button", { name: "Send message" });
@@ -516,23 +524,31 @@ test("public contact preserves a rate-limited message and sends only the three f
     "rgb(255, 255, 255)",
   );
   await page.keyboard.type("Catalogue");
-  await body.fill("a".repeat(2001));
+  await body.fill("α".repeat(1501));
   await send.click();
   await expect(page.getByText(/Please shorten/)).toBeVisible();
   expect(calls).toHaveLength(0);
-  await body.fill("Demo question");
+  const question = "α".repeat(1499) + "🙂";
+  await body.fill(question);
+  await expect(page.getByText("1500/1500")).toBeVisible();
   await send.click();
   await expect(page.getByText(/try again in an hour/)).toBeVisible();
-  await expect(body).toHaveValue("Demo question");
+  await expect(body).toHaveValue(question);
   await send.click();
   await expect(page.getByText("Message sent. Thank you!")).toBeVisible();
   await expect(body).toHaveValue("");
   const payload = {
     p_email: "demo@example.org",
     p_subject: "Catalogue",
-    p_body: "Demo question",
+    p_body: question,
   };
   expect(calls).toEqual([payload, payload]);
   await page.goto("/#contact");
+  await expect(page.getByText(/Θα απαντήσουμε το συντομότερο/)).toBeVisible();
+  await expect(page.getByPlaceholder("π.χ. onoma@example.com")).toBeVisible();
+  await expect(
+    page.getByPlaceholder("π.χ. Ερώτηση για το άλμπουμ μου"),
+  ).toBeVisible();
+  await expect(page.getByPlaceholder("Γράψε μας το μήνυμά σου…")).toBeVisible();
   await expect(page.getByLabel("Μήνυμα", { exact: true })).toBeVisible();
 });
