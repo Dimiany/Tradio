@@ -76,6 +76,7 @@ function parseRow(value: unknown) {
     status,
     subject,
     body,
+    attached: attachment_path !== null,
     createdAt: created_at,
   } as const;
   if (kind === "album") {

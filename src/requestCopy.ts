@@ -1,4 +1,9 @@
 const en = {
+  addFile: "Add attachment",
+  removeFile: "Remove attachment",
+  formats: "JPG, PNG or PDF up to 5 MiB. Hide personal information first.",
+  invalidFile: "Choose a valid JPG, PNG or PDF up to 5 MiB.",
+  attached: "Attachment included",
   contact: "Contact",
   contactIntro: "We’d love to hear from you! We’ll reply as soon as we can.",
   emailHint: "e.g. name@example.com",
@@ -36,6 +41,11 @@ const en = {
   loadFailed: "We couldn’t load your requests.",
 };
 const el: typeof en = {
+  addFile: "Προσθήκη συνημμένου",
+  removeFile: "Αφαίρεση συνημμένου",
+  formats: "JPG, PNG ή PDF έως 5 MiB. Κρύψε πρώτα τα προσωπικά στοιχεία.",
+  invalidFile: "Διάλεξε έγκυρο JPG, PNG ή PDF έως 5 MiB.",
+  attached: "Με συνημμένο",
   contact: "Επικοινωνία",
   contactIntro:
     "Θα χαρούμε να έρθετε σε επικοινωνία μαζί μας! Θα απαντήσουμε το συντομότερο.",

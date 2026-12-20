@@ -191,7 +191,9 @@ export function LegalLinks({
   lang,
   open,
   contact,
+  support,
 }: {
+  support?: () => void;
   contact?: () => void;
   lang: Language;
   open: (doc: LegalDoc) => void;
@@ -202,6 +204,9 @@ export function LegalLinks({
       <Button link label={t.terms.title} action={() => open("terms")} />
       <Button link label={t.privacy.title} action={() => open("privacy")} />
       <CookieOptions lang={lang} />
+      {support && (
+        <Button link label={requestCopy[lang].support} action={support} />
+      )}
       {contact && (
         <Button link label={requestCopy[lang].contact} action={contact} />
       )}

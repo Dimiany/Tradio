@@ -915,6 +915,7 @@ function Dashboard({ owner }: { owner?: string }) {
             lang={lang}
             open={read}
             contact={!owner ? () => navigate("contact") : undefined}
+            support={owner ? () => navigate("support") : undefined}
           />
           <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
           {!owner && (
