@@ -108,6 +108,7 @@ Routes (`Navigation.tsx`): tabs `home`, `albums`, `search`, `trades`, `chat`; pa
 
 These break the rules in AGENTS.md today. Fix one when you touch the code around it. Do not copy the pattern.
 
+- **Three early RPCs take no `p_owner`:** `collector_profile`, `save_collector_profile` and `inventory_snapshot` (invoker, scoped by RLS; the snapshot returns `owner`, which the client compares). New RPCs always take `p_owner`.
 - **Screens call Supabase Auth directly** instead of going through an RPC module: `AccountPanel.tsx` (sign-out, password change), `App.tsx` (sign-out).
 - **`useInventory.ts` calls RPCs inline.** It has no `inventory.ts` module.
 - **Screens read storage directly:** `AccountPanel.tsx` (`readLibrary`).

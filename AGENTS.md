@@ -29,7 +29,7 @@ Each fact has one home. Link to it instead of copying it.
 
 ## Architecture rules
 
-1. **Postgres is the authority.** Business tables live in schema `private` with row-level security. Clients reach data only through `public` RPCs. The only `public` tables are the Realtime hint tables (`inventory_versions`, `chat_versions`); they carry counters, never content. Every RPC takes `p_owner` and rejects a caller whose session is not that user (`42501`), which guards against a session switching under a running client. Stock, reservations, limits, blocks and visibility are enforced in SQL; a client check only gives a better message.
+1. **Postgres is the authority.** Business tables live in schema `private` with row-level security. Clients reach data only through `public` RPCs. The only `public` tables are the Realtime hint tables (`inventory_versions`, `chat_versions`); they carry counters, never content. Every signed-in RPC takes `p_owner` and rejects a caller whose session is not that user (`42501`), which guards against a session switching under a running client. The only RPCs without a session are the two `anon` ones (see Database rules). Stock, reservations, limits, blocks and visibility are enforced in SQL; a client check only gives a better message.
 2. **Dependencies point one way:** pure rules → response parsers → RPC and storage modules → hooks → screens. Copy (string) modules are leaves anything may import.
    - Pure modules (`domain.ts`, `preview.ts`, `*Parse.ts` and the like) import no React, no Supabase, no storage, so they are unit-testable under Node.
    - Only RPC modules (`chat.ts`, `trades.ts`, `matching.ts`, …) call `accounts.rpc` or `accounts.auth`. Screens call those modules.
