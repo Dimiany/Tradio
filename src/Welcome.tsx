@@ -1741,10 +1741,13 @@ function Spares({
                             ? extraRarity.rare.border
                             : paper.dash,
                       borderTopWidth: extraVariant(current, row.code) ? 5 : 1,
-                      borderTopColor:
-                        extraVariant(current, row.code)?.rarity === "superRare"
-                          ? extraRarity.superRare.head
-                          : extraRarity.rare.head,
+                      ...(extraVariant(current, row.code) && {
+                        borderTopColor:
+                          extraVariant(current, row.code)?.rarity ===
+                          "superRare"
+                            ? extraRarity.superRare.head
+                            : extraRarity.rare.head,
+                      }),
                       backgroundColor:
                         extraVariant(current, row.code)?.rarity === "superRare"
                           ? extraRarity.superRare.body

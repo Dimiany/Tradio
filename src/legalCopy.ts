@@ -68,8 +68,8 @@ export const legalCopy: Record<
         {
           title: "Λογαριασμός και συλλογή",
           body: [
-            "Για να παρέχουμε τις υπηρεσίες που συμφωνήσαμε μαζί σου, κρατάμε το email σου, τις ημερομηνίες εγγραφής και επιβεβαίωσης, το όνομα χρήστη, την εικόνα προφίλ, τη γλώσσα και την έκδοση των όρων που αποδέχτηκες. Η Supabase αποθηκεύει τον κωδικό σε μορφή κατακερματισμού.",
-            "Με τη σύνδεση μέσω Google, η Google ενημερώνεται για τη σύνδεση και στέλνει στη Supabase το email, το αναγνωριστικό λογαριασμού, το όνομα και σύνδεσμο προς τη φωτογραφία σου. Χρησιμοποιούμε τα δύο πρώτα για τη σύνδεση. Το όνομα και η φωτογραφία Google δεν εμφανίζονται στο προφίλ σου στο Tradio. Η πρόσβαση ανακαλείται από τον λογαριασμό Google.",
+            "Για να παρέχουμε τις υπηρεσίες που συμφωνήσαμε μαζί σου, κρατάμε το email σου, τις ημερομηνίες εγγραφής και επιβεβαίωσης, το όνομα χρήστη, την εικόνα προφίλ, τη γλώσσα και την έκδοση των όρων που αποδέχτηκες. Ο πάροχος της υπηρεσίας σύνδεσης και της βάσης δεδομένων αποθηκεύει τον κωδικό σε μορφή κατακερματισμού.",
+            "Με τη σύνδεση μέσω Google, η Google ενημερώνεται για τη σύνδεση και στέλνει στον πάροχο της υπηρεσίας σύνδεσης το email, το αναγνωριστικό λογαριασμού, το όνομα και σύνδεσμο προς τη φωτογραφία σου. Χρησιμοποιούμε τα δύο πρώτα για τη σύνδεση. Το όνομα και η φωτογραφία Google δεν εμφανίζονται στο προφίλ σου στο Tradio. Η πρόσβαση ανακαλείται από τον λογαριασμό Google.",
             "Για τον συγχρονισμό της συλλογής και τις ανταλλαγές κρατάμε ποσότητες και προτιμήσεις ανά άλμπουμ, προτάσεις, δεσμεύσεις, επιβεβαιώσεις, ακυρώσεις και αξιολογήσεις. Για την επικοινωνία κρατάμε αιτήματα φιλίας, συνομιλίες, αποκλεισμούς και ειδοποιήσεις με την ένδειξη ανάγνωσης.",
           ],
         },
@@ -169,8 +169,8 @@ export const legalCopy: Record<
         {
           title: "Account and collection",
           body: [
-            "To provide the service under our agreement with you, we keep your email, registration and verification dates, username, avatar, language and accepted terms version. Supabase stores a hash of your password.",
-            "When you sign in with Google, Google learns that you signed in and sends Supabase your email, account ID, name and profile picture link. We use the first two to sign you in. Your Google name and picture stay off your Tradio profile. You can revoke access in your Google account.",
+            "To provide the service under our agreement with you, we keep your email, registration and verification dates, username, avatar, language and accepted terms version. Our sign-in and database provider stores a hash of your password.",
+            "When you sign in with Google, Google learns that you signed in and sends our sign-in provider your email, account ID, name and profile picture link. We use the first two to sign you in. Your Google name and picture stay off your Tradio profile. You can revoke access in your Google account.",
             "To sync your collection and manage swaps, we keep quantities and preferences per album, offers, reservations, confirmations, cancellations and ratings. Communication features use friend requests, conversations, blocks and notifications, including read status.",
           ],
         },
