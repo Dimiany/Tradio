@@ -24,7 +24,7 @@ Each fact has one home. Link to it instead of copying it.
 ## Who decides what
 
 - **The owner** approves every merge, deploy, migration on hosted Supabase, Auth setting, Cloudflare setting, GitHub secret and visual design. Merging `main` deploys to production at once.
-- **Codex** owns visual design (artwork, layout, colours, styles). **Claude** owns technical work (database, RPCs, Auth, screen behaviour, tests, performance, hosting). A screen that needs new behaviour ships in two pull requests: behaviour first with the existing styles, then the approved design. See [the decision](docs/decisions/2026-12-19-design-by-codex.md).
+- **Codex** owns visual design (artwork, layout, colours, styles) and also takes technical tasks the owner assigns to it. **Claude** owns the rest of the technical work (database, RPCs, Auth, screen behaviour, tests, performance, hosting). Every task names one agent; the other agent reviews its pull request before the owner merges, and every rule in this file applies to both. A screen that needs new behaviour and a new design ships in two pull requests: behaviour first with the existing styles, then the approved design. See [the decision](docs/decisions/2026-12-20-codex-technical-work.md).
 - Each agent works on its own branches. Never commit to, rebase or push another agent's branch.
 
 ## Architecture rules

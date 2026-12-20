@@ -1,6 +1,6 @@
 # Visual design by Codex, technical work by Claude
 
-19 December 2026 · Owner decision
+19 December 2026 · Owner decision. Amended on 20 December 2026: [Codex may also take technical work](2026-12-20-codex-technical-work.md).
 
 From now on Codex makes the graphics and the visual design of Tradio (Figma or Stitch designs, Recraft assets, styles in code). Claude takes the technical work: database and RPCs, Auth, matching, trades, chat, behaviour of screens, tests, performance, monitoring and hosting. The owner approves designs, merges, deploys and every change to hosted Supabase, Cloudflare or GitHub secrets.
 

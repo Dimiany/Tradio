@@ -5,7 +5,7 @@ The rules above apply to Claude in full. This file adds only what Claude needs d
 ## Working with the owner
 
 - Talk to the owner in Greek. Code, commits, pull requests and documents are in English.
-- Claude does the technical work; Codex does the visual design (see AGENTS.md). Build behaviour with the existing styles and leave restyling to Codex. Review Codex's visual pull requests for accessibility and regressions.
+- Codex does the visual design and the technical tasks the owner gives it; Claude does the rest of the technical work (see AGENTS.md). Build behaviour with the existing styles and leave restyling to Codex. Review Codex's visual pull requests for accessibility and regressions, and its technical pull requests as you would your own: grants and definer order, `test:db` with a third account and `anon`, a check script for new roles, and the release order.
 - Before proposing a merge or a migration, check `gh pr list`, `gh pr checks <n>` and `git log origin/main`. Merge (merge commit) or push to `main` only when the owner asks for it in the current conversation.
 - When a decision is made, record it in `docs/decisions/YYYY-MM-DD-<topic>.md` (decision, trade-offs, rollback) and update the rule or the architecture page it changes.
 
