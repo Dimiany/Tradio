@@ -31,7 +31,7 @@ create index push_by_device on private.push_deliveries(subscription_id);
 alter table private.push_subscriptions enable row level security;
 alter table private.push_deliveries enable row level security;
 revoke all on private.push_subscriptions,private.push_deliveries from public,anon,authenticated,service_role;
-grant select(id,user_id,endpoint,p256dh,auth,language,created_at),insert(user_id,endpoint,p256dh,auth,language),
+grant select(id,user_id,endpoint,p256dh,auth,language,created_at,last_ok_at),insert(user_id,endpoint,p256dh,auth,language),
   update(p256dh,auth,language,last_ok_at),delete on private.push_subscriptions to push_agent;
 grant select(notification_id,subscription_id,status,attempts,claimed_at),insert(notification_id,subscription_id),
   update(status,attempts,claimed_at) on private.push_deliveries to push_agent;
@@ -77,10 +77,11 @@ begin
   update private.push_subscriptions set p256dh=p_p256dh,auth=p_auth,language=p_lang
     where endpoint=p_endpoint and user_id=p_owner;
   if found then return; end if;
-  if (select count(*) from private.push_subscriptions where user_id=p_owner)>=5 then
-    raise exception 'Device limit' using errcode='PT429';
-  end if;
   delete from private.push_subscriptions where endpoint=p_endpoint;
+  -- Keep at most five devices: a new one replaces the least recently confirmed.
+  delete from private.push_subscriptions where id in (
+    select id from private.push_subscriptions where user_id=p_owner
+    order by coalesce(last_ok_at,created_at) desc,id offset 4);
   insert into private.push_subscriptions(user_id,endpoint,p256dh,auth,language)
     values(p_owner,p_endpoint,p_p256dh,p_auth,p_lang);
 end $$;

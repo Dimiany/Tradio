@@ -29,11 +29,11 @@ export async function subscribed(owner: string) {
   const marker = await (await caches.open(cacheName)).match("/push-owner");
   return (await marker?.text()) === owner && !!(await current());
 }
-async function rpc(name: string, args: Record<string, string>) {
+async function rpc(name: string, args: Record<string, string>, timeout = 8000) {
   if (!accounts) throw Error();
   const { data, error } = await accounts
     .rpc(name, args)
-    .abortSignal(AbortSignal.timeout(8000));
+    .abortSignal(AbortSignal.timeout(timeout));
   if (error) throw error;
   parsePushResult(data);
 }
@@ -68,23 +68,25 @@ export async function enablePush(owner: string, lang: Language) {
     throw error;
   }
 }
-export async function disablePush(owner: string) {
+export async function disablePush(owner: string, timeout = 8000) {
   if (!enabled()) return;
   await caches.delete(cacheName).catch(() => false);
   const sub = await current();
   if (!sub) return;
   const outcomes = await Promise.allSettled([
     sub.unsubscribe(),
-    rpc("delete_push_subscription", {
-      p_owner: owner,
-      p_endpoint: sub.endpoint,
-    }),
+    rpc(
+      "delete_push_subscription",
+      { p_owner: owner, p_endpoint: sub.endpoint },
+      timeout,
+    ),
   ]);
   if (outcomes.some((result) => result.status === "rejected")) throw Error();
 }
 // A network failure must never trap someone in a shared device session.
 export async function leaveAccount(owner: string, erase = false) {
-  await disablePush(owner).catch(() => undefined);
+  // Bounded: offline, the provider retires the endpoint once the browser unsubscribed.
+  await disablePush(owner, 3000).catch(() => undefined);
   if (erase) return deleteAccount(owner);
   const result = await accounts?.auth.signOut({ scope: "local" });
   if (result?.error) throw result.error;

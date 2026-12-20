@@ -1,7 +1,10 @@
 -- All flags should be true. Never selects endpoints, job bodies or keys.
 select not rolcanlogin and not rolinherit and not rolbypassrls and not rolsuper
  and not has_schema_privilege(oid,'public','create')
- and not has_schema_privilege(oid,'private','create') as isolated
+ and not has_schema_privilege(oid,'private','create')
+ and not pg_has_role(oid,'authenticated','member')
+ and not pg_has_role(oid,'anon','member')
+ and not pg_has_role(oid,'service_role','member') as isolated
 from pg_roles where rolname='push_agent';
 
 select p.oid::regprocedure, p.proowner='push_agent'::regrole and p.prosecdef
@@ -17,7 +20,13 @@ from pg_proc p where p.oid in (
 select relname,relrowsecurity and not has_any_column_privilege('authenticated',oid,'select,insert,update')
  and not has_any_column_privilege('anon',oid,'select,insert,update')
  and not has_table_privilege('authenticated',oid,'delete')
- and not has_table_privilege('anon',oid,'delete') as isolated
+ and not has_table_privilege('anon',oid,'delete')
+ and not has_any_column_privilege('service_role',oid,'select,insert,update')
+ and not has_table_privilege('service_role',oid,'delete')
+ and has_any_column_privilege('push_agent',oid,'insert') as isolated
 from pg_class where oid in ('private.push_subscriptions'::regclass,'private.push_deliveries'::regclass);
 -- Hosted schedule
 select exists(select from cron.job where jobname='push-deliveries' and active and schedule='* * * * *') as scheduled;
+-- The migration revokes its own membership last. A superuser is a member of
+-- every role, so this flag is meaningful only on hosted Postgres.
+select not pg_has_role(current_user,'push_agent','member') as membership_revoked;

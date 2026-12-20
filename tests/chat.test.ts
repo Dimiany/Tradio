@@ -742,7 +742,23 @@ test("push device isolation, transfers, limits and erasure", async (t) => {
   await as(bea);
   await query("select delete_push_subscription($1,$2)", [bea, endpoint]);
   for (let i = 0; i < 5; i++) await save(bea, endpoint + i);
-  await assert.rejects(save(bea), { code: "PT429" });
+  await admin();
+  await run(
+    "update private.push_subscriptions set created_at=now()-interval '1 day' where endpoint='" +
+      endpoint +
+      "0'",
+  );
+  await as(bea);
+  await save(bea);
+  await admin();
+  assert.deepEqual(
+    await query(
+      "select jsonb_build_object('count',count(*)::int,'oldest',count(*) filter (where endpoint=$1)::int) as data from private.push_subscriptions",
+      [endpoint + "0"],
+    ),
+    { count: 5, oldest: 0 },
+  );
+  await as(bea);
   await query("select delete_account($1)", [bea]);
   await admin();
   assert.equal(

@@ -7,6 +7,17 @@ function env(name: string) {
   if (!value) throw Error("Missing configuration");
   return value;
 }
+// Compares digests so the time taken does not depend on where the inputs differ.
+async function sameSecret(given: string | null, expected: string) {
+  const digest = async (value: string) =>
+    new Uint8Array(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)),
+    );
+  const [a, b] = await Promise.all([digest(given ?? ""), digest(expected)]);
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i]! ^ b[i]!;
+  return given !== null && diff === 0;
+}
 async function rpc(name: string, args: unknown): Promise<unknown> {
   const key = env("SUPABASE_SERVICE_ROLE_KEY");
   const response = await fetch(env("SUPABASE_URL") + "/rest/v1/rpc/" + name, {
@@ -55,7 +66,10 @@ Deno.serve(async (request: Request) => {
   try {
     if (
       request.method !== "POST" ||
-      request.headers.get("authorization") !== "Bearer " + env("PUSH_SECRET")
+      !(await sameSecret(
+        request.headers.get("authorization"),
+        "Bearer " + env("PUSH_SECRET"),
+      ))
     )
       return new Response(null, { status: 401 });
     const pub = env("VAPID_PUBLIC_KEY"),
