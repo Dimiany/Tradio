@@ -1,5 +1,9 @@
 const en = {
   contact: "Contact",
+  contactIntro: "We’d love to hear from you! We’ll reply as soon as we can.",
+  emailHint: "e.g. name@example.com",
+  subjectHint: "e.g. A question about my album",
+  messageHint: "Write your message here…",
   support: "Help & support",
   incident: "Report a problem",
   album: "Can’t find your album?",
@@ -33,6 +37,11 @@ const en = {
 };
 const el: typeof en = {
   contact: "Επικοινωνία",
+  contactIntro:
+    "Θα χαρούμε να έρθετε σε επικοινωνία μαζί μας! Θα απαντήσουμε το συντομότερο.",
+  emailHint: "π.χ. onoma@example.com",
+  subjectHint: "π.χ. Ερώτηση για το άλμπουμ μου",
+  messageHint: "Γράψε μας το μήνυμά σου…",
   support: "Βοήθεια και υποστήριξη",
   incident: "Αναφορά προβλήματος",
   album: "Δεν βρίσκεις το άλμπουμ σου;",

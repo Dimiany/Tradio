@@ -1,7 +1,7 @@
 export const limits = {
   email: 254,
   subject: 120,
-  contact: 2000,
+  contact: 1500,
   body: 4000,
   album: 150,
   stickers: 100000,

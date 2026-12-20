@@ -51,6 +51,12 @@ function RequestForm(props: FormProps) {
   const { lang, kind } = props;
   const t = requestCopy[lang];
   const album = kind === "album";
+  const contact = kind === "contact";
+  const hints: Partial<Record<Field, string>> = {
+    email: t.emailHint,
+    subject: t.subjectHint,
+    body: t.messageHint,
+  };
   const [email, setEmail] = useState("");
   const [title, setTitle] = useState(props.albumName ?? "");
   const [count, setCount] = useState("");
@@ -119,7 +125,7 @@ function RequestForm(props: FormProps) {
       <View style={s.input}>
         <View style={s.between}>
           <Text style={s.strong}>{t[key]}</Text>
-          {max && (
+          {max && (!contact || key === "body") && (
             <Text style={length > max ? s.error : s.muted}>
               {length}/{max}
             </Text>
@@ -127,6 +133,8 @@ function RequestForm(props: FormProps) {
         </View>
         <TextInput
           accessibilityLabel={t[key]}
+          placeholder={contact ? hints[key] : undefined}
+          placeholderTextColor={theme.muted}
           editable={!busy}
           value={value}
           onChangeText={(v) => {
@@ -159,7 +167,8 @@ function RequestForm(props: FormProps) {
       <Text accessibilityRole="header" style={s.section}>
         {t[kind]}
       </Text>
-      {kind === "contact" && field("email", email, setEmail, limits.email)}
+      {contact && <Text style={s.text}>{t.contactIntro}</Text>}
+      {contact && field("email", email, setEmail, limits.email)}
       {field(album ? "name" : "subject", title, setTitle, titleLimit)}
       {album && field("count", count, setCount)}
       {field(album ? "notes" : "body", body, setBody, bodyLimit)}
