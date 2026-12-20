@@ -1,3 +1,11 @@
+import { pushCopy } from "./pushCopy";
+import {
+  pushSupport,
+  subscribed,
+  enablePush,
+  disablePush,
+  leaveAccount,
+} from "./push";
 import { AlbumPicker } from "./Overview";
 import { defaultAlbum } from "./catalogue";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -16,9 +24,11 @@ import { styles as s, blue, theme, motion } from "./styles";
 import { copy, type Language } from "./copy";
 import { accountCopy } from "./accountCopy";
 import {
-  accounts,
+  hasAccounts,
+  resendAccess,
+  submitAccess,
+  authPassword,
   acceptTerms,
-  deleteAccount,
   emailLinks,
   errorCode,
   googleClientId,
@@ -28,7 +38,6 @@ import {
   remoteProfile,
   signInWithGoogle,
   signInWithGoogleToken,
-  termsVersion,
   saveAvatar,
   type Area,
   type CloudProfile,
@@ -217,8 +226,8 @@ export function Access({
   const [reveal, setReveal] = useState(false);
   const [googleFailed, setGoogleFailed] = useState(oauthFailed);
   const embeddedGoogle = useEmbeddedGoogle();
-  const auth = accounts?.auth;
-  if (!auth)
+
+  if (!hasAccounts)
     return <Text style={s.muted}>{misconfigured ? t.invalid : t.offline}</Text>;
   const mail = email.trim();
   const verify = mode === "verify" || mode === "recovery";
@@ -247,19 +256,12 @@ export function Access({
       ? window.location.origin + window.location.pathname
       : undefined;
   async function resend() {
-    if (!auth || busy) return;
+    if (!hasAccounts || busy) return;
     setBusy(true);
     setCode("");
     fail(false);
     try {
-      const { error } =
-        mode === "verify"
-          ? await auth.resend({
-              type: "signup",
-              email: mail,
-              options: { emailRedirectTo: returnTo },
-            })
-          : await auth.resetPasswordForEmail(mail, { redirectTo: returnTo });
+      const { error } = await resendAccess(mode, mail, returnTo);
       if (error) fail(true);
     } catch {
       fail(true);
@@ -268,32 +270,18 @@ export function Access({
     }
   }
   async function submit() {
-    if (!auth || disabled) return;
+    if (!hasAccounts || disabled) return;
     setBusy(true);
     fail(false);
     try {
-      const result =
-        mode === "login"
-          ? await auth.signInWithPassword({ email: mail, password })
-          : mode === "signup"
-            ? await auth.signUp({
-                email: mail,
-                password,
-                // Recorded by the server as acceptance of this terms version.
-                options: {
-                  data: { language: lang, terms: termsVersion },
-                  emailRedirectTo: returnTo,
-                },
-              })
-            : mode === "send"
-              ? await auth.resetPasswordForEmail(mail, {
-                  redirectTo: returnTo,
-                })
-              : await auth.verifyOtp({
-                  email: mail,
-                  token: code,
-                  type: mode === "verify" ? "signup" : "recovery",
-                });
+      const result = await submitAccess(
+        mode,
+        mail,
+        password,
+        code,
+        lang,
+        returnTo,
+      );
       if (result.error) throw result.error;
       if (mode === "signup") switchTo("verify");
       if (mode === "send") switchTo("recovery");
@@ -1105,7 +1093,7 @@ export function Onboarding({
               link
               label={t.signOut}
               disabled={busy}
-              action={() => void accounts?.auth.signOut({ scope: "local" })}
+              action={() => void leaveAccount(owner).catch(() => undefined)}
             />
           </View>
         )}
@@ -1352,6 +1340,7 @@ export function SettingsPanel({
       </Section>
       {owner && (
         <>
+          <PushSettings owner={owner} lang={lang} />
           <Section title={t.security}>
             <Field
               label={t.newPassword}
@@ -1394,7 +1383,7 @@ export function SettingsPanel({
                 }
                 action={() =>
                   pass.run(async () => {
-                    const { error } = await accounts!.auth.updateUser({
+                    const { error } = await authPassword({
                       password,
                     });
                     if (error) throw error;
@@ -1416,10 +1405,7 @@ export function SettingsPanel({
                 disabled={out.busy}
                 action={() =>
                   out.run(async () => {
-                    const result = await accounts!.auth.signOut({
-                      scope: "local",
-                    });
-                    if (result.error) throw result.error;
+                    await leaveAccount(owner);
                   })
                 }
               />
@@ -1447,12 +1433,51 @@ export function SettingsPanel({
                   del.busy || word.trim().toLocaleUpperCase() !== t.deleteWord
                 }
                 colors={{ bg: theme.dangerStrong, fg: "white" }}
-                action={() => del.run(() => deleteAccount(owner))}
+                action={() => del.run(() => leaveAccount(owner, true))}
               />
             </View>
           </Section>
         </>
       )}
     </>
+  );
+}
+
+function PushSettings({ owner, lang }: { owner: string; lang: Language }) {
+  const t = pushCopy[lang],
+    support = pushSupport();
+  const [active, setActive] = useState<boolean>();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (support === "available")
+      void subscribed(owner).then(setActive, () => setActive(false));
+  }, [owner, support]);
+  if (support === "none") return null;
+  return (
+    <Section title={t.title}>
+      <Text style={s.muted}>{support === "ios" ? t.ios : t.hint}</Text>
+      {support === "available" && (
+        <Button
+          label={active ? t.off : t.on}
+          disabled={busy || active === undefined}
+          action={() => {
+            setBusy(true);
+            setFailed(false);
+            void (active ? disablePush(owner) : enablePush(owner, lang))
+              .then(
+                () => setActive(!active),
+                () => setFailed(true),
+              )
+              .finally(() => setBusy(false));
+          }}
+        />
+      )}
+      {failed && (
+        <Text accessibilityLiveRegion="polite" style={s.error}>
+          {t.failed}
+        </Text>
+      )}
+    </Section>
   );
 }

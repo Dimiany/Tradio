@@ -10,6 +10,7 @@ on:
       - "supabase/**"
       - "catalogue/**"
       - "scripts/**"
+      - "src/push.ts"
       - "src/accounts.ts"
       - "src/AccountPanel.tsx"
       - "src/App.tsx"
@@ -97,6 +98,8 @@ jobs:
           docker restart supabase_auth_sticker-exchange
           curl --retry 10 --retry-delay 2 --retry-all-errors -fsS -H "apikey: $key" http://127.0.0.1:54321/auth/v1/health >/dev/null
       - run: node tests/supabase-local.mjs
+      - name: Supply a synthetic public key for the mocked PushManager
+        run: echo "EXPO_PUBLIC_VAPID_PUBLIC_KEY=mock" >> "$GITHUB_ENV"
       - run: npm run build:web
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e -- tests/account.spec.ts

@@ -31,7 +31,13 @@ export type Route = { tab: Tab; param?: string };
 const parse = (): Route => {
   if (Platform.OS !== "web" || typeof window === "undefined")
     return { tab: "home" };
-  const [name, param] = window.location.hash.slice(1).split("/");
+  const [name, param] = window.location.hash.replace(/^#\/?/, "").split("/");
+  if (
+    name === "trades" &&
+    param &&
+    /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(param)
+  )
+    return { tab: "trades", param: "detail:" + param };
   if (name === "scan")
     window.history.replaceState(
       window.history.state,

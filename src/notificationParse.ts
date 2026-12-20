@@ -96,3 +96,9 @@ export function notificationTarget(n: Notification): {
       : { tab: "chat", param: "requests" };
   return { tab: "trades", param: "detail:" + n.tradeId };
 }
+
+export { parsePushPayload } from "../supabase/functions/push-deliveries/payload";
+
+export function parsePushResult(value: unknown) {
+  if (value !== null && value !== "") throw Error("Invalid push response");
+}

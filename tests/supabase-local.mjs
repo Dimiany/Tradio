@@ -1,5 +1,5 @@
 // This test can only target the disposable CI stack on loopback.
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
@@ -199,3 +199,61 @@ try {
   sql(`delete from private.admin_roles where user_id='${owner}';`);
 }
 assert.equal((await cockpit()).error?.code, "42501");
+
+// Two independent PostgreSQL sessions. Keep the winning transaction open
+// long enough for the other claim to see the same uncommitted candidate.
+assert.match(partner, /^[0-9a-f-]{36}$/);
+const trade = randomUUID();
+const device = "https://fcm.googleapis.com/send/" + randomUUID();
+assert.ifError(
+  (
+    await a.rpc("save_push_subscription", {
+      p_owner: owner,
+      p_endpoint: device,
+      p_p256dh: "B" + "A".repeat(86),
+      p_auth: "A".repeat(22),
+      p_lang: "el",
+    })
+  ).error,
+);
+sql(`insert into private.trades(id,edition,proposer,recipient,expires_at) values ('${trade}','fifa-world-cup-2026','${partner}','${owner}',now()+interval '1 day');
+ insert into private.notifications(user_id,event,trade_id) values ('${owner}','proposed','${trade}');`);
+function parallelClaim() {
+  return new Promise((resolve, reject) => {
+    execFile(
+      "docker",
+      [
+        "exec",
+        "supabase_db_sticker-exchange",
+        "psql",
+        "-U",
+        "postgres",
+        "-d",
+        "postgres",
+        "-Atq",
+        "-v",
+        "ON_ERROR_STOP=1",
+        "-c",
+        "begin; set local role service_role; select jsonb_array_length(public.claim_push_deliveries(10)); select pg_sleep(1); commit;",
+      ],
+      (err, out) =>
+        err ? reject(Error("Local claim failed")) : resolve(Number(out.trim())),
+    );
+  });
+}
+try {
+  assert.deepEqual(
+    (await Promise.all([parallelClaim(), parallelClaim()])).sort(),
+    [0, 1],
+  );
+} finally {
+  sql(`delete from private.trades where id='${trade}'`);
+  assert.ifError(
+    (
+      await a.rpc("delete_push_subscription", {
+        p_owner: owner,
+        p_endpoint: device,
+      })
+    ).error,
+  );
+}

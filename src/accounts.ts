@@ -203,3 +203,49 @@ export async function accountEmail() {
 export function errorCode(e: unknown) {
   return (e as { code?: string } | null)?.code ?? "";
 }
+
+export const hasAccounts = !!accounts;
+export function resendAccess(mode: string, mail: string, returnTo?: string) {
+  const auth = accounts!.auth;
+  return mode === "verify"
+    ? auth.resend({
+        type: "signup",
+        email: mail,
+        options: { emailRedirectTo: returnTo },
+      })
+    : auth.resetPasswordForEmail(mail, { redirectTo: returnTo });
+}
+export function submitAccess(
+  mode: string,
+  mail: string,
+  password: string,
+  code: string,
+  lang: Language,
+  returnTo?: string,
+) {
+  const auth = accounts!.auth;
+  return mode === "login"
+    ? auth.signInWithPassword({ email: mail, password })
+    : mode === "signup"
+      ? auth.signUp({
+          email: mail,
+          password,
+          // Recorded by the server as acceptance of this terms version.
+          options: {
+            data: { language: lang, terms: termsVersion },
+            emailRedirectTo: returnTo,
+          },
+        })
+      : mode === "send"
+        ? auth.resetPasswordForEmail(mail, {
+            redirectTo: returnTo,
+          })
+        : auth.verifyOtp({
+            email: mail,
+            token: code,
+            type: mode === "verify" ? "signup" : "recovery",
+          });
+}
+export function authPassword(input: { password: string }) {
+  return accounts!.auth.updateUser(input);
+}
