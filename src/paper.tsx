@@ -195,17 +195,17 @@ export function Stamp({
   check = false,
 }: {
   label: string;
-  tone?: "orange" | "mint" | "light";
+  tone?: "orange" | "mint" | "solid";
   rotate?: number;
   /** A check mark before the label, e.g. for the active album. */
   check?: boolean;
 }) {
-  const color =
-    tone === "orange"
+  const solid = tone === "solid";
+  const color = solid
+    ? paper.bright
+    : tone === "orange"
       ? paper.orange
-      : tone === "light"
-        ? paper.bright
-        : paper.mintInk;
+      : paper.mintInk;
   return (
     <View
       style={{
@@ -214,7 +214,8 @@ export function Stamp({
         alignItems: "center",
         gap: 5,
         borderWidth: 2,
-        borderColor: color,
+        borderColor: solid ? paper.mintInk : color,
+        backgroundColor: solid ? paper.mintInk : undefined,
         borderRadius: 4,
         paddingHorizontal: 8,
         paddingVertical: 3,
@@ -245,12 +246,9 @@ export function SlotStrip({
   percent,
   slots = 20,
   style,
-  light = false,
 }: {
   percent: number;
   slots?: number;
-  /** White slots, for use on the green active-album card. */
-  light?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const filled = Math.round(
@@ -270,19 +268,8 @@ export function SlotStrip({
             borderRadius: 2,
             borderWidth: 1,
             borderStyle: i < filled ? "solid" : "dashed",
-            borderColor: light
-              ? i < filled
-                ? paper.bright
-                : "rgba(255,255,255,0.6)"
-              : i < filled
-                ? "#3e7c5b"
-                : paper.dash,
-            backgroundColor:
-              i < filled
-                ? light
-                  ? paper.bright
-                  : paper.mintBg
-                : "transparent",
+            borderColor: i < filled ? "#3e7c5b" : paper.dash,
+            backgroundColor: i < filled ? paper.mintBg : "transparent",
           }}
         />
       ))}

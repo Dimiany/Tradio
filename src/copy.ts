@@ -152,6 +152,8 @@ export const copy = {
       "The more of us list our spares, the easier it gets for the system to find everyone’s “alter ego”, and we swap stickers and cards as we agree in the chat.",
       "Have fun!",
     ],
+    previousAlbum: "Previous album",
+    nextAlbum: "Next album",
     sparesTitle: "Find stickers and cards",
     sparesSearch: "Search by number, name or team…",
     sparesSearchShort:
@@ -333,6 +335,8 @@ export const copy = {
       "Όσο περισσότεροι καταχωρούμε τα διπλά μας, τόσο πιο εύκολα θα βρίσκει το σύστημα το «alter ego» του καθενός και θα ανταλλάσσουμε αυτοκόλλητα και κάρτες, όπως συμφωνήσουμε στα μηνύματα.",
       "Καλή διασκέδαση!",
     ],
+    previousAlbum: "Προηγούμενο άλμπουμ",
+    nextAlbum: "Επόμενο άλμπουμ",
     sparesTitle: "Βρες αυτοκόλλητα και κάρτες",
     sparesSearch: "Αναζήτηση με αριθμό, όνομα ή ομάδα…",
     sparesSearchShort:

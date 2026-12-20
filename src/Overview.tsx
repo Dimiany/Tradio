@@ -96,6 +96,35 @@ export function Overview({
     },
     albums.length > 1 && width > 0,
   );
+  // Previous/next buttons beside the dots: the swipe is not discoverable
+  // on a desktop, and the dots alone do not say there are more albums.
+  const arrow = (step: 1 | -1) => {
+    const target = neighbor(step);
+    return (
+      <Pressable
+        key={"arrow" + step}
+        accessibilityRole="button"
+        accessibilityLabel={
+          step > 0 ? props.t.nextAlbum : props.t.previousAlbum
+        }
+        disabled={!target}
+        onPress={() => target && jump(target)}
+        style={{
+          minWidth: 44,
+          height: 44,
+          alignItems: "center",
+          justifyContent: "center",
+          opacity: target ? 1 : 0.25,
+        }}
+      >
+        <Icon
+          name={step > 0 ? "right" : "left"}
+          color={theme.brand}
+          size={22}
+        />
+      </Pressable>
+    );
+  };
   return (
     <View
       testID="album-swipe"
@@ -128,6 +157,7 @@ export function Overview({
           testID="album-dots"
           style={[s.row, { justifyContent: "center", gap: 0, marginTop: 4 }]}
         >
+          {arrow(-1)}
           {albums.map((a, i) => {
             const on = i === index;
             return (
@@ -161,6 +191,7 @@ export function Overview({
               </Pressable>
             );
           })}
+          {arrow(1)}
         </View>
       )}
     </View>
@@ -200,17 +231,7 @@ function OverviewCard({
   };
   return (
     <View style={{ gap: 18, flexDirection: compact ? "column" : "row" }}>
-      <View
-        style={[
-          s.hero,
-          {
-            backgroundColor: paper.mintInk,
-            shadowOpacity: 0,
-            elevation: 0,
-          },
-          compact ? {} : { flex: 1 },
-        ]}
-      >
+      <View style={[s.hero, compact ? {} : { flex: 1 }]}>
         <View style={{ padding: small ? 18 : 26, gap: 14 }}>
           <Perforation count={small ? 16 : 30} />
           <View
@@ -223,12 +244,12 @@ function OverviewCard({
             <View style={{ flex: 1, gap: 10, minWidth: 0 }}>
               <Stamp
                 label={t.active.toLocaleUpperCase(lang)}
-                tone="light"
+                tone="solid"
                 check
               />
               <Text
                 style={{
-                  color: paper.bright,
+                  color: paper.ink,
                   fontSize: tiny ? 20 : small ? 23 : 32,
                   lineHeight: tiny ? 25 : small ? 28 : 37,
                   fontWeight: "800",
@@ -239,7 +260,7 @@ function OverviewCard({
               </Text>
               <Text
                 style={{
-                  color: "rgba(255,255,255,0.88)",
+                  color: paper.muted,
                   fontSize: 15,
                   fontWeight: "700",
                 }}
@@ -271,17 +292,15 @@ function OverviewCard({
             }}
           >
             {mode === "full" ? (
-              <SlotStrip percent={percent} slots={small ? 14 : 22} light />
+              <SlotStrip percent={percent} slots={small ? 14 : 22} />
             ) : (
-              <Text
-                style={{ color: "rgba(255,255,255,0.88)", fontWeight: "700" }}
-              >
+              <Text style={{ color: paper.muted, fontWeight: "700" }}>
                 {mode === "duplicates" ? c.duplicates : c.missing}
               </Text>
             )}
             <Text
               style={{
-                color: paper.bright,
+                color: paper.ink,
                 fontWeight: "800",
                 fontSize: 20,
                 minWidth: 52,
@@ -304,17 +323,17 @@ function OverviewCard({
                 minHeight: 46,
                 paddingHorizontal: 18,
                 borderRadius: radius.control,
-                backgroundColor: paper.bright,
+                backgroundColor: paper.ink,
                 opacity: pressed ? 0.8 : 1,
               },
             ]}
           >
             <Text
-              style={{ color: paper.mintInk, fontWeight: "800", fontSize: 15 }}
+              style={{ color: paper.bright, fontWeight: "800", fontSize: 15 }}
             >
               {t.view}
             </Text>
-            <Icon name="arrow" color={paper.mintInk} size={18} />
+            <Icon name="arrow" color={theme.orange} size={18} />
           </Pressable>
           {openSimple && (
             <Button
@@ -322,9 +341,9 @@ function OverviewCard({
               label={c.entry}
               action={() => openSimple()}
               colors={{
-                bg: "rgba(255,255,255,0.14)",
-                fg: paper.bright,
-                border: "rgba(255,255,255,0.7)",
+                bg: paper.bright,
+                fg: paper.ink,
+                border: paper.line,
               }}
             />
           )}
