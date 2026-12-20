@@ -1,6 +1,14 @@
 // Only exported web builds include the registration script.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
+// Cloudflare Web Analytics (cookieless). The token is public by design.
+// Skipped for guest/test builds so automated runs are not counted.
+const beacon =
+  process.env.EXPO_PUBLIC_GUEST_MODE === "1"
+    ? ""
+    : `
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "f5f516b7196c45db99628af271438d71"}'></script>`;
+
 for (const file of ["dist/index.html", "dist/en/index.html"]) {
   if (!existsSync(file) && file.includes("/en/")) continue;
   const html = readFileSync(file, "utf8");
@@ -31,7 +39,7 @@ for (const file of ["dist/index.html", "dist/en/index.html"]) {
 <link rel="preload" href="/fonts/commissioner-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/commissioner-greek.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css">
-<script defer src="/register-worker.js"></script>
+<script defer src="/register-worker.js"></script>${beacon}
 </head>`,
       ),
   );
