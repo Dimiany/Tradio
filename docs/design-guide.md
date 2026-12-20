@@ -1,6 +1,6 @@
 # Design guide for Codex
 
-Since 19 December 2026 Codex owns the visual design of Tradio: graphics, screen design and the visual layer of the code. Claude owns the technical work: data, database, Auth, matching, trades, chat, tests, performance, hosting and the behaviour of screens. The owner approves every design and every merge. See [the decision](decisions/2026-12-19-design-by-codex.md).
+Since 19 December 2026 Codex owns the visual design of Tradio: graphics, screen design and the visual layer of the code. Claude owns the technical work: data, database, Auth, matching, trades, chat, tests, performance, hosting and the behaviour of screens. The owner approves every design and every merge. See [the decision](decisions/2026-12-19-design-by-codex.md). Since 20 December 2026 Codex may also take technical tasks the owner assigns; for those, [AGENTS.md](../AGENTS.md) applies in full ([decision](decisions/2026-12-20-codex-technical-work.md)).
 
 ## What Codex delivers
 
