@@ -55,6 +55,7 @@ import { NotificationBell } from "./NotificationBell";
 import { useNotifications } from "./notifications";
 import { Support } from "./RequestScreens";
 import { Welcome } from "./Welcome";
+import { CookieOptions, CookieProvider } from "./CookieOptions";
 import { ChatInbox, ChatThread, ThreadViewport, useChat } from "./ChatScreens";
 import {
   accounts,
@@ -81,7 +82,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SafeAreaView edges={["top", "left", "right"]} style={s.root}>
-        <Dashboard key={owner ?? "guest"} owner={owner} />
+        <CookieProvider>
+          <Dashboard key={owner ?? "guest"} owner={owner} />
+        </CookieProvider>
       </SafeAreaView>
     </SafeAreaProvider>
   );
@@ -372,19 +375,24 @@ function Dashboard({ owner }: { owner?: string }) {
   const account = tab === "login" || tab === "signup";
   if (!owner && (!guestMode || tab === "contact" || account))
     return ready ? (
-      <Welcome
-        lang={lang}
-        t={t}
-        bar={bar}
-        tab={tab}
-        back={returnToPrevious}
-        go={
-          tab === "contact" || tab === "terms" || tab === "privacy"
-            ? returnToPrevious
-            : navigate
-        }
-        toggle={toggle}
-      />
+      <>
+        <Welcome
+          lang={lang}
+          t={t}
+          bar={bar}
+          tab={tab}
+          back={returnToPrevious}
+          go={
+            tab === "contact" || tab === "terms" || tab === "privacy"
+              ? returnToPrevious
+              : navigate
+          }
+          toggle={toggle}
+        />
+        {tab !== "contact" && tab !== "terms" && tab !== "privacy" && (
+          <CookieOptions initial lang={lang} />
+        )}
+      </>
     ) : (
       <ActivityIndicator style={{ marginTop: 80 }} color={theme.brand} />
     );

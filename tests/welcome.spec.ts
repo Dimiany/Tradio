@@ -161,7 +161,7 @@ for (const width of [320, 360, 390]) {
     });
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/en/");
-    const heading = page.getByRole("heading", { name: "Find a sticker" });
+    const heading = page.getByRole("heading", { name: "Find stickers" });
     await heading.scrollIntoViewIfNeeded();
     await expect(heading).toBeVisible();
     await page.getByRole("tab", { name: /Euroleague 2025/ }).click();

@@ -42,6 +42,7 @@ import { AreaPicker } from "./AreaPicker";
 import { areaName } from "./areas";
 import type { LegalDoc } from "./legalCopy";
 import { renderGoogleButton } from "./googleIdentity";
+import { useEmbeddedGoogle } from "./CookieOptions";
 
 function Check({
   label,
@@ -169,6 +170,7 @@ export function Access({
   const [failed, fail] = useState(false);
   const [reveal, setReveal] = useState(false);
   const [googleFailed, setGoogleFailed] = useState(oauthFailed);
+  const embeddedGoogle = useEmbeddedGoogle();
   const auth = accounts?.auth;
   if (!auth)
     return <Text style={s.muted}>{misconfigured ? t.invalid : t.offline}</Text>;
@@ -308,7 +310,7 @@ export function Access({
       {/* New Google accounts accept the terms in the first-sign-in wizard. */}
       {tabs && googleSignIn && (
         <>
-          {googleClientId ? (
+          {googleClientId && embeddedGoogle ? (
             <GoogleIdentity
               clientId={googleClientId}
               lang={lang}
@@ -605,10 +607,10 @@ function GoogleIdentity({
     if (!parent) return;
     let stop: (() => void) | undefined;
     let live = true;
-    renderGoogleButton(parent, clientId, lang, (token, rawNonce) =>
-      latest.current(token, rawNonce),
-    ).then(
-      (cleanup) => (live ? (stop = cleanup) : cleanup()),
+    renderGoogleButton(parent, clientId, lang, (token, rawNonce) => {
+      if (live) latest.current(token, rawNonce);
+    }).then(
+      (cleanup) => (live ? (stop = cleanup) : cleanup?.()),
       () => live && setBlocked(true),
     );
     return () => {

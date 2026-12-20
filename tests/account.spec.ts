@@ -528,6 +528,37 @@ test("access starts empty and masks the next password after clearing or switchin
   ).toHaveAttribute("placeholder", "Enter your password again");
 });
 
+test("the embedded Google button waits for consent and respects withdrawal", async ({
+  page,
+}) => {
+  test.skip(
+    process.env.COOKIE_TEST !== "1",
+    "Requires Google Identity configured on localhost:8081",
+  );
+  let requests = 0;
+  await page.route("https://accounts.google.com/**", (route) => {
+    requests++;
+    return route.abort();
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true }).first();
+  await page.goto("http://localhost:8081/en/#login");
+  await button("Necessary only").click();
+  await page.reload();
+  await expect(button("Continue with Google")).toBeVisible();
+  await expect(button("Necessary only")).toHaveCount(0);
+  expect(requests).toBe(0);
+  await button("Cookie settings").click();
+  await button("Accept all").click();
+  await expect.poll(() => requests).toBeGreaterThan(0);
+  await button("Cookie settings").click();
+  await button("Necessary only").click();
+  requests = 0;
+  await page.reload();
+  await expect(button("Continue with Google")).toBeVisible();
+  expect(requests).toBe(0);
+});
+
 test("public contact preserves a rate-limited message and sends only the three fields", async ({
   page,
 }) => {

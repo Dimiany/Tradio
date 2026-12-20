@@ -284,6 +284,14 @@ test("opening Search by touch never focuses the field before a tap", async ({
       page.getByRole("heading", { name: "Βρες αυτοκόλλητα" }),
     ).toBeVisible();
     await expect(field).toBeVisible();
+    const albumLabel = page.getByText("Επίλεξε Άλμπουμ:", { exact: true });
+    const albums = page.getByRole("tablist", { name: "Άλμπουμ", exact: true });
+    await expect(albumLabel).toBeVisible();
+    await expect(albums).toBeVisible();
+    const top = (element: typeof field) =>
+      element.evaluate((node) => node.getBoundingClientRect().top);
+    expect(await top(albumLabel)).toBeLessThan(await top(albums));
+    expect(await top(albums)).toBeLessThan(await top(field));
     await page.getByRole("tab", { name: /^Λείπουν/ }).tap();
     await expect(page.getByText(/^\d+ αυτοκόλλητα$/)).toBeVisible();
     await expect(page.locator("html")).not.toHaveAttribute(

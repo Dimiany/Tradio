@@ -1496,7 +1496,7 @@ function Spares({
             },
           ]}
         >
-          {t.sparesIntro}
+          {t.sparesAlbums}:
         </Text>
       </View>
       <View
