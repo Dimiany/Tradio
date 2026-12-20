@@ -1,41 +1,79 @@
-# Engineering guide for GPT 6.3 Astra
+# Engineering rules for Tradio
 
-Read [the implementation plan](IMPLEMENTATION_PLAN.md) for the architecture and [the business plan](BUSINESS_PLAN.md) for the pilot assumptions. Plans describe intended features. Check the code and tests before claiming a feature is shipped. Decisions in [docs/decisions](docs/decisions/) override the plans. [CLAUDE.md](CLAUDE.md) lists the commands, the code layout, the migrations and the environments.
+These rules apply to every agent working in this repository (Claude, Codex, Muse) and to people. They are short on purpose: each one exists because breaking it has cost the project something. If a rule no longer matches the code, fix the rule in the same pull request.
+
+Tradio (tradio.gr) is a Greek and English web app (Expo, React Native for web) for sticker collectors: keep a collection, find collectors with matching spares and needs, propose trades, chat, meet in person. Postgres (Supabase) is the authority for identity, stock and trades.
+
+## Where things are written
+
+Each fact has one home. Link to it instead of copying it.
+
+| Question                                             | Source                                                                                         |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| How the code and the database are organised          | [docs/architecture.md](docs/architecture.md)                                                   |
+| What the product must do and how quality is measured | [SPEC.md](SPEC.md)                                                                             |
+| What is being worked on                              | [BACKLOG.md](BACKLOG.md), and `gh pr list` for the real state                                  |
+| Decisions that override everything else              | [docs/decisions/](docs/decisions/), one dated file per decision                                |
+| Visual design and the design-to-code hand-off        | [docs/design-guide.md](docs/design-guide.md)                                                   |
+| Hosting, domain, admin site, SEO                     | [docs/hosting.md](docs/hosting.md), [docs/admin.md](docs/admin.md), [docs/seo.md](docs/seo.md) |
+| Applying migrations, backups, local Supabase         | [supabase/README.md](supabase/README.md)                                                       |
+| Legal texts and open legal questions                 | [docs/legal-review.md](docs/legal-review.md)                                                   |
+
+[IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) and [BUSINESS_PLAN.md](BUSINESS_PLAN.md) record intentions from December 2026. Code, tests and decisions win over them. Check the code before claiming a feature exists.
+
+## Who decides what
+
+- **The owner** approves every merge, deploy, migration on hosted Supabase, Auth setting, Cloudflare setting, GitHub secret and visual design. Merging `main` deploys to production at once.
+- **Codex** owns visual design (artwork, layout, colours, styles). **Claude** owns technical work (database, RPCs, Auth, screen behaviour, tests, performance, hosting). A screen that needs new behaviour ships in two pull requests: behaviour first with the existing styles, then the approved design. See [the decision](docs/decisions/2026-12-19-design-by-codex.md).
+- Each agent works on its own branches. Never commit to, rebase or push another agent's branch.
+
+## Architecture rules
+
+1. **Postgres is the authority.** Business tables live in schema `private` with row-level security. Clients reach data only through `public` RPCs. The only `public` tables are the Realtime hint tables (`inventory_versions`, `chat_versions`); they carry counters, never content. Every RPC takes `p_owner` and rejects a caller whose session is not that user (`42501`), which guards against a session switching under a running client. Stock, reservations, limits, blocks and visibility are enforced in SQL; a client check only gives a better message.
+2. **Dependencies point one way:** pure rules → response parsers → RPC and storage modules → hooks → screens. Copy (string) modules are leaves anything may import.
+   - Pure modules (`domain.ts`, `preview.ts`, `*Parse.ts` and the like) import no React, no Supabase, no storage, so they are unit-testable under Node.
+   - Only RPC modules (`chat.ts`, `trades.ts`, `matching.ts`, …) call `accounts.rpc` or `accounts.auth`. Screens call those modules.
+   - Every server response is `unknown` until a `parse*` function has validated it. Throw on a malformed payload; do not cast.
+   - The places that break these rules today are listed in [docs/architecture.md](docs/architecture.md#known-deviations). Do not add new ones; fix one when you touch it.
+3. **Writes are safe to repeat and safe under races.** Inventory and shelf writes are compare-and-swap on a revision: a stale write returns `PT409`, the client refetches and shows the conflict, and it never replays an uncertain write by itself. Commands that may be retried carry an idempotency key (`p_request`, `p_client_id`). Rows are locked in a fixed order (profiles by `user_id`, inventory by `(user_id, code collate "C")`).
+4. **Realtime is a hint.** A change bumps a counter; clients refetch through RPCs on that hint, on resume and on a timer. They reconcile from authoritative state and never trust an event payload.
+5. **Strings are translatable.** All user-facing text lives in `*Copy.ts` modules, in English and Greek. Greek is the primary language.
+6. **Few dependencies.** One lockfile (`npm ci`, Node 24). A new runtime dependency needs a note in the pull request on maintenance, licence, security and bundle size. Prefer platform APIs.
+
+## Database rules
+
+- **Migrations are immutable once applied anywhere.** Fix forward with a new file `YYYYMMDDHHMMSS_snake_name.sql`. Every migration is additive, keeps installed clients working and states its rollback in the header.
+- **Grants:** `revoke all … from public, anon, authenticated`, then grant exactly what is needed. `anon` may execute only `album_spares` (counts) and `submit_contact` (contact form); anything new for `anon` needs a decision record.
+- **Security definer functions** set `search_path = ''`, use fully qualified names, read the caller with `private.request_uid()` (not `auth.uid()`), and are owned by a dedicated `nologin noinherit nobypassrls` role with column-level grants. Hosted Postgres silently drops grants made in the wrong order, so follow it exactly: grant the role to `current_user` → grant `create` on the schema → `alter function … owner to` the role → revoke `create` → revoke and grant `execute` → revoke the membership **last**. PGlite runs as superuser and cannot catch a mistake here: add a check in `supabase/checks/` for every new role.
+- **Error codes** are the contract with the client. Reuse them: `42501` session, `22023` invalid input, `PT404` not found, `PT409` stale or conflict, `PT410` expired, `PT422` name not allowed, `PT428` alias or terms missing, `PT429` rate limit.
+- **Catalogue data** is generated. Edit `catalogue/<id>.{json,csv}`, run `npm run catalogue`, write the upsert with `npx tsx scripts/catalogue.ts --sql <name> <album>`. Never edit `src/catalogue.generated.ts`; never drop codes.
+- **Release order:** migration on staging, verify, then production (owner approval for both), and only then merge the client that needs it. Never reset a shared database. Never use an administrative key to make a failing permission test pass.
 
 ## Change workflow
 
-1. Pick one behavior and state the observable acceptance test. For a bug, reproduce it first. Use a short-lived branch and review the diff before committing.
-2. Keep rules in pure TypeScript with strict type checking. Put device features, network access, storage and UI behind separate modules. Use the same domain rules for phone and web. Validate external input at runtime. Keep identity and stock enforcement in Postgres once connected.
-3. Use a single lockfile, reproducible installs and explicit runtime versions. Prefer platform APIs. Justify new dependencies by maintenance, security, license and bundle size. Keep architecture decisions short and record trade-offs.
-4. Run the available lint, type, unit, integration and build checks relevant to the change. Report exact commands and untested platforms. Never report a mocked test as evidence of a working device or hosted service.
+1. **One behaviour per branch**, in its own worktree, from current `origin/main`. State the acceptance test before writing code. Reproduce a bug before fixing it.
+2. **Check the real state first:** `git status`, current branch, `gh pr list`, `git log origin/main`. Other agents work in parallel and BACKLOG.md can lag.
+3. **Test what you changed** (commands in [CLAUDE.md](CLAUDE.md#commands)):
 
-## Rules worth testing
+   | Change                               | Run                                                                               |
+   | ------------------------------------ | --------------------------------------------------------------------------------- |
+   | Copy or one-line text                | typecheck, unit tests, the one spec for that screen                               |
+   | Pure rule or parser                  | typecheck, unit tests with a new case                                             |
+   | Screen behaviour, layout, navigation | typecheck, unit tests, guest web build, full Playwright suite                     |
+   | SQL                                  | `test:db` with a third account and `anon`; a check script for new roles or grants |
+   | Account or RPC client code           | the above plus the account workflow (local Supabase)                              |
 
-- Identify a sticker by edition and stable ID. Keep printed codes as strings. Test leading zeros, letter prefixes, variants and identical codes in different albums.
-- Quantities are nonnegative integers. Keep one owned copy. Available spares equal max(0, quantity − 1 − reserved). Reject edits that would consume reserved stock. Derive missing and completion counts.
-- Require a deliberate user action for every scan increment. Discard frames on the device. Offer manual entry and a correction path when permissions or recognition fail.
-- Compute each trade direction independently. Rank search results by reciprocal count, then gaps filled for the viewer, then rating, then proximity band. Test blocks, missing terms or alias, and incoming reservations.
-- Trades may carry several copies per code and unequal totals. Cancel an accepted trade only when both parties ask. Keep reports open at any time and pause automatic completion while one is open. See [the community decision](docs/decisions/2026-12-16-community-trades.md).
-- Use server transactions, ordered locks and idempotency keys. Exercise competing acceptances, retries, expiry and cancellation. Check total copies per code before and after settlement.
-- Test unauthorized calls with a third account, including realtime topics. Reconcile from authoritative state after dropped events. Isolate caches by account and clear them on logout.
-
-## Visual design
-
-Codex owns the graphics and the visual design since 19 December 2026; Claude owns the technical work. Read [the design guide](docs/design-guide.md) before any visual change: designs in Figma first, owner approval, original artwork only, accessibility rules and the two-PR hand-off for screens that need new behaviour.
+4. **Evidence, not claims.** Nothing is "done" without CI run ids or the exact local commands and their result, plus screenshots for visual changes. When Actions has no minutes left, run the same checks locally and say so. Name what you did not test (native, hosted Realtime, real email, Google).
+5. **Pull request** with summary, evidence and, for migrations, the rollback. The owner merges, with a merge commit.
 
 ## Product and data boundaries
 
-- Keep display branding independent from package names and album metadata. Use original artwork and synthetic fixtures. Record provenance before adding real catalogue data.
-- Keep strings translatable. Test Greek and English, narrow phones, desktop keyboard navigation, large text, screen reader labels and visible focus. Use text as well as color for ownership state.
-- Keep exact addresses, camera frames, tokens and personal data out of logs, prompts, fixtures and screenshots. Use disposable local data for destructive tests.
-- Keep secrets outside Git and client bundles. Public client configuration is inspectable. Enforce least privilege with database policies and authenticated commands. Never use an administrative key to bypass a failing client permission test.
-- Review migrations for rollback, compatibility with installed clients and access grants. Use a separate staging environment. Never reset a shared database as part of tests.
-- Merging `main` deploys the web app to production at once. Apply a migration to staging and production before merging client code that needs it. Changes to hosted Supabase (migrations, Auth settings) need the owner's approval.
-
-## Current product decisions
-
-- Display brand Tradio at tradio.gr. Package names, slugs and album identifiers stay unchanged.
-- No age limit since 17 December 2026. Do not add an age gate. Questions about minors go to the legal review ([docs/legal-review.md](docs/legal-review.md)).
-- Sign-in: email and password with eight-digit email codes, and Google on the web behind `EXPO_PUBLIC_AUTH_GOOGLE=1`. Every new account chooses a username and accepts the current terms before search, trades and chat open. See [the decision](docs/decisions/2026-12-17-no-age-limit-google-sign-in.md).
-- Swap areas are a country or a city from a fixed list, saved only with consent. No GPS.
-- The admin cockpit will be a separate site at admin.tradio.gr. It shows aggregates only, except report moderation.
+- **Visitors and search engines see no collector, inventory or alias.** Public pages show catalogue facts and anonymous counts only.
+- **Areas** are a country or a city from the fixed list, saved only with consent. No GPS, no addresses.
+- **No age limit.** Do not add an age gate; questions about minors go to the legal review.
+- **Brand Tradio**, independent of package names and album ids (unchanged). Original artwork only, no publisher, league or club marks. Sticker names as printed. The non-affiliation statement stays in the terms and the footer.
+- **Privacy text follows the code.** A change to what data is processed updates `src/legalCopy.ts` (en and el) in the same pull request.
+- **Third-party code:** the web app loads only Google Identity (after cookie consent) and the Cloudflare Web Analytics beacon, both listed in the CSP in `public/_headers`. Anything else needs an owner decision and a CSP change.
+- **Secrets** never enter Git, bundles, logs, prompts or screenshots. Client configuration (`EXPO_PUBLIC_*`) is public by design. Keep emails, tokens, exact places and personal data out of fixtures and evidence; use synthetic data and disposable stacks for destructive tests.
+- **Accessibility is a requirement:** contrast ≥ 4.5:1, touch targets ≥ 44 px, visible focus, screen-reader labels on icon buttons, text as well as colour for missing/have/duplicate, no mid-word breaks in Greek at 320 px.
+- **Matching and trade rules worth testing:** spares = max(0, quantity − 1 − reserved); each trade direction computed on its own; ranking mutual first, then gaps filled for the viewer, rating, distance band; copies per code conserved across every settlement; two racing accepts never use one spare twice; blocks and a third account always tested.

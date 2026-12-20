@@ -1,41 +1,31 @@
-# Sticker trading platform
+# Tradio
 
-**Tradio** (tradio.gr) is a Greece-first mobile and web app with Greek and English interfaces. Guest collections stay on the device. Signed-in accounts sync their quantities through Supabase and can opt into reciprocal matching.
+**Tradio** (https://tradio.gr) is a Greek and English web app for sticker collectors. You keep your collection: a full album, or just a list of duplicates or of missing stickers. You find collectors whose spares fill your gaps, propose a trade, chat, and meet in person to swap. Live albums: FIFA World Cup 2026, Euroleague 2025-26 and Euroleague 2026-27.
 
-## Run the app
+The package name and repository slug stay `sticker-exchange`; album ids never change. The display name comes from `app.json`.
 
-Use Node 24 and npm. Run `npm ci`, then `npm run web` for the browser or `npm start` for Expo. Guest mode runs without credentials. For verified accounts see [Supabase setup and testing](supabase/README.md).
+## Run it
 
-Open **Add a pack**, enter `1, 2, 2` and save. The album should show two collected numbers and one spare. Filter to duplicates, remove one copy and undo. Switch to the sample special edition to try distinct codes such as `001` and `1`.
+Use Node 24 and npm.
 
-| Screen | What you can try |
-|---|---|
-| Home | Check progress, filter by collection status, switch albums and see your last five edits this session |
-| Albums | Search, page through numbers and adjust quantities. Undo the latest edit before switching albums or reloading |
-| Scan | Enter a pack manually, check new numbers and duplicates, then confirm. Drafts are separate for each album during this session |
-| Trades | Signed-in collectors can enable matching per album, search for collectors and propose trades. Guests see a sign-in prompt. |
-| Profile | Set local preferences or, with Supabase connected, register, verify email, sign in, reset a password and save a private alias, language and optional swap area |
+```sh
+npm ci
+EXPO_PUBLIC_GUEST_MODE=1 npm run web
+```
 
-Web navigation uses hash routes such as `/#albums`. Both catalogues are synthetic. Public builds show signed-out visitors a welcome page with sign-in and sign-up only. Device-only guest inventory is enabled only in test builds made with `EXPO_PUBLIC_GUEST_MODE=1`, which also allow an empty account to import a guest or previous device-only collection. Signed-in edits require a connection. Camera recognition, trade reservations and handovers are pending.
+Guest mode keeps the collection on the device and needs no backend. It also loads two synthetic demo albums. Public builds have no guest mode: signed-out visitors see the welcome page, public sticker search and sign-in. For accounts against a local or staging Supabase, see [supabase/README.md](supabase/README.md).
 
-Run `npm run typecheck`, `npm run format`, `npm test` and `npm run test:db`. For guest browser tests run `EXPO_PUBLIC_GUEST_MODE=1 npm run build:web`, `npx playwright install chromium` and `npm run test:e2e` with no Supabase environment. The account workflow runs its own browser suite against a disposable stack.
+Checks: `npm run typecheck`, `npm run format`, `npm test`, `npm run test:db`, then `EXPO_PUBLIC_GUEST_MODE=1 npm run build:web` followed by `npx playwright install chromium` and `npm run test:e2e`.
 
-## Dependency review
+## Read next
 
-The initial npm audit reported six moderate findings through `@expo/fingerprint` → `minimatch` and `react-native-svg` → `css-select` → `css-what`. Keep artwork hardcoded and never parse user-provided SVG or glob patterns. Recheck upstream fixes before distribution. The CI audit fails on high or critical findings.
+- [AGENTS.md](AGENTS.md): engineering rules for everyone who changes the code.
+- [docs/architecture.md](docs/architecture.md): how the code and the database are organised.
+- [SPEC.md](SPEC.md): requirements and quality targets. [BACKLOG.md](BACKLOG.md): tasks.
+- [docs/decisions/](docs/decisions/): decisions in force.
 
-## Project documents
+## Rights
 
-- [Business plan](BUSINESS_PLAN.md) covers the Greece pilot, commercial assumptions and rights review.
-- [Implementation plan](IMPLEMENTATION_PLAN.md) describes the proposed app, database, security and rollout.
-- [Engineering guide for GPT 6.3 Astra](AGENTS.md) sets expectations for implementation, tests and review.
+Tradio is unofficial and not affiliated with any league, club or sticker publisher. Album and team names identify the album a collector owns. Logos, photographs and publisher artwork are never used. Before a store release, check the name in Greek and Latin scripts through [EUIPO and TMview](https://www.euipo.europa.eu/en/trade-marks/before-applying/availability).
 
-## Branding
-
-Keep the repository slug `sticker-exchange` stable. The display name comes from `app.json`. The product owner chose the name Tradio and the domain tradio.gr on 16 December 2026. Before publication, check the name in Greek and Latin scripts through [EUIPO and TMview](https://www.euipo.europa.eu/en/trade-marks/before-applying/availability) and the app stores, and confirm the domain registration.
-
-## Album presentation
-
-The product owner chose **Euroleague 2026–2027 Collection** as the album's display name (16 December 2026). It names the album collectors own. It is not app branding, and the app must say it is unofficial and not affiliated with the league or the publisher. Show season, market and a verified edition code so users can distinguish similar printings. Use original numbered tiles. Keep publisher, league and club marks out of the product name, icon, domain, package IDs and repository name. Keep research citations and source attribution intact.
-
-If users cannot identify their edition reliably, review a limited factual catalogue reference under [Article 14 of the EU Trade Mark Regulation](https://eur-lex.europa.eu/eli/reg/2017/1001/oj/eng). A neutral title does not grant permission to reproduce photographs, logos, artwork or third-party checklists.
+The CI audit fails on high or critical npm findings. Artwork is hardcoded: never parse user-provided SVG or glob patterns, because known moderate findings sit in `react-native-svg` → `css-select` and `@expo/fingerprint` → `minimatch`.
