@@ -19,8 +19,8 @@ One Expo package. Web navigation uses hash routes (`#tab/param`). The language l
 | Layer                 | Files                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Pure rules            | `domain.ts` (stock, collection modes, matching reference, search folding), `catalogue.ts` (albums from `catalogue.generated.ts`), `preview.ts` (code parser: ranges `12-18`, prefixes `MEX 3-7`, padding), `stickerSearch.ts`, `inventoryPatch.ts`, `followed.ts`, `albumPages.ts`, `quickMatches.ts`, `password.ts`, `areas.ts`, `shareList.ts`, `oauthReturn.ts`, `notificationLayout.ts`, `homeMetadata.ts`, `covers.ts`         |
-| Response parsers      | `chatParse.ts`, `tradeParse.ts` (also the pure trade rules `tradeActions`, `offer`, `chosenLines`), `trustParse.ts`, `notificationParse.ts`, `requestParse.ts`                                                                                                                                                                                                                                                                      |
-| RPC modules           | `accounts.ts` (Supabase client, sessions, Google, profile RPCs, `watchVersions`, `errorCode`), `chat.ts`, `trades.ts`, `matching.ts`, `notifications.ts`, `requests.ts`, `albumFollows.ts`, `publicStats.ts`, `googleIdentity.ts`                                                                                                                                                                                                   |
+| Response parsers      | `chatParse.ts`, `tradeParse.ts` (also the pure trade rules `tradeActions`, `offer`, `chosenLines`), `trustParse.ts`, `notificationParse.ts`, `requestParse.ts`, `inventoryParse.ts`, `matchingParse.ts`, `profileParse.ts`, `albumFollowsParse.ts`, `publicStatsParse.ts`                                                                                                                                                           |
+| RPC modules           | `accounts.ts` (Supabase client, sessions, Google, profile RPCs, `watchVersions`, `rpc`, `errorCode`), `chat.ts`, `trades.ts`, `matching.ts`, `notifications.ts`, `requests.ts`, `albumFollows.ts`, `inventory.ts`, `publicStats.ts`, `googleIdentity.ts`                                                                                                                                                                            |
 | Storage               | `storage.ts` (collection per owner key), `preferences.ts` (language and view state, synced across tabs)                                                                                                                                                                                                                                                                                                                             |
 | Hooks                 | `useInventory.ts` (guest or signed-in collection), `useAlbumSwipe.ts`                                                                                                                                                                                                                                                                                                                                                               |
 | Screens               | `App.tsx` (dashboard, keyed by owner so an account switch resets state), `Navigation.tsx`, `Welcome.tsx`, `Overview.tsx`, `AlbumView.tsx`, `SearchScreen.tsx`, `SimpleListScreen.tsx`, `CollectorMatches.tsx`, `TradeScreens.tsx`, `ChatScreens.tsx`, `NotificationBell.tsx`, `AccountPanel.tsx` (access, onboarding, profile, settings), `RequestScreens.tsx` (contact, support), `Legal.tsx`, `UserMenu.tsx`, `CookieOptions.tsx` |
@@ -43,17 +43,18 @@ Routes (`Navigation.tsx`): tabs `home`, `albums`, `search`, `trades`, `chat`; pa
 - **Schemas.** `private` holds every business table, with RLS. `public` holds RPCs and two Realtime tables, `inventory_versions` and `chat_versions` (one counter per user, readable by its owner). The API exposes `public` only.
 - **Definer roles.** All are non-login roles, each owning the functions of one area:
 
-  | Role                  | Owns                                                                                                         |
-  | --------------------- | ------------------------------------------------------------------------------------------------------------ |
-  | `sticker_matcher`     | opt-in matching, match blocks                                                                                |
-  | `sticker_trader`      | trades, collector search and cards, reports, ratings, expiry                                                 |
-  | `sticker_messenger`   | chat, friends, blocks, message reports, notifications, purges                                                |
-  | `collection_writer`   | `commit_collection`                                                                                          |
-  | `album_follower`      | `album_follows`                                                                                              |
-  | `album_spares_reader` | `album_spares` (anon)                                                                                        |
-  | `request_agent`       | support requests and attached files (`private.support_files`), contact form, request handling in the cockpit |
-  | `activity_recorder`   | daily activity rows (30-day retention)                                                                       |
-  | `cockpit_reader`      | `admin_metrics`, `admin_totals` (owner rows in `private.admin_roles`)                                        |
+  | Role                  | Owns                                                                                                                                        |
+  | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `owner_access`        | Owner-checked profile reads, profile saves and inventory snapshots (20261221000100). Older invoker signatures remain for installed clients. |
+  | `sticker_matcher`     | opt-in matching, match blocks                                                                                                               |
+  | `sticker_trader`      | trades, collector search and cards, reports, ratings, expiry                                                                                |
+  | `sticker_messenger`   | chat, friends, blocks, message reports, notifications, purges                                                                               |
+  | `collection_writer`   | `commit_collection`                                                                                                                         |
+  | `album_follower`      | `album_follows`                                                                                                                             |
+  | `album_spares_reader` | `album_spares` (anon)                                                                                                                       |
+  | `request_agent`       | support requests and attached files (`private.support_files`), contact form, request handling in the cockpit                                |
+  | `activity_recorder`   | daily activity rows (30-day retention)                                                                                                      |
+  | `cockpit_reader`      | `admin_metrics`, `admin_totals` (owner rows in `private.admin_roles`)                                                                       |
 
   Functions that must touch `auth.users` stay owned by the migration role: `register_collector`, `sync_verification`, `erase_collector`, `delete_account`, the deletion guard and `check_alias`. `private.apply_inventory` predates the role pattern.
 
@@ -107,22 +108,4 @@ Routes (`Navigation.tsx`): tabs `home`, `albums`, `search`, `trades`, `chat`; pa
 
 ## Known deviations
 
-These break the rules in AGENTS.md today. Fix one when you touch the code around it. Do not copy the pattern.
-
-- **Three early RPCs take no `p_owner`:** `collector_profile`, `save_collector_profile` and `inventory_snapshot` (invoker, scoped by RLS; the snapshot returns `owner`, which the client compares). New RPCs always take `p_owner`.
-- **`useInventory.ts` calls RPCs inline.** It has no `inventory.ts` module.
-- **Screens read storage directly:** `AccountPanel.tsx` (`readLibrary`).
-- **Validation outside a parse module:** `matching.ts`, `accounts.ts` (`remoteProfile`), `albumFollows.ts`. `publicStats.ts` mixes pure helpers with a network call.
-- **The RPC timeout wrapper is copied four times** (`chat.ts`, `trades.ts`, `notifications.ts`, `matching.ts`). `requests.ts`, `accounts.ts` and `publicStats.ts` have no timeout.
-- **Error codes are read inline** instead of with `errorCode()`: `CollectorMatches.tsx`, `useInventory.ts`.
-- **Strings outside `*Copy.ts`:** `CollectorMatches.tsx` (`labels`), `CookieOptions.tsx`, `ShareListButton.tsx`, `ChatScreens.tsx` (one line), `AccountPanel.tsx` (legal link phrases).
-- **Dead code:** `src/Artwork.tsx`, `src/react-dom.d.ts`, `saveLibrary` (`storage.ts`) and `ExtraCodeBadge` (`paper.tsx`) are imported nowhere.
-- **SQL leftovers from before `request_uid`:**
-  - policy `chat_block` uses `auth.uid()`;
-  - `000300`, `000400` and `000600` still grant their roles `usage` on schema `auth`.
-- **`supabase/checks/rollout_status.sql` is out of date:**
-  - it has rows only up to `001200`;
-  - it checks only the `sticker_*` roles;
-  - its "no function for anon" row now fails by design (`album_spares`, `submit_contact`).
-- **`accounts.yml` path list misses RPC callers:** `albumFollows.ts`, `quickMatches.ts`, `SearchScreen.tsx`, `CookieOptions.tsx`, `googleIdentity.ts`, `admin/**` and `public/_headers`.
-- **`Permissions-Policy` still allows `camera=(self)`,** although the app has no camera code.
+None currently tracked.

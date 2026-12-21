@@ -1,5 +1,5 @@
 // Trades and collector search: network calls. Screens live in TradeScreens.tsx.
-import { accounts } from "./accounts";
+import { rpc } from "./accounts";
 import { clientId } from "./chat";
 import type { Album } from "./domain";
 import {
@@ -14,27 +14,12 @@ import {
 } from "./tradeParse";
 export * from "./tradeParse";
 
-async function tradeRequest(name: string, params: Record<string, unknown>) {
-  if (!accounts) throw Error("Missing configuration");
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
-  try {
-    const response = await accounts
-      .rpc(name, params)
-      .abortSignal(controller.signal);
-    if (response.error) throw response.error;
-    return response.data as unknown;
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
 export async function fetchTrades(owner: string) {
-  return parseTrades(await tradeRequest("my_trades", { p_owner: owner }));
+  return parseTrades(await rpc("my_trades", { p_owner: owner }));
 }
 
 export async function searchCollectors(owner: string, album: Album, page = 0) {
-  const raw = await tradeRequest("search_collectors", {
+  const raw = await rpc("search_collectors", {
     p_owner: owner,
     p_edition: album.id,
     p_page: page,
@@ -52,7 +37,7 @@ export async function searchCollectors(owner: string, album: Album, page = 0) {
 }
 
 export async function fetchCard(owner: string, album: Album, id: string) {
-  const raw = await tradeRequest("collector_card", {
+  const raw = await rpc("collector_card", {
     p_owner: owner,
     p_id: id,
     p_edition: album.id,
@@ -73,7 +58,7 @@ export async function proposeTrade(
   receive: Line[],
 ) {
   return parseTrade(
-    await tradeRequest("propose_trade", {
+    await rpc("propose_trade", {
       p_owner: owner,
       p_request: request,
       p_edition: album.id,
@@ -99,7 +84,7 @@ export async function tradeCommand(
   request = clientId(),
 ) {
   return parseTrade(
-    await tradeRequest(commands[command], {
+    await rpc(commands[command], {
       p_owner: owner,
       p_request: request,
       p_trade: trade.id,
@@ -114,7 +99,7 @@ export async function reportTrade(
   reason: ReportReason,
 ) {
   return parseTrade(
-    await tradeRequest("report_trade", {
+    await rpc("report_trade", {
       p_owner: owner,
       p_trade: trade.id,
       p_reason: reason,
@@ -128,7 +113,7 @@ export async function rateTrade(
   stars: number,
   tags: RatingTag[],
 ) {
-  await tradeRequest("rate_trade", {
+  await rpc("rate_trade", {
     p_owner: owner,
     p_trade: trade.id,
     p_stars: stars,

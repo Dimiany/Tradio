@@ -1,13 +1,6 @@
 import type { SupportFile } from "./supportFile";
-import { accounts } from "./accounts";
+import { rpc } from "./accounts";
 import { parseRequests } from "./requestParse";
-
-async function rpc(name: string, args: Record<string, string | number>) {
-  if (!accounts) throw new Error("Accounts unavailable");
-  const { data, error } = await accounts.rpc(name, args);
-  if (error) throw error;
-  return data;
-}
 
 export async function myRequests(owner: string) {
   return parseRequests(await rpc("my_requests", { p_owner: owner }));
@@ -33,13 +26,18 @@ export async function submitRequest(
   file?: SupportFile,
 ) {
   if (file) {
-    await rpc("submit_support_file", {
-      p_owner: owner,
-      p_subject: subject,
-      p_body: body,
-      p_key: file.key,
-      p_file: file.data,
-    });
+    // Up to about 6.7 MB of base64: allow a slow mobile upload. The key makes a retry safe.
+    await rpc(
+      "submit_support_file",
+      {
+        p_owner: owner,
+        p_subject: subject,
+        p_body: body,
+        p_key: file.key,
+        p_file: file.data,
+      },
+      120000,
+    );
     return;
   }
   await rpc("submit_request", {

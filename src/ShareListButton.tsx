@@ -1,3 +1,4 @@
+import { shareLabel } from "./shareListCopy";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import type { Album, CollectionMode, Stock } from "./domain";
@@ -87,13 +88,7 @@ export function ShareListButton({
     <View style={[s.row, { gap: 8 }]}>
       <Button
         icon="share"
-        label={
-          mode === "full"
-            ? t.shareList
-            : lang === "el"
-              ? "Κοινοποίηση λίστας"
-              : "Share list"
-        }
+        label={mode === "full" ? t.shareList : shareLabel[lang]}
         action={() => void share()}
         colors={
           tone === "paper"

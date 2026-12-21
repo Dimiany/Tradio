@@ -1,3 +1,4 @@
+import { noPending } from "./chatCopy";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -180,11 +181,7 @@ export function ChatInbox({
           </View>
         ))}
         {!friends?.incoming.length && (
-          <Text style={s.muted}>
-            {lang === "el"
-              ? "Δεν υπάρχουν εκκρεμή αιτήματα."
-              : "No pending requests."}
-          </Text>
+          <Text style={s.muted}>{noPending[lang]}</Text>
         )}
       </View>
     );

@@ -26,13 +26,6 @@ export async function readCollectionState(owner?: string) {
   return { library, modes, missing };
 }
 let pending = Promise.resolve();
-export function saveLibrary(library: Library, owner?: string) {
-  const write = pending.then(() =>
-    AsyncStorage.setItem(key(owner), JSON.stringify(library)),
-  );
-  pending = write.catch(() => {});
-  return write;
-}
 export function saveCollectionState(
   state: {
     library: Library;

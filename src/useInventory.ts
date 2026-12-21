@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
-import { accounts, watchVersions } from "./accounts";
+import { hasAccounts, errorCode, watchVersions } from "./accounts";
 import { readCollectionState, saveCollectionState } from "./storage";
-import { inventoryPatch, snapshot } from "./inventoryPatch";
+import { fetchInventory, commitInventory } from "./inventory";
+import { inventoryPatch } from "./inventoryPatch";
 import {
   albums,
   collectionMode,
@@ -18,13 +19,6 @@ export type CollectionState = {
 };
 
 type State = CollectionState & { revision: number };
-function deadline() {
-  if (typeof AbortSignal.timeout === "function")
-    return AbortSignal.timeout(15000);
-  const controller = new AbortController();
-  setTimeout(() => controller.abort(), 15000);
-  return controller.signal;
-}
 type Problem = "offline" | "conflict" | "local" | "uncertain";
 export function useInventory(owner: string | undefined) {
   const [state, setState] = useState<State>();
@@ -53,16 +47,13 @@ export function useInventory(owner: string | undefined) {
         }
         return;
       }
-      const { data, error } = await accounts!
-        .rpc("inventory_snapshot")
-        .abortSignal(deadline());
-      if (error) throw error;
+      const incoming = await fetchInventory(owner);
       if (!live.current) return;
       if (writing.current) {
         waiting.current = true;
         return;
       }
-      const incoming = snapshot(owner, data);
+
       if (incoming.revision > (current.current?.revision ?? -1)) {
         setUndo(undefined);
         accept(incoming);
@@ -75,8 +66,7 @@ export function useInventory(owner: string | undefined) {
   useEffect(() => {
     live.current = true;
     void refresh();
-    const client = accounts;
-    if (!owner || !client)
+    if (!owner || !hasAccounts)
       return () => {
         live.current = false;
       };
@@ -131,37 +121,28 @@ export function useInventory(owner: string | undefined) {
     try {
       // One compare-and-swap for mode, missing list and stock, so another
       // device never reads a duplicates or missing list as a full album.
-      const { data, error } = await (
-        modeChanges.length
-          ? accounts!.rpc("commit_collection", {
-              p_owner: owner,
-              p_revision: state.revision,
-              p_states: modeChanges.map(({ id }) => ({
-                edition: id,
-                mode: collectionMode(next.modes, id),
-                missing: [...(next.missing[id] ?? [])],
-              })),
-              p_changes: changes,
-            })
-          : accounts!.rpc("commit_inventory", {
-              p_owner: owner,
-              p_revision: state.revision,
-              p_changes: changes,
-            })
-      ).abortSignal(deadline());
+      const data = await commitInventory(
+        owner,
+        state.revision,
+        changes,
+        modeChanges.map(({ id }) => ({
+          edition: id,
+          mode: collectionMode(next.modes, id),
+          missing: [...(next.missing[id] ?? [])],
+        })),
+      );
       if (!live.current) return false;
-      if (error?.code === "PT409") {
-        setProblem("conflict");
-        waiting.current = true;
-        return false;
-      }
-      if (error || data !== state.revision + 1)
-        throw Error("Unconfirmed write");
       accept({ revision: data, ...next });
       setUndo(remember ? previous : undefined);
       setProblem(undefined);
       return true;
-    } catch {
+    } catch (error) {
+      if (!live.current) return false;
+      if (errorCode(error) === "PT409") {
+        setProblem("conflict");
+        waiting.current = true;
+        return false;
+      }
       // A lost response may have followed a commit. Never replay it blindly.
       setProblem("uncertain");
       return false;

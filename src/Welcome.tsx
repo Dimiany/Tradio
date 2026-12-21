@@ -27,7 +27,8 @@ import { FooterNotice, LegalDialog, LegalLinks, LegalPage } from "./Legal";
 import type { LegalDoc } from "./legalCopy";
 import type { Tab } from "./Navigation";
 import { PackScene } from "./PackScene";
-import { fetchAlbumSpares, searchAlbum, type PublicSpare } from "./publicStats";
+import { fetchAlbumSpares } from "./publicStats";
+import { searchAlbum, type PublicSpare } from "./publicStatsParse";
 import {
   album,
   extraRarity,

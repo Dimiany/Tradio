@@ -1,4 +1,4 @@
-import { accounts, deleteAccount } from "./accounts";
+import { accounts, rpc, deleteAccount } from "./accounts";
 import type { Language } from "./copy";
 import { parsePushResult } from "./notificationParse";
 
@@ -37,13 +37,12 @@ export async function subscribed(owner: string) {
   const marker = await (await caches.open(cacheName)).match("/push-owner");
   return (await marker?.text()) === owner && !!(await current());
 }
-async function rpc(name: string, args: Record<string, string>, timeout = 8000) {
-  if (!accounts) throw Error();
-  const { data, error } = await accounts
-    .rpc(name, args)
-    .abortSignal(AbortSignal.timeout(timeout));
-  if (error) throw error;
-  parsePushResult(data);
+async function pushRequest(
+  name: string,
+  args: Record<string, string>,
+  timeout = 8000,
+) {
+  parsePushResult(await rpc(name, args, timeout));
 }
 export async function enablePush(owner: string, lang: Language) {
   if (!publicKey || (await Notification.requestPermission()) !== "granted")
@@ -62,7 +61,7 @@ export async function enablePush(owner: string, lang: Language) {
     const keys = subscription.toJSON().keys;
     if (!keys?.p256dh || !keys.auth) throw Error();
     const cache = await caches.open(cacheName);
-    await rpc("save_push_subscription", {
+    await pushRequest("save_push_subscription", {
       p_owner: owner,
       p_endpoint: subscription.endpoint,
       p_p256dh: keys.p256dh,
@@ -83,7 +82,7 @@ export async function disablePush(owner: string, timeout = 8000) {
   if (!sub) return;
   const outcomes = await Promise.allSettled([
     sub.unsubscribe(),
-    rpc(
+    pushRequest(
       "delete_push_subscription",
       { p_owner: owner, p_endpoint: sub.endpoint },
       timeout,

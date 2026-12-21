@@ -1,3 +1,4 @@
+import { languageName } from "./accountLinksCopy";
 import { pushCopy } from "./pushCopy";
 import {
   pushSupport,
@@ -42,7 +43,7 @@ import {
   type Area,
   type CloudProfile,
 } from "./accounts";
-import { readLibrary } from "./storage";
+import { readLocalInventory } from "./inventory";
 import { type Library, summarize } from "./domain";
 import { Avatar, AvatarPicker } from "./Avatar";
 import { LegalDialog, LegalLinks } from "./Legal";
@@ -53,16 +54,7 @@ import type { LegalDoc } from "./legalCopy";
 import { renderGoogleButton } from "./googleIdentity";
 import { useEmbeddedGoogle } from "./CookieOptions";
 
-const legalPhrases: Record<Language, [string, LegalDoc][]> = {
-  en: [
-    ["terms of use", "terms"],
-    ["privacy notice", "privacy"],
-  ],
-  el: [
-    ["όρους χρήσης", "terms"],
-    ["πολιτική απορρήτου", "privacy"],
-  ],
-};
+import { legalPhrases } from "./accountLinksCopy";
 
 /** The label with the names of the legal texts as underlined links. */
 function linked(label: string, lang: Language, open: (doc: LegalDoc) => void) {
@@ -882,7 +874,7 @@ export function Onboarding({
   // Each step saves at once, so a taken or refused name shows on its own step.
   const save = (patch: Partial<CloudProfile>, next: number) =>
     run(async () => {
-      const saved = await remoteProfile({
+      const saved = await remoteProfile(owner, {
         alias: name,
         language: lang,
         area,
@@ -1131,7 +1123,7 @@ export function ProfilePanel({
   const avatar = useTask(lang);
   const copyTask = useTask(lang);
   useEffect(() => {
-    readLibrary(owner)
+    readLocalInventory(owner)
       .then((book) => {
         if (Object.values(book).some((stock) => summarize(stock).owned))
           setLegacy(book);
@@ -1237,7 +1229,7 @@ export function ProfilePanel({
             disabled={busy || !valid || (!!area && !consent)}
             action={() =>
               run(async () => {
-                const next = await remoteProfile({
+                const next = await remoteProfile(owner, {
                   alias: alias.trim(),
                   language: lang,
                   area,
@@ -1279,7 +1271,7 @@ export function ProfilePanel({
                     return;
                   }
                   void copyTask.run(async () => {
-                    const guest = await readLibrary();
+                    const guest = await readLocalInventory();
                     if (
                       !Object.values(guest).some(
                         (stock) => summarize(stock).owned,
@@ -1331,7 +1323,7 @@ export function SettingsPanel({
               key={l}
               icon={lang === l ? "check" : undefined}
               active={lang === l}
-              label={l === "el" ? "Ελληνικά" : "English"}
+              label={languageName[l]}
               action={() => setLanguage(l)}
             />
           ))}
