@@ -26,13 +26,18 @@ export async function submitRequest(
   file?: SupportFile,
 ) {
   if (file) {
-    await rpc("submit_support_file", {
-      p_owner: owner,
-      p_subject: subject,
-      p_body: body,
-      p_key: file.key,
-      p_file: file.data,
-    });
+    // Up to about 6.7 MB of base64: allow a slow mobile upload. The key makes a retry safe.
+    await rpc(
+      "submit_support_file",
+      {
+        p_owner: owner,
+        p_subject: subject,
+        p_body: body,
+        p_key: file.key,
+        p_file: file.data,
+      },
+      120000,
+    );
     return;
   }
   await rpc("submit_request", {
