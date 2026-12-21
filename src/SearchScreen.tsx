@@ -183,6 +183,7 @@ export function SearchScreen({
           style={
             {
               flex: 1,
+              minWidth: 0,
               color: theme.ink,
               fontSize: 17,
               paddingVertical: 12,
@@ -405,12 +406,15 @@ function Chip({
         on && { backgroundColor: theme.ctaMid, borderColor: theme.ctaMid },
       ]}
     >
-      <Text style={{ color: theme.ink, fontWeight: on ? "700" : "600" }}>
-        {label}
-      </Text>
+      <Text style={{ color: theme.ink, fontWeight: "700" }}>{label}</Text>
       {count !== undefined && (
         <Text
-          style={{ color: on ? theme.onCta : "#d0c2ed", fontWeight: "700" }}
+          style={{
+            minWidth: 28,
+            textAlign: "center",
+            color: on ? theme.onCta : "#d0c2ed",
+            fontWeight: "700",
+          }}
         >
           {count}
         </Text>
@@ -485,7 +489,14 @@ function Row({
         gap: 6,
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: 12,
+        }}
+      >
         <View
           style={{
             minWidth: 64,
@@ -520,7 +531,7 @@ function Row({
             {code}
           </Text>
         </View>
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flexGrow: 1, flexBasis: 146, gap: 2 }}>
           <Text style={{ color: paper.ink, fontWeight: "600", fontSize: 15 }}>
             {name}
           </Text>
@@ -549,6 +560,7 @@ function Row({
             alignItems: "center",
             borderWidth: 1,
             borderColor: paper.line,
+            marginLeft: "auto",
             borderRadius: 10,
             backgroundColor: paper.sheet,
           }}
