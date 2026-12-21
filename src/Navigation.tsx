@@ -214,7 +214,7 @@ export function Navigation({
           compact
             ? [s.menuTab, fit]
             : {
-                paddingHorizontal: 14,
+                paddingHorizontal: width < 1100 ? 5 : 14,
                 flexDirection: "row",
                 borderRadius: 10,
               },
