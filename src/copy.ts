@@ -158,7 +158,8 @@ export const copy = {
     nextAlbum: "Next album",
     sparesTitle: "Find stickers and cards",
     sparesSearch: "Search by number, name or team…",
-    sparesSearchShort:
+    sparesSearchShort: "Number, name or team…",
+    sparesSearchHint:
       "Enter Sticker/Card number, name, or team you are missing…",
     sparesNoMatch: "No sticker matches your search.",
     sparesResults: (n: number) =>
@@ -343,7 +344,8 @@ export const copy = {
     nextAlbum: "Επόμενο άλμπουμ",
     sparesTitle: "Βρες αυτοκόλλητα και κάρτες",
     sparesSearch: "Αναζήτηση με αριθμό, όνομα ή ομάδα…",
-    sparesSearchShort:
+    sparesSearchShort: "Αριθμός, όνομα ή ομάδα…",
+    sparesSearchHint:
       "Γράψε αριθμό, όνομα ή ομάδα του αυτοκόλλητου/κάρτας που σου λείπει…",
     sparesNoMatch: "Κανένα αυτοκόλλητο δεν ταιριάζει με την αναζήτησή σου.",
     sparesResults: (n: number) =>

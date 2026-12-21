@@ -1616,7 +1616,7 @@ function Spares({
       <View style={[s.row, { flexWrap: "nowrap", gap: 8 }]}>
         <TextInput
           accessibilityLabel={t.sparesSearch}
-          placeholder={t.sparesSearchShort}
+          placeholder={wide ? t.sparesSearchHint : t.sparesSearchShort}
           placeholderTextColor={secondary}
           value={query}
           onChangeText={setQuery}
