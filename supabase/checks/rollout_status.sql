@@ -79,6 +79,8 @@ union all
 select 'no other anon grants', not exists (
   select from routines p where has_function_privilege('anon',p.oid,'execute')
   and not exists(select from allowed where to_regprocedure(signature)=p.oid)
+  -- Trigger functions cannot be called as RPCs (staging has Supabase's rls_auto_enable).
+  and p.prorettype not in ('trigger'::regtype,'event_trigger'::regtype)
 )
 union all
 select 'Realtime publishes only version hints', not exists (

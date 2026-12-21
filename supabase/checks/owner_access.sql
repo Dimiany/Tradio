@@ -15,7 +15,9 @@ left join role_info r on true
 union all
 select 'owner_access privileges', exists (
   select from role_info r where not (rolcanlogin or rolinherit or rolbypassrls or rolsuper)
-  and not exists (select from pg_auth_members where roleid=r.oid)
+  -- Hosted Postgres 17 keeps an admin-only membership for the creating role
+  -- (no inherit, no set). Only a membership that lets someone act as the role fails.
+  and not exists (select from pg_auth_members m where m.roleid=r.oid and (m.inherit_option or m.set_option))
   and not has_schema_privilege(r.oid,'public','create')
   and has_schema_privilege(r.oid,'private','usage')
   and has_function_privilege(r.oid,'private.request_uid()','execute')
