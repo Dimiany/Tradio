@@ -157,12 +157,14 @@ test("follow, confirm removal and recover stock at 320px", async ({ page }) => {
   await button(title).click();
   await page.getByRole("button", { name: /^001\. / }).click();
   await button("Change album").click();
+  await button("Manage albums").click();
   await button("Unfollow " + title).click();
   await button("Keep album").click();
   await button("Unfollow " + title).click();
   await button("Unfollow").click();
   await page.reload();
   await button("Change album").click();
+  await button("Manage albums").click();
   await expect(button(title)).toHaveCount(0);
   await button("Add album").click();
   expect(

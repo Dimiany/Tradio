@@ -41,6 +41,7 @@ import { TradesScreen } from "./TradeScreens";
 import { FooterNotice, LegalDialog, LegalLinks, LegalPage } from "./Legal";
 import { legalCopy, type LegalDoc } from "./legalCopy";
 import { Overview, Selector } from "./Overview";
+import { AlbumSwitcher } from "./AlbumSwitcher";
 import { BackButton, Badge, Button, Icon } from "./ui";
 import {
   Access,
@@ -518,6 +519,14 @@ function Dashboard({ owner }: { owner?: string }) {
     choose(false);
     go("albums");
   }
+  const switchAlbum = (a: Album) => {
+    if (tab === "albums") select(a);
+    else {
+      forget();
+      void update({ ...prefs, album: a.id });
+      choose(false);
+    }
+  };
   const props = {
     library,
     modes,
@@ -687,6 +696,8 @@ function Dashboard({ owner }: { owner?: string }) {
             <View
               style={[
                 s.between,
+                // Lifts the album dropdown above the sticker grid below it.
+                { zIndex: 5 },
                 (phoneAlbum || phoneSocial) && { flexWrap: "nowrap", gap: 6 },
               ]}
             >
@@ -717,25 +728,22 @@ function Dashboard({ owner }: { owner?: string }) {
                   )}
                 </View>
               </View>
-              <Button
-                label={choosing ? t.hideAlbums : t.choose}
-                icon={phoneAlbum || phoneSocial ? undefined : "albums"}
-                action={() => choose(!choosing)}
-              />
+              {choosing ? (
+                <Button label={t.hideAlbums} action={() => choose(false)} />
+              ) : (
+                <AlbumSwitcher
+                  options={homeAlbums}
+                  followed={followed}
+                  library={library}
+                  album={album}
+                  lang={lang}
+                  t={t}
+                  select={switchAlbum}
+                  manage={() => choose(true)}
+                />
+              )}
             </View>
-            {choosing && (
-              <Selector
-                {...props}
-                select={(a) => {
-                  if (tab === "albums") select(a);
-                  else {
-                    forget();
-                    void update({ ...prefs, album: a.id });
-                    choose(false);
-                  }
-                }}
-              />
-            )}
+            {choosing && <Selector {...props} select={switchAlbum} />}
           </>
         )}
         {active && tab === "albums" && simpleOpen && (
