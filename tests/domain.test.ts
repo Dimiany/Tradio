@@ -1,4 +1,5 @@
 import "./guest";
+import { parseAuthError } from "../src/authErrorParse";
 import { quickMatches } from "../src/quickMatches";
 import { notificationLayout } from "../src/notificationLayout";
 import {
@@ -1378,4 +1379,34 @@ test("RPC parsers reject malformed results and crossed owners", () => {
   assert.deepEqual(parseMatches(list, edition), list);
   assert.throws(() => parseMatches({ ...list, matches: [{}] }, edition));
   assert.throws(() => parseBlock(1));
+});
+
+test("auth errors expose only recognized messages", () => {
+  for (const [code, key] of Object.entries({
+    invalid_credentials: "credentials",
+    email_not_confirmed: "unconfirmed",
+    otp_expired: "code",
+    weak_password: "weakPassword",
+    email_address_invalid: "email",
+    over_request_rate_limit: "rateLimit",
+    over_email_send_rate_limit: "rateLimit",
+    user_already_exists: "failure",
+    unknown: "failure",
+  }))
+    assert.equal(parseAuthError({ code }), key);
+  assert.equal(parseAuthError({ status: 429 }), "rateLimit");
+  assert.equal(parseAuthError({ status: 0 }), "offline");
+  assert.equal(parseAuthError({ name: "AuthRetryableFetchError" }), "offline");
+  for (const error of [
+    null,
+    undefined,
+    42,
+    "otp_expired",
+    [],
+    {},
+    { code: [], status: "429", name: 0 },
+    { name: "AuthRetryableFetchError", status: 503 },
+    new Error("invalid_credentials"),
+  ])
+    assert.equal(parseAuthError(error), "failure");
 });
