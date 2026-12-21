@@ -40,6 +40,16 @@ export const accountCopy = {
     code: "Email code",
     sent: "Enter the code from your email within 10 minutes.",
     resend: "Send a new code",
+    errors: {
+      credentials: "Incorrect email or password.",
+      unconfirmed: "Your email hasn’t been verified yet.",
+      code: "The code is incorrect or has expired.",
+      weakPassword:
+        "Use at least 8 characters, including a letter, a digit and a symbol.",
+      email: "Enter a valid email address.",
+      rateLimit: "Too many attempts. Try again in a few minutes.",
+      offline: "No connection. Check your network and try again.",
+    },
     failure:
       "Could not complete the request. Check your details or try again later.",
     reset: "Forgot password?",
@@ -157,6 +167,16 @@ export const accountCopy = {
     code: "Κωδικός email",
     sent: "Γράψε τον κωδικό που έλαβες στο email σου μέσα σε 10 λεπτά.",
     resend: "Νέος κωδικός",
+    errors: {
+      credentials: "Λάθος email ή κωδικός πρόσβασης.",
+      unconfirmed: "Δεν έχεις επιβεβαιώσει ακόμα το email σου.",
+      code: "Ο κωδικός είναι λάθος ή έχει λήξει.",
+      weakPassword:
+        "Βάλε τουλάχιστον 8 χαρακτήρες με λατινικό γράμμα, ψηφίο και σύμβολο.",
+      email: "Γράψε μια έγκυρη διεύθυνση email.",
+      rateLimit: "Πολλές προσπάθειες. Δοκίμασε ξανά σε λίγα λεπτά.",
+      offline: "Έλεγξε τη σύνδεσή σου στο διαδίκτυο και δοκίμασε ξανά.",
+    },
     failure: "Η ενέργεια απέτυχε. Έλεγξε τα στοιχεία σου ή δοκίμασε αργότερα.",
     reset: "Ξέχασες τον κωδικό;",
     send: "Αποστολή κωδικού",

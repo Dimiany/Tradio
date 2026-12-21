@@ -1,3 +1,4 @@
+import { parseAuthError } from "./authErrorParse";
 import { languageName } from "./accountLinksCopy";
 import { pushCopy } from "./pushCopy";
 import {
@@ -168,7 +169,10 @@ export function Access({
   const t = accountCopy[lang];
   const [mode, setMode] = useState<Mode>(request?.mode ?? "login");
   useEffect(() => {
-    if (request) setMode(request.mode);
+    if (request) {
+      setMode(request.mode);
+      setErrorKey(null);
+    }
   }, [request]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -177,7 +181,9 @@ export function Access({
   const [reading, read] = useState<LegalDoc | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [failed, fail] = useState(false);
+  const [errorKey, setErrorKey] = useState<ReturnType<
+    typeof parseAuthError
+  > | null>(null);
   const [reveal, setReveal] = useState(false);
   const [googleFailed, setGoogleFailed] = useState(oauthFailed);
   const embeddedGoogle = useEmbeddedGoogle();
@@ -196,7 +202,7 @@ export function Access({
     (verify && !/^\d{8}$/.test(code));
   function switchTo(next: Mode) {
     setMode(next);
-    fail(false);
+    setErrorKey(null);
     setGoogleFailed(false);
     setPassword("");
     setReveal(false);
@@ -214,12 +220,17 @@ export function Access({
     if (!hasAccounts || busy) return;
     setBusy(true);
     setCode("");
-    fail(false);
+    setErrorKey(null);
     try {
-      const { error } = await resendAccess(mode, mail, returnTo);
-      if (error) fail(true);
-    } catch {
-      fail(true);
+      const { error } = await resendAccess(
+        mode === "login" ? "verify" : mode,
+        mail,
+        returnTo,
+      );
+      if (error) throw error;
+      if (mode === "login") switchTo("verify");
+    } catch (error) {
+      setErrorKey(parseAuthError(error));
     } finally {
       setBusy(false);
     }
@@ -227,7 +238,7 @@ export function Access({
   async function submit() {
     if (!hasAccounts || disabled) return;
     setBusy(true);
-    fail(false);
+    setErrorKey(null);
     try {
       const result = await submitAccess(
         mode,
@@ -240,15 +251,15 @@ export function Access({
       if (result.error) throw result.error;
       if (mode === "signup") switchTo("verify");
       if (mode === "send") switchTo("recovery");
-    } catch {
-      fail(true);
+    } catch (error) {
+      setErrorKey(parseAuthError(error));
     } finally {
       setBusy(false);
     }
   }
   async function googleToken(token: string, rawNonce: string) {
     setBusy(true);
-    fail(false);
+    setErrorKey(null);
     setGoogleFailed(false);
     try {
       // The session arrives through onAuthStateChange.
@@ -261,7 +272,7 @@ export function Access({
   }
   async function google() {
     setBusy(true);
-    fail(false);
+    setErrorKey(null);
     setGoogleFailed(false);
     // On iPhone home-screen apps Google opens over the page; cancelling
     // returns here without a reload, so unlock the form when the page shows.
@@ -401,7 +412,10 @@ export function Access({
           placeholder={plain ? t.emailHint : t.email}
           placeholderTextColor={theme.faint}
           value={email}
-          onChangeText={setEmail}
+          onChangeText={(value) => {
+            setErrorKey(null);
+            setEmail(value);
+          }}
           style={[s.field, plain && { minHeight: 52 }]}
         />
       </View>
@@ -427,6 +441,7 @@ export function Access({
                 mode === "signup" ? "new-password" : "current-password"
               }
               onChangeText={(value) => {
+                setErrorKey(null);
                 setPassword(value);
                 if (!value) setReveal(false);
               }}
@@ -476,7 +491,10 @@ export function Access({
               editable={!busy}
               secureTextEntry={!reveal}
               autoComplete="new-password"
-              onChangeText={setRepeat}
+              onChangeText={(value) => {
+                setErrorKey(null);
+                setRepeat(value);
+              }}
               style={[s.field, plain && { minHeight: 52 }]}
             />
           </View>
@@ -488,7 +506,10 @@ export function Access({
           <Check
             label={t.terms}
             checked={terms}
-            toggle={() => acceptTermsBox(!terms)}
+            toggle={() => {
+              setErrorKey(null);
+              acceptTermsBox(!terms);
+            }}
           />
           {/* The texts open over the form, so nothing typed is lost. The
               welcome page shows the links once, under the form. */}
@@ -510,15 +531,18 @@ export function Access({
             keyboardType="number-pad"
             value={code}
             editable={!busy}
-            onChangeText={setCode}
+            onChangeText={(value) => {
+              setErrorKey(null);
+              setCode(value);
+            }}
             maxLength={8}
             style={s.field}
           />
         </>
       )}
-      {failed && (
+      {errorKey && (
         <Text accessibilityRole="alert" style={s.error}>
-          {t.failure}
+          {errorKey === "failure" ? t.failure : t.errors[errorKey]}
         </Text>
       )}
       {(!verify || !emailLinks) && (
@@ -539,7 +563,8 @@ export function Access({
         />
       )}
       <View style={[s.row, plain && { justifyContent: "center" }]}>
-        {verify && (
+        {(verify ||
+          (tabs && mode === "login" && errorKey === "unconfirmed")) && (
           <Button
             disabled={busy}
             label={emailLinks ? t.resendLink : t.resend}

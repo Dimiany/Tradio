@@ -1,0 +1,160 @@
+import { test, expect } from "@playwright/test";
+import { accountCopy } from "../src/accountCopy";
+
+test.skip(
+  process.env.LOCAL_ACCOUNTS_TEST !== "1",
+  "Requires the account build with email codes",
+);
+test.use({ locale: "el-GR", viewport: { width: 320, height: 800 } });
+for (const lang of ["el", "en"] as const) {
+  test(`email errors and recovery in ${lang}`, async ({ page }, info) => {
+    const t = accountCopy[lang];
+    let status = 400,
+      errorCode = "invalid_credentials";
+    let endpoint = "";
+    await page.route("**/auth/v1/**", (route) => {
+      const headers = {
+        "access-control-allow-origin": "*",
+        "access-control-allow-headers": "*",
+        "access-control-allow-methods": "POST, OPTIONS",
+      };
+      if (route.request().method() === "OPTIONS")
+        return route.fulfill({ status: 204, headers });
+      endpoint = new URL(route.request().url()).pathname;
+      if (!status) return route.abort("internetdisconnected");
+      return route.fulfill({
+        status,
+        headers,
+        json:
+          status === 200
+            ? {}
+            : {
+                code: errorCode,
+                error_code: errorCode,
+                msg: "Private server detail",
+              },
+      });
+    });
+    await page.goto(lang === "el" ? "/#login" : "/en/#login");
+    const field = (name: string) =>
+      page.getByLabel(name, { exact: true }).first();
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true }).last();
+    const alert = page.getByRole("alert");
+    const password = "Sample123!";
+    await field(t.email).fill("collector@example.invalid");
+    await field(t.password).fill(password);
+    async function check(
+      action: string,
+      http: number,
+      code: string,
+      message: string,
+    ) {
+      status = http;
+      errorCode = code;
+      await button(action).click();
+      await expect(alert).toHaveText(message);
+    }
+    async function capture(name: string, action: string) {
+      const target = button(action);
+      expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await alert.evaluate((el) =>
+        el.scrollIntoView({ block: "center", behavior: "instant" }),
+      );
+      await expect(target).toBeInViewport();
+      await expect
+        .poll(() =>
+          alert.evaluate((node) => {
+            for (let el: Element | null = node; el; el = el.parentElement) {
+              if (Number(getComputedStyle(el).opacity) < 1) return false;
+            }
+            return true;
+          }),
+        )
+        .toBe(true);
+      await page.screenshot({
+        path: info.outputPath(lang + "-" + name + ".png"),
+        mask: [field(t.email)],
+        animations: "disabled",
+        maskColor: "#23334a",
+      });
+    }
+    await check(t.login, 400, "invalid_credentials", t.errors.credentials);
+    await capture("credentials", t.reset);
+    await expect(field(t.password)).toHaveValue(password);
+    await field(t.password).fill(password + "2");
+    await expect(alert).toHaveCount(0);
+    await check(t.login, 429, "over_request_rate_limit", t.errors.rateLimit);
+    await capture("limit", t.login);
+    await check(t.login, 0, "", t.errors.offline);
+    await check(t.login, 400, "email_not_confirmed", t.errors.unconfirmed);
+    await check(
+      t.resend,
+      429,
+      "over_email_send_rate_limit",
+      t.errors.rateLimit,
+    );
+    expect(endpoint).toBe("/auth/v1/resend");
+    await check(t.login, 400, "email_not_confirmed", t.errors.unconfirmed);
+    status = 200;
+    await button(t.resend).click();
+    await field(t.code).fill("12345678");
+    await check(t.verify, 403, "otp_expired", t.errors.code);
+    await field(t.code).fill("12345677");
+    await expect(alert).toHaveCount(0);
+    await page
+      .getByRole("button", {
+        name: lang === "el" ? "Πίσω" : "Back",
+        exact: true,
+      })
+      .last()
+      .click();
+    await field(t.password).fill(password);
+    await check(t.login, 400, "unknown", t.failure);
+    await button(t.reset).click();
+    await expect(alert).toHaveCount(0);
+    status = 200;
+    await button(t.send).click();
+    await field(t.code).fill("12345678");
+    await check(t.verify, 403, "otp_expired", t.errors.code);
+    await capture("expired", t.resend);
+    await check(
+      t.resend,
+      429,
+      "over_email_send_rate_limit",
+      t.errors.rateLimit,
+    );
+    expect(endpoint).toBe("/auth/v1/recover");
+  });
+}
+test("signup errors remain private", async ({ page }) => {
+  const t = accountCopy.en;
+  let code = "weak_password";
+  await page.route("**/auth/v1/**", (route) =>
+    route.fulfill({
+      status: 422,
+      json: { code, error_code: code, msg: "Private server detail" },
+    }),
+  );
+  await page.goto("/en/#signup");
+  await page
+    .getByLabel(t.email, { exact: true })
+    .fill("collector@example.invalid");
+  await page.locator("#access-password").fill("Sample123!");
+  await page.locator("#access-repeat").fill("Sample123!");
+  await page.getByRole("checkbox", { name: t.terms }).click();
+  for (const [error, message] of [
+    ["weak_password", t.errors.weakPassword],
+    ["email_address_invalid", t.errors.email],
+    ["user_already_exists", t.failure],
+  ] as const) {
+    code = error;
+    await page
+      .getByRole("button", { name: t.signup, exact: true })
+      .last()
+      .click();
+    await expect(page.getByRole("alert")).toHaveText(message);
+  }
+  await page.getByRole("tab", { name: t.login }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
