@@ -9,7 +9,7 @@ import {
 } from "./push";
 import { AlbumPicker } from "./Overview";
 import { defaultAlbum } from "./catalogue";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Modal,
   Platform,
@@ -54,49 +54,14 @@ import type { LegalDoc } from "./legalCopy";
 import { renderGoogleButton } from "./googleIdentity";
 import { useEmbeddedGoogle } from "./CookieOptions";
 
-import { legalPhrases } from "./accountLinksCopy";
-
-/** The label with the names of the legal texts as underlined links. */
-function linked(label: string, lang: Language, open: (doc: LegalDoc) => void) {
-  const parts: ReactNode[] = [];
-  let rest = label;
-  while (rest) {
-    const hit = legalPhrases[lang]
-      .map(([phrase, doc]) => ({ phrase, doc, at: rest.indexOf(phrase) }))
-      .filter((h) => h.at >= 0)
-      .sort((a, b) => a.at - b.at)[0];
-    if (!hit) {
-      parts.push(rest);
-      break;
-    }
-    if (hit.at > 0) parts.push(rest.slice(0, hit.at));
-    parts.push(
-      <Text
-        key={hit.doc}
-        accessibilityRole="link"
-        onPress={() => open(hit.doc)}
-        style={{ textDecorationLine: "underline", fontWeight: "800" }}
-      >
-        {hit.phrase}
-      </Text>,
-    );
-    rest = rest.slice(hit.at + hit.phrase.length);
-  }
-  return parts;
-}
-
 function Check({
   label,
   checked,
   toggle,
-  lang,
-  open,
 }: {
   label: string;
   checked: boolean;
   toggle: () => void;
-  lang?: Language;
-  open?: (doc: LegalDoc) => void;
 }) {
   return (
     <Pressable
@@ -121,9 +86,7 @@ function Check({
       >
         {checked && <Icon name="check" color={theme.onBrand} size={16} />}
       </View>
-      <Text style={[s.strong, { flex: 1 }]}>
-        {lang && open ? linked(label, lang, open) : label}
-      </Text>
+      <Text style={[s.strong, { flex: 1 }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -469,7 +432,7 @@ export function Access({
               }}
               style={[
                 s.field,
-                { paddingRight: 52 },
+                !!password && { paddingRight: 52 },
                 plain && { minHeight: 52 },
               ]}
             />
@@ -526,8 +489,6 @@ export function Access({
             label={t.terms}
             checked={terms}
             toggle={() => acceptTermsBox(!terms)}
-            lang={lang}
-            open={read}
           />
           {/* The texts open over the form, so nothing typed is lost. The
               welcome page shows the links once, under the form. */}
@@ -1005,8 +966,6 @@ export function Onboarding({
               label={t.terms}
               checked={agreed}
               toggle={() => setDraft({ ...state, agreed: !agreed })}
-              lang={lang}
-              open={read}
             />
             <LegalLinks lang={lang} open={read} />
             <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
