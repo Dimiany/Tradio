@@ -251,45 +251,48 @@ for (const [width, path, message] of [
   });
 }
 
-// UI_REPORT_PR92 minors: album chips and the retry button are 44 px targets, and
-// the Greek placeholder is short enough not to be cut at 320 px.
-test("phones at 320px get 44px spares targets and an uncut Greek placeholder", async ({
-  page,
-}) => {
-  test.skip(
-    process.env.LOCAL_ACCOUNTS_TEST !== "1",
-    "Requires a build with accounts and no guest mode",
+for (const lang of ["el", "en"] as const) {
+  test(
+    "phones at 320px get 44px spares targets and an uncut placeholder (" +
+      lang +
+      ")",
+    async ({ page }) => {
+      test.skip(
+        process.env.LOCAL_ACCOUNTS_TEST !== "1",
+        "Requires a build with accounts and no guest mode",
+      );
+      await mockSpares(page);
+      await page.setViewportSize({ width: 320, height: 800 });
+      await page.goto(lang === "el" ? "/" : "/en/");
+      const tab = page.getByRole("tab", { name: /Euroleague 2025/ });
+      await tab.scrollIntoViewIfNeeded();
+      for (const chip of await page.getByRole("tab").all()) {
+        const box = (await chip.boundingBox())!;
+        expect(box.height).toBeGreaterThanOrEqual(44);
+      }
+      const search = page.getByLabel(copy[lang].sparesSearch);
+      await expect(search).toHaveAttribute(
+        "placeholder",
+        copy[lang].sparesSearchShort,
+      );
+      const fits = await search.evaluate((el) => {
+        const input = el as HTMLInputElement;
+        const style = getComputedStyle(input);
+        const ctx = document.createElement("canvas").getContext("2d")!;
+        ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const room =
+          input.clientWidth -
+          parseFloat(style.paddingLeft) -
+          parseFloat(style.paddingRight);
+        return ctx.measureText(input.placeholder).width <= room;
+      });
+      expect(fits).toBe(true);
+      await tab.click();
+      const label = page.getByText(copy[lang].sparesLegend);
+      await expect(label).toHaveCSS("font-size", "22px");
+    },
   );
-  await mockSpares(page);
-  await page.setViewportSize({ width: 320, height: 800 });
-  await page.goto("/");
-  const tab = page.getByRole("tab", { name: /Euroleague 2025/ });
-  await tab.scrollIntoViewIfNeeded();
-  for (const chip of await page.getByRole("tab").all()) {
-    const box = (await chip.boundingBox())!;
-    expect(box.height).toBeGreaterThanOrEqual(44);
-  }
-  const search = page.getByLabel("Αναζήτηση με αριθμό, όνομα ή ομάδα…");
-  await expect(search).toHaveAttribute(
-    "placeholder",
-    "Αριθμός, όνομα ή ομάδα…",
-  );
-  const fits = await search.evaluate((el) => {
-    const input = el as HTMLInputElement;
-    const style = getComputedStyle(input);
-    const ctx = document.createElement("canvas").getContext("2d")!;
-    ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    const room =
-      input.clientWidth -
-      parseFloat(style.paddingLeft) -
-      parseFloat(style.paddingRight);
-    return ctx.measureText(input.placeholder).width <= room;
-  });
-  expect(fits).toBe(true);
-  await tab.click();
-  const label = page.getByText("Βρέθηκαν διπλά!");
-  await expect(label).toHaveCSS("font-size", "13px");
-});
+}
 
 // With hundreds of spares the welcome page stays short: numbers only, a fixed
 // few, and the rest behind sign-up. No "show all" for visitors.
