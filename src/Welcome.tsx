@@ -2258,9 +2258,7 @@ export function Welcome({
               alignItems: "stretch",
             }}
           >
-            <View
-              style={{ width: left, gap: 22, justifyContent: "space-between" }}
-            >
+            <View style={{ width: left, gap: 22 }}>
               <View style={{ gap: 22 }}>
                 <Float still={still} drift={0} delay={80}>
                   <Headline
@@ -2281,7 +2279,7 @@ export function Welcome({
                   </Text>
                 </Float>
               </View>
-              <View style={{ marginTop: 18 }}>
+              <View testID="welcome-scene" style={{ marginTop: 18 }}>
                 <Scene
                   t={t}
                   lang={lang}
