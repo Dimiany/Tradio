@@ -27,9 +27,9 @@ import {
   toonStarGroups,
   type Album,
 } from "../src/domain";
-import { inventoryPatch, snapshot } from "../src/inventoryPatch";
+import { inventoryPatch } from "../src/inventoryPatch";
 import { stripOAuthError } from "../src/oauthReturn";
-import { searchAlbum } from "../src/publicStats";
+import { searchAlbum } from "../src/publicStatsParse";
 test("sync preserves edition codes and sends only absolute changes", () => {
   const before = {
     "hoops-demo": { "1": 1 },
@@ -42,14 +42,14 @@ test("sync preserves edition codes and sends only absolute changes", () => {
   ]);
   assert.deepEqual(inventoryPatch(before, before), []);
   const value = { library: before, owner: "account", revision: 2 };
-  assert.deepEqual(snapshot("account", value), {
+  assert.deepEqual(parseSnapshot("account", value), {
     library: before,
     modes: {},
     missing: {},
     revision: 2,
   });
-  assert.throws(() => snapshot("other", value));
-  assert.throws(() => snapshot("account", { ...value, revision: -1 }));
+  assert.throws(() => parseSnapshot("other", value));
+  assert.throws(() => parseSnapshot("account", { ...value, revision: -1 }));
 });
 import { packPreview } from "../src/preview";
 import {
@@ -1341,4 +1341,41 @@ test("bell panel fits narrow and rotated viewports and follows the desktop ancho
     assert.ok(panel.top >= 12 && panel.top + panel.maxHeight <= h - 12);
     assert.equal(panel.right, w < 400 ? 12 : 86);
   }
+});
+
+import { parseSnapshot, parseRevision } from "../src/inventoryParse";
+import { parseFollows } from "../src/albumFollowsParse";
+import { parseProfile } from "../src/profileParse";
+import { parseMatches, parseBlock } from "../src/matchingParse";
+test("RPC parsers reject malformed results and crossed owners", () => {
+  assert.equal(parseRevision(2, 3), 3);
+  for (const value of [2, 4, "3", null])
+    assert.throws(() => parseRevision(2, value));
+  assert.throws(() =>
+    parseSnapshot("a", { owner: "a", revision: 0, library: {}, modes: false }),
+  );
+  const shelf = { owner: "a", revision: 1, ids: [] };
+  assert.deepEqual(parseFollows("a", shelf).ids, []);
+  assert.throws(() => parseFollows("b", shelf));
+  assert.throws(() => parseFollows("a", { ...shelf, ids: [1] }));
+  const profile = {
+    alias: null,
+    language: "el",
+    area: null,
+    avatar: null,
+    termsAccepted: true,
+    emailVerified: false,
+  };
+  assert.deepEqual(parseProfile(profile), profile);
+  for (const bad of [
+    { avatar: ["a01"] },
+    { area: 123 },
+    { emailVerified: "true" },
+  ])
+    assert.throws(() => parseProfile({ ...profile, ...bad }));
+  const list = { canEnable: true, maxBand: null, fresh: true, matches: [] };
+  const edition = album("hoops-demo");
+  assert.deepEqual(parseMatches(list, edition), list);
+  assert.throws(() => parseMatches({ ...list, matches: [{}] }, edition));
+  assert.throws(() => parseBlock(1));
 });

@@ -1,5 +1,5 @@
 // Chat between collectors: network calls. Screens live in ChatScreens.tsx.
-import { accounts, watchVersions } from "./accounts";
+import { rpc, watchVersions } from "./accounts";
 import {
   count,
   isFriend,
@@ -11,21 +11,6 @@ import {
 } from "./chatParse";
 export * from "./chatParse";
 
-async function chatRequest(name: string, params: Record<string, unknown>) {
-  if (!accounts) throw Error("Missing configuration");
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
-  try {
-    const response = await accounts
-      .rpc(name, params)
-      .abortSignal(controller.signal);
-    if (response.error) throw response.error;
-    return response.data as unknown;
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
 /** Keep clientId for retries: the server returns the stored message instead of a copy. */
 export async function sendMessage(
   owner: string,
@@ -34,7 +19,7 @@ export async function sendMessage(
   body: string,
 ) {
   return parseMessage(
-    await chatRequest("send_message", {
+    await rpc("send_message", {
       p_owner: owner,
       p_partner: partner,
       p_client_id: clientId,
@@ -49,7 +34,7 @@ export async function fetchThread(
   before?: number,
 ) {
   return parseThread(
-    await chatRequest("chat_messages", {
+    await rpc("chat_messages", {
       p_owner: owner,
       p_partner: partner,
       p_before: before ?? null,
@@ -59,13 +44,11 @@ export async function fetchThread(
 }
 
 export async function fetchInbox(owner: string) {
-  return parseInbox(
-    await chatRequest("chat_conversations", { p_owner: owner }),
-  );
+  return parseInbox(await rpc("chat_conversations", { p_owner: owner }));
 }
 
 export async function markRead(owner: string, partner: string, until?: number) {
-  const unread = await chatRequest("mark_chat_read", {
+  const unread = await rpc("mark_chat_read", {
     p_owner: owner,
     p_partner: partner,
     p_until: until ?? null,
@@ -79,7 +62,7 @@ export async function reportMessage(
   message: number,
   reason: "spam" | "abuse" | "scam" | "other",
 ) {
-  await chatRequest("report_message", {
+  await rpc("report_message", {
     p_owner: owner,
     p_message: message,
     p_reason: reason,
@@ -87,7 +70,7 @@ export async function reportMessage(
 }
 
 export async function fetchFriends(owner: string) {
-  return parseFriends(await chatRequest("my_friends", { p_owner: owner }));
+  return parseFriends(await rpc("my_friends", { p_owner: owner }));
 }
 
 /** A random v4 UUID for idempotent retries, with or without crypto.randomUUID. */
@@ -104,7 +87,7 @@ export function clientId() {
 }
 
 export async function requestFriend(owner: string, partner: string) {
-  const state = await chatRequest("request_friend", {
+  const state = await rpc("request_friend", {
     p_owner: owner,
     p_partner: partner,
   });
@@ -113,11 +96,11 @@ export async function requestFriend(owner: string, partner: string) {
 }
 
 export async function removeFriend(owner: string, partner: string) {
-  await chatRequest("remove_friend", { p_owner: owner, p_partner: partner });
+  await rpc("remove_friend", { p_owner: owner, p_partner: partner });
 }
 
 export async function blockCollector(owner: string, partner: string) {
-  await chatRequest("block_collector", { p_owner: owner, p_partner: partner });
+  await rpc("block_collector", { p_owner: owner, p_partner: partner });
 }
 
 /**

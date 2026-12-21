@@ -118,3 +118,8 @@ export const chatCopy = {
     unread: "μη αναγνωσμένα",
   },
 };
+
+export const noPending = {
+  el: "Δεν υπάρχουν εκκρεμή αιτήματα.",
+  en: "No pending requests.",
+};

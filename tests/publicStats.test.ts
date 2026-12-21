@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { findAlbum } from "../src/catalogue";
-import { parseAlbumSpares, pluralText } from "../src/publicStats";
+import { parseAlbumSpares, pluralText } from "../src/publicStatsParse";
 
 test("public spares preserve printed codes and reject unsafe or identifying rows", () => {
   const album = findAlbum("euroleague-2025-26")!;

@@ -118,59 +118,49 @@ export function useAccount() {
   return owner;
 }
 export type { Area } from "./areas";
-import { isArea, type Area } from "./areas";
-export type CloudProfile = {
-  alias: string | null;
-  language: Language;
-  area: Area;
-  avatar: string | null;
-  termsAccepted: boolean;
-  emailVerified: boolean;
-};
+import { parseProfile, type CloudProfile } from "./profileParse";
+export type { CloudProfile } from "./profileParse";
+
+export async function rpc(
+  name: string,
+  params: Record<string, unknown> = {},
+  timeout = 15000,
+): Promise<unknown> {
+  if (!accounts) throw Error("Missing configuration");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  try {
+    const { data, error } = await accounts
+      .rpc(name, params)
+      .abortSignal(controller.signal);
+    if (error) throw error;
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 /** The current terms version. The server rejects any other. */
 export const termsVersion = 1;
 export async function remoteProfile(
   value?: Pick<CloudProfile, "alias" | "language" | "area">,
 ): Promise<CloudProfile> {
-  if (!accounts) throw Error("Missing configuration");
-  const { data, error } = value
-    ? await accounts.rpc("save_collector_profile", {
+  const data = value
+    ? await rpc("save_collector_profile", {
         p_alias: value.alias,
         p_language: value.language,
         p_area: value.area,
         p_consent: !!value.area,
       })
-    : await accounts.rpc("collector_profile");
-  if (error) throw error;
-  if (
-    !data ||
-    (data.alias !== null && typeof data.alias !== "string") ||
-    (data.language !== "el" && data.language !== "en") ||
-    (data.area !== null && !isArea(data.area)) ||
-    (data.avatar != null && !/^a(0[1-9]|1[0-2])$/.test(data.avatar))
-  )
-    throw Error("Invalid profile");
-  return {
-    alias: data.alias,
-    language: data.language,
-    area: data.area,
-    avatar: data.avatar ?? null,
-    termsAccepted: data.termsAccepted === true,
-    emailVerified: data.emailVerified === true,
-  };
-}
-async function call(name: string, params: Record<string, unknown>) {
-  if (!accounts) throw Error("Missing configuration");
-  const { error } = await accounts.rpc(name, params);
-  if (error) throw error;
+    : await rpc("collector_profile");
+  return parseProfile(data);
 }
 export const acceptTerms = (owner: string) =>
-  call("accept_terms", { p_owner: owner, p_version: termsVersion });
+  rpc("accept_terms", { p_owner: owner, p_version: termsVersion });
 export const saveAvatar = (owner: string, avatar: string | null) =>
-  call("save_avatar", { p_owner: owner, p_avatar: avatar });
+  rpc("save_avatar", { p_owner: owner, p_avatar: avatar });
 /** Erases the account on the server, then drops the local session. */
 export async function deleteAccount(owner: string) {
-  await call("delete_account", { p_owner: owner });
+  await rpc("delete_account", { p_owner: owner });
   await accounts?.auth.signOut({ scope: "local" });
 }
 /**
@@ -201,7 +191,9 @@ export async function accountEmail() {
 }
 /** Maps server error codes the screens explain to the user. */
 export function errorCode(e: unknown) {
-  return (e as { code?: string } | null)?.code ?? "";
+  return e && typeof e === "object" && "code" in e && typeof e.code === "string"
+    ? e.code
+    : "";
 }
 
 export const hasAccounts = !!accounts;

@@ -1,13 +1,6 @@
 import type { SupportFile } from "./supportFile";
-import { accounts } from "./accounts";
+import { rpc } from "./accounts";
 import { parseRequests } from "./requestParse";
-
-async function rpc(name: string, args: Record<string, string | number>) {
-  if (!accounts) throw new Error("Accounts unavailable");
-  const { data, error } = await accounts.rpc(name, args);
-  if (error) throw error;
-  return data;
-}
 
 export async function myRequests(owner: string) {
   return parseRequests(await rpc("my_requests", { p_owner: owner }));
