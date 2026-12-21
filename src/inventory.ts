@@ -7,7 +7,10 @@ export function readLocalInventory(owner?: string) {
   return readLibrary(owner);
 }
 export async function fetchInventory(owner: string) {
-  return parseSnapshot(owner, await rpc("inventory_snapshot"));
+  return parseSnapshot(
+    owner,
+    await rpc("inventory_snapshot", { p_owner: owner }),
+  );
 }
 export async function commitInventory(
   owner: string,

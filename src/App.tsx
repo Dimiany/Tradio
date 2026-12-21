@@ -269,7 +269,7 @@ function Dashboard({ owner }: { owner?: string }) {
           return local;
         }
       }),
-      owner ? remoteProfile().catch(() => null) : null,
+      owner ? remoteProfile(owner).catch(() => null) : null,
     ])
       .then(([preferences, profile]) => {
         setCloud(profile);
@@ -306,7 +306,11 @@ function Dashboard({ owner }: { owner?: string }) {
     }
     // Signed-in collectors keep their language on the server too.
     if (owner && cloud?.alias)
-      remoteProfile({ alias: cloud.alias, language, area: cloud.area }).then(
+      remoteProfile(owner, {
+        alias: cloud.alias,
+        language,
+        area: cloud.area,
+      }).then(
         (next) => setCloud({ ...cloud, ...next }),
         () => {},
       );

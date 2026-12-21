@@ -142,16 +142,18 @@ export async function rpc(
 /** The current terms version. The server rejects any other. */
 export const termsVersion = 1;
 export async function remoteProfile(
+  owner: string,
   value?: Pick<CloudProfile, "alias" | "language" | "area">,
 ): Promise<CloudProfile> {
   const data = value
     ? await rpc("save_collector_profile", {
+        p_owner: owner,
         p_alias: value.alias,
         p_language: value.language,
         p_area: value.area,
         p_consent: !!value.area,
       })
-    : await rpc("collector_profile");
+    : await rpc("collector_profile", { p_owner: owner });
   return parseProfile(data);
 }
 export const acceptTerms = (owner: string) =>

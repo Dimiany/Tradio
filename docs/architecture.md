@@ -43,17 +43,18 @@ Routes (`Navigation.tsx`): tabs `home`, `albums`, `search`, `trades`, `chat`; pa
 - **Schemas.** `private` holds every business table, with RLS. `public` holds RPCs and two Realtime tables, `inventory_versions` and `chat_versions` (one counter per user, readable by its owner). The API exposes `public` only.
 - **Definer roles.** All are non-login roles, each owning the functions of one area:
 
-  | Role                  | Owns                                                                                                         |
-  | --------------------- | ------------------------------------------------------------------------------------------------------------ |
-  | `sticker_matcher`     | opt-in matching, match blocks                                                                                |
-  | `sticker_trader`      | trades, collector search and cards, reports, ratings, expiry                                                 |
-  | `sticker_messenger`   | chat, friends, blocks, message reports, notifications, purges                                                |
-  | `collection_writer`   | `commit_collection`                                                                                          |
-  | `album_follower`      | `album_follows`                                                                                              |
-  | `album_spares_reader` | `album_spares` (anon)                                                                                        |
-  | `request_agent`       | support requests and attached files (`private.support_files`), contact form, request handling in the cockpit |
-  | `activity_recorder`   | daily activity rows (30-day retention)                                                                       |
-  | `cockpit_reader`      | `admin_metrics`, `admin_totals` (owner rows in `private.admin_roles`)                                        |
+  | Role                  | Owns                                                                                                                                        |
+  | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `owner_access`        | Owner-checked profile reads, profile saves and inventory snapshots (20261221000100). Older invoker signatures remain for installed clients. |
+  | `sticker_matcher`     | opt-in matching, match blocks                                                                                                               |
+  | `sticker_trader`      | trades, collector search and cards, reports, ratings, expiry                                                                                |
+  | `sticker_messenger`   | chat, friends, blocks, message reports, notifications, purges                                                                               |
+  | `collection_writer`   | `commit_collection`                                                                                                                         |
+  | `album_follower`      | `album_follows`                                                                                                                             |
+  | `album_spares_reader` | `album_spares` (anon)                                                                                                                       |
+  | `request_agent`       | support requests and attached files (`private.support_files`), contact form, request handling in the cockpit                                |
+  | `activity_recorder`   | daily activity rows (30-day retention)                                                                                                      |
+  | `cockpit_reader`      | `admin_metrics`, `admin_totals` (owner rows in `private.admin_roles`)                                                                       |
 
   Functions that must touch `auth.users` stay owned by the migration role: `register_collector`, `sync_verification`, `erase_collector`, `delete_account`, the deletion guard and `check_alias`. `private.apply_inventory` predates the role pattern.
 
@@ -107,13 +108,4 @@ Routes (`Navigation.tsx`): tabs `home`, `albums`, `search`, `trades`, `chat`; pa
 
 ## Known deviations
 
-These break the rules in AGENTS.md today. Fix one when you touch the code around it. Do not copy the pattern.
-
-- **Three early RPCs take no `p_owner`:** `collector_profile`, `save_collector_profile` and `inventory_snapshot` (invoker, scoped by RLS; the snapshot returns `owner`, which the client compares). New RPCs always take `p_owner`.
-- **SQL leftovers from before `request_uid`:**
-  - policy `chat_block` uses `auth.uid()`;
-  - `000300`, `000400` and `000600` still grant their roles `usage` on schema `auth`.
-- **`supabase/checks/rollout_status.sql` is out of date:**
-  - it has rows only up to `001200`;
-  - it checks only the `sticker_*` roles;
-  - its "no function for anon" row now fails by design (`album_spares`, `submit_contact`).
+None currently tracked.

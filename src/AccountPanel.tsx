@@ -874,7 +874,7 @@ export function Onboarding({
   // Each step saves at once, so a taken or refused name shows on its own step.
   const save = (patch: Partial<CloudProfile>, next: number) =>
     run(async () => {
-      const saved = await remoteProfile({
+      const saved = await remoteProfile(owner, {
         alias: name,
         language: lang,
         area,
@@ -1229,7 +1229,7 @@ export function ProfilePanel({
             disabled={busy || !valid || (!!area && !consent)}
             action={() =>
               run(async () => {
-                const next = await remoteProfile({
+                const next = await remoteProfile(owner, {
                   alias: alias.trim(),
                   language: lang,
                   area,

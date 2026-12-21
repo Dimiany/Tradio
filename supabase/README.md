@@ -4,7 +4,7 @@
 
 Guest mode exists only in builds with `EXPO_PUBLIC_GUEST_MODE=1`. With an account backend configured, the `#signup` and `#login` pages support password sign-up, email confirmation, sign-in, recovery and local-session sign-out. There is no age limit and no age declaration (decision of 17 December 2026, migration `001400_no_age_limit`). Profiles record `created_at`, shown as the join date on collector cards. Use test identities while safety and legal reviews are pending.
 
-The server keeps email in Auth. The profile functions `collector_profile` and `save_collector_profile` run with the caller’s limited permissions. Identity comes from the authenticated session. Aliases are unique ignoring case. Saving an area (a country or a city from the fixed list) requires explicit consent, and saving **No area** deletes that location. Consent history retains the decision and time without the former area. Discovery starts off for every album. There is no GPS collection.
+The server keeps email in Auth. The profile and snapshot RPCs check the expected owner against the session. See [definer roles](../docs/architecture.md) for installed-client compatibility. Aliases are unique ignoring case. Saving an area (a country or a city from the fixed list) requires explicit consent, and saving **No area** deletes that location. Consent history retains the decision and time without the former area. Discovery starts off for every album. There is no GPS collection.
 
 Sessions persist on the device (localStorage on the web, AsyncStorage on phones), so collectors stay signed in across reloads and restarts. **Sign out** removes the stored session. See [the decision record](../docs/decisions/2026-12-16-persistent-sessions.md). On account changes the app discards editing state, drafts, undo and activity. Guest and legacy inventory data remain unencrypted on the device. Encrypted native persistence and shared-device cleanup are future work.
 
@@ -94,16 +94,12 @@ Open confirmation and recovery links in the same browser profile on the same com
 
 ## Applying migrations to a hosted project
 
-Do staging first and production only after the staging smoke test passes. Apply migrations before deploying a web build that uses them: the current client calls the chat RPCs from `000600`.
+Get owner approval at each step. Apply to staging, run both checks and smoke-test, then repeat on production. Merge the dependent client only after production passes.
 
 1. **Backup.** Check that the project has a recent backup (Database → Backups). If it has none, take a `pg_dump` from a machine where the connection string stays outside this repository.
-2. **Check.** Paste [`checks/rollout_status.sql`](checks/rollout_status.sql) into the SQL editor and run it. It only reads. Before you start:
-   - _migration log_: if it lists versions, the project was set up with the Supabase CLI. Use `supabase db push` for the rest, or in the editor add `insert into supabase_migrations.schema_migrations(version, name) values ('<version>', '<name>');` before each `commit;` so that a later `db push` does not run the file again.
-   - _codes 428–508 unused_ must be `true`. Otherwise `000700` stops. Move that data first.
-   - _pg_cron available_ must be `true`. Otherwise enable pg_cron under Database → Extensions.
-   - The rows for migrations that are already applied say `true`. Start with the first one that says `false`.
-3. **Apply.** For each remaining file in `migrations/`, in order, paste the whole file into a new query between `begin;` and `commit;` and run it. One file per run. If a run fails, the transaction rolls back and nothing from that file remains. Stop and investigate. Do not edit the file to make it pass. `001200` is safe to run on a database that ran older copies of `000300`–`000600`. It reapplies their grants.
-4. **Check again.** Run `rollout_status.sql` again. Every row must say `true`. The definer and anon rows list the functions involved if not.
+2. **Check migration history.** Compare the target's CLI migration list with the files in `migrations/`. On a project with manual migrations, reconcile verified versions with `supabase migration repair` before using CLI history. Never replay a file based solely on a missing log entry. Check pg_cron availability and, before 000700, verify that hoops-demo codes 428–508 are unused.
+3. **Apply.** Run `npx supabase db push --remote=<project-ref>` for the approved target after reviewing the pending files. If applying manually, wrap each file in its own transaction and record its version and name in `supabase_migrations.schema_migrations` in the same transaction. Stop on failure.
+4. **Verify.** Run [rollout status](checks/rollout_status.sql) against the CLI history and [owner access](checks/owner_access.sql) against the installed roles and grants. Every row must be true.
 5. **Smoke test.** Use a build that points at this project and two test accounts. Sign in, set a username, propose and accept a trade, send a chat message in both directions, then delete a third, unused test account in Settings.
 
 On a new, empty project apply every migration from `000100` in the same way, then run the check.

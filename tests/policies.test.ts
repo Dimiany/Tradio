@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { migrations, fixtures, fixtureMigrations } from "./migrations";
 import { reciprocal, type Stock } from "../src/domain";
@@ -1006,5 +1006,110 @@ test("album follows protect the owner and preserve explicit removals across clie
   assert.equal(
     (await db.query("select * from private.album_follows")).rows.length,
     0,
+  );
+});
+
+test("owner RPCs preserve legacy results and reject switched sessions", async (t) => {
+  const db = await database(t);
+  const ids = [1, 2, 3].map((n) => "50000000-0000-4000-8000-00000000000" + n);
+  for (const id of ids)
+    await db.query("insert into auth.users(id) values ($1)", [id]);
+  const calls = [
+    "collector_profile($1)",
+    "inventory_snapshot($1)",
+    "save_collector_profile($1,'Nomad','en','cy',true)",
+  ];
+  await db.exec("set role anon");
+  for (const call of calls)
+    await assert.rejects(db.query("select public." + call, [ids[0]]), {
+      code: "42501",
+    });
+  await db.exec("reset role; set role authenticated");
+  for (const id of ids) {
+    await db.exec(`set request.jwt.claim.sub='${id}'`);
+    for (const other of [...ids.filter((x) => x !== id), null]) {
+      for (const call of calls)
+        await assert.rejects(db.query("select public." + call, [other]), {
+          code: "42501",
+        });
+    }
+  }
+  const owner = ids[2];
+  await db.query("select public.commit_collection($1,0,$2::jsonb,$3::jsonb)", [
+    owner,
+    JSON.stringify([
+      { edition: "fixture-special", mode: "missing", missing: ["001"] },
+    ]),
+    JSON.stringify([{ edition: "fixture-hoops", code: "1", quantity: 2 }]),
+  ]);
+  const saved = await db.query("select public." + calls[2] + " as p", [owner]);
+  assert.deepEqual(
+    saved.rows,
+    (await db.query("select public.collector_profile() as p")).rows,
+  );
+  for (const name of ["collector_profile", "inventory_snapshot"]) {
+    assert.deepEqual(
+      (await db.query(`select public.${name}($1) as p`, [owner])).rows,
+      (await db.query(`select public.${name}() as p`)).rows,
+    );
+  }
+  await db.query(
+    "select public.save_collector_profile($1,'Nomad','el',null,false)",
+    [owner],
+  );
+  await db.exec("reset role");
+  assert.deepEqual(
+    (
+      await db.query(
+        "select granted from private.location_events order by granted",
+      )
+    ).rows,
+    [{ granted: false }, { granted: true }],
+  );
+});
+
+test("rollout checks cover every applied migration and all application roles", async (t) => {
+  const db = await database(t);
+  await db.exec(
+    "create schema supabase_migrations; create table supabase_migrations.schema_migrations(version text primary key)",
+  );
+  const versions = readdirSync("supabase/migrations")
+    .filter((f) => f.endsWith(".sql"))
+    .map((f) => f.slice(0, 14));
+  for (const version of versions)
+    await db.query(
+      "insert into supabase_migrations.schema_migrations values ($1)",
+      [version],
+    );
+  for (const name of ["owner_access", "rollout_status"]) {
+    const { rows } = await db.query<{ check_name: string; ok: boolean }>(
+      readFileSync(`supabase/checks/${name}.sql`, "utf8"),
+    );
+    assert.deepEqual(
+      rows.filter((row) => !row.ok),
+      [],
+    );
+    if (name === "rollout_status")
+      assert.deepEqual(
+        rows
+          .filter((r) => /^\d/.test(r.check_name))
+          .map((r) => r.check_name.slice(0, 14))
+          .sort(),
+        versions.sort(),
+      );
+  }
+
+  await db.exec(
+    "grant execute on function public.collector_profile(uuid) to anon; delete from supabase_migrations.schema_migrations where version='20261221000100'",
+  );
+  const failed = await db.query<{ check_name: string; ok: boolean }>(
+    readFileSync("supabase/checks/rollout_status.sql", "utf8"),
+  );
+  assert.deepEqual(
+    failed.rows
+      .filter((row) => !row.ok)
+      .map((row) => row.check_name)
+      .sort(),
+    ["20261221000100 owner_access", "no other anon grants"],
   );
 });
