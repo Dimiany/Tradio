@@ -3,6 +3,8 @@ import {
   activity,
   events,
   login,
+  findCollectors,
+  type Collector,
   logout,
   load,
   type Snapshot,
@@ -156,8 +158,8 @@ function display(data: Snapshot) {
   const keys = ["day", ...activity, ...events] as const;
   const header = node("tr", "");
   header.append(...keys.map((k) => node("th", label(k))));
-  el("thead").replaceChildren(header);
-  el("tbody").replaceChildren(
+  el("#daily thead").replaceChildren(header);
+  el("#daily tbody").replaceChildren(
     ...[...rows].reverse().map((r) => {
       const tr = node("tr", "");
       tr.append(
@@ -167,6 +169,116 @@ function display(data: Snapshot) {
     }),
   );
 }
+const directory = el<HTMLDetailsElement>("#directory");
+const filters = el<HTMLFormElement>("#filters");
+const query = el<HTMLInputElement>("#query");
+const windowFilter = el<HTMLSelectElement>("#window");
+const prev = el<HTMLButtonElement>("#prev"),
+  next = el<HTMLButtonElement>("#next");
+let people: Collector[] = [],
+  cursors: string[] = [],
+  directoryRequest = 0;
+let state: Label | undefined,
+  applied = "",
+  daysFilter = 0;
+function resetDirectory() {
+  directoryRequest++;
+  directory.open = false;
+  people = [];
+  cursors = [];
+  applied = "";
+  daysFilter = 0;
+  state = undefined;
+  filters.reset();
+  el("#directory tbody").replaceChildren();
+  el("#result").textContent = "";
+}
+function showDirectory() {
+  const columns = [
+    "username",
+    "joined",
+    "last_active",
+    "singles",
+    "duplicates",
+    "available",
+  ] as const;
+  const header = node("tr", "");
+  header.append(...columns.map((k) => node("th", label(k))));
+  el("#directory thead").replaceChildren(header);
+  const body = el("#directory tbody");
+  body.replaceChildren(
+    ...people.slice(0, 20).map((person) => {
+      const row = node("tr", "");
+      row.append(
+        ...columns.map((k) => {
+          const value = person[k];
+          const cell = node(
+            "td",
+            typeof value === "number" ? number(value) : (value ?? "—"),
+          );
+          cell.dataset.column = label(k);
+          return cell;
+        }),
+      );
+      return row;
+    }),
+  );
+  el("#result").textContent = state
+    ? label(state)
+    : label("page") + " " + number(cursors.length + 1);
+  const changed = query.value.trim() !== applied;
+  prev.disabled =
+    changed || (!!state && state !== "noResults") || !cursors.length;
+  next.disabled = changed || people.length <= 20;
+}
+async function searchDirectory(path: string[]) {
+  if (!session || !snapshot || !directory.open) return;
+  const id = ++directoryRequest;
+  cursors = path;
+  people = [];
+  state = Array.from(applied).length > 30 ? "tooLong" : "loading";
+  showDirectory();
+  if (state === "tooLong") return;
+  try {
+    const rows = await findCollectors(
+      session,
+      applied,
+      path.at(-1) ?? null,
+      daysFilter,
+    );
+    if (id !== directoryRequest || !directory.open) return;
+    people = rows;
+    state = rows.length ? undefined : "noResults";
+    showDirectory();
+    el("#directory .scroll").scrollTo(0, 0);
+  } catch (error) {
+    if (id !== directoryRequest) return;
+    const code = error instanceof Error ? error.message : "";
+    clear(code === "denied" || code === "expired" ? code : "failed");
+  }
+}
+function applyFilters() {
+  applied = query.value.trim();
+  daysFilter = Number(windowFilter.value);
+  void searchDirectory([]);
+}
+directory.ontoggle = () => {
+  if (directory.open) applyFilters();
+  else resetDirectory();
+};
+filters.onsubmit = (e) => {
+  e.preventDefault();
+  applyFilters();
+};
+windowFilter.onchange = applyFilters;
+query.oninput = () => {
+  showDirectory();
+};
+prev.onclick = () => void searchDirectory(cursors.slice(0, -1));
+next.onclick = () => {
+  if (people.length > 20)
+    void searchDirectory([...cursors, people[19]!.username]);
+};
 function render() {
   document.documentElement.lang = lang;
   document.title = "Tradio · " + label(session ? "overview" : "signin");
@@ -190,10 +302,12 @@ function render() {
   article.hidden = !snapshot;
   el<HTMLButtonElement>("#submit").disabled = notice === "loading";
   if (snapshot) display(snapshot);
+  if (directory.open) showDirectory();
 }
 let generation = 0;
 function clear(message?: Label) {
   generation++;
+  resetDirectory();
   clearTimeout(timer);
   if (session) logout(session);
   session = undefined;
@@ -208,12 +322,13 @@ function clear(message?: Label) {
     "#legend",
     "#chart",
     "#events",
-    "tbody",
+    "#daily tbody",
   ])
     el(selector).replaceChildren();
   render();
 }
 async function refresh(credentials?: { email: string; password: string }) {
+  resetDirectory();
   const request = ++generation;
   notice = "loading";
   snapshot = undefined;

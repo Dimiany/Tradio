@@ -179,6 +179,9 @@ sql(
   `insert into private.admin_roles(user_id,role) values ('${owner}','owner');`,
 );
 try {
+  const filters = { p_owner: owner, p_search: "", p_after: null, p_days: 0 };
+  assert.ifError((await a.rpc("admin_collectors", filters)).error);
+  assert.equal((await b.rpc("admin_collectors", filters)).error?.code, "42501");
   const stock = await a.rpc("admin_stock", { p_owner: owner });
   assert.ifError(stock.error);
   assert.equal(

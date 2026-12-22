@@ -8,7 +8,7 @@ Cloudflare Access protects the site. The browser independently signs in to Supab
 
 **An owner JWT can call the public Supabase RPCs directly, outside Access.** Postgres verifies the signed-in subject, active profile and current owner grant on each call. Phase B has no Access assertion binding, server session, per-read audit log or moderation UI. If MFA through Access must also gate direct API reads, leave membership empty until a server-side gateway is in place.
 
-Totals count active profiles with usernames, live albums, positive stock rows, proposed plus accepted trades, completed trades and open trade plus message reports. Whole-site counts can be small. There are no individual records or filters by collector, city or album. The chart uses the existing 00:20 UTC close. DAU, WAU and MAU cover trailing 1, 7 and 30 days. Missing dates leave gaps. Period sums cover available days only. Current totals are independent of the selected period.
+Totals count active profiles with usernames, live albums, positive stock rows, proposed plus accepted trades, completed trades and open trade plus message reports. Whole-site counts can be small. The overview contains site-wide totals. The separate directory below exposes limited profile data to the owner. The chart uses the existing 00:20 UTC close. DAU, WAU and MAU cover trailing 1, 7 and 30 days. Missing dates leave gaps. Period sums cover available days only. Current totals are independent of the selected period.
 
 ## Stock and activity extension
 
@@ -17,6 +17,12 @@ Before deploying this client, apply `20261222180000_admin_stock.sql` with separa
 The new RPC counts active profiles’ registered stock across albums. Each full collection entry contributes one base copy and quantity minus one extras. Singles are the subset with quantity one. Duplicates-only lists omit the implicit base. Missing-only lists contribute nothing. Reserved and free extras partition all extras. Free means unreserved, regardless of matching visibility. Holders count distinct collectors. Raw inventory rows in additional totals include preserved rows and are independent of these rules.
 
 Today counts distinct collectors with an activity row since midnight UTC at refresh. The existing activity triggers track inventory changes, trade actions and text messages. Login alone does not count. The chart selector also shows each daily event series. Changing the period leaves current figures unchanged. No new tracking or retention is introduced.
+
+## Owner directory
+
+The directory is closed by default. Opening it requests up to 20 active profiles with usernames plus one lookahead row. The next page starts after the last displayed name. Matching uses a literal case-insensitive substring. Activity filters cover today or the trailing 7 or 30 UTC days including today. A blank activity date means no action in the 30-day window. Registration and activity are dates only. Stock follows the rules above. Closing the directory, refreshing, signing out or expiring clears names and filters from the view. No export or persistent browser storage is used.
+
+The same direct owner JWT access described above applies to these individual records. Before rollout, review the bilingual privacy notice and publish it before enabling this RPC. Apply `20261222210000_admin_collectors.sql` after the stock migration, with separate approval for staging and production. Verify rollout checks and owner/non-owner access on each before deploying the admin client. To disable directory access immediately revoke execute on `public.admin_collectors(uuid,text,text,integer)` from authenticated. Restore the earlier client and follow the migration header for removal.
 
 ## 1. Check Access before deploying
 

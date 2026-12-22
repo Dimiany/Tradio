@@ -48,7 +48,18 @@ insert into private.daily_metrics select date '2024-01-01'+n,1,2,3,4,5,6,7,8,now
     );
   const stock = (id: string) =>
     db.query("select * from public.admin_stock($1)", [id]);
+  const directory = (
+    id: string,
+    query = "",
+    after: string | null = null,
+    days = 0,
+  ) =>
+    db.query<{ username: string }>(
+      "select * from public.admin_collectors($1,$2,$3,$4)",
+      [id, query, after, days],
+    );
   const denied = async (id: string) => {
+    await assert.rejects(directory(id), { code: "42501" });
     await assert.rejects(stock(id), { code: "42501" });
     await assert.rejects(totals(id), { code: "42501" });
     await assert.rejects(metrics(id), { code: "42501" });
@@ -85,6 +96,8 @@ insert into private.daily_metrics select date '2024-01-01'+n,1,2,3,4,5,6,7,8,now
     },
   ]);
   await db.exec(`reset role; set request.jwt.claim.sub='';
+    update private.profiles set alias='Beacon' where user_id='${other}';
+    update private.profiles set alias='Comet' where user_id='${third}';
     update private.inventory set quantity=4,reserved=1;
     insert into private.inventory(user_id,edition,code,quantity,reserved) values
       ('${other}','euroleague-2025-26','002',1,0),
@@ -97,6 +110,29 @@ insert into private.daily_metrics select date '2024-01-01'+n,1,2,3,4,5,6,7,8,now
       ('${other}',(now() at time zone 'utc')::date),
       ('${other}',(now() at time zone 'utc')::date-1);`);
   await login(owner);
+  const people = await directory(owner);
+  assert.deepEqual(
+    people.fields.map((f) => f.name),
+    ["username", "joined", "last_active", "singles", "duplicates", "available"],
+  );
+  assert.deepEqual(
+    people.rows.map((row) => Object.values(row).slice(3)),
+    [
+      [0, 2, 0],
+      [1, 3, 2],
+      [0, 0, 0],
+    ],
+  );
+  assert.deepEqual((await directory(owner, "EaC")).rows, [people.rows[1]]);
+  assert.deepEqual((await directory(owner, "%")).rows, []);
+  assert.deepEqual((await directory(owner, "", "beacon")).rows, [
+    people.rows[2],
+  ]);
+  assert.deepEqual((await directory(owner, "", null, 1)).rows, [
+    people.rows[1],
+  ]);
+  await assert.rejects(directory(owner, "", null, 2), { code: "22023" });
+  await assert.rejects(directory(owner, "a".repeat(31)), { code: "22023" });
   assert.deepEqual((await stock(owner)).rows, [
     {
       active_today: 1,
@@ -124,6 +160,17 @@ insert into private.daily_metrics select date '2024-01-01'+n,1,2,3,4,5,6,7,8,now
       available: 0,
     },
   ]);
+  assert.deepEqual((await directory(owner, "beacon")).rows, []);
+  await db.exec(`reset role;
+    insert into auth.users(id) select md5('directory'||n)::uuid from generate_series(1,24) n;
+    update private.profiles set alias='Pilot'||lpad(n::text,2,'0') from generate_series(1,24) n
+      where user_id=md5('directory'||n)::uuid;`);
+  await login(owner);
+  const page = (await directory(owner, "pilot")).rows;
+  assert.equal(page.length, 21);
+  const next = (await directory(owner, "pilot", page[19]!.username)).rows;
+  assert.equal(next.length, 4);
+  assert.deepEqual(next[0], page[20]);
   const result = await metrics(owner);
   assert.equal(result.rows.length, 400);
   assert.deepEqual(

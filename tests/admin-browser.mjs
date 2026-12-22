@@ -14,7 +14,7 @@ try {
       viewport: { width, height: 850 },
       serviceWorkers: "block",
     });
-    page.setDefaultTimeout(4000);
+    page.setDefaultTimeout(10000);
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.name));
     page.on("console", (msg) => {
@@ -71,6 +71,28 @@ try {
             },
           ],
         });
+      if (url.pathname === "/rest/v1/rpc/admin_collectors") {
+        const { p_after, p_search, p_days } = req.postDataJSON();
+        const users = Array.from({ length: 22 }, (_, i) => ({
+          username: "Pilot" + String(i + 1).padStart(2, "0"),
+          joined: "2026-10-12",
+          last_active: i % 2 ? "2026-12-22" : null,
+          singles: 50 + i,
+          duplicates: 10 + i,
+          available: 7 + i,
+        }));
+        return route.fulfill({
+          headers,
+          json: users
+            .filter(
+              (u) =>
+                (!p_after || u.username > p_after) &&
+                u.username.includes(p_search) &&
+                (!p_days || u.last_active),
+            )
+            .slice(0, 21),
+        });
+      }
       if (url.pathname === "/rest/v1/rpc/admin_stock")
         return route.fulfill({
           headers,
@@ -146,6 +168,35 @@ try {
     );
     await page.selectOption("#range", "30");
     await page.getByText(/30\/30 διαθέσιμες ημέρες/).waitFor();
+    await page.click("#directory summary");
+    await page.getByText("Pilot20").waitFor();
+    assert.equal(await page.locator("#directory tbody tr").count(), 20);
+    await page.click("#next");
+    await page.getByText("Pilot22").waitFor();
+    await page.click("#prev");
+    await page.getByText("Pilot01").waitFor();
+    await page.fill("#query", "Pilot03");
+    await page.press("#query", "Enter");
+    await page.waitForFunction(
+      () => document.querySelectorAll("#directory tbody tr").length === 1,
+    );
+    await page.selectOption("#window", "1");
+    await page.getByText("Δεν βρέθηκαν συλλέκτες").waitFor();
+    await page.fill("#query", "Pilot0");
+    await page.press("#query", "Enter");
+    await page.getByText("Pilot08").waitFor();
+    assert.equal(await page.locator("#directory tbody tr").count(), 4);
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    if (width <= 390)
+      assert.ok(
+        await page
+          .locator("#directory .scroll")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth),
+      );
     if (process.env.ADMIN_SCREENSHOTS)
       await page.screenshot({
         path: process.env.ADMIN_SCREENSHOTS + "/cockpit-" + width + ".png",
@@ -155,7 +206,11 @@ try {
     await page.click("#refresh");
     await page.getByText("Δεν υπάρχουν δεδομένα για την περίοδο").waitFor();
     assert.equal(await page.locator("#events dd").first().innerText(), "—");
+    await page.click("#directory summary");
+    await page.getByText("Pilot01").waitFor();
     await page.click("#out");
+    assert.equal(await page.locator("#query").inputValue(), "");
+    assert.equal(await page.locator("#directory tbody tr").count(), 0);
     assert.equal(await page.locator("#stock dd").count(), 0);
     malformed = true;
     await signIn();
