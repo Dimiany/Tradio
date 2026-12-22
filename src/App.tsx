@@ -608,8 +608,13 @@ function Dashboard({ owner }: { owner?: string }) {
           tab === "settings" ||
           tab === "support" ||
           tab === "contact" ||
+          (owner &&
+            ((tab === "albums" && !simpleOpen) ||
+              tab === "search" ||
+              tab === "chat" ||
+              tab === "trades")) ||
           (tab === "trades" && param) ||
-          (tab === "chat" && param && (!owner || param === "requests"))) && (
+          (tab === "chat" && param && !owner)) && (
           <BackButton lang={lang} action={returnToPrevious} />
         )}
         {!simpleOpen && (
