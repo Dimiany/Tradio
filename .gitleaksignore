@@ -1,0 +1,4 @@
+# Public VAPID application server key, used by browsers to subscribe.
+aa69f9aa5ee67dc26eb7136a359f26c522f71e47:src/push.ts:generic-api-key:7
+# Public Cloudflare Web Analytics site token embedded in the beacon.
+6f6d214d3d982e96bb6eea85c248f5ade579233c:scripts/pwa.mjs:generic-api-key:10

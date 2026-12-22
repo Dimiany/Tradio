@@ -3,3 +3,8 @@
 *.tsx text eol=lf
 *.mjs text eol=lf
 *.sql text eol=lf
+# Keep Prettier input identical on Windows and Linux.
+admin/*.css text eol=lf
+admin/*.html text eol=lf
+admin/*.json text eol=lf
+admin/*.jsonc text eol=lf

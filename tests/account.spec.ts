@@ -691,7 +691,10 @@ test("public contact preserves a rate-limited message and sends only the three f
     p_body: question,
   };
   expect(calls).toEqual([payload, payload]);
-  await page.goto("/#contact");
+  // A first visit to / can redirect an English browser back to /en/.
+  // Choose Greek explicitly and verify that the contact route survives.
+  await page.getByRole("button", { name: "Ελληνικά", exact: true }).click();
+  await expect(page).toHaveURL(new URL("/#contact", page.url()).href);
   await expect(page.getByText(/Θα απαντήσουμε το συντομότερο/)).toBeVisible();
   await expect(page.getByPlaceholder("π.χ. onoma@example.com")).toBeVisible();
   await expect(
