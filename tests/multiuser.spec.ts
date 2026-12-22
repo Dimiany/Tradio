@@ -71,7 +71,6 @@ async function signUp(browser: Browser, name: string): Promise<Collector> {
     page.getByRole("checkbox", { name: "Panini FIFA World Cup 2026" }),
   ).toBeChecked();
   await btn(page, "Next").click();
-  await btn(page, "Skip").click();
   await btn(page, "Next").click();
   await btn(page, "Let's go!").click();
   await expect(btn(page, "Account menu")).toBeVisible();
