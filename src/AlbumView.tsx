@@ -197,6 +197,56 @@ export function AlbumView({
   const columns = Math.max(width < 340 ? 2 : 3, Math.floor((width + 8) / 124));
   const tileWidth = width ? Math.floor((width + 8) / columns - 8) : 100;
 
+  // Web hit testing uses the real box. Keep the 26 px glyph at the same
+  // inset, with the entire 44 px target inside its own tile.
+  const removeButton = (code: string, shown: string) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={a.removeOne(shown)}
+      onPress={() => {
+        if (!busy) void adjust([code], -1);
+      }}
+      style={(press) => [
+        {
+          position: "absolute",
+          top: 0,
+          right: 0,
+          width: 44,
+          height: 44,
+          paddingTop: 6,
+          paddingRight: 6,
+          alignItems: "flex-end",
+        },
+        press.pressed && { opacity: 0.6 },
+        focusRing(press) as object,
+      ]}
+    >
+      <View
+        style={{
+          width: 26,
+          height: 26,
+          borderRadius: 13,
+          backgroundColor: paper.bright,
+          borderWidth: 1,
+          borderColor: paper.dash,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Text
+          style={{
+            fontSize: 17,
+            lineHeight: 19,
+            fontWeight: "700",
+            color: paper.ink,
+          }}
+        >
+          −
+        </Text>
+      </View>
+    </Pressable>
+  );
+
   const tile = (code: string) => {
     const sticker = album.sticker(code);
     if (!sticker) return null;
@@ -325,44 +375,7 @@ export function AlbumView({
         </Pressable>
         {(mode === "missing"
           ? needed.has(code)
-          : n > (mode === "duplicates" ? 1 : 0)) && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={a.removeOne(shown)}
-            hitSlop={10}
-            onPress={() => {
-              if (!busy) void adjust([code], -1);
-            }}
-            style={(state) => [
-              {
-                position: "absolute",
-                top: 6,
-                right: 6,
-                width: 26,
-                height: 26,
-                borderRadius: 13,
-                backgroundColor: paper.bright,
-                borderWidth: 1,
-                borderColor: paper.dash,
-                alignItems: "center",
-                justifyContent: "center",
-              },
-              state.pressed && { opacity: 0.6 },
-              focusRing(state) as object,
-            ]}
-          >
-            <Text
-              style={{
-                fontSize: 17,
-                lineHeight: 19,
-                fontWeight: "700",
-                color: paper.ink,
-              }}
-            >
-              −
-            </Text>
-          </Pressable>
-        )}
+          : n > (mode === "duplicates" ? 1 : 0)) && removeButton(code, shown)}
       </View>
     );
   };
@@ -482,44 +495,8 @@ export function AlbumView({
         </Pressable>
         {(mode === "missing"
           ? needed.has(variant.code)
-          : n > (mode === "duplicates" ? 1 : 0)) && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={a.removeOne(variant.displayCode)}
-            hitSlop={10}
-            onPress={() => {
-              if (!busy) void adjust([variant.code], -1);
-            }}
-            style={(press) => [
-              {
-                position: "absolute",
-                top: 6,
-                right: 6,
-                width: 26,
-                height: 26,
-                borderRadius: 13,
-                backgroundColor: paper.bright,
-                borderWidth: 1,
-                borderColor: paper.dash,
-                alignItems: "center",
-                justifyContent: "center",
-              },
-              press.pressed && { opacity: 0.6 },
-              focusRing(press) as object,
-            ]}
-          >
-            <Text
-              style={{
-                fontSize: 17,
-                lineHeight: 19,
-                fontWeight: "700",
-                color: paper.ink,
-              }}
-            >
-              −
-            </Text>
-          </Pressable>
-        )}
+          : n > (mode === "duplicates" ? 1 : 0)) &&
+          removeButton(variant.code, variant.displayCode)}
       </View>
     );
   };
