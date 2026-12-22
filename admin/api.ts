@@ -1,6 +1,8 @@
 const url = document.documentElement.dataset.url!;
 const apikey = document.documentElement.dataset.key!;
-export type Session = { owner: string; token: string; expires: number };
+export type Session = { owner: string; token: string; expiresAt: number };
+const maxSessionMs = 3_600_000;
+const sessionKey = "tradio.admin.session:" + url;
 export const totals = [
   "collectors",
   "live_albums",
@@ -30,6 +32,46 @@ export type Snapshot = {
 };
 const record = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null;
+export function restoreSession(): Session | undefined {
+  try {
+    const stored = sessionStorage.getItem(sessionKey);
+    if (stored === null) return;
+    const data: unknown = JSON.parse(stored);
+    const now = Date.now();
+    if (
+      record(data) &&
+      typeof data.owner === "string" &&
+      data.owner.length > 0 &&
+      typeof data.token === "string" &&
+      data.token.length > 0 &&
+      typeof data.expiresAt === "number" &&
+      data.expiresAt > now &&
+      data.expiresAt <= now + maxSessionMs
+    )
+      return {
+        owner: data.owner,
+        token: data.token,
+        expiresAt: data.expiresAt,
+      };
+  } catch {
+    // A blocked or malformed store cannot restore a session.
+  }
+  forgetSession();
+}
+export function rememberSession(session: Session) {
+  try {
+    sessionStorage.setItem(sessionKey, JSON.stringify(session));
+  } catch {
+    // The current page can still use its in-memory session.
+  }
+}
+export function forgetSession() {
+  try {
+    sessionStorage.removeItem(sessionKey);
+  } catch {
+    // Storage can be disabled by the browser.
+  }
+}
 function counts<K extends string>(
   v: unknown,
   keys: readonly K[],
@@ -91,7 +133,7 @@ export async function login(email: string, password: string): Promise<Session> {
   return {
     owner: data.user.id,
     token: data.access_token,
-    expires: Math.min(data.expires_in, 3600) * 1000,
+    expiresAt: Date.now() + Math.min(data.expires_in * 1000, maxSessionMs),
   };
 }
 export function logout(session: Session) {

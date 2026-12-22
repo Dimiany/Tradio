@@ -4,7 +4,7 @@ Owner-only runbook. The owner confirmed that `20261217540000_admin_cockpit.sql` 
 
 ## Security boundary
 
-Cloudflare Access protects the site. The browser independently signs in to Supabase with email and password. It keeps the access token in memory, discards the refresh token and clears the view on sign-out or session expiry. Reloading requires sign-in.
+Cloudflare Access protects the site. The browser independently signs in to Supabase with email and password. It keeps the access token and its original deadline (at most one hour after sign-in) in tab-scoped `sessionStorage` and discards the refresh token. Reloading within that deadline restores the session and requests fresh data through the owner RPCs. Sign-out, expiry or denied access clears the stored session and the view.
 
 **An owner JWT can call the public Supabase RPCs directly, outside Access.** Postgres verifies the signed-in subject, active profile and current owner grant on each call. Phase B has no Access assertion binding, server session, per-read audit log or moderation UI. If MFA through Access must also gate direct API reads, leave membership empty until a server-side gateway is in place.
 

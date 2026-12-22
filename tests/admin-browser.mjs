@@ -21,6 +21,8 @@ try {
       if (msg.text().includes("Content Security Policy")) errors.push("CSP");
     });
     let denied = false;
+    let signIns = 0;
+    let signOuts = 0;
     await page.route("**/*", (route) => {
       const req = route.request(),
         url = new URL(req.url());
@@ -40,7 +42,8 @@ try {
       };
       if (req.method() === "OPTIONS")
         return route.fulfill({ headers, status: 204 });
-      if (url.pathname === "/auth/v1/token")
+      if (url.pathname === "/auth/v1/token") {
+        signIns++;
         return route.fulfill({
           headers,
           json: {
@@ -49,8 +52,12 @@ try {
             expires_in: 600,
           },
         });
-      if (url.pathname === "/auth/v1/logout")
+      }
+      if (url.pathname === "/auth/v1/logout") {
+        signOuts++;
         return route.fulfill({ headers, status: 204 });
+      }
+      assert.equal(req.headers().authorization, "Bearer fixture");
       if (denied)
         return route.fulfill({ headers, status: 403, json: { code: "42501" } });
       const { p_owner, p_from } = req.postDataJSON();
@@ -87,6 +94,7 @@ try {
         })),
       });
     });
+    await page.clock.install();
     await page.goto("http://localhost/");
     const signIn = async () => {
       await page.fill("#email", "fixture@example.invalid");
@@ -98,6 +106,11 @@ try {
     assert.equal(await page.locator("#chart path").count(), 3);
     assert.equal(await page.locator("tbody tr").count(), 3);
     assert.equal(await page.locator("#events dd").last().innerText(), "30");
+    await page.clock.fastForward(540_000);
+    await page.reload();
+    await page.waitForSelector("#chart path");
+    assert.equal(signIns, 1);
+    assert.equal(signOuts, 0);
     await page.selectOption("#range", "7");
     await page.getByText(/3\/7 days available/).waitFor();
     await page.click("#language");
@@ -108,11 +121,25 @@ try {
       ),
       true,
     );
-    await page.click("#out");
-    assert.equal(await page.locator("tbody tr").count(), 0);
-    denied = true;
+    await page.clock.fastForward(60_000);
+    await page.waitForSelector("#email");
+    await page.reload();
+    await page.waitForSelector("#email");
+    assert.equal(signIns, 1);
     await signIn();
-    await page.getByText("Απαιτούνται δικαιώματα διαχειριστή.").waitFor();
+    await page.waitForSelector("#chart path");
+    await page.click("#out");
+    await page.reload();
+    await page.waitForSelector("#email");
+    assert.equal(await page.locator("tbody tr").count(), 0);
+    await signIn();
+    await page.waitForSelector("#chart path");
+    denied = true;
+    await page.reload();
+    await page.getByText("Owner access required.").waitFor();
+    assert.equal(await page.locator("tbody tr").count(), 0);
+    await page.reload();
+    await page.waitForSelector("#email");
     assert.deepEqual(errors, []);
     await page.close();
     console.log("Passed synthetic dashboard at " + width + "px");
