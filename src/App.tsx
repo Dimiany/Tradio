@@ -49,8 +49,10 @@ import {
   type OnboardingDraft,
   ProfilePanel,
   SettingsPanel,
+  ResetPassword,
   Farewell,
 } from "./AccountPanel";
+import { resetToken } from "./resetLink";
 import { leaveAccount } from "./push";
 import { accountCopy } from "./accountCopy";
 import { UserMenu } from "./UserMenu";
@@ -395,6 +397,23 @@ function Dashboard({ owner }: { owner?: string }) {
     unread: chat.inbox?.unread ?? 0,
     bare: !owner && !guestMode,
   });
+  // The reset email link works signed in or out; success signs out.
+  if (tab === "reset")
+    return (
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ flexGrow: 1 }}
+      >
+        {bar}
+        <View style={[s.body, { maxWidth: 560 }]}>
+          <ResetPassword
+            lang={lang}
+            token={resetToken(param)}
+            signIn={() => go("login")}
+          />
+        </View>
+      </ScrollView>
+    );
   const account = tab === "login" || tab === "signup";
   if (!owner && (!guestMode || tab === "contact" || account))
     return ready ? (
@@ -547,6 +566,7 @@ function Dashboard({ owner }: { owner?: string }) {
     // Shown only for a moment: signed-in visitors leave these routes at once.
     login: t.account,
     signup: t.account,
+    reset: accountCopy[lang].resetTitle,
     support: requestCopy[lang].support,
     contact: owner ? requestCopy[lang].support : requestCopy[lang].contact,
     terms: legalCopy[lang].terms.title,

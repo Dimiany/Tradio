@@ -560,14 +560,49 @@ test("usernames reject profanity and reserved names in Greek, Greeklish and Engl
     "Ass",
     "!!",
   ])
-    await assert.rejects(save(alias), /Alias not allowed/, alias);
-  for (const alias of ["Nikos", "Γιώργος_7", "Classic Cards", "Grapes"])
+    // Greek words now stop at the Latin-script rule first.
+    await assert.rejects(
+      save(alias),
+      /Alias not allowed|Alias must not use Greek letters/,
+      alias,
+    );
+  for (const alias of ["Nikos", "Zoë_7", "Classic Cards", "Grapes"])
     await save(alias);
   assert.equal(
     (await db.query<{ alias: string }>("select alias from private.profiles"))
       .rows[0]?.alias,
     "Grapes",
   );
+});
+
+test("new usernames refuse Greek letters; saved ones stay until changed", async (t) => {
+  const db = await database(t);
+  const id = "40000000-0000-4000-8000-000000000005";
+  await db.exec(`insert into auth.users values ('${id}','{"adult":true}')`);
+  // A name saved before the rule.
+  await db.exec("alter table private.profiles disable trigger check_alias");
+  await db.query(
+    "update private.profiles set alias='Γιώργος' where user_id=$1",
+    [id],
+  );
+  await db.exec("alter table private.profiles enable trigger check_alias");
+  await db.exec(`set role authenticated; set request.jwt.claim.sub='${id}'`);
+  const save = (alias: string, area: string | null = null) =>
+    db.query("select public.save_collector_profile($1,'el',$2::text,$3)", [
+      alias,
+      area,
+      !!area,
+    ]);
+  // Unchanged Greek name: other fields still save.
+  await save("Γιώργος", "gr");
+  for (const alias of ["Νίκος", "nikoς", "ΆΡΗΣ_7", "ἄλφα", "Nikos Παπ"])
+    await assert.rejects(
+      save(alias),
+      /Alias must not use Greek letters/,
+      alias,
+    );
+  await save("Giorgos");
+  await assert.rejects(save("Γιώργος"), /Greek letters/);
 });
 
 test("the database catalogue equals the client catalogue after all migrations", async (t) => {

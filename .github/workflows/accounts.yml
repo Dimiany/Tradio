@@ -54,6 +54,9 @@ on:
       - "src/Welcome.tsx"
       - "tests/account.spec.ts"
       - "tests/authErrors.spec.ts"
+      - "tests/resetPassword.spec.ts"
+      - "src/resetLink.ts"
+      - "src/Navigation.tsx"
       - "tests/multiuser.spec.ts"
       - "tests/welcome.spec.ts"
       - "tests/*.test.ts"
@@ -123,7 +126,7 @@ jobs:
           echo "EXPO_PUBLIC_COLLECTOR_AGENT=1" >> "$GITHUB_ENV"
       - run: npm run build:web
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e -- tests/account.spec.ts tests/authErrors.spec.ts tests/multiuser.spec.ts
+      - run: npm run test:e2e -- tests/account.spec.ts tests/authErrors.spec.ts tests/resetPassword.spec.ts tests/multiuser.spec.ts
         env:
           LOCAL_ACCOUNTS_TEST: "1"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

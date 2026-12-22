@@ -12,12 +12,14 @@ import type { Strings } from "./copy";
 export const mainTabs = ["home", "albums", "search", "trades", "chat"] as const;
 /**
  * Every route. Profile and settings open from the user menu, terms and privacy
- * from the footer. Login and signup are the signed-out account screens.
+ * from the footer. Login and signup are the signed-out account screens; reset
+ * is where the password reset email link lands (#reset/<token>).
  */
 const routes = [
   ...mainTabs,
   "login",
   "signup",
+  "reset",
   "profile",
   "settings",
   "support",

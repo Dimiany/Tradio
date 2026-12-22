@@ -43,7 +43,8 @@ with migrations(version,description) as (values
   ('20261222153000','sticker_watch'),
   ('20261222180000','admin_stock'),
   ('20261222210000','admin_collectors'),
-  ('20261223001000','collector_agent_catalogue')
+  ('20261223120000','alias_latin'),
+  ('20261223121000','collector_agent_catalogue')
 ), expected_roles(role_name) as (values
   ('activity_recorder'),
   ('album_follower'),
@@ -78,6 +79,11 @@ select 'collector agent read grants', exists (
     and not has_any_column_privilege('collector_agent_reader','private.sticker_codes','insert,update')
     and not has_any_column_privilege('collector_agent_reader','private.inventory','select,insert,update')
 )
+union all
+select 'alias trigger refuses Greek letters',
+  exists(select from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='private' and p.proname='check_alias'
+      and p.prosrc like '%Greek letters%')
 union all
 select 'admin collector grants', exists (
   select from routines p where p.oid=to_regprocedure('public.admin_collectors(uuid,text,text,integer)')

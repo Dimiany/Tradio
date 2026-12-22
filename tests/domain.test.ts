@@ -1,6 +1,7 @@
 import "./guest";
 import { parseAuthError } from "../src/authErrorParse";
 import { quickMatches } from "../src/quickMatches";
+import { resetToken, resetFailure } from "../src/resetLink";
 import { hasGreek } from "../src/aliasRules";
 import { notificationLayout } from "../src/notificationLayout";
 import {
@@ -1452,6 +1453,32 @@ test("tile taps queued during a save add up on the latest collection", () => {
   const listed = tap("FWC 4", 1)(tap("FWC 3", 1)(tap("FWC 4", 1)(missing)));
   assert.deepEqual(listed.missing[album.id], ["FWC 3", "FWC 4"]);
   assert.deepEqual(tap("FWC 3", -1)(listed).missing[album.id], ["FWC 4"]);
+});
+
+test("reset links carry a plausible token and map Auth refusals", () => {
+  assert.equal(resetToken("a".repeat(56)), "a".repeat(56));
+  assert.equal(
+    resetToken("pkce_" + "0f".repeat(28)),
+    "pkce_" + "0f".repeat(28),
+  );
+  for (const bad of [undefined, "", "short", "a b".repeat(10), "x".repeat(200)])
+    assert.equal(resetToken(bad), null, String(bad));
+  assert.equal(
+    resetFailure({ code: "reset_link_invalid", status: 403 }),
+    "expired",
+  );
+  assert.equal(resetFailure({ code: "otp_expired", status: 403 }), "expired");
+  assert.equal(
+    resetFailure({ code: "same_password", status: 422 }),
+    "samePassword",
+  );
+  assert.equal(
+    resetFailure({ code: "weak_password", status: 422 }),
+    "weakPassword",
+  );
+  assert.equal(resetFailure({ status: 429 }), "rateLimit");
+  assert.equal(resetFailure({ status: 0 }), "offline");
+  assert.equal(resetFailure({ status: 500 }), "failure");
 });
 
 test("usernames refuse Greek letters, accented or not", () => {
