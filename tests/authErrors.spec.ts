@@ -113,18 +113,25 @@ for (const lang of ["el", "en"] as const) {
     await check(t.login, 400, "unknown", t.failure);
     await button(t.reset).click();
     await expect(alert).toHaveCount(0);
-    status = 200;
-    await button(t.send).click();
-    await field(t.code).fill("12345678");
-    await check(t.verify, 403, "otp_expired", t.errors.code);
-    await capture("expired", t.resend);
-    await check(
-      t.resend,
-      429,
-      "over_email_send_rate_limit",
-      t.errors.rateLimit,
-    );
+    // Only a known address can hit the per-address limit, so it must read as
+    // sent: the answer never tells whether an account exists.
+    status = 429;
+    errorCode = "over_email_send_rate_limit";
+    await button(t.sendLink).click();
+    await expect(page.getByText(t.resetSent)).toBeVisible();
+    await expect(alert).toHaveCount(0);
     expect(endpoint).toBe("/auth/v1/recover");
+    // The resend button waits a minute before another email.
+    const again = page.getByRole("button", {
+      name: new RegExp(t.resendIn.replace("{s}", "\\d+").replace("(", "\\(")),
+    });
+    await expect(again).toBeDisabled();
+    await expect(field(t.email)).not.toBeEditable();
+    await button(lang === "el" ? "Πίσω" : "Back").click();
+    await button(t.reset).click();
+    await expect(field(t.email)).toBeEditable();
+    await check(t.sendLink, 0, "", t.errors.offline);
+    await capture("reset-offline", t.sendLink);
   });
 }
 test("signup errors remain private", async ({ page }) => {

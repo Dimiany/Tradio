@@ -1,4 +1,5 @@
 import { parseAuthError } from "./authErrorParse";
+import { resetFailure } from "./resetLink";
 import { languageName } from "./accountLinksCopy";
 import { pushCopy } from "./pushCopy";
 import {
@@ -42,6 +43,7 @@ import {
   signInWithGoogle,
   signInWithGoogleToken,
   saveAvatar,
+  passwordReset,
   type Area,
   type CloudProfile,
 } from "./accounts";
@@ -156,7 +158,9 @@ function Check({
     </Pressable>
   );
 }
-type Mode = "login" | "signup" | "verify" | "send" | "recovery";
+type Mode = "login" | "signup" | "verify" | "send" | "sent";
+/** Seconds before another reset email may be asked for. */
+const resetWait = 60;
 
 /**
  * Live password guidance: the rules Auth enforces (see password.ts), each
@@ -252,11 +256,19 @@ export function Access({
   const [reveal, setReveal] = useState(false);
   const [googleFailed, setGoogleFailed] = useState(oauthFailed);
   const embeddedGoogle = useEmbeddedGoogle();
+  // Counts down after a reset email, so the button cannot flood an inbox.
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (!wait) return;
+    const timer = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
 
   if (!hasAccounts)
     return <Text style={s.muted}>{misconfigured ? t.invalid : t.offline}</Text>;
   const mail = email.trim();
-  const verify = mode === "verify" || mode === "recovery";
+  const verify = mode === "verify";
+  const sent = mode === "sent";
   const secret = mode === "login" || mode === "signup";
   const disabled =
     busy ||
@@ -275,6 +287,12 @@ export function Access({
     setCode("");
     acceptTermsBox(false);
   }
+  // The reset answer never says whether an account exists: Auth answers an
+  // unknown address like a known one, and a rate limit (which only a known
+  // address can hit) reads as sent too. The wait above covers the rest.
+  const quietLimit = (error: unknown) =>
+    (mode === "send" || mode === "sent") &&
+    parseAuthError(error) === "rateLimit";
   // Email links return to the landing page they were requested from (/ or /en/),
   // so its default language survives the round trip.
   const returnTo =
@@ -292,8 +310,9 @@ export function Access({
         mail,
         returnTo,
       );
-      if (error) throw error;
+      if (error && !quietLimit(error)) throw error;
       if (mode === "login") switchTo("verify");
+      if (sent) setWait(resetWait);
     } catch (error) {
       setErrorKey(parseAuthError(error));
     } finally {
@@ -313,9 +332,12 @@ export function Access({
         lang,
         returnTo,
       );
-      if (result.error) throw result.error;
+      if (result.error && !quietLimit(result.error)) throw result.error;
       if (mode === "signup") switchTo("verify");
-      if (mode === "send") switchTo("recovery");
+      if (mode === "send") {
+        switchTo("sent");
+        setWait(resetWait);
+      }
     } catch (error) {
       setErrorKey(parseAuthError(error));
     } finally {
@@ -472,7 +494,7 @@ export function Access({
           autoCorrect={false}
           keyboardType="email-address"
           autoComplete="email"
-          editable={!busy && !verify}
+          editable={!busy && !verify && !sent}
           accessibilityLabel={t.email}
           placeholder={plain ? t.emailHint : t.email}
           placeholderTextColor={theme.faint}
@@ -587,6 +609,11 @@ export function Access({
           {t.linkSent}
         </Text>
       )}
+      {sent && (
+        <Text accessibilityLiveRegion="polite" style={s.muted}>
+          {t.resetSent}
+        </Text>
+      )}
       {verify && !emailLinks && (
         <>
           <Text style={s.muted}>{t.sent}</Text>
@@ -610,7 +637,7 @@ export function Access({
           {errorKey === "failure" ? t.failure : t.errors[errorKey]}
         </Text>
       )}
-      {(!verify || !emailLinks) && (
+      {(!verify || !emailLinks) && !sent && (
         <Button
           active
           wide={plain}
@@ -618,9 +645,9 @@ export function Access({
           trailing={mode === "signup" ? "arrow" : undefined}
           disabled={disabled}
           label={
-            verify
+            mode === "verify"
               ? t.verify
-              : mode === "send" && emailLinks
+              : mode === "send"
                 ? t.sendLink
                 : t[mode]
           }
@@ -629,10 +656,19 @@ export function Access({
       )}
       <View style={[s.row, plain && { justifyContent: "center" }]}>
         {(verify ||
+          sent ||
           (tabs && mode === "login" && errorKey === "unconfirmed")) && (
           <Button
-            disabled={busy}
-            label={emailLinks ? t.resendLink : t.resend}
+            disabled={busy || wait > 0}
+            label={
+              sent
+                ? wait
+                  ? t.resendIn.replace("{s}", String(wait))
+                  : t.resendLink
+                : emailLinks
+                  ? t.resendLink
+                  : t.resend
+            }
             action={resend}
           />
         )}
@@ -655,6 +691,124 @@ export function Access({
           />
         )}
       </View>
+    </View>
+  );
+}
+
+/**
+ * Where the password reset email link lands. Shows the form while the link
+ * can still work, then success or an expired link. The token leaves the
+ * address once it is spent or refused.
+ */
+export function ResetPassword({
+  lang,
+  token,
+  signIn,
+}: {
+  lang: Language;
+  token: string | null;
+  signIn: () => void;
+}) {
+  const t = accountCopy[lang];
+  const [reset] = useState(() =>
+    token && hasAccounts ? passwordReset(token) : null,
+  );
+  const [state, setState] = useState<"form" | "done" | "expired">(
+    reset ? "form" : "expired",
+  );
+  const [password, setPassword] = useState("");
+  const [repeat, setRepeat] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (
+      state !== "form" &&
+      Platform.OS === "web" &&
+      typeof window !== "undefined"
+    )
+      window.history.replaceState(window.history.state, "", "#reset");
+  }, [state]);
+  async function save() {
+    if (!reset) return;
+    setBusy(true);
+    setError("");
+    try {
+      await reset(password);
+      setPassword("");
+      setRepeat("");
+      setState("done");
+    } catch (e) {
+      const key = resetFailure(e);
+      if (key === "expired") setState("expired");
+      else if (key === "samePassword") setError(t.samePassword);
+      else setError(key === "failure" ? t.failure : t.errors[key]);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <View style={[s.card, { gap: 16, padding: 24 }]}>
+      <Text accessibilityRole="header" style={s.title}>
+        {t.resetTitle}
+      </Text>
+      {state === "form" && (
+        <>
+          <Text style={s.muted}>{t.resetText}</Text>
+          <Field
+            label={t.newPassword}
+            secureTextEntry
+            autoFocus
+            editable={!busy}
+            autoComplete="new-password"
+            value={password}
+            onChangeText={(v) => {
+              setError("");
+              setPassword(v);
+            }}
+          />
+          <PasswordTips password={password} lang={lang} />
+          <Field
+            label={t.repeat}
+            secureTextEntry
+            editable={!busy}
+            autoComplete="new-password"
+            value={repeat}
+            onChangeText={(v) => {
+              setError("");
+              setRepeat(v);
+            }}
+          />
+          {!!repeat && repeat !== password && (
+            <Text accessibilityLiveRegion="polite" style={s.error}>
+              {t.mismatch}
+            </Text>
+          )}
+          {!!error && (
+            <Text accessibilityRole="alert" style={s.error}>
+              {error}
+            </Text>
+          )}
+          <Button
+            active
+            wide
+            icon="key"
+            label={t.resetSave}
+            disabled={busy || !passwordOk(password) || repeat !== password}
+            action={() => void save()}
+          />
+        </>
+      )}
+      {state !== "form" && (
+        <>
+          <Text
+            accessibilityRole="alert"
+            style={state === "done" ? s.success : s.muted}
+          >
+            {state === "done" ? t.resetDone : t.resetExpired}
+          </Text>
+          <Button active wide label={t.toLogin} action={signIn} />
+        </>
+      )}
     </View>
   );
 }

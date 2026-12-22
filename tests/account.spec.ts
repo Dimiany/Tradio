@@ -347,8 +347,47 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await welcome();
   await btn("Forgot password?").click();
   await field("Email").fill(email);
-  await btn(links ? "Send reset link" : "Send reset code").click();
-  await getCode("Reset");
+  await btn("Send reset link").click();
+  await expect(page.getByText(/If this email belongs/)).toBeVisible();
+  // The email carries only a link to #reset/<token>, in either email mode.
+  let resetLink = "";
+  await expect
+    .poll(
+      async () => {
+        const inbox = await (
+          await request.get("http://127.0.0.1:54324/api/v1/messages")
+        ).json();
+        const m = inbox.messages.find(
+          (x: { To: { Address: string }[]; Subject: string }) =>
+            x.To.some((to) => to.Address === email) &&
+            x.Subject.includes("Reset"),
+        );
+        if (!m) return false;
+        const message = await (
+          await request.get("http://127.0.0.1:54324/api/v1/message/" + m.ID)
+        ).json();
+        expect(message.HTML).not.toMatch(/\b[0-9]{8}\b/);
+        resetLink =
+          message.HTML.match(/href="([^"]*#reset\/[^"]+)"/)?.[1] ?? "";
+        return !!resetLink;
+      },
+      { timeout: 10000 },
+    )
+    .toBeTruthy();
+  const target = new URL(resetLink);
+  await page.goto((target.pathname || "/") + target.hash);
+  const renewed = randomUUID() + "Aa1!";
+  await field("New password").fill(renewed);
+  await field("Confirm password").fill(renewed);
+  await btn("Save new password").click();
+  await expect(page.getByText(/reset successfully/)).toBeVisible();
+  await btn("Go to sign in").click();
+  await field("Email").fill(email);
+  await field("Password").fill(renewed);
+  await btn("Sign in").click();
+  await expect(
+    page.getByRole("button", { name: /^(Sign out|Account menu)$/ }).first(),
+  ).toBeVisible();
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     let subscription: PushSubscription | null = null;

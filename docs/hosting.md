@@ -8,13 +8,13 @@ Use Node 24, `npm ci` and `npm run build:web`. Set build variables in the Worker
 
 Previews use the production Supabase project because the CSP and the staging Auth settings (Site URL, email codes, Google) are not ready for them yet. Accounts created from a preview are real production accounts: use your own test identities. Point previews to staging once a separate `tradio-staging` Worker exists.
 
-| Variable | Production | Previews Base |
-| --- | --- | --- |
-| EXPO_PUBLIC_SUPABASE_URL | https://zztwmvjrddrvnxcpnvba.supabase.co | same as production |
-| EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Production publishable key | same as production |
-| EXPO_PUBLIC_AUTH_EMAIL_MODE | code | code |
-| EXPO_PUBLIC_AUTH_GOOGLE | 1 | unset (Google cannot return to workers.dev) |
-| NODE_VERSION | 24 | 24 |
+| Variable                             | Production                               | Previews Base                               |
+| ------------------------------------ | ---------------------------------------- | ------------------------------------------- |
+| EXPO_PUBLIC_SUPABASE_URL             | https://zztwmvjrddrvnxcpnvba.supabase.co | same as production                          |
+| EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Production publishable key               | same as production                          |
+| EXPO_PUBLIC_AUTH_EMAIL_MODE          | code                                     | code                                        |
+| EXPO_PUBLIC_AUTH_GOOGLE              | 1                                        | unset (Google cannot return to workers.dev) |
+| NODE_VERSION                         | 24                                       | 24                                          |
 
 All client variables are public. Keep guest mode off and secrets out of builds. With owner approval, [apply migrations](../supabase/README.md#applying-migrations-to-a-hosted-project) to staging, verify, then apply to production before merging dependent code.
 
@@ -40,7 +40,7 @@ Authentication → URL Configuration on the production project:
 Live since 17 December 2026 on staging and production:
 
 - Account emails go through Resend SMTP (`smtp.resend.com:465`, user `resend`, EU region) as `Tradio <no-reply@tradio.gr>`. Resend's DNS records sit on `send`, `rsend` and `resend._domainkey`. The API key is pushed to Auth as `env(...)` from a file outside the repository; it never goes into Git or chat.
-- Templates (`supabase/templates/code.html`, confirmation and recovery) are pushed with `config push`.
+- Templates are pushed with `config push`: `supabase/templates/code.html` (sign-up code) and `supabase/templates/recovery.html` (reset link to `#reset/<token>`, see the [decision](decisions/2026-12-23-password-reset-link.md)).
 - The `info@tradio.gr` mailbox is hosted at Papaki (root MX and SPF).
 - Still to do: a DMARC record, starting with monitoring only (`_dmarc.tradio.gr TXT "v=DMARC1; p=none; rua=mailto:<mailbox>"`), later BIMI.
 
@@ -48,7 +48,7 @@ Live since 17 December 2026 on staging and production:
 
 - `https://tradio.gr` loads, `https://www.tradio.gr` redirects, and `http://` upgrades to HTTPS.
 - The browser console shows no CSP violations when you sign in, open Trades and Chat, and wait for a Realtime update.
-- Sign-up and recovery emails come from `no-reply@tradio.gr` and the codes work on the site.
+- Sign-up and recovery emails come from `no-reply@tradio.gr`; the sign-up code and the reset link work on the site.
 - The terms still say the app is unofficial and not affiliated with any league, club or publisher.
 
 ## 6. Emergency service worker removal
