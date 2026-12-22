@@ -36,6 +36,7 @@ import { SearchScreen } from "./SearchScreen";
 import { SimpleListScreen } from "./SimpleListScreen";
 import { simpleCopy } from "./simpleCopy";
 import { CollectorMatches } from "./CollectorMatches";
+import { CollectorAgentPanel } from "./CollectorAgentPanel";
 import { TradesScreen } from "./TradeScreens";
 import { FooterNotice, LegalDialog, LegalLinks, LegalPage } from "./Legal";
 import { legalCopy, type LegalDoc } from "./legalCopy";
@@ -78,6 +79,7 @@ import {
  * Public builds show the welcome page until the visitor signs in.
  */
 const guestMode = process.env.EXPO_PUBLIC_GUEST_MODE === "1";
+const collectorAgentEnabled = process.env.EXPO_PUBLIC_COLLECTOR_AGENT === "1";
 export default function App() {
   const owner = useAccount();
   return (
@@ -684,6 +686,16 @@ function Dashboard({ owner }: { owner?: string }) {
                 </View>
               )}
             </View>
+            {collectorAgentEnabled && owner && (
+              <CollectorAgentPanel
+                key={owner}
+                owner={owner}
+                lang={lang}
+                albums={homeAlbums}
+                collection={{ library, modes, missing }}
+                commit={commitState}
+              />
+            )}
           </>
         )}
         {!active && (tab === "albums" || tab === "search") && (
@@ -767,26 +779,40 @@ function Dashboard({ owner }: { owner?: string }) {
           />
         )}
         {active && tab === "albums" && !adding && !simpleOpen && (
-          <AlbumView
-            key={filter}
-            album={album}
-            stock={stock}
-            t={t}
-            lang={lang}
-            initial={filter}
-            page={prefs.pages[album.id] ?? 0}
-            setPage={(page) =>
-              void update({
-                ...prefs,
-                pages: { ...prefs.pages, [album.id]: page },
-              })
-            }
-            busy={blocked}
-            adjust={adjust}
-            mode={mode}
-            missingCodes={missingCodes}
-            openSimple={props.openSimple}
-          />
+          <>
+            {collectorAgentEnabled && owner && (
+              <CollectorAgentPanel
+                key={owner + ":" + album.id}
+                owner={owner}
+                lang={lang}
+                album={album}
+                albums={homeAlbums}
+                collection={{ library, modes, missing }}
+                commit={commitState}
+                openLists={props.openSimple}
+              />
+            )}
+            <AlbumView
+              key={filter}
+              album={album}
+              stock={stock}
+              t={t}
+              lang={lang}
+              initial={filter}
+              page={prefs.pages[album.id] ?? 0}
+              setPage={(page) =>
+                void update({
+                  ...prefs,
+                  pages: { ...prefs.pages, [album.id]: page },
+                })
+              }
+              busy={blocked}
+              adjust={adjust}
+              mode={mode}
+              missingCodes={missingCodes}
+              openSimple={props.openSimple}
+            />
+          </>
         )}
         {active && (adding || tab === "search") && (
           <SearchScreen

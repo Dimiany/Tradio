@@ -66,6 +66,20 @@ assert.ok((await a.rpc("collector_profile")).error);
 await signup(a);
 await signup(b);
 const owner = (await a.auth.getUser()).data.user.id;
+const agent = (client, id) =>
+  client.rpc("collector_agent_catalogue", {
+    p_owner: id,
+    p_album: "euroleague-2026-27",
+  });
+const edition = await agent(a, owner);
+assert.ifError(edition.error);
+assert.equal(edition.data.album.codes.length, 508);
+assert.equal(
+  edition.data.album.codes.filter(({ printed }) => printed !== null).length,
+  40,
+);
+assert.equal((await agent(b, owner)).error?.code, "42501");
+assert.ok((await agent(client(), owner)).error);
 // An installed client cannot revive a retired edition. Rejection leaves revision zero.
 const retired = await a.rpc("commit_inventory", {
   p_owner: owner,

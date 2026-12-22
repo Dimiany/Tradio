@@ -42,12 +42,14 @@ with migrations(version,description) as (values
   ('20261221000100','owner_access'),
   ('20261222153000','sticker_watch'),
   ('20261222180000','admin_stock'),
-  ('20261222210000','admin_collectors')
+  ('20261222210000','admin_collectors'),
+  ('20261223001000','collector_agent_catalogue')
 ), expected_roles(role_name) as (values
   ('activity_recorder'),
   ('album_follower'),
   ('album_spares_reader'),
   ('cockpit_reader'),
+  ('collector_agent_reader'),
   ('collection_writer'),
   ('owner_access'),
   ('push_agent'),
@@ -67,6 +69,15 @@ with migrations(version,description) as (values
 select version || ' ' || description as check_name,
   exists(select from supabase_migrations.schema_migrations h where h.version=m.version) as ok
 from migrations m
+union all
+select 'collector agent read grants', exists (
+  select from routines p where p.oid=to_regprocedure('public.collector_agent_catalogue(uuid,text)')
+    and p.proowner='collector_agent_reader'::regrole and p.prosecdef
+    and has_function_privilege('authenticated',p.oid,'execute')
+    and has_column_privilege('collector_agent_reader','private.sticker_codes','printed_code','select')
+    and not has_any_column_privilege('collector_agent_reader','private.sticker_codes','insert,update')
+    and not has_any_column_privilege('collector_agent_reader','private.inventory','select,insert,update')
+)
 union all
 select 'admin collector grants', exists (
   select from routines p where p.oid=to_regprocedure('public.admin_collectors(uuid,text,text,integer)')

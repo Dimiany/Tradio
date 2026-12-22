@@ -1,96 +1,80 @@
-# collector-agent
+# Collector agent
 
-Supabase Edge Function behind the Tradio collector assistant (version 7). It is
-already deployed in the production Supabase project as `Collector-agent`; this
-folder is the source of truth in the repo so the function does not live only in
-the dashboard. Merging this code does not deploy it.
+The pilot uses Supabase Auth and a read-only catalogue RPC. The Edge Function
+proposes simple list edits or returns plain text. The app commits a proposal
+through the existing revision-checked inventory workflow only after the user
+confirms. The function can read catalogue data and has no access to write
+inventory, send chat messages or create trade proposals.
 
-## What it does
+## Request and responses
 
-1. Verifies the caller is a signed-in Tradio user. Platform JWT verification
-   (`verify_jwt`) is off for this function; auth is verified in code by calling
-   Supabase Auth (`/auth/v1/user`) with the caller's bearer token. Requests
-   without a valid user token get `401`.
-2. Parses natural-language sticker entry in Greek, Greeklish or English:
-   duplicates (`διπλά`, `dipla`, `duplicates`) or missing (`λείπουν`, `leipoun`
-   via `λείπ`/`λειπ`, `missing`), plain codes, ranges (`233-236`, capped at
-   100) and Euroleague Extra codes (`S250`, `SR250`).
-3. Asks which album when an entry has no album, and returns a confirmation
-   payload when it does.
-4. Falls back to a small Workers AI model
-   (`@cf/meta/llama-3.1-8b-instruct-fp8-fast`) for free-text questions, routed
-   through the Cloudflare AI Gateway named `tradio-agent` for logs, rate
-   limits and guardrails. Workers AI has a free daily allocation (10,000
-   Neurons/day at time of writing); on the Workers Free plan calls fail once
-   it is exhausted instead of billing.
-
-## Guardrails
-
-- The function never writes to the database and never sends trade proposals
-  or chat messages. It returns a structured proposal; the collector confirms
-  in the app, and the existing inventory RPC performs the write under the
-  user's own permissions (RLS unchanged).
-- An album is required before any entry can be confirmed (`needsAlbum`).
-- Euroleague 2026-27 is 468 base stickers + 40 Extra (S233-S252 Rare,
-  SR233-SR252 Super-Rare), never a bare 508. The system prompt states this
-  and tells the model not to invent codes, counts or users.
-- Message input is capped at 2,000 characters and model output at 300 tokens.
-- No service-role key is used in this function.
-
-## Request
-
-`POST` with the user's Supabase access token:
-
-```http
-Authorization: Bearer <user access token>
-apikey: <publishable key>
-Content-Type: application/json
-```
+POST with a Supabase user bearer token and the normal publishable key. Legacy JWT
+verification is disabled in `supabase/config.jsonc`. The Edge Function validates
+the token with Supabase Auth and checks the account against the pilot setting.
 
 ```json
-{ "message": "έχω διπλά 12, 45, S250 και 233-236", "album": "euroleague-2026-27" }
+{ "message": "Duplicates S250 ×2, 233–236", "locale": "en", "album": "euroleague-2026-27" }
 ```
 
-`album` is optional; omit it when the assistant is opened outside an album
-screen and the function will ask.
+The optional album comes from the current screen or a choice from the collector's
+shelf. The client can send `{"access":true}` to check visibility. Responses declare
+`version: 8` and a `result`.
 
-## Responses
+| Result | Additional fields |
+| --- | --- |
+| `access` | None |
+| `needsAlbum` | `question`, `albums: [{ id, el, en }]` |
+| `proposal` | `album`, `kind` (duplicates or missing), `entries: [{ code, printed, quantity }]`, `invalid: string[]` |
+| `reply` | `reply` (plain text) |
 
-Entry without an album:
+The catalogue supplies canonical and printed codes. Invalid entries block
+confirmation. A duplicates proposal sets spare quantities for the listed
+codes. A missing proposal adds the listed codes to the missing-only list.
+An empty album can begin in the corresponding simple mode. An album with
+existing tracking must already use the compatible mode. Mixed declarations
+require separate messages.
 
-```json
-{ "ok": true, "version": 7, "needsAlbum": true, "question": "Σε ποιο άλμπουμ;", "kind": "duplicates", "codes": ["S250", "233", "234", "235", "236", "12", "45"] }
-```
+Errors return an `error` field. HTTP 400 covers malformed or mixed input, 401
+invalid authentication, 403 disabled access, 404 an unavailable album, 405 an
+unsupported method, 429 model quota and 503 catalogue unavailability.
 
-Entry with an album, ready for the app to show a confirmation card:
+## Settings and quotas
 
-```json
-{ "ok": true, "version": 7, "userId": "...", "album": "euroleague-2026-27", "kind": "duplicates", "codes": ["S250", "12", "45"], "confirm": true }
-```
+The app flag `EXPO_PUBLIC_COLLECTOR_AGENT=1` defaults to off.
 
-Free-text question:
+| Environment name | Purpose |
+| --- | --- |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` or `SUPABASE_ANON_KEY` | Supabase Auth and read-only catalogue access using the caller's token |
+| `COLLECTOR_AGENT_OWNER_ID` | Single pilot account, server-side only |
+| `CF_ACCOUNT_ID`, `CF_API_TOKEN` | Workers AI access |
+| `COLLECTOR_AGENT_BUDGET_URL`, `COLLECTOR_AGENT_BUDGET_TOKEN` | Budget Worker endpoint and its shared credential |
 
-```json
-{ "ok": true, "version": 7, "userId": "...", "kind": "unknown", "codes": [], "reply": "..." }
-```
+Free-form questions use `@cf/meta/llama-3.1-8b-instruct-fp8-fast` through the
+`tradio-agent` AI Gateway. Keep payload logging, caching and retries off. The
+model receives the current question, locale and selected catalogue facts. It
+has no tools. The app renders its reply as plain text. Proposals are parsed
+independently without inference.
 
-Errors: `401 unauthorized` (no bearer token), `401 invalid_user` (token is
-not a signed-in user, e.g. a publishable key), `400 invalid_json`,
-`405 method_not_allowed`.
+The optional Worker in `workers/collector-agent-budget` reserves calls before
+inference. It allows up to 20 calls per user per UTC day, 200 total per UTC day
+and 2,000 total per UTC month. The input and output are bounded. A failed quota
+check skips inference. The Worker keeps numeric counters under a pseudonymous
+account key and receives no prompts. Workers Free enforces the account-wide
+10,000-Neuron daily allowance. Workers Paid can incur charges, so verify the
+account plan before enabling the model. See [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+and [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/).
 
-## Required secrets
+## Rollout and rollback
 
-Set in Supabase Edge Functions secrets, never in code or in the app:
+Read-only inspection on 23 December 2026 found the manually deployed production
+slug `Collector-agent`, Supabase revision 10, response version 8, and legacy JWT
+verification off. The staging list contained no collector agent. The repository
+and client use the lowercase slug `collector-agent`. Confirm how to handle the
+existing production slug before enabling the pilot.
 
-- `CF_ACCOUNT_ID` — Cloudflare account ID.
-- `CF_API_TOKEN` — Cloudflare API token with Workers AI permission
-  (`tradio-collector-agent`).
-
-`SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`/`SUPABASE_ANON_KEY` are provided
-by the Supabase runtime; the request `apikey` header is the fallback.
-
-## Deploying (manual, owner only)
-
-Deploy from the Supabase dashboard editor or the Supabase CLI, keeping
-`verify_jwt` off, since auth is verified in code. Nothing in CI deploys this
-function.
+After owner approval, apply and verify the catalogue migration on staging,
+configure the budget Worker on Workers Free if model fallback is needed, and
+deploy the lowercase Edge Function with only the pilot account allowed. Enable
+the app flag after staging checks and visual approval. To roll back, disable
+the flag and remove the server-side pilot owner setting through the approved
+hosted-change workflow. The new catalogue metadata can remain.

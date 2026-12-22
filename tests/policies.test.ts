@@ -70,6 +70,55 @@ test("collectors can save a city or a country from migration 001300", async (t) 
   );
 });
 
+test("collector agent catalogue returns printed codes and only the active caller's shelf", async (t) => {
+  const db = await database(t);
+  const first = "10000000-0000-4000-8000-000000000001";
+  const second = "20000000-0000-4000-8000-000000000002";
+  const third = "30000000-0000-4000-8000-000000000003";
+  await db.exec(`insert into auth.users values ('${first}','{}'), ('${second}','{}'), ('${third}','{}');
+    update private.profiles set active=false where user_id='${third}';`);
+  const catalogue = (owner: string, album: string | null = null) =>
+    db.query<{
+      data: {
+        albums: { id: string }[];
+        album: { codes: { code: string; printed: string | null }[] } | null;
+      };
+    }>("select public.collector_agent_catalogue($1,$2) as data", [
+      owner,
+      album,
+    ]);
+  const asUser = (id: string) =>
+    db.exec(
+      `reset role; set role authenticated; set request.jwt.claim.sub='${id}'`,
+    );
+  await db.exec("set role anon");
+  await assert.rejects(catalogue(first), /permission denied/);
+  await asUser(first);
+  await db.query(
+    "select public.album_follows($1, array['euroleague-2026-27'])",
+    [first],
+  );
+  const context = (await catalogue(first, "euroleague-2026-27")).rows[0]?.data;
+  assert.deepEqual(
+    context?.albums.map(({ id }) => id),
+    ["euroleague-2026-27"],
+  );
+  const codes = context?.album?.codes ?? [];
+  assert.equal(codes.filter(({ printed }) => printed === null).length, 468);
+  assert.equal(codes.filter(({ printed }) => printed !== null).length, 40);
+  assert.equal(codes.find(({ code }) => code === "469")?.printed, "S233");
+  assert.equal(codes.find(({ code }) => code === "508")?.printed, "SR252");
+  await assert.rejects(catalogue(first, "hoops-demo"), /Album unavailable/);
+  await asUser(second);
+  await assert.rejects(catalogue(first), /Active account required/);
+  assert.deepEqual((await catalogue(second)).rows[0]?.data, {
+    albums: [],
+    album: null,
+  });
+  await asUser(third);
+  await assert.rejects(catalogue(third), /Active account required/);
+});
+
 test("sign-up needs no age declaration from migration 001400", async (t) => {
   const db = await database(t);
   const plain = "60000000-0000-4000-8000-000000000006",

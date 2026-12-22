@@ -3,6 +3,7 @@
  "api":{"enabled":true,"port":54321,"schemas":["public"],"extra_search_path":["public","extensions"]},
  "db":{"port":54322,"major_version":17,"seed":{"enabled":false}},
  "local_smtp":{"enabled":true,"port":54324},
+ "functions":{"collector-agent":{"verify_jwt":false}},
  "auth":{
   "enabled":true,"site_url":"http://127.0.0.1:4173",
   "enable_signup":true,"enable_anonymous_sign_ins":false,
