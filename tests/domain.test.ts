@@ -1,6 +1,7 @@
 import "./guest";
 import { parseAuthError } from "../src/authErrorParse";
 import { quickMatches } from "../src/quickMatches";
+import { hasGreek } from "../src/aliasRules";
 import { notificationLayout } from "../src/notificationLayout";
 import {
   parseRequests,
@@ -1451,4 +1452,11 @@ test("tile taps queued during a save add up on the latest collection", () => {
   const listed = tap("FWC 4", 1)(tap("FWC 3", 1)(tap("FWC 4", 1)(missing)));
   assert.deepEqual(listed.missing[album.id], ["FWC 3", "FWC 4"]);
   assert.deepEqual(tap("FWC 3", -1)(listed).missing[album.id], ["FWC 4"]);
+});
+
+test("usernames refuse Greek letters, accented or not", () => {
+  for (const name of ["Νίκος", "nikoς", "ΆΡΗΣ", "ἄλφα"])
+    assert.equal(hasGreek(name), true, name);
+  for (const name of ["nikos_7", "Ana-María", "PAO!13", "Zoë"])
+    assert.equal(hasGreek(name), false, name);
 });

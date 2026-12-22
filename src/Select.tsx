@@ -6,7 +6,8 @@ import { Icon } from "./ui";
 export type SelectProps = {
   label: string;
   value: string;
-  options: { value: string; label: string }[];
+  /** `divider` draws a line after the option, to set a group apart. */
+  options: { value: string; label: string; divider?: boolean }[];
   onChange: (value: string) => void;
   disabled?: boolean;
   /** Printed on a paper album sheet instead of the navy frame. */
@@ -60,7 +61,7 @@ export function Select({
       </Pressable>
       {open && (
         <View style={[s.card, { padding: 6, gap: 0 }]}>
-          {options.map((o) => (
+          {options.map((o) => [
             <Pressable
               key={o.value}
               accessibilityRole="radio"
@@ -83,8 +84,18 @@ export function Select({
               ]}
             >
               <Text style={{ color: theme.ink, fontSize: 16 }}>{o.label}</Text>
-            </Pressable>
-          ))}
+            </Pressable>,
+            o.divider && (
+              <View
+                key={o.value + "-divider"}
+                style={{
+                  height: 1,
+                  marginVertical: 6,
+                  backgroundColor: theme.line,
+                }}
+              />
+            ),
+          ])}
         </View>
       )}
     </View>
