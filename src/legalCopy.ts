@@ -77,6 +77,7 @@ export const legalCopy: Record<
           title: "Τι βλέπουν οι άλλοι",
           body: [
             "Οι επισκέπτες βλέπουν ποια αυτοκόλλητα διατίθενται για ανταλλαγή, χωρίς ονόματα ή περιοχές. Τα μέλη βλέπουν το όνομα χρήστη, την εικόνα, τα διπλά και τις ελλείψεις σου ανά άλμπουμ, τη βαθμολογία σου και αν έχεις επιβεβαιώσει το email σου. Η διεύθυνσή σου παραμένει ιδιωτική. Ο άλλος συλλέκτης βλέπει τα στοιχεία της μεταξύ σας ανταλλαγής.",
+            "Ο ιδιοκτήτης του Tradio μπορεί να αναζητήσει το όνομα χρήστη σου στον πίνακα διαχείρισης και να δει την ημερομηνία εγγραφής, την τελευταία ημέρα δραστηριότητας μέσα στις τελευταίες 30 ημέρες και τα σύνολα μονών, διπλών και διαθέσιμων διπλών.",
             "Μόνο με τη συγκατάθεσή σου αποθηκεύουμε και εμφανίζουμε τη χώρα ή την πόλη που επιλέγεις και υπολογίζουμε την κατά προσέγγιση απόσταση. Δεν χρησιμοποιούμε GPS. Μπορείς να αφαιρέσεις την περιοχή από το Προφίλ. Κρατάμε πότε έδωσες ή ανακάλεσες τη συγκατάθεσή σου.",
           ],
         },
@@ -180,6 +181,7 @@ export const legalCopy: Record<
           title: "What others see",
           body: [
             "Visitors can see which stickers are available without seeing names or areas. Members see your username, avatar, spares and gaps per album, rating summary and whether your email is verified. Your email address stays private. Your swap partner sees the details of your swap.",
+            "The Tradio owner can search for your username in the admin dashboard and see your registration date, most recent day of activity within the last 30 days and counts of singles, extras and unreserved extras.",
             "With your consent we store and display your chosen country or city and estimate distance. We do not use GPS. You can remove your area in Profile. We record when you give or withdraw consent.",
           ],
         },

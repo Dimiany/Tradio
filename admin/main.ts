@@ -2,8 +2,9 @@ import { copy, type Label } from "./copy.js";
 import {
   activity,
   events,
-  totals,
   login,
+  findCollectors,
+  type Collector,
   logout,
   load,
   restoreSession,
@@ -15,6 +16,7 @@ import {
 const el = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
 const range = el<HTMLSelectElement>("#range"),
+  metric = el<HTMLSelectElement>("#metric"),
   form = el<HTMLFormElement>("form"),
   out = el("#out"),
   article = el("article");
@@ -39,6 +41,10 @@ function cards(selector: string, keys: readonly Label[], values: string[]) {
     }),
   );
 }
+const series = () => {
+  const event = events.find((k) => k === metric.value);
+  return event ? [event] : activity;
+};
 function chart(data: Snapshot) {
   const { rows, from, days } = data;
   const box = el("#chart");
@@ -61,7 +67,7 @@ function chart(data: Snapshot) {
   const max =
     4 *
     Math.ceil(
-      Math.max(1, ...rows.flatMap((row) => activity.map((k) => row[k]))) / 4,
+      Math.max(1, ...rows.flatMap((row) => series().map((k) => row[k]))) / 4,
     );
   const x = (i: number) => 54 + (i * (width - 66)) / (days - 1);
   for (let i = 0; i <= 4; i++) {
@@ -84,7 +90,8 @@ function chart(data: Snapshot) {
       timeZone: "UTC",
     });
   }
-  for (const key of [...activity].reverse()) {
+  for (const key of [...series()].reverse()) {
+    const color = key === "wau" || key === "mau" ? key : "dau";
     let last = -2,
       d = "";
     for (const row of rows) {
@@ -92,20 +99,41 @@ function chart(data: Snapshot) {
         y = 188 - (row[key] / max) * 176;
       d += (i === last + 1 ? "L" : "M") + x(i) + " " + y;
       if (days <= 30 || i !== last + 1 || row === rows.at(-1))
-        draw("circle", { class: key, cx: x(i), cy: y, r: 3 });
+        draw("circle", { class: color, cx: x(i), cy: y, r: 3 });
       last = i;
     }
-    draw("path", { class: key, d });
+    draw("path", { class: color, d });
   }
   box.append(svg);
 }
 function display(data: Snapshot) {
   const { counts, rows, from, to, days } = data;
-  cards(
-    "#counts",
-    totals,
-    totals.map((k) => number(counts[k])),
-  );
+  const { stock } = data;
+  const live = { ...counts, ...stock, copies: stock.kept + stock.duplicates };
+  function show(selector: string, keys: readonly (keyof typeof live)[]) {
+    cards(
+      selector,
+      keys,
+      keys.map((k) => number(live[k])),
+    );
+  }
+  show("#counts", [
+    "active_today",
+    "collectors",
+    "holders",
+    "spare_holders",
+    "open_trades",
+    "open_reports",
+  ]);
+  show("#stock", [
+    "copies",
+    "singles",
+    "kept",
+    "duplicates",
+    "reserved_copies",
+    "available",
+  ]);
+  show("#other", ["live_albums", "inventory_rows", "completed_trades"]);
   cards(
     "#events",
     events,
@@ -115,12 +143,16 @@ function display(data: Snapshot) {
   );
   const latest = rows.at(-1);
   el("#coverage").textContent =
-    `${from} – ${to} UTC · ${rows.length}/${days} ${label("available")}` +
+    `${from} – ${to} UTC · ${rows.length}/${days} ${label("coverage")}` +
     (latest ? " · " + label("latest") + " " + latest.day : "");
   el("#legend").replaceChildren(
-    ...activity.map((k) => {
-      const item = node("span", label(k) + " (" + k.toUpperCase() + ") ");
-      item.className = k;
+    ...series().map((k) => {
+      const item = node(
+        "span",
+        label(k) +
+          (metric.value === "active" ? " (" + k.toUpperCase() + ") " : " "),
+      );
+      item.className = k === "wau" || k === "mau" ? k : "dau";
       item.append(node("b", latest ? number(latest[k]) : "—"));
       return item;
     }),
@@ -129,8 +161,8 @@ function display(data: Snapshot) {
   const keys = ["day", ...activity, ...events] as const;
   const header = node("tr", "");
   header.append(...keys.map((k) => node("th", label(k))));
-  el("thead").replaceChildren(header);
-  el("tbody").replaceChildren(
+  el("#daily thead").replaceChildren(header);
+  el("#daily tbody").replaceChildren(
     ...[...rows].reverse().map((r) => {
       const tr = node("tr", "");
       tr.append(
@@ -140,6 +172,116 @@ function display(data: Snapshot) {
     }),
   );
 }
+const directory = el<HTMLDetailsElement>("#directory");
+const filters = el<HTMLFormElement>("#filters");
+const query = el<HTMLInputElement>("#query");
+const windowFilter = el<HTMLSelectElement>("#window");
+const prev = el<HTMLButtonElement>("#prev"),
+  next = el<HTMLButtonElement>("#next");
+let people: Collector[] = [],
+  cursors: string[] = [],
+  directoryRequest = 0;
+let state: Label | undefined,
+  applied = "",
+  daysFilter = 0;
+function resetDirectory() {
+  directoryRequest++;
+  directory.open = false;
+  people = [];
+  cursors = [];
+  applied = "";
+  daysFilter = 0;
+  state = undefined;
+  filters.reset();
+  el("#directory tbody").replaceChildren();
+  el("#result").textContent = "";
+}
+function showDirectory() {
+  const columns = [
+    "username",
+    "joined",
+    "last_active",
+    "singles",
+    "duplicates",
+    "available",
+  ] as const;
+  const header = node("tr", "");
+  header.append(...columns.map((k) => node("th", label(k))));
+  el("#directory thead").replaceChildren(header);
+  const body = el("#directory tbody");
+  body.replaceChildren(
+    ...people.slice(0, 20).map((person) => {
+      const row = node("tr", "");
+      row.append(
+        ...columns.map((k) => {
+          const value = person[k];
+          const cell = node(
+            "td",
+            typeof value === "number" ? number(value) : (value ?? "—"),
+          );
+          cell.dataset.column = label(k);
+          return cell;
+        }),
+      );
+      return row;
+    }),
+  );
+  el("#result").textContent = state
+    ? label(state)
+    : label("page") + " " + number(cursors.length + 1);
+  const changed = query.value.trim() !== applied;
+  prev.disabled =
+    changed || (!!state && state !== "noResults") || !cursors.length;
+  next.disabled = changed || people.length <= 20;
+}
+async function searchDirectory(path: string[]) {
+  if (!session || !snapshot || !directory.open) return;
+  const id = ++directoryRequest;
+  cursors = path;
+  people = [];
+  state = Array.from(applied).length > 30 ? "tooLong" : "loading";
+  showDirectory();
+  if (state === "tooLong") return;
+  try {
+    const rows = await findCollectors(
+      session,
+      applied,
+      path.at(-1) ?? null,
+      daysFilter,
+    );
+    if (id !== directoryRequest || !directory.open) return;
+    people = rows;
+    state = rows.length ? undefined : "noResults";
+    showDirectory();
+    el("#directory .scroll").scrollTo(0, 0);
+  } catch (error) {
+    if (id !== directoryRequest) return;
+    const code = error instanceof Error ? error.message : "";
+    clear(code === "denied" || code === "expired" ? code : "failed");
+  }
+}
+function applyFilters() {
+  applied = query.value.trim();
+  daysFilter = Number(windowFilter.value);
+  void searchDirectory([]);
+}
+directory.ontoggle = () => {
+  if (directory.open) applyFilters();
+  else resetDirectory();
+};
+filters.onsubmit = (e) => {
+  e.preventDefault();
+  applyFilters();
+};
+windowFilter.onchange = applyFilters;
+query.oninput = () => {
+  showDirectory();
+};
+prev.onclick = () => void searchDirectory(cursors.slice(0, -1));
+next.onclick = () => {
+  if (people.length > 20)
+    void searchDirectory([...cursors, people[19]!.username]);
+};
 function render() {
   document.documentElement.lang = lang;
   document.title = "Tradio · " + label(session ? "overview" : "signin");
@@ -147,6 +289,13 @@ function render() {
   document
     .querySelectorAll<HTMLElement>("[data-label]")
     .forEach((n) => (n.textContent = label(n.dataset.label as Label)));
+  metric.setAttribute("aria-label", label("metric"));
+  const selected = metric.value || "active";
+  metric.replaceChildren(
+    ...(["active", ...events] as const).map(
+      (key) => new Option(label(key), key, false, key === selected),
+    ),
+  );
   range.setAttribute("aria-label", label("range"));
   for (const option of Array.from(range.options))
     option.textContent = option.value + " " + label("days");
@@ -156,10 +305,12 @@ function render() {
   article.hidden = !snapshot;
   el<HTMLButtonElement>("#submit").disabled = notice === "loading";
   if (snapshot) display(snapshot);
+  if (directory.open) showDirectory();
 }
 let generation = 0;
 function clearView(message?: Label) {
   generation++;
+  resetDirectory();
   clearTimeout(timer);
   session = undefined;
   snapshot = undefined;
@@ -167,11 +318,13 @@ function clearView(message?: Label) {
   form.reset();
   for (const selector of [
     "#counts",
+    "#stock",
+    "#other",
     "#coverage",
     "#legend",
     "#chart",
     "#events",
-    "tbody",
+    "#daily tbody",
   ])
     el(selector).replaceChildren();
   render();
@@ -195,6 +348,7 @@ function resume() {
   void refresh();
 }
 async function refresh(credentials?: { email: string; password: string }) {
+  resetDirectory();
   const request = ++generation;
   notice = "loading";
   snapshot = undefined;
@@ -236,6 +390,9 @@ el("#language").onclick = () => {
   render();
 };
 out.onclick = () => clear();
+metric.onchange = () => {
+  if (snapshot) display(snapshot);
+};
 range.onchange = el("#refresh").onclick = () => void refresh();
 window.addEventListener("pagehide", () => clearView());
 window.addEventListener("pageshow", (event) => {

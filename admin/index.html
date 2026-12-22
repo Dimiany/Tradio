@@ -46,9 +46,47 @@
         </div>
         <h2 data-label="now"></h2>
         <dl id="counts"></dl>
+        <h2 data-label="stock"></h2>
+        <p data-label="definition"></p>
+        <dl id="stock"></dl>
+        <details id="directory">
+          <summary data-label="directory"></summary>
+          <p data-label="windowInfo"></p>
+          <form id="filters" autocomplete="off">
+            <label
+              ><span data-label="username"></span
+              ><input
+                type="search"
+                id="query"
+                maxlength="60"
+                spellcheck="false"
+            /></label>
+            <label
+              ><span data-label="activityFilter"></span
+              ><select id="window">
+                <option value="0" data-label="all"></option>
+                <option value="1" data-label="today"></option>
+                <option value="7" data-label="week"></option>
+                <option value="30" data-label="month"></option></select
+            ></label>
+            <button data-label="search"></button>
+          </form>
+          <p role="status" id="result"></p>
+          <div class="scroll" tabindex="0">
+            <table>
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="row heading">
+            <button id="prev" data-label="prev"></button
+            ><button id="next" data-label="next"></button>
+          </div>
+        </details>
         <section>
           <div class="row heading">
-            <h2 data-label="active"></h2>
+            <h2 data-label="history"></h2>
+            <select id="metric"></select>
             <select id="range">
               <option value="7"></option>
               <option value="30" selected></option>
@@ -56,6 +94,7 @@
               <option value="400"></option>
             </select>
           </div>
+          <p data-label="activityInfo"></p>
           <p id="coverage"></p>
           <div id="legend"></div>
           <div id="chart"></div>
@@ -63,9 +102,13 @@
         <h2 data-label="period"></h2>
         <dl id="events"></dl>
         <details>
+          <summary data-label="more"></summary>
+          <dl id="other"></dl>
+        </details>
+        <details>
           <summary data-label="daily"></summary>
           <div tabindex="0" class="scroll">
-            <table>
+            <table id="daily">
               <thead></thead>
               <tbody></tbody>
             </table>

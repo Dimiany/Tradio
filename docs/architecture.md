@@ -56,7 +56,7 @@ Routes (`Navigation.tsx`): tabs `home`, `albums`, `search`, `trades`, `chat`; pa
   | `album_spares_reader` | `album_spares` (anon)                                                                                                                       |
   | `request_agent`       | support requests and attached files (`private.support_files`), contact form, request handling in the cockpit                                |
   | `activity_recorder`   | daily activity rows (30-day retention)                                                                                                      |
-  | `cockpit_reader`      | `admin_metrics`, `admin_totals` (owner rows in `private.admin_roles`)                                                                       |
+  | `cockpit_reader`      | `admin_metrics`, `admin_totals`, `admin_stock`, `admin_collectors` (owner rows in `private.admin_roles`)                                                                       |
 
   Functions that must touch `auth.users` stay owned by the migration role: `register_collector`, `sync_verification`, `erase_collector`, `delete_account`, the deletion guard and `check_alias`. `private.apply_inventory` predates the role pattern.
 

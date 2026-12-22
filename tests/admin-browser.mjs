@@ -8,19 +8,21 @@ const csp = readFileSync(root + "_headers", "utf8").match(
 )[1];
 const browser = await chromium.launch();
 try {
-  for (const width of [390, 1280]) {
+  for (const width of [320, 390, 1280]) {
     const page = await browser.newPage({
       locale: "en",
       viewport: { width, height: 850 },
       serviceWorkers: "block",
     });
-    page.setDefaultTimeout(4000);
+    page.setDefaultTimeout(10000);
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.name));
     page.on("console", (msg) => {
       if (msg.text().includes("Content Security Policy")) errors.push("CSP");
     });
-    let denied = false;
+    let denied = false,
+      malformed = false,
+      empty = false;
     let signIns = 0;
     let signOuts = 0;
     await page.route("**/*", (route) => {
@@ -60,7 +62,7 @@ try {
       assert.equal(req.headers().authorization, "Bearer fixture");
       if (denied)
         return route.fulfill({ headers, status: 403, json: { code: "42501" } });
-      const { p_owner, p_from } = req.postDataJSON();
+      const { p_owner, p_from, p_to } = req.postDataJSON();
       assert.equal(p_owner, "synthetic");
       if (url.pathname === "/rest/v1/rpc/admin_totals")
         return route.fulfill({
@@ -76,22 +78,65 @@ try {
             },
           ],
         });
+      if (url.pathname === "/rest/v1/rpc/admin_collectors") {
+        const { p_after, p_search, p_days } = req.postDataJSON();
+        const users = Array.from({ length: 22 }, (_, i) => ({
+          username: "Pilot" + String(i + 1).padStart(2, "0"),
+          joined: "2026-10-12",
+          last_active: i % 2 ? "2026-12-22" : null,
+          singles: 50 + i,
+          duplicates: 10 + i,
+          available: 7 + i,
+        }));
+        return route.fulfill({
+          headers,
+          json: users
+            .filter(
+              (u) =>
+                (!p_after || u.username > p_after) &&
+                u.username.includes(p_search) &&
+                (!p_days || u.last_active),
+            )
+            .slice(0, 21),
+        });
+      }
+      if (url.pathname === "/rest/v1/rpc/admin_stock")
+        return route.fulfill({
+          headers,
+          json: [
+            {
+              active_today: 18,
+              holders: 328,
+              spare_holders: 149,
+              singles: 2420,
+              kept: 3100,
+              duplicates: 1200,
+              reserved_copies: 125,
+              available: malformed ? 1200 : 1075,
+            },
+          ],
+        });
       if (url.pathname !== "/rest/v1/rpc/admin_metrics") return route.abort();
+      const days = 1 + (Date.parse(p_to) - Date.parse(p_from)) / 86400000;
+      const indexes =
+        days === 7 ? [0, 1, 3] : Array.from({ length: days }, (_, i) => i);
       return route.fulfill({
         headers,
-        json: [0, 1, 3].map((i) => ({
-          day: new Date(Date.parse(p_from) + i * 86400000)
-            .toISOString()
-            .slice(0, 10),
-          dau: 4 + i,
-          wau: 20 + i,
-          mau: 64 + i,
-          registrations: 3,
-          trades_proposed: 2,
-          trades_accepted: 1,
-          trades_completed: 1,
-          messages_sent: 10,
-        })),
+        json: empty
+          ? []
+          : indexes.map((i) => ({
+              day: new Date(Date.parse(p_from) + i * 86400000)
+                .toISOString()
+                .slice(0, 10),
+              dau: 12 + (i % 5) + Math.floor(i / 3),
+              wau: 30 + i + (i % 4),
+              mau: 64 + 2 * i,
+              registrations: 3,
+              trades_proposed: 2,
+              trades_accepted: 1,
+              trades_completed: 1,
+              messages_sent: 10,
+            })),
       });
     });
     await page.clock.install();
@@ -104,8 +149,21 @@ try {
     await signIn();
     await page.waitForSelector("#chart path");
     assert.equal(await page.locator("#chart path").count(), 3);
-    assert.equal(await page.locator("tbody tr").count(), 3);
-    assert.equal(await page.locator("#events dd").last().innerText(), "30");
+    assert.equal(await page.locator("tbody tr").count(), 30);
+    assert.equal(await page.locator("#events dd").last().innerText(), "300");
+    assert.deepEqual(await page.locator("#stock dd").allTextContents(), [
+      "4,300",
+      "2,420",
+      "3,100",
+      "1,200",
+      "125",
+      "1,075",
+    ]);
+    assert.equal(await page.locator("#counts dd").first().innerText(), "18");
+    await page.selectOption("#metric", "messages_sent");
+    assert.equal(await page.locator("#chart path").count(), 1);
+    assert.equal(await page.locator("#legend b").innerText(), "10");
+    await page.selectOption("#metric", "active");
     await page.clock.fastForward(540_000);
     await page.reload();
     await page.waitForSelector("#chart path");
@@ -121,11 +179,69 @@ try {
       ),
       true,
     );
+    await page.selectOption("#range", "30");
+    await page.getByText(/30\/30 διαθέσιμες ημέρες/).waitFor();
+    await page.click("#directory summary");
+    await page.getByText("Pilot20").waitFor();
+    assert.equal(await page.locator("#directory tbody tr").count(), 20);
+    await page.click("#next");
+    await page.getByText("Pilot22").waitFor();
+    await page.click("#prev");
+    await page.getByText("Pilot01").waitFor();
+    await page.fill("#query", "Pilot03");
+    await page.press("#query", "Enter");
+    await page.waitForFunction(
+      () => document.querySelectorAll("#directory tbody tr").length === 1,
+    );
+    await page.selectOption("#window", "1");
+    await page.getByText("Δεν βρέθηκαν συλλέκτες").waitFor();
+    await page.fill("#query", "Pilot0");
+    await page.press("#query", "Enter");
+    await page.getByText("Pilot08").waitFor();
+    assert.equal(await page.locator("#directory tbody tr").count(), 4);
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    if (width <= 390)
+      assert.ok(
+        await page
+          .locator("#directory .scroll")
+          .evaluate((el) => el.scrollWidth <= el.clientWidth),
+      );
+    if (process.env.ADMIN_SCREENSHOTS)
+      await page.screenshot({
+        path: process.env.ADMIN_SCREENSHOTS + "/cockpit-" + width + ".png",
+        fullPage: true,
+      });
+    empty = true;
+    await page.click("#refresh");
+    await page.getByText("Δεν υπάρχουν δεδομένα για την περίοδο").waitFor();
+    assert.equal(await page.locator("#events dd").first().innerText(), "—");
+    await page.click("#directory summary");
+    await page.getByText("Pilot01").waitFor();
     await page.clock.fastForward(60_000);
     await page.waitForSelector("#email");
+    assert.equal(await page.locator("#query").inputValue(), "");
+    assert.equal(await page.locator("#directory tbody tr").count(), 0);
+    assert.equal(await page.locator("#stock dd").count(), 0);
     await page.reload();
     await page.waitForSelector("#email");
     assert.equal(signIns, 1);
+    empty = false;
+    await signIn();
+    await page.waitForSelector("#chart path");
+    await page.click("#language");
+    await page.click("#out");
+    assert.equal(await page.locator("#query").inputValue(), "");
+    assert.equal(await page.locator("#directory tbody tr").count(), 0);
+    assert.equal(await page.locator("#stock dd").count(), 0);
+    malformed = true;
+    await signIn();
+    await page.getByText("Αποτυχία φόρτωσης. Συνδέσου ξανά.").waitFor();
+    malformed = false;
+    assert.equal(await page.locator("tbody tr").count(), 0);
     await signIn();
     await page.waitForSelector("#chart path");
     await page.click("#out");
