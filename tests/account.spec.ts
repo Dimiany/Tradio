@@ -1,8 +1,3 @@
-// The multi-user spec registers its tests through this file so the account
-// workflow runs them without a workflow-file change.
-import { registerMultiUserTests } from "./multiuser";
-
-registerMultiUserTests();
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { layout, phones, languages, phoneInsets } from "./socialLayout";
@@ -11,6 +6,7 @@ import { accountCopy } from "../src/accountCopy";
 import { tradeCopy } from "../src/tradeCopy";
 import { chatCopy } from "../src/chatCopy";
 import type { Page } from "@playwright/test";
+import { registerMultiUserTests } from "./multiuser";
 
 // Sync trace for the cross-device steps, printed only when the test fails.
 // Tokens are stripped; the stack is disposable and the account is random.
@@ -718,3 +714,8 @@ test("public contact preserves a rate-limited message and sends only the three f
   await expect(page.getByPlaceholder("Γράψε μας το μήνυμά σου…")).toBeVisible();
   await expect(page.getByLabel("Μήνυμα", { exact: true })).toBeVisible();
 });
+
+// The multi-user tests leave four matching collectors in Athens on the shared
+// local stack. Tests in a file run in order, so register them last: earlier
+// tests expect an empty match list.
+registerMultiUserTests();

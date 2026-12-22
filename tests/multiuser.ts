@@ -117,9 +117,14 @@ async function simpleEntry(
   await btn(page, "Back").click();
 }
 
+// Desktop shows the collector search inline on Trades; only phones have a
+// "Find collectors" button. Results load on mount, so reload for fresh ones.
 async function findCollectors(page: Page) {
   await page.goto(new URL("#trades", page.url()).href);
-  await btn(page, "Find collectors").click();
+  await page.reload();
+  await expect(
+    page.getByText("Find collectors", { exact: true }).first(),
+  ).toBeVisible();
 }
 
 const viewButton = (page: Page, name: string) =>
