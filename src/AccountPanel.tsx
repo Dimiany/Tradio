@@ -10,6 +10,7 @@ import {
   leaveAccount,
 } from "./push";
 import { AlbumPicker } from "./Overview";
+import { useInstallPrompt } from "./install";
 import { defaultAlbum } from "./catalogue";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -1033,7 +1034,11 @@ export type OnboardingDraft = {
   current: CloudProfile;
 };
 
-/** First sign-in wizard: username, albums, optional area, terms, then a welcome. */
+type Stage = "name" | "albums" | "area" | "notify" | "terms" | "joined";
+/**
+ * First sign-in wizard: username, albums, optional area, notifications (where
+ * the browser supports them), terms when not yet accepted, then a welcome.
+ */
 export function Onboarding({
   owner,
   followed,
@@ -1067,12 +1072,43 @@ export function Onboarding({
   };
   const { step, picked, alias, area, agreed, current } = state;
   const { busy, run, status } = useTask(lang);
+  const p = pushCopy[lang];
+  const support = pushSupport();
+  const install = useInstallPrompt();
+  const [push, setPush] = useState<
+    "idle" | "busy" | "on" | "denied" | "failed"
+  >("idle");
+  const enable = () => {
+    setPush("busy");
+    void enablePush(owner, lang).then(
+      () => setPush("on"),
+      () =>
+        setPush(
+          typeof Notification !== "undefined" &&
+            Notification.permission === "denied"
+            ? "denied"
+            : "failed",
+        ),
+    );
+  };
   const proceed = (ids: string[]) =>
     run(async () => {
       await saveAlbums(ids);
-      setDraft({ ...state, picked: ids, step: 2 });
+      setDraft({ ...state, picked: ids, step: step + 1 });
     });
-  const steps = profile.termsAccepted ? 3 : 4;
+  // Notifications only where this browser can get them (iPhone: once
+  // installed); terms only when not yet accepted at sign-up.
+  const order: Stage[] = [
+    "name",
+    "albums",
+    "area",
+    ...(support !== "none" ? (["notify"] as const) : []),
+    ...(profile.termsAccepted ? [] : (["terms"] as const)),
+    "joined",
+  ];
+  const last = order.length - 1;
+  const at = order[Math.min(step, last)] ?? "joined";
+  const steps = last;
   const name = alias.trim();
   const greek = hasGreek(name);
   const valid = name.length >= 2 && name.length <= 30 && !greek;
@@ -1090,9 +1126,9 @@ export function Onboarding({
   const finish = () =>
     run(async () => {
       if (!profile.termsAccepted) await acceptTerms(owner);
-      setDraft({ ...state, step: 4 });
+      setDraft({ ...state, step: last });
     });
-  const back = step > 0 && step < 4 && (
+  const back = step > 0 && at !== "joined" && (
     <Button
       link
       icon="left"
@@ -1101,17 +1137,18 @@ export function Onboarding({
       action={() => setDraft({ ...state, step: step - 1 })}
     />
   );
-  const title = [
-    t.nameTitle,
-    copy[lang].collect,
-    t.areaTitle,
-    t.termsTitle,
-    t.joinedTitle,
-  ][step];
+  const title = {
+    name: t.nameTitle,
+    albums: copy[lang].collect,
+    area: t.areaTitle,
+    notify: p.stepTitle,
+    terms: t.termsTitle,
+    joined: t.joinedTitle,
+  }[at];
   return (
     <View style={[s.body, { maxWidth: 560 }]}>
       <View style={[s.card, { gap: 20, padding: 24 }]}>
-        {step < 4 && (
+        {at !== "joined" && (
           <View style={{ gap: 10 }}>
             <View
               accessibilityRole="progressbar"
@@ -1137,18 +1174,18 @@ export function Onboarding({
             </Text>
           </View>
         )}
-        {step === 4 && (
+        {at === "joined" && (
           <View style={{ alignItems: "center", paddingTop: 8 }}>
             <Avatar id={current.avatar} name={name} size={84} />
           </View>
         )}
         <Text
           accessibilityRole="header"
-          style={[s.title, step === 4 && { textAlign: "center" }]}
+          style={[s.title, at === "joined" && { textAlign: "center" }]}
         >
           {title}
         </Text>
-        {step === 0 && (
+        {at === "name" && (
           <>
             <Text style={s.muted}>{t.welcomeText}</Text>
             <Field
@@ -1160,7 +1197,7 @@ export function Onboarding({
               autoFocus
               editable={!busy}
               onChangeText={(alias) => setDraft({ ...state, alias })}
-              onSubmitEditing={() => valid && !busy && save({}, 1)}
+              onSubmitEditing={() => valid && !busy && save({}, step + 1)}
             />
             {greek && (
               <Text accessibilityRole="alert" style={s.error}>
@@ -1169,7 +1206,7 @@ export function Onboarding({
             )}
           </>
         )}
-        {step === 1 && (
+        {at === "albums" && (
           <>
             <Text style={s.muted}>{copy[lang].chooseAlbums}</Text>
             <AlbumPicker
@@ -1187,7 +1224,7 @@ export function Onboarding({
             />
           </>
         )}
-        {step === 2 && (
+        {at === "area" && (
           <>
             <Text style={[s.strong, { color: theme.brand }]}>{t.areaHint}</Text>
             <AreaPicker
@@ -1209,7 +1246,41 @@ export function Onboarding({
             </Text>
           </>
         )}
-        {step === 3 && (
+        {at === "notify" && (
+          <>
+            <Text style={[s.strong, { color: theme.brand, fontSize: 16 }]}>
+              {p.stepText}
+            </Text>
+            {support === "ios" && <Text style={s.muted}>{p.stepIos}</Text>}
+            {support === "available" && push !== "on" && (
+              <Button
+                active
+                wide
+                icon="bell"
+                label={p.on}
+                disabled={push === "busy"}
+                action={enable}
+              />
+            )}
+            {push === "on" && (
+              <Text accessibilityLiveRegion="polite" style={s.success}>
+                {p.enabled}
+              </Text>
+            )}
+            {(push === "denied" || push === "failed") && (
+              <Text accessibilityRole="alert" style={s.error}>
+                {push === "denied" ? p.denied : p.failed}
+              </Text>
+            )}
+            {install && (
+              <>
+                <Text style={s.muted}>{p.installHint}</Text>
+                <Button icon="plus" label={p.install} action={install} />
+              </>
+            )}
+          </>
+        )}
+        {at === "terms" && (
           <>
             <TermsCheck
               lang={lang}
@@ -1220,7 +1291,7 @@ export function Onboarding({
             <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
           </>
         )}
-        {step === 4 && (
+        {at === "joined" && (
           <Text
             style={[
               s.muted,
@@ -1235,20 +1306,20 @@ export function Onboarding({
           style={[
             s.between,
             { flexWrap: "wrap" },
-            step === 4 && { justifyContent: "center" },
+            at === "joined" && { justifyContent: "center" },
           ]}
         >
-          {back || (step < 4 && <View />)}
-          {step === 0 && (
+          {back || (at !== "joined" && <View />)}
+          {at === "name" && (
             <Button
               active
               trailing="arrow"
               label={t.next}
               disabled={busy || !valid}
-              action={() => save({}, 1)}
+              action={() => save({}, step + 1)}
             />
           )}
-          {step === 1 && (
+          {at === "albums" && (
             <Button
               active
               trailing="arrow"
@@ -1257,16 +1328,31 @@ export function Onboarding({
               action={() => proceed(picked)}
             />
           )}
-          {step === 2 && (
+          {at === "area" && (
             <Button
               active
               trailing="arrow"
               label={t.next}
               disabled={busy}
-              action={() => save({ area }, profile.termsAccepted ? 4 : 3)}
+              action={() => save({ area }, step + 1)}
             />
           )}
-          {step === 3 && (
+          {at === "notify" && (
+            // Until notifications are on here, moving on is "Not now".
+            <Button
+              link={support === "available" && push !== "on"}
+              active={support !== "available" || push === "on"}
+              trailing={
+                support !== "available" || push === "on" ? "arrow" : undefined
+              }
+              label={
+                support === "available" && push !== "on" ? p.notNow : t.next
+              }
+              disabled={push === "busy"}
+              action={() => setDraft({ ...state, step: step + 1 })}
+            />
+          )}
+          {at === "terms" && (
             <Button
               active
               trailing="arrow"
@@ -1275,7 +1361,7 @@ export function Onboarding({
               action={finish}
             />
           )}
-          {step === 4 && (
+          {at === "joined" && (
             <Button
               active
               wide
@@ -1287,7 +1373,7 @@ export function Onboarding({
             />
           )}
         </View>
-        {step < 4 && (
+        {at !== "joined" && (
           <View style={{ alignItems: "center" }}>
             <Button
               link
@@ -1717,14 +1803,17 @@ function PushSettings({ owner, lang }: { owner: string; lang: Language }) {
   const [active, setActive] = useState<boolean>();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const install = useInstallPrompt();
   useEffect(() => {
     if (support === "available")
       void subscribed(owner).then(setActive, () => setActive(false));
   }, [owner, support]);
-  if (support === "none") return null;
+  if (support === "none" && !install) return null;
   return (
     <Section title={t.title}>
-      <Text style={s.muted}>{support === "ios" ? t.ios : t.hint}</Text>
+      {support !== "none" && (
+        <Text style={s.muted}>{support === "ios" ? t.ios : t.hint}</Text>
+      )}
       {support === "available" && (
         <Button
           label={active ? t.off : t.on}
@@ -1745,6 +1834,14 @@ function PushSettings({ owner, lang }: { owner: string; lang: Language }) {
         <Text accessibilityLiveRegion="polite" style={s.error}>
           {t.failed}
         </Text>
+      )}
+      {install && (
+        <>
+          <Text style={s.muted}>{t.installHint}</Text>
+          <View style={s.row}>
+            <Button icon="plus" label={t.install} action={install} />
+          </View>
+        </>
       )}
     </Section>
   );

@@ -155,9 +155,10 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await expect(btn("Create account")).toBeEnabled();
   await btn("Create account").click();
   await getCode("Confirm");
-  // First sign-in wizard: username, albums, optional area, welcome. Terms were
-  // accepted at sign-up, so there is no terms step.
-  await expect(page.getByText("Step 1 of 3")).toBeVisible();
+  // First sign-in wizard: username, albums, optional area, notifications (the
+  // build has a VAPID key), welcome. Terms were accepted at sign-up, so there
+  // is no terms step.
+  await expect(page.getByText("Step 1 of 4")).toBeVisible();
   await expect(btn("Next")).toBeDisabled();
   await field("Username").fill(alias);
   await btn("Next").click();
@@ -215,6 +216,10 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await expect(secondAlbum).toBeChecked();
   await btn("Next").click();
   await btn("Next").click();
+  await expect(page.getByText("Can we notify you?")).toBeVisible();
+  await expect(btn("Enable notifications")).toBeEnabled();
+  // Not now: Settings later checks that nothing asked for permission yet.
+  await btn("Not now").click();
   await expect(
     page.getByText("Welcome to the biggest and most modern swap community!"),
   ).toBeVisible();
@@ -464,6 +469,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(1);
   await btn("Skip").click();
   await btn("Next").click();
+  await btn("Not now").click();
   await btn("Let's go!").click();
   await btn("Home").click();
   await expect(shelf).toHaveCount(1);
