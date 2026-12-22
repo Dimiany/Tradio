@@ -76,7 +76,7 @@ export const accountCopy = {
     areaChosen: "Members near {area} will find you.",
     areaPrivacy:
       "Choosing an area means you agree to save it. Change or remove it any time in your profile. No GPS is used.",
-    termsTitle: "One last thing: our terms",
+    termsTitle: "One last thing: Our terms",
     joinedTitle: "Welcome to the biggest and most modern swap community!",
     joinedText:
       "Start by adding the stickers you have. We will show you who has the ones you are missing.",
@@ -99,6 +99,11 @@ export const accountCopy = {
     welcomeText:
       "Choose the username other collectors will see. You can change it later in your profile.",
     terms: "I accept the terms of use and have read the privacy notice.",
+    termsSentence: "I accept the {terms} and have read the {privacy}.",
+    termsLink: "terms of use",
+    privacyLink: "privacy notice",
+    greekName:
+      "Use Latin letters, numbers or symbols. Greek letters are not allowed.",
     continue: "Continue",
     notAllowed: "This name is not allowed. Please choose another.",
     outdated: "The terms have changed. Reload the app and try again.",
@@ -113,9 +118,12 @@ export const accountCopy = {
     deleteTitle: "Delete account",
     deleteText:
       "Erases your email, username, avatar, area, collection, friends and messages. Completed trades and ratings stay and show as “Deleted collector”. This cannot be undone.",
-    deleteConfirm: "Type DELETE to confirm",
+    deleteConfirm: "Type DELETE to delete your account",
     deleteWord: "DELETE",
     deleteButton: "Delete my account",
+    deleted: "Account deleted!",
+    deletedText: "We’re sorry to see you go 😢",
+    ok: "OK",
     deletePending:
       "Finish or cancel your open trades, and wait for open reports to close, before deleting your account.",
     guestSettings:
@@ -202,7 +210,7 @@ export const accountCopy = {
     areaChosen: "Θα σε βρίσκουν μέλη κοντά σε: {area}.",
     areaPrivacy:
       "Επιλέγοντας περιοχή συμφωνείς να αποθηκευτεί. Μπορείς να την αλλάξεις ή να τη σβήσεις όποτε θες από το προφίλ σου. Δεν χρησιμοποιούμε GPS.",
-    termsTitle: "Κάτι τελευταίο: οι όροι μας",
+    termsTitle: "Κάτι τελευταίο: Οι όροι μας",
     joinedTitle:
       "Καλώς ήρθες στο μεγαλύτερο και πιο σύγχρονο community ανταλλαγών!",
     joinedText:
@@ -226,6 +234,11 @@ export const accountCopy = {
     welcomeText:
       "Διάλεξε το όνομα που θα βλέπουν οι άλλοι συλλέκτες. Μπορείς να το αλλάξεις αργότερα στο προφίλ σου.",
     terms: "Αποδέχομαι τους όρους χρήσης και διάβασα την πολιτική απορρήτου.",
+    termsSentence: "Αποδέχομαι τους {terms} και διάβασα την {privacy}.",
+    termsLink: "όρους χρήσης",
+    privacyLink: "πολιτική απορρήτου",
+    greekName:
+      "Χρησιμοποίησε λατινικούς χαρακτήρες, αριθμούς ή σύμβολα. Δεν επιτρέπονται ελληνικά γράμματα.",
     continue: "Συνέχεια",
     notAllowed: "Αυτό το όνομα δεν επιτρέπεται. Διάλεξε άλλο.",
     outdated: "Οι όροι άλλαξαν. Φόρτωσε ξανά την εφαρμογή και δοκίμασε πάλι.",
@@ -240,9 +253,12 @@ export const accountCopy = {
     deleteTitle: "Διαγραφή λογαριασμού",
     deleteText:
       "Σβήνει το email, το όνομα χρήστη, την εικόνα, την περιοχή, τη συλλογή, τους φίλους και τα μηνύματά σου. Οι ολοκληρωμένες ανταλλαγές και οι βαθμολογίες μένουν ως «Διαγραμμένος συλλέκτης». Δεν αναιρείται.",
-    deleteConfirm: "Γράψε ΔΙΑΓΡΑΦΗ για επιβεβαίωση",
-    deleteWord: "ΔΙΑΓΡΑΦΗ",
+    deleteConfirm: "Γράψε DELETE για να διαγράψεις τον λογαριασμό σου",
+    deleteWord: "DELETE",
     deleteButton: "Διαγραφή του λογαριασμού μου",
+    deleted: "Ο λογαριασμός διαγράφηκε!",
+    deletedText: "Λυπούμαστε που φεύγεις 😢",
+    ok: "Εντάξει",
     deletePending:
       "Ολοκλήρωσε ή ακύρωσε τις ανοιχτές ανταλλαγές σου και περίμενε να κλείσουν οι ανοιχτές αναφορές πριν διαγράψεις τον λογαριασμό.",
     guestSettings:

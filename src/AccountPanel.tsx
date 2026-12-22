@@ -47,7 +47,8 @@ import {
 import { readLocalInventory } from "./inventory";
 import { type Library, summarize } from "./domain";
 import { Avatar, AvatarPicker } from "./Avatar";
-import { LegalDialog, LegalLinks } from "./Legal";
+import { LegalDialog } from "./Legal";
+import { hasGreek } from "./aliasRules";
 import { passwordChecks, passwordOk } from "./password";
 import { AreaPicker } from "./AreaPicker";
 import { areaName } from "./areas";
@@ -55,6 +56,82 @@ import type { LegalDoc } from "./legalCopy";
 import { renderGoogleButton } from "./googleIdentity";
 import { useEmbeddedGoogle } from "./CookieOptions";
 
+/**
+ * The terms checkbox, with the two document names in the sentence underlined
+ * links that open the texts. The links are siblings of the checkbox, not
+ * inside it, so a click on one never also ticks the box.
+ */
+function TermsCheck({
+  lang,
+  checked,
+  toggle,
+  open,
+}: {
+  lang: Language;
+  checked: boolean;
+  toggle: () => void;
+  open: (doc: LegalDoc) => void;
+}) {
+  const t = accountCopy[lang];
+  const parts = t.termsSentence.split(/(\{terms\}|\{privacy\})/);
+  return (
+    <View style={[s.row, { flexWrap: "nowrap", minHeight: 44 }]}>
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityLabel={t.terms}
+        accessibilityState={{ checked }}
+        aria-checked={checked}
+        onPress={toggle}
+        style={{
+          width: 44,
+          height: 44,
+          marginLeft: -10,
+          marginRight: -10,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Box checked={checked} />
+      </Pressable>
+      <Text style={[s.strong, { flex: 1 }]}>
+        {parts.map((part, i) =>
+          part === "{terms}" || part === "{privacy}" ? (
+            <Text
+              key={i}
+              accessibilityRole="link"
+              onPress={() => open(part === "{terms}" ? "terms" : "privacy")}
+              style={{ color: blue, textDecorationLine: "underline" }}
+            >
+              {part === "{terms}" ? t.termsLink : t.privacyLink}
+            </Text>
+          ) : (
+            <Text key={i} onPress={toggle}>
+              {part}
+            </Text>
+          ),
+        )}
+      </Text>
+    </View>
+  );
+}
+function Box({ checked }: { checked: boolean }) {
+  return (
+    <View
+      style={{
+        width: 24,
+        height: 24,
+        borderRadius: 7,
+        borderWidth: 2,
+        borderColor: checked ? blue : theme.muted,
+        backgroundColor: checked ? blue : "transparent",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      {checked && <Icon name="check" color={theme.onBrand} size={16} />}
+    </View>
+  );
+}
 function Check({
   label,
   checked,
@@ -73,20 +150,7 @@ function Check({
       onPress={toggle}
       style={[s.row, { minHeight: 44 }]}
     >
-      <View
-        style={{
-          width: 24,
-          height: 24,
-          borderRadius: 7,
-          borderWidth: 2,
-          borderColor: checked ? blue : theme.muted,
-          backgroundColor: checked ? blue : "transparent",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        {checked && <Icon name="check" color={theme.onBrand} size={16} />}
-      </View>
+      <Box checked={checked} />
       <Text style={[s.strong, { flex: 1 }]}>{label}</Text>
     </Pressable>
   );
@@ -503,9 +567,10 @@ export function Access({
               {t.mismatch}
             </Text>
           )}
-          <Check
-            label={t.terms}
+          <TermsCheck
+            lang={lang}
             checked={terms}
+            open={read}
             toggle={() => {
               setErrorKey(null);
               acceptTermsBox(!terms);
@@ -513,7 +578,6 @@ export function Access({
           />
           {/* The texts open over the form, so nothing typed is lost. The
               welcome page shows the links once, under the form. */}
-          {!plain && <LegalLinks lang={lang} open={read} />}
           <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
         </>
       )}
@@ -856,7 +920,8 @@ export function Onboarding({
     });
   const steps = profile.termsAccepted ? 3 : 4;
   const name = alias.trim();
-  const valid = name.length >= 2 && name.length <= 30;
+  const greek = hasGreek(name);
+  const valid = name.length >= 2 && name.length <= 30 && !greek;
   // Each step saves at once, so a taken or refused name shows on its own step.
   const save = (patch: Partial<CloudProfile>, next: number) =>
     run(async () => {
@@ -943,6 +1008,11 @@ export function Onboarding({
               onChangeText={(alias) => setDraft({ ...state, alias })}
               onSubmitEditing={() => valid && !busy && save({}, 1)}
             />
+            {greek && (
+              <Text accessibilityRole="alert" style={s.error}>
+                {t.greekName}
+              </Text>
+            )}
           </>
         )}
         {step === 1 && (
@@ -987,12 +1057,12 @@ export function Onboarding({
         )}
         {step === 3 && (
           <>
-            <Check
-              label={t.terms}
+            <TermsCheck
+              lang={lang}
               checked={agreed}
+              open={read}
               toggle={() => setDraft({ ...state, agreed: !agreed })}
             />
-            <LegalLinks lang={lang} open={read} />
             <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
           </>
         )}
@@ -1014,7 +1084,7 @@ export function Onboarding({
             step === 4 && { justifyContent: "center" },
           ]}
         >
-          {back || <View />}
+          {back || (step < 4 && <View />)}
           {step === 0 && (
             <Button
               active
@@ -1114,7 +1184,9 @@ export function ProfilePanel({
       })
       .catch(() => {});
   }, [owner]);
-  const valid = alias.trim().length >= 2;
+  // Names saved before the rule (23 Dec 2026) stay until they are changed.
+  const greek = hasGreek(alias) && alias.trim() !== profile.alias;
+  const valid = alias.trim().length >= 2 && !greek;
   return (
     <>
       <View style={[s.card, s.row, { flexWrap: "nowrap", gap: 16 }]}>
@@ -1179,7 +1251,7 @@ export function ProfilePanel({
         />
         {!valid && (
           <Text accessibilityRole="alert" style={s.error}>
-            {t.shortName}
+            {greek ? t.greekName : t.shortName}
           </Text>
         )}
         {error && status}
@@ -1284,10 +1356,13 @@ export function SettingsPanel({
   owner,
   lang,
   setLanguage,
+  deleted,
 }: {
   owner?: string;
   lang: Language;
   setLanguage: (lang: Language) => void;
+  /** Called once the account is erased and the session dropped. */
+  deleted: () => void;
 }) {
   const t = accountCopy[lang],
     labels = copy[lang];
@@ -1409,13 +1484,76 @@ export function SettingsPanel({
                   del.busy || word.trim().toLocaleUpperCase() !== t.deleteWord
                 }
                 colors={{ bg: theme.dangerStrong, fg: "white" }}
-                action={() => del.run(() => leaveAccount(owner, true))}
+                action={() =>
+                  del.run(async () => {
+                    await leaveAccount(owner, true);
+                    deleted();
+                  })
+                }
               />
             </View>
           </Section>
         </>
       )}
     </>
+  );
+}
+
+/** Shown on the welcome page right after an account is deleted. */
+export function Farewell({
+  lang,
+  visible,
+  close,
+}: {
+  lang: Language;
+  visible: boolean;
+  close: () => void;
+}) {
+  const t = accountCopy[lang];
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={close}
+    >
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: "rgba(3,8,18,0.7)",
+          justifyContent: "center",
+          padding: 16,
+        }}
+      >
+        <View
+          accessibilityViewIsModal
+          accessibilityRole="alert"
+          style={[
+            s.card,
+            {
+              maxWidth: 420,
+              width: "100%",
+              alignSelf: "center",
+              alignItems: "center",
+              gap: 14,
+              padding: 24,
+              backgroundColor: theme.solid,
+            },
+          ]}
+        >
+          <Text
+            accessibilityRole="header"
+            style={[s.title, { textAlign: "center" }]}
+          >
+            {t.deleted}
+          </Text>
+          <Text style={[s.muted, { textAlign: "center", fontSize: 16 }]}>
+            {t.deletedText}
+          </Text>
+          <Button active label={t.ok} action={close} />
+        </View>
+      </View>
+    </Modal>
   );
 }
 

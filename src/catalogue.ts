@@ -110,9 +110,10 @@ const homePriority: Record<string, number> = {
   "fifa-world-cup-2026": 2,
   "euroleague-2025-26": 3,
 };
-export const homeAlbums = [...catalogue].sort(
-  (a, b) => (homePriority[a.id] ?? 4) - (homePriority[b.id] ?? 4),
-);
+/** Home and album-picker order: the current EuroLeague, the World Cup, last season. */
+export const byHomePriority = (a: { id: string }, b: { id: string }) =>
+  (homePriority[a.id] ?? 4) - (homePriority[b.id] ?? 4);
+export const homeAlbums = [...catalogue].sort(byHomePriority);
 
 /** Albums collectors can fill in today, in display order. */
 export const albums = catalogue.filter((a) => a.status !== "coming-soon");

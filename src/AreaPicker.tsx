@@ -28,15 +28,20 @@ export function AreaPicker({
           value={country?.code ?? ""}
           disabled={disabled}
           onChange={(code) => onChange(code || null)}
+          // Greece first and set apart by a line, then the rest A to Z.
           options={[
             { value: "", label: t.preferNot },
             ...countries
-              .map((c) => ({ value: c.code, label: c.name[lang] }))
+              .map((c) => ({
+                value: c.code,
+                label: c.name[lang],
+                divider: c.code === "gr",
+              }))
               .sort((a, b) =>
-                a.value === "other"
-                  ? 1
-                  : b.value === "other"
-                    ? -1
+                a.value === "gr" || b.value === "other"
+                  ? -1
+                  : b.value === "gr" || a.value === "other"
+                    ? 1
                     : a.label.localeCompare(b.label, lang),
               ),
           ]}
