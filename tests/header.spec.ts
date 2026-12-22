@@ -14,3 +14,23 @@ test("Greek navigation keeps the full wordmark at the desktop breakpoint", async
     expect((await logo.boundingBox())!.width).toBeGreaterThanOrEqual(44);
   }
 });
+
+for (const [path, label] of [
+  ["/", "Φόρτωση…"],
+  ["/en/", "Loading…"],
+] as const) {
+  test(`the pack mark shows while the app loads (${path})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.route(/\.js(\?|$)/, (route) => route.abort());
+    await page.goto(path);
+    const boot = page.getByRole("progressbar", { name: label });
+    await expect(boot).toBeVisible();
+    const box = await page.locator("#boot svg").boundingBox();
+    expect(box?.width).toBe(72);
+    await page.unroute(/\.js(\?|$)/);
+    await page.reload();
+    await expect(page.locator("#boot")).toHaveCount(0);
+  });
+}

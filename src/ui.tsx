@@ -1,8 +1,16 @@
-import { Platform, Pressable, Text, View } from "react-native";
-import { useId } from "react";
+import {
+  AccessibilityInfo,
+  Animated,
+  Platform,
+  Pressable,
+  Text,
+  View,
+} from "react-native";
+import { useEffect, useId, useRef } from "react";
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { styles as s, blue, ink, theme } from "./styles";
 import { copy, type Language } from "./copy";
+import { PackMark } from "./PackScene";
 
 const paths = {
   home: "M3 10 12 3l9 7v10H15v-7H9v7H3z",
@@ -69,6 +77,57 @@ export function Icon({
 // web app icons are generated from the same geometry by scripts/mark-svg.mjs
 // and scripts/icons.mjs, so the header matches the browser tab.
 export { PackMark as Mark } from "./PackScene";
+
+/**
+ * Full-screen loading state: the pack mark pulsing gently, centred. It matches
+ * the static #boot mark that scripts/pwa.mjs puts in the HTML shell, so the
+ * hand-over from the document to the app does not flash.
+ */
+export function LoadingMark({ lang }: { lang: Language }) {
+  const opacity = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    let loop: Animated.CompositeAnimation | undefined;
+    let cancelled = false;
+    void AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+      if (cancelled || reduce) return;
+      loop = Animated.loop(
+        Animated.sequence([
+          Animated.timing(opacity, {
+            toValue: 0.55,
+            duration: 700,
+            useNativeDriver: Platform.OS !== "web",
+          }),
+          Animated.timing(opacity, {
+            toValue: 1,
+            duration: 700,
+            useNativeDriver: Platform.OS !== "web",
+          }),
+        ]),
+      );
+      loop.start();
+    });
+    return () => {
+      cancelled = true;
+      loop?.stop();
+    };
+  }, [opacity]);
+  return (
+    <View
+      accessibilityRole="progressbar"
+      accessibilityLabel={copy[lang].loading}
+      style={{
+        flex: 1,
+        minHeight: 240,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <Animated.View style={{ opacity }}>
+        <PackMark size={72} />
+      </Animated.View>
+    </View>
+  );
+}
 
 export function BackButton({
   lang,
