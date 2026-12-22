@@ -11,6 +11,7 @@ import {
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  adjustCollection,
   change,
   findAlbum,
   summarize,
@@ -1409,4 +1410,45 @@ test("auth errors expose only recognized messages", () => {
     new Error("invalid_credentials"),
   ])
     assert.equal(parseAuthError(error), "failure");
+});
+
+test("tile taps queued during a save add up on the latest collection", () => {
+  const album = findAlbum("fifa-world-cup-2026")!;
+  const tap =
+    (code: string, delta: 1 | -1) =>
+    (c: Parameters<typeof adjustCollection>[1]) =>
+      adjustCollection(album, c, [code], delta);
+  const empty = { library: {}, modes: {}, missing: {} };
+  // Full album: three quick +1 taps are three copies, not one.
+  const full = [tap("FWC 5", 1), tap("FWC 5", 1), tap("FWC 5", 1)].reduce(
+    (c, edit) => edit(c),
+    empty as Parameters<typeof adjustCollection>[1],
+  );
+  assert.deepEqual(full.library[album.id], { "FWC 5": 3 });
+  assert.equal(tap("FWC 5", -1)(full).library[album.id]?.["FWC 5"], 2);
+  // A minus past zero is refused; the queue skips that edit.
+  assert.throws(() => tap("FWC 6", -1)(full));
+  // Duplicates list: taps add spares; removing the last spare unlists the code
+  // (unchanged from the single-tap behaviour).
+  const dupes = {
+    library: { [album.id]: { "FWC 3": 1 } },
+    modes: { [album.id]: "duplicates" as const },
+    missing: {},
+  };
+  const twice = tap("FWC 3", 1)(tap("FWC 3", 1)(dupes));
+  assert.equal(twice.library[album.id]?.["FWC 3"], 3);
+  assert.equal(tap("FWC 3", -1)(twice).library[album.id]?.["FWC 3"], 2);
+  assert.equal(
+    tap("FWC 3", -1)(tap("FWC 3", -1)(twice)).library[album.id]?.["FWC 3"],
+    undefined,
+  );
+  // Missing list: adding twice lists the code once, in album order.
+  const missing = {
+    library: {},
+    modes: { [album.id]: "missing" as const },
+    missing: {},
+  };
+  const listed = tap("FWC 4", 1)(tap("FWC 3", 1)(tap("FWC 4", 1)(missing)));
+  assert.deepEqual(listed.missing[album.id], ["FWC 3", "FWC 4"]);
+  assert.deepEqual(tap("FWC 3", -1)(listed).missing[album.id], ["FWC 4"]);
 });

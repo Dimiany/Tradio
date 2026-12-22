@@ -19,6 +19,8 @@ export type CollectionState = {
 };
 
 type State = CollectionState & { revision: number };
+/** A change computed from the latest collection, such as one tile tap. */
+export type Edit = (collection: CollectionState) => CollectionState;
 type Problem = "offline" | "conflict" | "local" | "uncertain";
 export function useInventory(owner: string | undefined) {
   const [state, setState] = useState<State>();
@@ -29,6 +31,7 @@ export function useInventory(owner: string | undefined) {
   const writing = useRef(false);
   const waiting = useRef(false);
   const live = useRef(false);
+  const queue = useRef<{ edit: Edit; resolve: (saved: boolean) => void }[]>([]);
   function accept(next: State) {
     current.current = next;
     setState(next);
@@ -90,14 +93,52 @@ export function useInventory(owner: string | undefined) {
     };
   }, [owner]);
 
-  async function commitState(next: CollectionState, remember = true) {
-    if (!state || writing.current || !live.current || state !== current.current)
-      return false;
+  /**
+   * Writes a whole collection state, or an edit applied to the latest one.
+   * A state is refused while another write is pending, as it was computed from
+   * an older one. An edit (a tile tap) is queued instead: when the pending
+   * write succeeds, queued edits are applied to its result and sent together
+   * in one compare-and-swap. After a conflict or an uncertain write they are
+   * dropped with it, never replayed.
+   */
+  async function commitState(
+    update: CollectionState | Edit,
+    remember = true,
+  ): Promise<boolean> {
+    if (typeof update !== "function") {
+      if (
+        !state ||
+        writing.current ||
+        !live.current ||
+        state !== current.current
+      )
+        return false;
+      return write([() => update], remember);
+    }
+    if (!live.current || !current.current) return false;
+    if (writing.current)
+      return new Promise((resolve) =>
+        queue.current.push({ edit: update, resolve }),
+      );
+    return write([update], remember);
+  }
+
+  async function write(edits: Edit[], remember: boolean): Promise<boolean> {
+    const base = current.current;
+    if (!base) return false;
     const previous: CollectionState = {
-      library: state.library,
-      modes: state.modes,
-      missing: state.missing,
+      library: base.library,
+      modes: base.modes,
+      missing: base.missing,
     };
+    // An edit that no longer applies (a second minus on the last copy) is skipped.
+    const next = edits.reduce((collection, edit) => {
+      try {
+        return edit(collection);
+      } catch {
+        return collection;
+      }
+    }, previous);
     if (!owner) {
       accept({ ...next, revision: 0 });
       setUndo(remember ? previous : undefined);
@@ -108,22 +149,23 @@ export function useInventory(owner: string | undefined) {
       return true;
     }
     if (problem === "offline" || problem === "uncertain") return false;
-    const changes = inventoryPatch(state.library, next.library);
+    const changes = inventoryPatch(base.library, next.library);
     const modeChanges = albums.filter(
       ({ id }) =>
-        collectionMode(state.modes, id) !== collectionMode(next.modes, id) ||
-        JSON.stringify(state.missing[id] ?? []) !==
+        collectionMode(base.modes, id) !== collectionMode(next.modes, id) ||
+        JSON.stringify(base.missing[id] ?? []) !==
           JSON.stringify(next.missing[id] ?? []),
     );
     if (!changes.length && !modeChanges.length) return true;
     writing.current = true;
     setBusy(true);
+    let ok = false;
     try {
       // One compare-and-swap for mode, missing list and stock, so another
       // device never reads a duplicates or missing list as a full album.
       const data = await commitInventory(
         owner,
-        state.revision,
+        base.revision,
         changes,
         modeChanges.map(({ id }) => ({
           edition: id,
@@ -131,29 +173,43 @@ export function useInventory(owner: string | undefined) {
           missing: [...(next.missing[id] ?? [])],
         })),
       );
-      if (!live.current) return false;
-      accept({ revision: data, ...next });
-      setUndo(remember ? previous : undefined);
-      setProblem(undefined);
-      return true;
+      if (live.current) {
+        accept({ revision: data, ...next });
+        setUndo(remember ? previous : undefined);
+        setProblem(undefined);
+        ok = true;
+      }
     } catch (error) {
-      if (!live.current) return false;
-      if (errorCode(error) === "PT409") {
+      if (!live.current) {
+        // Unmounted: nothing to show, and queued taps resolve as unsaved below.
+      } else if (errorCode(error) === "PT409") {
         setProblem("conflict");
         waiting.current = true;
-        return false;
+      } else {
+        // A lost response may have followed a commit. Never replay it blindly.
+        setProblem("uncertain");
       }
-      // A lost response may have followed a commit. Never replay it blindly.
-      setProblem("uncertain");
-      return false;
     } finally {
       writing.current = false;
       setBusy(false);
-      if (waiting.current && live.current) {
-        waiting.current = false;
-        void refresh();
-      }
     }
+    // Taps made during this write: sent next on success, dropped otherwise.
+    const queued = queue.current.splice(0);
+    if (waiting.current && live.current) {
+      waiting.current = false;
+      await refresh();
+    }
+    if (queued.length) {
+      const sent =
+        ok && live.current
+          ? await write(
+              queued.map((q) => q.edit),
+              remember,
+            )
+          : false;
+      for (const q of queued) q.resolve(sent);
+    }
+    return ok;
   }
   async function commit(next: Library, remember = true) {
     if (!state) return false;
@@ -183,6 +239,8 @@ export function useInventory(owner: string | undefined) {
     commit,
     retry,
     busy: busy || problem === "offline" || problem === "uncertain",
+    // Tile taps may continue during a save; they queue (see commitState).
+    blocked: problem === "offline" || problem === "uncertain",
     saving: busy,
     undo,
     forget: () => setUndo(undefined),

@@ -170,6 +170,57 @@ export function change(
   return next;
 }
 
+export type Collection = {
+  library: Library;
+  modes: CollectionModes;
+  missing: MissingLibrary;
+};
+
+/**
+ * One tap on a tile, +1 or minus, applied to a given collection. A full album
+ * changes copies; a duplicates list keeps at least one copy of a listed code;
+ * a missing list adds or removes the code. Applied to the latest state, so
+ * taps queued during a save add up instead of repeating one result.
+ */
+export function adjustCollection(
+  album: Album,
+  collection: Collection,
+  items: readonly string[],
+  delta: 1 | -1,
+): Collection {
+  const mode = collectionMode(collection.modes, album.id);
+  const stock = collection.library[album.id] ?? {};
+  if (mode === "missing") {
+    const needed = new Set(collection.missing[album.id] ?? []);
+    for (const code of items) {
+      if (delta > 0) needed.add(code);
+      else needed.delete(code);
+    }
+    return {
+      ...collection,
+      missing: {
+        ...collection.missing,
+        [album.id]: album.codes.filter((code) => needed.has(code)),
+      },
+    };
+  }
+  let next: Stock;
+  if (mode === "duplicates") {
+    const listed: Record<string, number> = { ...stock };
+    for (const code of items) {
+      const updated = Math.max(1, (listed[code] ?? 1) + delta);
+      if (updated > 1) listed[code] = updated;
+      else if (stock[code] === 1) listed[code] = 1;
+      else delete listed[code];
+    }
+    next = listed;
+  } else next = change(album, stock, [...items], delta);
+  return {
+    ...collection,
+    library: { ...collection.library, [album.id]: next },
+  };
+}
+
 /**
  * Transition from a simple list to filling the full album by adding copies.
  * Previously entered duplicates keep their exact spare quantities (adding
