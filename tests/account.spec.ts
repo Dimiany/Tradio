@@ -435,6 +435,16 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
     await expect(field("Find or add")).toHaveValue("");
   }
   await phoneInsets(page);
+  for (const hash of ["albums", "search", "trades", "chat"]) {
+    await page.goto(new URL("#" + hash, page.url()).href);
+    await expect(
+      page.getByRole("button", { name: "Back", exact: true }),
+    ).toHaveCount(1);
+  }
+  await btn("Home").click();
+  await btn("My Albums").click();
+  await btn("Back").click();
+  await expect(page).toHaveURL(/#home$/);
   const route = async (hash: string) => {
     await page.goto(new URL("#" + hash, page.url()).href);
   };
