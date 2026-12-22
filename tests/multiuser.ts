@@ -78,7 +78,9 @@ async function signUp(browser: Browser, name: string): Promise<Collector> {
   await btn(page, "Account menu").click();
   await page.getByRole("menuitem", { name: "My profile" }).click();
   await field(page, "Country").selectOption("gr");
-  await field(page, "City").selectOption("athens");
+  // Thessaloniki, not Athens: these collectors stay on the shared stack and
+  // must never appear in the other account tests, which match in Athens.
+  await field(page, "City").selectOption("thessaloniki");
   await page.getByRole("checkbox").first().click();
   await btn(page, "Save profile").click();
   await expect(page.getByText("Profile saved")).toBeVisible();
@@ -143,6 +145,10 @@ export function registerMultiUserTests() {
     test.skip(
       process.env.LOCAL_ACCOUNTS_TEST !== "1",
       "Requires a disposable Supabase stack",
+    );
+    test.skip(
+      process.env.EXPO_PUBLIC_AUTH_EMAIL_MODE === "link",
+      "Signs up with email codes; the link-mode run covers the account test",
     );
     test.setTimeout(300000);
     if (process.env.EXPO_PUBLIC_SUPABASE_URL !== "http://127.0.0.1:54321")

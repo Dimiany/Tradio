@@ -715,7 +715,6 @@ test("public contact preserves a rate-limited message and sends only the three f
   await expect(page.getByLabel("Μήνυμα", { exact: true })).toBeVisible();
 });
 
-// The multi-user tests leave four matching collectors in Athens on the shared
-// local stack. Tests in a file run in order, so register them last: earlier
-// tests expect an empty match list.
+// The multi-user tests match in Thessaloniki, apart from the Athens account
+// tests above, and are registered last so their data never precedes them.
 registerMultiUserTests();
