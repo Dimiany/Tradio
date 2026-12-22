@@ -126,6 +126,18 @@ type Spares = Record<
   { code: string; collectors: number; spares: number }[]
 >;
 
+// Check the requested copy even when the first visit to / prefers English.
+async function openSparesPage(page: Page, path: string) {
+  await page.goto("/en/");
+  if (path === "/") {
+    await page
+      .getByRole("button", { name: "Ελληνικά", exact: true })
+      .first()
+      .click();
+    await expect(page).toHaveURL("/");
+  }
+}
+
 /** Answers the album_spares RPC from the test, so no backend is needed. */
 async function mockSpares(
   page: Page,
@@ -240,7 +252,7 @@ for (const [width, path, message] of [
     test.skip(process.env.LOCAL_ACCOUNTS_TEST !== "1", "Requires accounts");
     await mockSpares(page, {});
     await page.setViewportSize({ width, height: 800 });
-    await page.goto(path);
+    await openSparesPage(page, path);
     await page.getByRole("tab", { name: /Euroleague 2025/ }).click();
     const note = page.getByText(message, { exact: true });
     await expect(note).toBeVisible();
@@ -263,7 +275,7 @@ for (const lang of ["el", "en"] as const) {
       );
       await mockSpares(page);
       await page.setViewportSize({ width: 320, height: 800 });
-      await page.goto(lang === "el" ? "/" : "/en/");
+      await openSparesPage(page, lang === "el" ? "/" : "/en/");
       const tab = page.getByRole("tab", { name: /Euroleague 2025/ });
       await tab.scrollIntoViewIfNeeded();
       for (const chip of await page.getByRole("tab").all()) {
