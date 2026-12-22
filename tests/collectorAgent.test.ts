@@ -165,6 +165,11 @@ test("confirmed entries preserve simple mode semantics and refuse inconsistent p
   const duplicate = applyCollectorProposal(album, empty, proposal)!;
   assert.equal(duplicate.modes[album.id], "duplicates");
   assert.deepEqual(spareQuantities(duplicate.library[album.id]!), { "486": 2 });
+  const updated = applyCollectorProposal(album, duplicate, {
+    ...proposal,
+    entries: [{ code: "486", printed: "S250", quantity: 1 }],
+  })!;
+  assert.deepEqual(spareQuantities(updated.library[album.id]!), { "486": 1 });
   assert.deepEqual(
     applyCollectorProposal(album, duplicate, proposal),
     duplicate,
@@ -179,6 +184,11 @@ test("confirmed entries preserve simple mode semantics and refuse inconsistent p
   const needed = applyCollectorProposal(album, empty, missing)!;
   assert.deepEqual(needed.library, {});
   assert.deepEqual(needed.missing[album.id], ["001"]);
+  const appended = applyCollectorProposal(album, needed, {
+    ...missing,
+    entries: [{ code: "002", printed: "002", quantity: 1 }],
+  })!;
+  assert.deepEqual(appended.missing[album.id], ["001", "002"]);
   assert.equal(
     applyCollectorProposal(album, empty, { ...proposal, invalid: ["999"] }),
     undefined,

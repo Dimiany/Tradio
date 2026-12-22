@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { migrations, fixtures, fixtureMigrations } from "./migrations";
-import { reciprocal, type Stock } from "../src/domain";
+import { displayCode, reciprocal, shelf, type Stock } from "../src/domain";
 import type { MatchList } from "../src/matching";
 import { areaCodes, countries, countryOf } from "../src/areas";
 
@@ -104,6 +104,11 @@ test("collector agent catalogue returns printed codes and only the active caller
     ["euroleague-2026-27"],
   );
   const codes = context?.album?.codes ?? [];
+  const album = shelf.find(({ id }) => id === "euroleague-2026-27")!;
+  assert.deepEqual(
+    codes.map(({ code, printed }) => printed ?? code),
+    album.codes.map((code) => displayCode(album, code)),
+  );
   assert.equal(codes.filter(({ printed }) => printed === null).length, 468);
   assert.equal(codes.filter(({ printed }) => printed !== null).length, 40);
   assert.equal(codes.find(({ code }) => code === "469")?.printed, "S233");

@@ -105,6 +105,8 @@ export function createCollectorAgent(
             Authorization: "Bearer " + settings.cloudflareToken,
             "Content-Type": "application/json",
             "cf-aig-gateway-id": "tradio-agent",
+            "cf-aig-collect-log-payload": "false",
+            "cf-aig-skip-cache": "true",
           },
           body: JSON.stringify({
             messages: [

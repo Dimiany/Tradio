@@ -21,7 +21,7 @@ export async function collectAgent(
       body: input
         ? { locale, message: input.message, album: input.album?.id }
         : { access: true },
-      timeout: 24000,
+      timeout: 30000,
     },
   );
   if (error) {

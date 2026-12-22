@@ -1,9 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { Text, TextInput, View } from "react-native";
-import { albumTitle, type Album, type Collection } from "./domain";
+import {
+  albumTitle,
+  collectionMode,
+  type Album,
+  type Collection,
+} from "./domain";
 import { collectAgent } from "./collectorAgent";
 import { collectorAgentCopy } from "./collectorAgentCopy";
-import { applyCollectorProposal } from "./collectorAgentEdit";
+import {
+  applyCollectorProposal,
+  collectorProposalQuantity,
+} from "./collectorAgentEdit";
 import type { AgentResult, Proposal } from "./collectorAgentParse";
 import type { Language } from "./copy";
 import { styles as s, theme } from "./styles";
@@ -101,6 +109,16 @@ function Assistant({
     let applied = false;
     try {
       const saved = await commit((latest) => {
+        if (
+          collectionMode(latest.modes, target.id) !==
+            collectionMode(collection.modes, target.id) ||
+          change.entries.some(
+            ({ code }) =>
+              collectorProposalQuantity(latest, change, code) !==
+              collectorProposalQuantity(collection, change, code),
+          )
+        )
+          return latest;
         const next = applyCollectorProposal(target, latest, change);
         applied = !!next;
         return next ?? latest;
@@ -157,9 +175,12 @@ function Assistant({
         </Text>
       )}
       {result?.result === "reply" && (
-        <Text accessibilityLiveRegion="polite" style={s.strong}>
-          {result.reply}
-        </Text>
+        <View style={{ gap: 6 }}>
+          <Text accessibilityLiveRegion="polite" style={s.strong}>
+            {result.reply}
+          </Text>
+          <Text style={s.muted}>{t.replyNotice}</Text>
+        </View>
       )}
       {result?.result === "needsAlbum" && (
         <View style={{ gap: 8 }}>
@@ -196,10 +217,21 @@ function Assistant({
           {!!proposal.entries.length && (
             <Text style={s.strong}>
               {proposal.entries
-                .map(({ printed, quantity }) => `${printed} ×${quantity}`)
+                .map(
+                  ({ code, printed, quantity }) =>
+                    `${printed} · ${collectorProposalQuantity(collection, proposal, code)} → ${quantity}`,
+                )
                 .join(", ")}
             </Text>
           )}
+          {canConfirm &&
+            collectionMode(collection.modes, selected.id) === "full" && (
+              <Text style={s.muted}>
+                {proposal.kind === "duplicates"
+                  ? t.startDuplicates
+                  : t.startMissing}
+              </Text>
+            )}
           {!!proposal.invalid.length && (
             <Text style={s.muted}>
               {t.invalid} · {proposal.invalid.join(", ")}

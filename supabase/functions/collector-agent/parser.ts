@@ -107,5 +107,10 @@ export function parseEntries(
       });
     }
   }
-  return { entries: [...entries.values()], invalid: [...invalid] };
+  return {
+    entries: [...entries.values()],
+    invalid: [...invalid]
+      .slice(0, 100)
+      .map((value) => (value.length > 40 ? value.slice(0, 39) + "…" : value)),
+  };
 }

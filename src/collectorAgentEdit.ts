@@ -7,6 +7,16 @@ import {
 } from "./domain";
 import type { Proposal } from "./collectorAgentParse";
 
+export function collectorProposalQuantity(
+  collection: Collection,
+  proposal: Proposal,
+  code: string,
+) {
+  return proposal.kind === "missing"
+    ? Number(collection.missing[proposal.album]?.includes(code) ?? false)
+    : Math.max(0, (collection.library[proposal.album]?.[code] ?? 0) - 1);
+}
+
 export function applyCollectorProposal(
   album: Album,
   collection: Collection,

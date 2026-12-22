@@ -2,16 +2,31 @@
 -- the printed catalogue metadata for existing consumers.
 alter table private.sticker_codes add column printed_code text;
 
--- Catalogue metadata for the two Extra variants. Internal inventory codes
--- remain stable. New variants must provide their printed code here.
-update private.sticker_codes
-set printed_code = case when position <= 488 then 'S' || (position - 236)::text
-                        else 'SR' || (position - 256)::text end
-where edition = 'euroleague-2026-27' and section = 'extra'
-  and position between 469 and 508;
+-- Generated from the Euroleague catalogue using src/catalogue.ts displayCode.
+-- Compare against that same public catalogue in tests/policies.test.ts.
+do $$
+declare updated integer;
+begin
+  update private.sticker_codes c set printed_code = labels.printed
+  from (values
+    ('469','S233'), ('470','S234'), ('471','S235'), ('472','S236'), ('473','S237'),
+    ('474','S238'), ('475','S239'), ('476','S240'), ('477','S241'), ('478','S242'),
+    ('479','S243'), ('480','S244'), ('481','S245'), ('482','S246'), ('483','S247'),
+    ('484','S248'), ('485','S249'), ('486','S250'), ('487','S251'), ('488','S252'),
+    ('489','SR233'), ('490','SR234'), ('491','SR235'), ('492','SR236'), ('493','SR237'),
+    ('494','SR238'), ('495','SR239'), ('496','SR240'), ('497','SR241'), ('498','SR242'),
+    ('499','SR243'), ('500','SR244'), ('501','SR245'), ('502','SR246'), ('503','SR247'),
+    ('504','SR248'), ('505','SR249'), ('506','SR250'), ('507','SR251'), ('508','SR252')
+  ) as labels(code, printed)
+  where c.edition = 'euroleague-2026-27' and c.section = 'extra' and c.code = labels.code;
+  get diagnostics updated = row_count;
+  if updated <> 40 then
+    raise exception 'Unexpected Euroleague Extra catalogue';
+  end if;
+end $$;
 
 create unique index sticker_codes_printed
-  on private.sticker_codes (edition, printed_code) where printed_code is not null;
+  on private.sticker_codes (edition, upper(coalesce(printed_code, code)));
 
 create role collector_agent_reader nologin noinherit nobypassrls;
 grant usage on schema private to collector_agent_reader;
@@ -28,7 +43,7 @@ create policy collector_agent_shelf on private.album_follows for select to colle
 create policy collector_agent_album on private.albums for select to collector_agent_reader
   using (status = 'live');
 create policy collector_agent_code on private.sticker_codes for select to collector_agent_reader
-  using (exists(select from private.albums where id = edition));
+  using (exists(select from private.albums where id = sticker_codes.edition));
 
 create function public.collector_agent_catalogue(p_owner uuid, p_album text default null)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$

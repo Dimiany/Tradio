@@ -213,12 +213,16 @@ async function assistantEntry(pilot: Page, other: Page) {
       en ? "Duplicates FWC 3" : "Διπλά FWC 3",
     );
     await btn(pilot, en ? "Send" : "Αποστολή").click();
-    await expect(pilot.getByText("FWC 3 ×1", { exact: true })).toBeVisible();
+    await expect(
+      pilot.getByText("FWC 3 · 0 → 1", { exact: true }),
+    ).toBeVisible();
     for (const width of [390, 1280]) {
       await pilot.setViewportSize({ width, height: 900 });
-      await expectNoOverflow(pilot, width);
+      await expect
+        .poll(() => pilot.evaluate(() => document.documentElement.scrollWidth))
+        .toBeLessThanOrEqual(width + 1);
       await pilot
-        .getByText("FWC 3 ×1", { exact: true })
+        .getByText("FWC 3 · 0 → 1", { exact: true })
         .scrollIntoViewIfNeeded();
       await pilot.screenshot({
         path: `test-results/collector-agent-${language}-${width}.png`,
