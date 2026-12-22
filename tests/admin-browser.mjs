@@ -8,7 +8,7 @@ const csp = readFileSync(root + "_headers", "utf8").match(
 )[1];
 const browser = await chromium.launch();
 try {
-  for (const width of [390, 1280]) {
+  for (const width of [320, 390, 1280]) {
     const page = await browser.newPage({
       locale: "en",
       viewport: { width, height: 850 },
@@ -20,7 +20,9 @@ try {
     page.on("console", (msg) => {
       if (msg.text().includes("Content Security Policy")) errors.push("CSP");
     });
-    let denied = false;
+    let denied = false,
+      malformed = false,
+      empty = false;
     await page.route("**/*", (route) => {
       const req = route.request(),
         url = new URL(req.url());
@@ -53,7 +55,7 @@ try {
         return route.fulfill({ headers, status: 204 });
       if (denied)
         return route.fulfill({ headers, status: 403, json: { code: "42501" } });
-      const { p_owner, p_from } = req.postDataJSON();
+      const { p_owner, p_from, p_to } = req.postDataJSON();
       assert.equal(p_owner, "synthetic");
       if (url.pathname === "/rest/v1/rpc/admin_totals")
         return route.fulfill({
@@ -69,22 +71,43 @@ try {
             },
           ],
         });
+      if (url.pathname === "/rest/v1/rpc/admin_stock")
+        return route.fulfill({
+          headers,
+          json: [
+            {
+              active_today: 18,
+              holders: 328,
+              spare_holders: 149,
+              singles: 2420,
+              kept: 3100,
+              duplicates: 1200,
+              reserved_copies: 125,
+              available: malformed ? 1200 : 1075,
+            },
+          ],
+        });
       if (url.pathname !== "/rest/v1/rpc/admin_metrics") return route.abort();
+      const days = 1 + (Date.parse(p_to) - Date.parse(p_from)) / 86400000;
+      const indexes =
+        days === 7 ? [0, 1, 3] : Array.from({ length: days }, (_, i) => i);
       return route.fulfill({
         headers,
-        json: [0, 1, 3].map((i) => ({
-          day: new Date(Date.parse(p_from) + i * 86400000)
-            .toISOString()
-            .slice(0, 10),
-          dau: 4 + i,
-          wau: 20 + i,
-          mau: 64 + i,
-          registrations: 3,
-          trades_proposed: 2,
-          trades_accepted: 1,
-          trades_completed: 1,
-          messages_sent: 10,
-        })),
+        json: empty
+          ? []
+          : indexes.map((i) => ({
+              day: new Date(Date.parse(p_from) + i * 86400000)
+                .toISOString()
+                .slice(0, 10),
+              dau: 12 + (i % 5) + Math.floor(i / 3),
+              wau: 30 + i + (i % 4),
+              mau: 64 + 2 * i,
+              registrations: 3,
+              trades_proposed: 2,
+              trades_accepted: 1,
+              trades_completed: 1,
+              messages_sent: 10,
+            })),
       });
     });
     await page.goto("http://localhost/");
@@ -96,8 +119,21 @@ try {
     await signIn();
     await page.waitForSelector("#chart path");
     assert.equal(await page.locator("#chart path").count(), 3);
-    assert.equal(await page.locator("tbody tr").count(), 3);
-    assert.equal(await page.locator("#events dd").last().innerText(), "30");
+    assert.equal(await page.locator("tbody tr").count(), 30);
+    assert.equal(await page.locator("#events dd").last().innerText(), "300");
+    assert.deepEqual(await page.locator("#stock dd").allTextContents(), [
+      "4,300",
+      "2,420",
+      "3,100",
+      "1,200",
+      "125",
+      "1,075",
+    ]);
+    assert.equal(await page.locator("#counts dd").first().innerText(), "18");
+    await page.selectOption("#metric", "messages_sent");
+    assert.equal(await page.locator("#chart path").count(), 1);
+    assert.equal(await page.locator("#legend b").innerText(), "10");
+    await page.selectOption("#metric", "active");
     await page.selectOption("#range", "7");
     await page.getByText(/3\/7 days available/).waitFor();
     await page.click("#language");
@@ -108,7 +144,23 @@ try {
       ),
       true,
     );
+    await page.selectOption("#range", "30");
+    await page.getByText(/30\/30 διαθέσιμες ημέρες/).waitFor();
+    if (process.env.ADMIN_SCREENSHOTS)
+      await page.screenshot({
+        path: process.env.ADMIN_SCREENSHOTS + "/cockpit-" + width + ".png",
+        fullPage: true,
+      });
+    empty = true;
+    await page.click("#refresh");
+    await page.getByText("Δεν υπάρχουν δεδομένα για την περίοδο").waitFor();
+    assert.equal(await page.locator("#events dd").first().innerText(), "—");
     await page.click("#out");
+    assert.equal(await page.locator("#stock dd").count(), 0);
+    malformed = true;
+    await signIn();
+    await page.getByText("Αποτυχία φόρτωσης. Συνδέσου ξανά.").waitFor();
+    malformed = false;
     assert.equal(await page.locator("tbody tr").count(), 0);
     denied = true;
     await signIn();

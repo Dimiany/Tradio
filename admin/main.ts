@@ -2,7 +2,6 @@ import { copy, type Label } from "./copy.js";
 import {
   activity,
   events,
-  totals,
   login,
   logout,
   load,
@@ -12,6 +11,7 @@ import {
 const el = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
 const range = el<HTMLSelectElement>("#range"),
+  metric = el<HTMLSelectElement>("#metric"),
   form = el<HTMLFormElement>("form"),
   out = el("#out"),
   article = el("article");
@@ -36,6 +36,10 @@ function cards(selector: string, keys: readonly Label[], values: string[]) {
     }),
   );
 }
+const series = () => {
+  const event = events.find((k) => k === metric.value);
+  return event ? [event] : activity;
+};
 function chart(data: Snapshot) {
   const { rows, from, days } = data;
   const box = el("#chart");
@@ -58,7 +62,7 @@ function chart(data: Snapshot) {
   const max =
     4 *
     Math.ceil(
-      Math.max(1, ...rows.flatMap((row) => activity.map((k) => row[k]))) / 4,
+      Math.max(1, ...rows.flatMap((row) => series().map((k) => row[k]))) / 4,
     );
   const x = (i: number) => 54 + (i * (width - 66)) / (days - 1);
   for (let i = 0; i <= 4; i++) {
@@ -81,7 +85,8 @@ function chart(data: Snapshot) {
       timeZone: "UTC",
     });
   }
-  for (const key of [...activity].reverse()) {
+  for (const key of [...series()].reverse()) {
+    const color = key === "wau" || key === "mau" ? key : "dau";
     let last = -2,
       d = "";
     for (const row of rows) {
@@ -89,20 +94,41 @@ function chart(data: Snapshot) {
         y = 188 - (row[key] / max) * 176;
       d += (i === last + 1 ? "L" : "M") + x(i) + " " + y;
       if (days <= 30 || i !== last + 1 || row === rows.at(-1))
-        draw("circle", { class: key, cx: x(i), cy: y, r: 3 });
+        draw("circle", { class: color, cx: x(i), cy: y, r: 3 });
       last = i;
     }
-    draw("path", { class: key, d });
+    draw("path", { class: color, d });
   }
   box.append(svg);
 }
 function display(data: Snapshot) {
   const { counts, rows, from, to, days } = data;
-  cards(
-    "#counts",
-    totals,
-    totals.map((k) => number(counts[k])),
-  );
+  const { stock } = data;
+  const live = { ...counts, ...stock, copies: stock.kept + stock.duplicates };
+  function show(selector: string, keys: readonly (keyof typeof live)[]) {
+    cards(
+      selector,
+      keys,
+      keys.map((k) => number(live[k])),
+    );
+  }
+  show("#counts", [
+    "active_today",
+    "collectors",
+    "holders",
+    "spare_holders",
+    "open_trades",
+    "open_reports",
+  ]);
+  show("#stock", [
+    "copies",
+    "singles",
+    "kept",
+    "duplicates",
+    "reserved_copies",
+    "available",
+  ]);
+  show("#other", ["live_albums", "inventory_rows", "completed_trades"]);
   cards(
     "#events",
     events,
@@ -112,12 +138,16 @@ function display(data: Snapshot) {
   );
   const latest = rows.at(-1);
   el("#coverage").textContent =
-    `${from} – ${to} UTC · ${rows.length}/${days} ${label("available")}` +
+    `${from} – ${to} UTC · ${rows.length}/${days} ${label("coverage")}` +
     (latest ? " · " + label("latest") + " " + latest.day : "");
   el("#legend").replaceChildren(
-    ...activity.map((k) => {
-      const item = node("span", label(k) + " (" + k.toUpperCase() + ") ");
-      item.className = k;
+    ...series().map((k) => {
+      const item = node(
+        "span",
+        label(k) +
+          (metric.value === "active" ? " (" + k.toUpperCase() + ") " : " "),
+      );
+      item.className = k === "wau" || k === "mau" ? k : "dau";
       item.append(node("b", latest ? number(latest[k]) : "—"));
       return item;
     }),
@@ -144,6 +174,13 @@ function render() {
   document
     .querySelectorAll<HTMLElement>("[data-label]")
     .forEach((n) => (n.textContent = label(n.dataset.label as Label)));
+  metric.setAttribute("aria-label", label("metric"));
+  const selected = metric.value || "active";
+  metric.replaceChildren(
+    ...(["active", ...events] as const).map(
+      (key) => new Option(label(key), key, false, key === selected),
+    ),
+  );
   range.setAttribute("aria-label", label("range"));
   for (const option of Array.from(range.options))
     option.textContent = option.value + " " + label("days");
@@ -165,6 +202,8 @@ function clear(message?: Label) {
   form.reset();
   for (const selector of [
     "#counts",
+    "#stock",
+    "#other",
     "#coverage",
     "#legend",
     "#chart",
@@ -216,6 +255,9 @@ el("#language").onclick = () => {
   render();
 };
 out.onclick = () => clear();
+metric.onchange = () => {
+  if (snapshot) display(snapshot);
+};
 range.onchange = el("#refresh").onclick = () => void refresh();
 window.addEventListener("pagehide", () => clear());
 window.addEventListener("resize", () => {

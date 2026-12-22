@@ -9,6 +9,16 @@ export const totals = [
   "completed_trades",
   "open_reports",
 ] as const;
+export const stockKeys = [
+  "active_today",
+  "holders",
+  "spare_holders",
+  "singles",
+  "kept",
+  "duplicates",
+  "reserved_copies",
+  "available",
+] as const;
 export const activity = ["dau", "wau", "mau"] as const;
 export const events = [
   "registrations",
@@ -23,6 +33,7 @@ export type Day = Counts<
 > & { day: string };
 export type Snapshot = {
   counts: Counts<(typeof totals)[number]>;
+  stock: Counts<(typeof stockKeys)[number]>;
   rows: Day[];
   from: string;
   to: string;
@@ -103,8 +114,9 @@ export async function load(session: Session, days: number): Promise<Snapshot> {
     from = iso(now - days * 86400000),
     to = iso(now - 86400000);
   const args = { p_owner: session.owner };
-  const [summary, history] = await Promise.all([
+  const [summary, inventory, history] = await Promise.all([
     post("/rest/v1/rpc/admin_totals", args, session.token),
+    post("/rest/v1/rpc/admin_stock", args, session.token),
     post(
       "/rest/v1/rpc/admin_metrics",
       { ...args, p_from: from, p_to: to },
@@ -115,6 +127,14 @@ export async function load(session: Session, days: number): Promise<Snapshot> {
     !Array.isArray(summary) ||
     summary.length !== 1 ||
     !counts(summary[0], totals) ||
+    !Array.isArray(inventory) ||
+    inventory.length !== 1 ||
+    !counts(inventory[0], stockKeys) ||
+    inventory[0].singles > inventory[0].kept ||
+    inventory[0].spare_holders > inventory[0].holders ||
+    inventory[0].reserved_copies + inventory[0].available !==
+      inventory[0].duplicates ||
+    !Number.isSafeInteger(inventory[0].kept + inventory[0].duplicates) ||
     !Array.isArray(history) ||
     history.length > days
   )
@@ -136,5 +156,5 @@ export async function load(session: Session, days: number): Promise<Snapshot> {
     previous = day;
     return { ...row, day };
   });
-  return { counts: summary[0], rows, from, to, days };
+  return { counts: summary[0], stock: inventory[0], rows, from, to, days };
 }

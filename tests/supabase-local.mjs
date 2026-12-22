@@ -179,6 +179,16 @@ sql(
   `insert into private.admin_roles(user_id,role) values ('${owner}','owner');`,
 );
 try {
+  const stock = await a.rpc("admin_stock", { p_owner: owner });
+  assert.ifError(stock.error);
+  assert.equal(
+    stock.data[0].duplicates,
+    stock.data[0].reserved_copies + stock.data[0].available,
+  );
+  assert.equal(
+    (await b.rpc("admin_stock", { p_owner: owner })).error?.code,
+    "42501",
+  );
   const snapshot = await cockpit();
   assert.ifError(snapshot.error);
   assert.equal(snapshot.data[0].live_albums, 3);
