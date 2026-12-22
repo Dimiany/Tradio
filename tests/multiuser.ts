@@ -208,22 +208,30 @@ export function registerMultiUserTests() {
         alpha.page.getByText("Proposal sent. It expires in 24 hours."),
       ).toBeVisible();
     };
+    // Trade buttons are named "<action> · <partner>" for screen readers.
+    // A declined trade leaves Active at once and is listed under History.
     const answer = async (action: "Accept" | "Decline", state: string) => {
       await beta.page.goto(new URL("#trades", beta.page.url()).href);
+      await beta.page.reload();
       await expect(
         beta.page.getByText(alpha.alias + " proposed this trade."),
       ).toBeVisible({ timeout: 15000 });
-      await btn(beta.page, action).click();
+      await btn(beta.page, action + " · " + alpha.alias).click();
       await btn(beta.page, "Yes").click();
-      await expect(beta.page.getByText(state, { exact: true })).toBeVisible({
-        timeout: 15000,
-      });
+      await expect(
+        beta.page.getByText(alpha.alias + " proposed this trade."),
+      ).toHaveCount(0, { timeout: 15000 });
+      if (action === "Decline") await btn(beta.page, "History").click();
+      await expect(
+        beta.page.getByText(state, { exact: true }).first(),
+      ).toBeVisible({ timeout: 15000 });
     };
     await propose();
     await answer("Decline", "Declined");
     await propose();
     await answer("Accept", "Accepted");
     await alpha.page.goto(new URL("#trades", alpha.page.url()).href);
+    await alpha.page.reload();
     await expect(
       alpha.page.getByText("Accepted", { exact: true }).first(),
     ).toBeVisible({ timeout: 15000 });
