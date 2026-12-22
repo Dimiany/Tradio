@@ -2,6 +2,9 @@ import type { Language } from "./copy";
 
 const en = {
   heading: "Find stickers",
+  codes: "Sticker codes",
+  example: "Enter one or more codes",
+  clearCodes: "Clear codes",
   field: "Search stickers",
   placeholder: "Code, player or team",
   clear: "Clear search",
@@ -40,6 +43,9 @@ type SearchStrings = typeof en;
 
 const el: SearchStrings = {
   heading: "Βρες αυτοκόλλητα",
+  codes: "Κωδικοί αυτοκόλλητων",
+  example: "Γράψε έναν ή περισσότερους κωδικούς",
+  clearCodes: "Καθαρισμός κωδικών",
   field: "Αναζήτηση αυτοκόλλητων",
   placeholder: "Κωδικός, παίκτης ή ομάδα",
   clear: "Καθαρισμός αναζήτησης",

@@ -25,9 +25,10 @@ for (const width of [375, 1280]) {
     await button(/^MEX 2, Luis Malagón/).click();
     await expect(page.getByText("1 / 980")).toBeVisible();
     await button("Add stickers").click();
-    await page.getByLabel("Search stickers").fill("mex 2, MEX 3-4, MEX 21");
+    await expect(page).toHaveURL(/#albums\/add$/);
+    await page.getByLabel("Sticker codes").fill("mex 2, MEX 3-4, MEX 21");
     await expect(button("Add 3 stickers to the collection")).toBeDisabled();
-    await page.getByLabel("Search stickers").fill("mex 2, MEX 3-4");
+    await page.getByLabel("Sticker codes").fill("mex 2, MEX 3-4");
     await button("Add 3 stickers to the collection").click();
     await button("My Albums").click();
     await expect(page.getByText("3 / 980")).toBeVisible();
@@ -52,9 +53,10 @@ for (const width of [375, 1280]) {
     await page.getByLabel("Find or add").press("Enter");
     await expect(page.getByText("3 / 980")).toBeVisible();
     await button("Add stickers").click();
-    await page.getByLabel("Search stickers").fill("bra 1-3, XYZ 9");
+    await expect(page).toHaveURL(/#albums\/add$/);
+    await page.getByLabel("Sticker codes").fill("bra 1-3, XYZ 9");
     await expect(button("Add 3 stickers to the collection")).toBeDisabled();
-    await page.getByLabel("Search stickers").fill("bra 1-3");
+    await page.getByLabel("Sticker codes").fill("bra 1-3");
     await button("Add 3 stickers to the collection").click();
     await button("My Albums").click();
     await expect(page.getByText("6 / 980")).toBeVisible();
@@ -91,7 +93,8 @@ test("Euroleague 2025-2026 shows team sections, names and zero-padded numbers", 
   await button("Panini Euroleague 2025-2026").click();
   await expect(page.getByText("0 / 448")).toBeVisible();
   await button("Add stickers").click();
-  await page.getByLabel("Search stickers").fill("46-48");
+  await expect(page).toHaveURL(/#albums\/add$/);
+  await page.getByLabel("Sticker codes").fill("46-48");
   await button("Add 3 stickers to the collection").click();
   await button("My Albums").click();
   await expect(page.getByText("3 / 448")).toBeVisible();
