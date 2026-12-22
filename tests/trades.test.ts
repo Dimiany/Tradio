@@ -596,3 +596,360 @@ test("a spare given away offline after proposal cannot be reserved after stock c
     false,
   );
 });
+
+test("watch access, cap per album, replacement lists and erasure", async (t) => {
+  const { as, run, admin, query, stock } = await setup(t);
+  const list = () =>
+    query("select my_watches($1,'fixture-special') data", [dan]);
+  const watch = () =>
+    query("select watch_sticker($1,'fixture-special','A1')", [dan]);
+  for (const role of ["anon", "authenticated"]) {
+    await as(cal);
+    if (role === "anon") await run("set role anon");
+    for (const sql of [
+      "watch_sticker($1,'fixture-special','A1')",
+      "unwatch_sticker($1,'fixture-special','A1')",
+      "my_watches($1,'fixture-special')",
+    ]) {
+      await assert.rejects(query("select " + sql, [dan]), { code: "42501" });
+    }
+    await assert.rejects(run("select private.match_watches()"), {
+      code: "42501",
+    });
+    await assert.rejects(run("select * from private.sticker_watches"), {
+      code: "42501",
+    });
+  }
+  await as(dan);
+  await run(`select watch_sticker('${dan}','fixture-hoops',i::text) from generate_series(1,50) i;
+ select watch_sticker('${dan}','fixture-hoops','50')`);
+  await assert.rejects(
+    run(`select watch_sticker('${dan}','fixture-hoops','51')`),
+    { code: "PT429" },
+  );
+  await watch();
+  await watch();
+  assert.deepEqual(await list(), [{ code: "A1", available: true }]);
+  for (let i = 0; i < 2; i++)
+    await query("select unwatch_sticker($1,'fixture-special','A1')", [dan]);
+  assert.deepEqual(await list(), []);
+  await watch();
+  await stock(dan, 0, { A1: 1 });
+  assert.deepEqual(await list(), []);
+  await assert.rejects(watch(), { code: "22023" });
+  const missing = (revision: number, codes: string[]) =>
+    query("select commit_collection($1,$2,$3)", [
+      dan,
+      revision,
+      JSON.stringify([
+        { edition: "fixture-special", mode: "missing", missing: codes },
+      ]),
+    ]);
+  await missing(1, ["A1"]);
+  await watch();
+  await missing(2, ["A1", "1"]);
+  assert.deepEqual(await list(), [{ code: "A1", available: true }]);
+  await missing(3, ["1"]);
+  assert.deepEqual(await list(), []);
+  await admin();
+  await run(`delete from auth.users where id='${dan}'`);
+  assert.equal(
+    await query("select count(*)::int data from private.sticker_watches"),
+    0,
+  );
+});
+
+test("watch job checks country, blocks, visibility, cooldown, bell and push", async (t) => {
+  const { as, run, admin, query, profile, stock } = await setup(t);
+  await as(dan);
+  const watch = () =>
+    query("select watch_sticker($1,'fixture-special','A1')", [dan]);
+  await watch();
+  await query(
+    "select save_push_subscription($1,'https://fcm.googleapis.com/send/watch','B'||repeat('A',86),repeat('A',22),'en')",
+    [dan],
+  );
+  const match = async () => {
+    await admin();
+    return query("select private.match_watches() data");
+  };
+  let revision = 1;
+  const free = async () => {
+    await as(ana);
+    await stock(ana, revision, { A1: revision + 3 });
+    revision++;
+  };
+  const check = async (available: boolean) => {
+    await as(dan);
+    assert.deepEqual(
+      await query("select my_watches($1,'fixture-special') data", [dan]),
+      [{ code: "A1", available }],
+    );
+  };
+  for (const area of ["cy", null, "other"]) {
+    await as(dan);
+    await profile("Dan", area);
+    await free();
+    await check(false);
+    assert.equal(await match(), 0);
+  }
+  await as(dan);
+  await profile("Dan", "gr");
+  await admin();
+  await run(
+    `insert into private.incoming_claims(receiver,edition,code) values ('${dan}','fixture-special','A1')`,
+  );
+  await free();
+  await check(false);
+  assert.equal(await match(), 0);
+  await run("delete from private.incoming_claims");
+  for (const hidden of ["alias=null", "terms_version=null", "active=false"]) {
+    await free();
+    await admin();
+    await run(`update private.profiles set ${hidden} where user_id='${ana}'`);
+    await check(false);
+    assert.equal(await match(), 0);
+    await run(
+      `update private.profiles set alias='Ana',terms_version=1,active=true where user_id='${ana}'`,
+    );
+  }
+  for (const [a, b] of [
+    [dan, ana],
+    [ana, dan],
+  ]) {
+    await admin();
+    await run(`insert into private.collector_blocks values ('${a}','${b}')`);
+    await free();
+    await check(false);
+    assert.equal(await match(), 0);
+    await run("delete from private.collector_blocks");
+  }
+  await as(ana);
+  const mode = (mode: string) =>
+    query("select commit_collection($1,$2,$3)", [
+      ana,
+      revision++,
+      JSON.stringify([{ edition: "fixture-special", mode, missing: [] }]),
+    ]);
+  await mode("missing");
+  await free();
+  await check(false);
+  assert.equal(await match(), 0);
+  await as(ana);
+  await mode("full");
+  await check(true);
+  assert.equal(await match(), 1);
+  assert.equal(await match(), 0);
+  await as(dan);
+  assert.equal(
+    await query("select (my_notifications($1)->>'unread')::int data", [dan]),
+    0,
+  );
+  assert.equal(
+    await query("select mark_notifications_read($1) data", [dan]),
+    0,
+  );
+  const bell = await query<{ items: Record<string, unknown>[] }>(
+    "select my_notifications($1,null,30,true) data",
+    [dan],
+  );
+  const item = bell.items[0]!;
+  assert.deepEqual(
+    [
+      item.event,
+      item.edition,
+      item.code,
+      item.partner,
+      item.tradeId,
+      item.read,
+    ],
+    ["spare_available", "fixture-special", "A1", null, null, false],
+  );
+  await admin();
+  await run("set role service_role");
+  const claim = () =>
+    query<{ payload: unknown }[]>("select claim_push_deliveries(20) data");
+  assert.deepEqual(
+    (await claim()).map((r) => r.payload),
+    [
+      {
+        event: "spare_available",
+        notification_id: String(item.id),
+        edition: "fixture-special",
+        code: "A1",
+      },
+    ],
+  );
+  assert.deepEqual(await claim(), []);
+  await as(dan);
+  await query("select unwatch_sticker($1,'fixture-special','A1')", [dan]);
+  await admin();
+  await run(
+    "update private.push_deliveries set status='retry';set role service_role",
+  );
+  assert.deepEqual(await claim(), []);
+  await as(dan);
+  await watch();
+  await free();
+  assert.equal(await match(), 0);
+  await run(
+    "update private.sticker_watches set notified_at=now()-interval '7 days'",
+  );
+  await free();
+  assert.equal(await match(), 1);
+});
+
+test("five watch alerts per rolling day across batches", async (t) => {
+  const { as, run, admin, query } = await setup(t);
+  await as(dan);
+  await run(
+    `select watch_sticker('${dan}','fixture-hoops',i::text) from generate_series(1,7) i`,
+  );
+  await admin();
+  const add = async (from: number, to: number) => {
+    await run(
+      `insert into private.inventory(user_id,edition,code,quantity) select '${ana}','fixture-hoops',i::text,2 from generate_series(${from},${to}) i`,
+    );
+    return query("select private.match_watches() data");
+  };
+  assert.equal(await add(1, 3), 3);
+  assert.equal(await add(4, 6), 2);
+  await run(
+    "update private.notifications set created_at=now()-interval '25 hours'",
+  );
+  assert.equal(await add(7, 7), 1);
+});
+
+test("reserved spare alerts a third collector only after mutual cancellation", async (t) => {
+  const { as, query, admin, propose, idOf, accept, cancel, confirm, run } =
+    await setup(t);
+  const match = async () => {
+    await admin();
+    return query("select private.match_watches() data");
+  };
+  const partner = await idOf(ana, "Bea");
+  const offer = () =>
+    propose(
+      ana,
+      partner,
+      [{ code: "A1", units: 1 }],
+      [{ code: "1", units: 1 }],
+    );
+  await as(dan);
+  await query("select watch_sticker($1,'fixture-special','A1')", [dan]);
+  const held = await accept(bea, await offer());
+  await as(dan);
+  assert.deepEqual(
+    await query("select my_watches($1,'fixture-special') data", [dan]),
+    [{ code: "A1", available: false }],
+  );
+  assert.equal(await match(), 0);
+  await cancel(bea, await cancel(ana, held));
+  assert.equal(await match(), 1);
+  await as(bea);
+  await query("select watch_sticker($1,'fixture-special','A1')", [bea]);
+  const next = await accept(bea, await offer());
+  await as(bea);
+  assert.deepEqual(
+    await query("select my_watches($1,'fixture-special') data", [bea]),
+    [{ code: "A1", available: false }],
+  );
+  await confirm(bea, await confirm(ana, next));
+  await as(bea);
+  assert.deepEqual(
+    await query("select my_watches($1,'fixture-special') data", [bea]),
+    [],
+  );
+  await query("select watch_sticker($1,'fixture-special','B1')", [bea]);
+  await admin();
+  await run(`delete from auth.users where id='${bea}'`);
+  assert.equal(
+    await query(
+      "select count(*)::int data from private.sticker_watches where user_id=$1",
+      [bea],
+    ),
+    0,
+  );
+});
+
+test("expiry settles into a new free spare and clears the receiver watch", async (t) => {
+  const { as, query, run, admin, propose, idOf, accept } = await setup(t);
+  for (const id of [bea, dan]) {
+    await as(id);
+    await query("select watch_sticker($1,'fixture-special','001')", [id]);
+  }
+  const held = await accept(
+    bea,
+    await propose(
+      ana,
+      await idOf(ana, "Bea"),
+      [{ code: "001", units: 3 }],
+      [{ code: "1", units: 1 }],
+    ),
+  );
+  await admin();
+  assert.equal(await query("select private.match_watches() data"), 0);
+  await run(
+    `update private.trades set expires_at=now()-interval '1 second' where id='${held.id}'`,
+  );
+  assert.equal(await query("select private.expire_trades() data"), 1);
+  assert.equal(await query("select private.match_watches() data"), 1);
+  assert.equal(
+    await query(
+      "select user_id data from private.notifications where event='spare_available'",
+    ),
+    dan,
+  );
+  await as(bea);
+  assert.deepEqual(
+    await query("select my_watches($1,'fixture-special') data", [bea]),
+    [],
+  );
+});
+
+// Opt in locally. Synthetic PGlite timings are not the staging M-08 result.
+if (process.env.WATCH_BENCH === "1")
+  test("watch hotspot benchmark", async (t) => {
+    const { db, run, query } = await setup(t);
+    await run(`
+ truncate private.spare_queue;
+ create temp table people as select i,md5(i::text)::uuid uid from generate_series(1,200) i;
+ insert into auth.users(id,raw_user_meta_data) select uid,'{"terms":1}'::jsonb from people;
+ update private.profiles p set alias='Sample'||i from people where p.user_id=uid;
+ insert into private.profile_locations(user_id,area) select uid,'gr' from people;
+ insert into private.inventory(user_id,edition,code,quantity)
+ select uid,'fixture-hoops',(n+case when i<=100 then 0 else 1 end)::text,
+ case when n=1 and i<=100 then 2 else 1 end from people cross join generate_series(1,250) n;
+ insert into private.sticker_watches(user_id,edition,code)
+ select uid,'fixture-hoops','1' from people where i>100;
+ analyze;`);
+    const times: number[] = [];
+    for (let i = 0; i < 21; i++) {
+      await run("begin");
+      const plan = (
+        await db.query<{
+          "QUERY PLAN": [
+            { "Execution Time": number; Plan: Record<string, number> },
+          ];
+        }>(
+          "explain (analyze,buffers,format json) select private.match_watches()",
+        )
+      ).rows[0]!["QUERY PLAN"][0];
+      assert.equal(
+        await query(
+          "select count(*)::int data from private.notifications where event='spare_available'",
+        ),
+        100,
+      );
+      await run("rollback");
+      if (i) times.push(plan["Execution Time"]);
+      else console.log("cold", plan);
+    }
+    times.sort((a, b) => a - b);
+    console.log(
+      "warm median ms",
+      (times[9]! + times[10]!) / 2,
+      "p95 ms",
+      times[18],
+    );
+  });

@@ -120,7 +120,9 @@ Deno.serve(async (request: Request) => {
                     Authorization: authorization,
                     TTL: String(ttl),
                     Urgency: payload.event === "proposed" ? "high" : "normal",
-                    Topic: payload.trade_id.replaceAll("-", ""),
+                    Topic:
+                      payload.trade_id?.replaceAll("-", "") ??
+                      "watch-" + payload.notification_id,
                     "Content-Type": "application/octet-stream",
                     "Content-Encoding": "aes128gcm",
                   },

@@ -13,6 +13,8 @@ export const pushCopy = {
       cancel_requested: "Ζητήθηκε ακύρωση της ανταλλαγής.",
       reported: "Υπάρχει αναφορά για την ανταλλαγή.",
       completed: "Η ανταλλαγή ολοκληρώθηκε. Άφησε αξιολόγηση.",
+      spare_available:
+        "Ένα αυτοκόλλητο που ψάχνεις είναι διαθέσιμο για ανταλλαγή.",
       expired: "Η πρόταση ανταλλαγής έληξε.",
     },
   },
@@ -30,6 +32,7 @@ export const pushCopy = {
       cancel_requested: "Your trade partner requested cancellation.",
       reported: "A report was filed about your trade.",
       completed: "Trade complete. Leave a rating.",
+      spare_available: "A sticker you watch is available to trade.",
       expired: "The trade proposal expired.",
     },
   },

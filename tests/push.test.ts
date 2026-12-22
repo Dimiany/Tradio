@@ -86,10 +86,23 @@ test("worker translations cover only push events and payload strips extras", () 
   ])
     assert.throws(() => parsePushPayload({ ...payload, ...bad }));
   for (const { events } of Object.values(pushCopy)) {
-    assert.equal(Object.keys(events).length, 6);
+    assert.equal(Object.keys(events).length, 7);
     for (const [event, text] of Object.entries(events)) {
       assert.ok(text);
-      parsePushPayload({ ...payload, event });
+      if (event === "spare_available") {
+        const watch = {
+          event,
+          edition: "fixture-special",
+          code: "A1",
+          notification_id: "11",
+        };
+        assert.deepEqual(
+          parsePushPayload({ ...watch, holder: "private" }),
+          watch,
+        );
+        assert.throws(() => parsePushPayload({ ...watch, edition: "../" }));
+        assert.throws(() => parsePushPayload({ ...watch, code: null }));
+      } else parsePushPayload({ ...payload, event });
     }
   }
 });
@@ -132,11 +145,19 @@ test("sender authenticates, limits parallel sends, sets headers and reports stat
     p256dh: point,
     auth: encode(crypto.getRandomValues(new Uint8Array(16))),
     deadline: new Date(Date.now() + 60000).toISOString(),
-    payload: {
-      event: i === 0 ? "proposed" : "accepted",
-      trade_id: crypto.randomUUID(),
-      notification_id: String(i + 1),
-    },
+    payload:
+      i === 7
+        ? {
+            event: "spare_available",
+            notification_id: "8",
+            edition: "fixture-special",
+            code: "A1",
+          }
+        : {
+            event: i === 0 ? "proposed" : "accepted",
+            trade_id: crypto.randomUUID(),
+            notification_id: String(i + 1),
+          },
   }));
   let active = 0,
     peak = 0,
@@ -176,7 +197,7 @@ test("sender authenticates, limits parallel sends, sets headers and reports stat
     const headers = request.headers;
     assert.equal(
       headers.get("Topic"),
-      row.payload.trade_id.replaceAll("-", ""),
+      row.payload.trade_id?.replaceAll("-", "") ?? "watch-8",
     );
     assert.equal(
       headers.get("Urgency"),
@@ -188,7 +209,11 @@ test("sender authenticates, limits parallel sends, sets headers and reports stat
       Number(headers.get("TTL")) > 0 && Number(headers.get("TTL")) <= 60,
     );
     assert.ok(headers.get("Authorization")?.startsWith("vapid t="));
-    assert.ok(!(await request.text()).includes(row.payload.trade_id));
+    assert.ok(
+      !(await request.text()).includes(
+        row.payload.trade_id ?? "fixture-special",
+      ),
+    );
   }
   assert.ok(Array.isArray(completed));
   assert.equal(completed.length, rows.length);

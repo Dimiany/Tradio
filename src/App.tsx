@@ -153,7 +153,12 @@ function Dashboard({ owner }: { owner?: string }) {
   const t = copy[lang];
   const followed = prefs.followed ?? defaultFollowed(library ?? {});
   const active = activeAlbum(followed, prefs.album);
-  const album = active ?? defaultAlbum;
+  // Keep the linked album through search, card and proposal without changing the shelf.
+  const linkedEdition = tab === "trades" ? param?.split(":")[2] : undefined;
+  const linkedAlbum = shelf.find(
+    (a) => a.id === linkedEdition && a.status !== "coming-soon",
+  );
+  const album = linkedAlbum ?? active ?? defaultAlbum;
   // Freeze legacy defaults after inventory loads without saving the URL-derived language.
   useEffect(() => {
     if (ready && library && !prefs.followed)
@@ -816,7 +821,14 @@ function Dashboard({ owner }: { owner?: string }) {
             <>
               <TradesScreen
                 screen={param}
-                open={(screen) => navigate("trades", screen)}
+                open={(screen) =>
+                  navigate(
+                    "trades",
+                    linkedAlbum && screen
+                      ? screen + ":" + linkedAlbum.id
+                      : screen,
+                  )
+                }
                 owner={owner}
                 lang={lang}
                 album={album}
