@@ -416,6 +416,17 @@ test("four collectors: match, reserve, trade to completion, rate, chat and block
   ).toBeVisible();
   await expect(field(alpha.page, "Write a message")).toHaveCount(0);
 
+  // Quick repeated taps on a tile all count: taps made while a save is
+  // pending queue and are written next, so three taps are three copies, also
+  // after a reload (the server's state).
+  await btn(alpha.page, "My Albums").click();
+  await field(alpha.page, "Find or add").fill("FWC 7");
+  const tile = alpha.page.getByRole("button", { name: /^FWC 7,/ });
+  for (let i = 0; i < 3; i++) await tile.click();
+  await expectCopies(alpha.page, "FWC 7", "3 copies");
+  await alpha.page.reload();
+  await expectCopies(alpha.page, "FWC 7", "3 copies");
+
   // Signed-in screens fit a phone and a desktop width without sideways
   // scrolling, and the primary navigation stays reachable.
   for (const size of [

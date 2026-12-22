@@ -17,7 +17,7 @@ import "./pullToRefresh";
 import "./viewportReset";
 import {
   albumTitle,
-  change,
+  adjustCollection,
   collectionMode,
   defaultAlbum,
   shelf,
@@ -119,6 +119,7 @@ function Dashboard({ owner }: { owner?: string }) {
     retry,
     problem,
     busy,
+    blocked,
     saving,
     undo,
     forget,
@@ -458,36 +459,13 @@ function Dashboard({ owner }: { owner?: string }) {
   const mode = collectionMode(modes, album.id);
   const missingCodes = missing[album.id] ?? [];
   const summary = summarizeAlbum(album, stock);
-  async function adjust(items: string[], delta: 1 | -1) {
-    if (mode === "missing") {
-      const needed = new Set(missingCodes);
-      for (const code of items) {
-        if (delta > 0) needed.add(code);
-        else needed.delete(code);
-      }
-      return commitState({
-        library: library ?? {},
-        modes,
-        missing: {
-          ...missing,
-          [album.id]: album.codes.filter((code) => needed.has(code)),
-        },
-      });
-    }
-    if (mode === "duplicates") {
-      const next = { ...stock };
-      for (const code of items) {
-        const quantity = next[code] ?? 1;
-        const updated = Math.max(1, quantity + delta);
-        if (updated > 1) next[code] = updated;
-        else if (stock[code] === 1) next[code] = 1;
-        else delete next[code];
-      }
-      return commit({ ...library, [album.id]: next });
-    }
-    const next = change(album, stock, items, delta);
-    if (!(await commit({ ...library, [album.id]: next }))) return false;
-    return true;
+  // Applied to the latest collection when it is written, so quick repeated
+  // taps queue and add up rather than being lost during a save.
+  function adjust(items: string[], delta: 1 | -1) {
+    const target = album;
+    return commitState((collection) =>
+      adjustCollection(target, collection, items, delta),
+    );
   }
   async function saveSimple(
     nextMode: typeof mode,
@@ -788,7 +766,7 @@ function Dashboard({ owner }: { owner?: string }) {
                 pages: { ...prefs.pages, [album.id]: page },
               })
             }
-            busy={busy}
+            busy={blocked}
             adjust={adjust}
             mode={mode}
             missingCodes={missingCodes}
