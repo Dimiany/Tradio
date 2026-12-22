@@ -837,7 +837,8 @@ function Scene({
             <PackScene width={Math.min(width, 274)} />
           </Float>
         </View>
-        <Float still={still} delay={300} drift={0} style={{ marginTop: -26 }}>
+        {/* Clear of the bobbing pack on phones such as the iPhone 16 Pro. */}
+        <Float still={still} delay={300} drift={0} style={{ marginTop: 16 }}>
           <View>
             <AlbumCarousel
               t={t}

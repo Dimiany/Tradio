@@ -44,11 +44,17 @@ export function Select({
           cursor: disabled ? "default" : "pointer",
         }}
       >
-        {options.map((o) => (
+        {options.map((o) => [
           <option key={o.value} value={o.value}>
             {o.label}
-          </option>
-        ))}
+          </option>,
+          // A disabled line: <hr> inside <select> is not yet supported everywhere.
+          o.divider && (
+            <option key={o.value + "-divider"} disabled aria-hidden>
+              ──────────
+            </option>
+          ),
+        ])}
       </select>
       <View pointerEvents="none" style={{ position: "absolute", right: 14 }}>
         <Icon

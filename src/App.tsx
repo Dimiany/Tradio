@@ -49,6 +49,7 @@ import {
   ProfilePanel,
   SettingsPanel,
   ResetPassword,
+  Farewell,
 } from "./AccountPanel";
 import { resetToken } from "./resetLink";
 import { leaveAccount } from "./push";
@@ -127,11 +128,13 @@ function Dashboard({ owner }: { owner?: string }) {
     forget,
   } = useInventory(owner);
   const [undone, setUndone] = useState(false);
-  // The undo toast lives a few seconds after a tile or pack change, then
-  // the snapshot is dropped so a stale undo can never fire later.
+  const [farewell, setFarewell] = useState(false);
+  // The "Change saved" toast lives three seconds after a tile or pack change
+  // (owner, 23 Dec 2026), then the snapshot is dropped so a stale undo can
+  // never fire later.
   useEffect(() => {
     if (!undo) return;
-    const timer = setTimeout(forget, 7000);
+    const timer = setTimeout(forget, 3000);
     return () => clearTimeout(timer);
   }, [undo]);
   useEffect(() => {
@@ -429,6 +432,11 @@ function Dashboard({ owner }: { owner?: string }) {
         {tab !== "contact" && tab !== "terms" && tab !== "privacy" && (
           <CookieOptions initial lang={lang} />
         )}
+        <Farewell
+          lang={lang}
+          visible={farewell}
+          close={() => setFarewell(false)}
+        />
       </>
     ) : (
       <LoadingMark lang={lang} />
@@ -474,6 +482,8 @@ function Dashboard({ owner }: { owner?: string }) {
             done={(profile) => {
               setDraft(undefined);
               setCloud(profile);
+              // New members start on the home page, wherever sign-up began.
+              go("home");
             }}
           />
         )}
@@ -932,7 +942,15 @@ function Dashboard({ owner }: { owner?: string }) {
             <Access lang={lang} />
           ))}
         {tab === "settings" && (
-          <SettingsPanel owner={owner} lang={lang} setLanguage={setLanguage} />
+          <SettingsPanel
+            owner={owner}
+            lang={lang}
+            setLanguage={setLanguage}
+            deleted={() => {
+              setFarewell(true);
+              go("home");
+            }}
+          />
         )}
         {(tab === "terms" || tab === "privacy") && (
           <LegalPage doc={tab} lang={lang} back={returnToPrevious} />

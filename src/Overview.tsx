@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useRef, useState } from "react";
 import { choices, toggleAlbum } from "./followed";
+import { byHomePriority } from "./catalogue";
 import { copy } from "./copy";
 import {
   albumTitle,
@@ -543,9 +544,11 @@ export function AlbumPicker({
   const t = copy[lang];
   const [query, setQuery] = useState("");
   const search = query.trim().toLocaleLowerCase(lang);
+  // Stable sort: albums without a priority keep their catalogue order.
   const shown = options
     .filter((a) => albumTitle(a, lang).toLocaleLowerCase(lang).includes(search))
-    .filter((a) => multi || !followed.includes(a.id));
+    .filter((a) => multi || !followed.includes(a.id))
+    .sort(byHomePriority);
   return (
     <View style={{ gap: 10 }}>
       <TextInput

@@ -2,6 +2,7 @@ import "./guest";
 import { parseAuthError } from "../src/authErrorParse";
 import { quickMatches } from "../src/quickMatches";
 import { resetToken, resetFailure } from "../src/resetLink";
+import { hasGreek } from "../src/aliasRules";
 import { notificationLayout } from "../src/notificationLayout";
 import {
   parseRequests,
@@ -1478,4 +1479,11 @@ test("reset links carry a plausible token and map Auth refusals", () => {
   assert.equal(resetFailure({ status: 429 }), "rateLimit");
   assert.equal(resetFailure({ status: 0 }), "offline");
   assert.equal(resetFailure({ status: 500 }), "failure");
+});
+
+test("usernames refuse Greek letters, accented or not", () => {
+  for (const name of ["Νίκος", "nikoς", "ΆΡΗΣ", "ἄλφα"])
+    assert.equal(hasGreek(name), true, name);
+  for (const name of ["nikos_7", "Ana-María", "PAO!13", "Zoë"])
+    assert.equal(hasGreek(name), false, name);
 });
