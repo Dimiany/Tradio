@@ -1,6 +1,9 @@
 import type { Language } from "./copy";
 
 const en = {
+  resume: "Continue album",
+  shortEntry: "Duplicates / missing",
+  progress: (owned: number, total: number) => owned + " of " + total,
   title: "Enter duplicates and missing stickers",
   add: "Add",
   filter: "Find a code or player",
@@ -28,6 +31,9 @@ const en = {
 };
 type SimpleStrings = typeof en;
 const el: SimpleStrings = {
+  resume: "Συνέχισε το άλμπουμ",
+  shortEntry: "Διπλά / ελλείψεις",
+  progress: (owned: number, total: number) => owned + " από " + total,
   title: "Καταχώρηση διπλών - ελλείψεων",
   add: "Προσθήκη",
   filter: "Αναζήτηση κωδικού ή παίκτη",
