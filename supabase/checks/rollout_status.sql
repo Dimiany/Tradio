@@ -41,7 +41,8 @@ with migrations(version,description) as (values
   ('20261220220000','web_push'),
   ('20261221000100','owner_access'),
   ('20261222153000','sticker_watch'),
-  ('20261222180000','admin_stock')
+  ('20261222180000','admin_stock'),
+  ('20261222210000','admin_collectors')
 ), expected_roles(role_name) as (values
   ('activity_recorder'),
   ('album_follower'),
@@ -66,6 +67,14 @@ with migrations(version,description) as (values
 select version || ' ' || description as check_name,
   exists(select from supabase_migrations.schema_migrations h where h.version=m.version) as ok
 from migrations m
+union all
+select 'admin collector grants', exists (
+  select from routines p where p.oid=to_regprocedure('public.admin_collectors(uuid,text,text,integer)')
+    and p.proowner='cockpit_reader'::regrole and p.prosecdef
+    and has_function_privilege('authenticated',p.oid,'execute')
+    and has_column_privilege('cockpit_reader','private.profiles','created_at','select')
+    and has_column_privilege('cockpit_reader','private.activity_days','user_id','select')
+)
 union all
 select 'admin stock grants', exists (
   select from routines p where p.oid=to_regprocedure('public.admin_stock(uuid)')

@@ -158,3 +158,53 @@ export async function load(session: Session, days: number): Promise<Snapshot> {
   });
   return { counts: summary[0], stock: inventory[0], rows, from, to, days };
 }
+
+export type Collector = {
+  username: string;
+  joined: string;
+  last_active: string | null;
+  singles: number;
+  duplicates: number;
+  available: number;
+};
+function nullableDate(value: unknown): value is string | null {
+  return (
+    value === null ||
+    (typeof value === "string" &&
+      /^\d{4}-\d\d-\d\d$/.test(value) &&
+      iso(Date.parse(value)) === value)
+  );
+}
+export async function findCollectors(
+  session: Session,
+  search: string,
+  after: string | null,
+  days: number,
+): Promise<Collector[]> {
+  const result = await post(
+    "/rest/v1/rpc/admin_collectors",
+    { p_owner: session.owner, p_search: search, p_after: after, p_days: days },
+    session.token,
+  );
+  if (!Array.isArray(result) || result.length > 21) throw Error();
+  return result.map((r: unknown) => {
+    if (
+      !record(r) ||
+      typeof r.username !== "string" ||
+      !r.username.trim() ||
+      Array.from(r.username).length > 30 ||
+      !nullableDate(r.joined) ||
+      r.joined === null ||
+      !nullableDate(r.last_active)
+    )
+      throw Error();
+    const { username, joined, last_active } = r;
+    if (
+      !counts(r, ["singles", "duplicates", "available"] as const) ||
+      r.available > r.duplicates
+    )
+      throw Error();
+    const { singles, duplicates, available } = r;
+    return { username, joined, last_active, singles, duplicates, available };
+  });
+}
