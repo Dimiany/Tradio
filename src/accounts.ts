@@ -209,6 +209,45 @@ export function resendAccess(mode: string, mail: string, returnTo?: string) {
       })
     : auth.resetPasswordForEmail(mail, { redirectTo: returnTo });
 }
+/**
+ * Password reset from an email link (#reset/<token>). Returns a function that
+ * sets the new password. The token is spent only when it is first called, not
+ * when the page opens, so mail scanners that open links cannot use it up. It
+ * runs in a client of its own that stores nothing, so the app's session is
+ * untouched until the reset succeeds. A failed password change (same as the
+ * old one, say) keeps the verified session, so the person can try again.
+ * Success signs the account out everywhere, this device included.
+ */
+export function passwordReset(tokenHash: string) {
+  if (!url || !accounts) throw Error("Missing configuration");
+  const client = createClient(url, key!, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      storageKey: "tradio-password-reset",
+    },
+  });
+  let verified = false;
+  return async (password: string) => {
+    if (!verified) {
+      const { error } = await client.auth.verifyOtp({
+        token_hash: tokenHash,
+        type: "recovery",
+      });
+      // Any refusal other than a rate limit or an outage means the link is dead.
+      if (error)
+        throw error.status && error.status < 500 && error.status !== 429
+          ? { code: "reset_link_invalid", status: error.status }
+          : error;
+      verified = true;
+    }
+    const { error } = await client.auth.updateUser({ password });
+    if (error) throw error;
+    await client.auth.signOut({ scope: "global" });
+    await accounts?.auth.signOut({ scope: "local" });
+  };
+}
 export function submitAccess(
   mode: string,
   mail: string,
@@ -234,11 +273,7 @@ export function submitAccess(
         ? auth.resetPasswordForEmail(mail, {
             redirectTo: returnTo,
           })
-        : auth.verifyOtp({
-            email: mail,
-            token: code,
-            type: mode === "verify" ? "signup" : "recovery",
-          });
+        : auth.verifyOtp({ email: mail, token: code, type: "signup" });
 }
 export function authPassword(input: { password: string }) {
   return accounts!.auth.updateUser(input);

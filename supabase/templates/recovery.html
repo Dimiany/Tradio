@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light only" />
+    <title>Tradio</title>
+  </head>
+  <body
+    style="
+      margin: 0;
+      padding: 0;
+      background: #eef1f6;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #13203a;
+    "
+  >
+    <table
+      role="presentation"
+      width="100%"
+      cellspacing="0"
+      cellpadding="0"
+      style="background: #eef1f6"
+    >
+      <tr>
+        <td align="center" style="padding: 28px 12px">
+          <table
+            role="presentation"
+            width="100%"
+            cellspacing="0"
+            cellpadding="0"
+            style="
+              max-width: 480px;
+              background: #ffffff;
+              border-radius: 14px;
+              overflow: hidden;
+            "
+          >
+            <tr>
+              <td style="background: #0f1d35; padding: 18px 24px">
+                <table role="presentation" cellspacing="0" cellpadding="0">
+                  <tr>
+                    <td style="vertical-align: middle">
+                      <img
+                        src="https://tradio.gr/tradio-192.png"
+                        width="40"
+                        height="40"
+                        alt=""
+                        style="display: block; border: 0; border-radius: 9px"
+                      />
+                    </td>
+                    <td
+                      style="
+                        vertical-align: middle;
+                        padding-left: 12px;
+                        font-size: 22px;
+                        font-weight: bold;
+                        color: #ffffff;
+                      "
+                    >
+                      Tradio
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 28px 24px 8px">
+                <p style="margin: 0 0 6px; font-size: 15px; line-height: 22px">
+                  We received a request to reset your Tradio password. Choose a
+                  new one with the button below. The link works once, within 10
+                  minutes.
+                </p>
+                <p
+                  lang="el"
+                  style="
+                    margin: 0;
+                    font-size: 15px;
+                    line-height: 22px;
+                    color: #4a5670;
+                  "
+                >
+                  Λάβαμε αίτημα για νέο κωδικό στο Tradio. Όρισέ τον με το
+                  κουμπί παρακάτω. Ο σύνδεσμος ισχύει μία φορά, για 10 λεπτά.
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="padding: 22px 24px 26px">
+                <a
+                  href="{{ .RedirectTo }}#reset/{{ .TokenHash }}"
+                  style="
+                    display: inline-block;
+                    background: #5b2bd6;
+                    color: #ffffff;
+                    font-size: 16px;
+                    font-weight: bold;
+                    text-decoration: none;
+                    border-radius: 12px;
+                    padding: 14px 26px;
+                  "
+                  >Choose a new password / Νέος κωδικός</a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td
+                style="
+                  border-top: 1px solid #e6e9f0;
+                  padding: 16px 24px;
+                  font-size: 12px;
+                  line-height: 18px;
+                  color: #6b768c;
+                "
+              >
+                If you did not ask for this, ignore this email: your password
+                stays the same.<br />
+                <span lang="el"
+                  >Αν δεν το ζήτησες, αγνόησέ το: ο κωδικός σου δεν
+                  αλλάζει.</span
+                ><br />
+                <a href="https://tradio.gr" style="color: #6b768c">tradio.gr</a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

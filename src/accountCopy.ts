@@ -1,7 +1,7 @@
 export const accountCopy = {
   en: {
     linkSent:
-      "Check your email and open the link in this browser on this device. For recovery, set a new password in Settings.",
+      "Check your email and open the link in this browser on this device.",
     browserOnly:
       "Use the web app to register or reset your password, then sign in here.",
     resendLink: "Send a new link",
@@ -53,8 +53,18 @@ export const accountCopy = {
     failure:
       "Could not complete the request. Check your details or try again later.",
     reset: "Forgot password?",
-    send: "Send reset code",
     sendLink: "Send reset link",
+    resetSent:
+      "If this email belongs to a Tradio account, we have sent it a link to reset your password. The link works once, within 10 minutes. Check your spam folder too.",
+    resendIn: "Send a new link in {s}s",
+    resetTitle: "Choose a new password",
+    resetText: "Set a new password for your Tradio account.",
+    resetSave: "Save new password",
+    resetDone: "Your password was reset successfully. Please sign in again.",
+    resetExpired:
+      "This link has expired or has already been used. Go to sign in and choose “Forgot password?” to get a new one.",
+    samePassword: "Choose a password different from your current one.",
+    toLogin: "Go to sign in",
     change: "Change password",
     newPassword: "New password",
     changed: "Password updated",
@@ -125,7 +135,7 @@ export const accountCopy = {
   },
   el: {
     linkSent:
-      "Άνοιξε τον σύνδεσμο του email στο ίδιο πρόγραμμα περιήγησης και στην ίδια συσκευή. Για ανάκτηση, όρισε νέο κωδικό στις Ρυθμίσεις.",
+      "Άνοιξε τον σύνδεσμο του email στο ίδιο πρόγραμμα περιήγησης και στην ίδια συσκευή.",
     browserOnly:
       "Κάνε εγγραφή ή ανάκτηση κωδικού στην ιστοσελίδα και μετά συνδέσου εδώ.",
     resendLink: "Νέος σύνδεσμος",
@@ -179,8 +189,18 @@ export const accountCopy = {
     },
     failure: "Η ενέργεια απέτυχε. Έλεγξε τα στοιχεία σου ή δοκίμασε αργότερα.",
     reset: "Ξέχασες τον κωδικό;",
-    send: "Αποστολή κωδικού",
     sendLink: "Αποστολή συνδέσμου",
+    resetSent:
+      "Αν αυτό το email ανήκει σε λογαριασμό Tradio, του στείλαμε σύνδεσμο για να ορίσεις νέο κωδικό. Ο σύνδεσμος ισχύει μία φορά, για 10 λεπτά. Κοίταξε και στα ανεπιθύμητα.",
+    resendIn: "Νέος σύνδεσμος σε {s}″",
+    resetTitle: "Όρισε νέο κωδικό",
+    resetText: "Όρισε νέο κωδικό πρόσβασης για τον λογαριασμό σου στο Tradio.",
+    resetSave: "Αποθήκευση νέου κωδικού",
+    resetDone: "Ο κωδικός σου άλλαξε επιτυχώς. Συνδέσου ξανά.",
+    resetExpired:
+      "Ο σύνδεσμος έληξε ή έχει ήδη χρησιμοποιηθεί. Πήγαινε στη σύνδεση και πάτησε «Ξέχασες τον κωδικό;» για νέο.",
+    samePassword: "Διάλεξε κωδικό διαφορετικό από τον τωρινό.",
+    toLogin: "Μετάβαση στη σύνδεση",
     change: "Αλλαγή κωδικού",
     newPassword: "Νέος κωδικός πρόσβασης",
     changed: "Ο κωδικός άλλαξε",
