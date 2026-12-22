@@ -129,7 +129,22 @@ async function simpleEntry(
 // "Find collectors" button. Results load on mount, so reload for fresh ones.
 async function findCollectors(page: Page) {
   await page.goto(new URL("#trades", page.url()).href);
+  const search = page.waitForResponse("**/rpc/search_collectors*");
   await page.reload();
+  const response = await search;
+  // Name the server's answer on failure (for example a PT429 rate limit),
+  // instead of a missing result button further down.
+  expect(
+    response.ok(),
+    `search_collectors ${response.status()} ${await response.text()}`,
+  ).toBeTruthy();
+  const results = (await response.json()) as {
+    results: { alias: string }[];
+  };
+  console.log(
+    "search_collectors →",
+    results.results.map((r) => r.alias).join(", ") || "(none)",
+  );
   await expect(
     page.getByText("Find collectors", { exact: true }).first(),
   ).toBeVisible();
