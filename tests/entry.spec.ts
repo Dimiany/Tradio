@@ -107,5 +107,5 @@ test("Add stickers opens code entry directly from home and returns there", async
   await button("Add 1 sticker to the collection").click();
   await expect(page.getByText("1 sticker added")).toBeVisible();
   await button("Back").click();
-  await expect(button("Open album")).toBeVisible();
+  await expect(page.getByTestId("current-album")).toBeVisible();
 });
