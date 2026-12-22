@@ -1,3 +1,6 @@
+// The multi-user spec registers its tests through this file so the account
+// workflow runs them without a workflow-file change.
+import "./multiuser.spec";
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { layout, phones, languages, phoneInsets } from "./socialLayout";
