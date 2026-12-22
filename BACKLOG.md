@@ -7,8 +7,8 @@
 | Phase | Exit check |
 | --- | --- |
 | 1. Reconcile scope | Match the use cases and open work to main. Check open PRs with `gh pr list` before assigning work. |
-| 2. Audit the journey | Record the two-account run and bilingual screen checks in M-16. Track the dependency check in M-17. |
-| 3. Fix trade blockers | Start with M-19. Reproduce each failure, fix it on its own branch and repeat the failing step and settlement checks. |
+| 2. Audit the journey | Record the two-account run and bilingual screen checks in M-16. The dependency check (M-17) is closed. |
+| 3. Fix trade blockers | M-19 is fixed. Reproduce each new failure, fix it on its own branch and repeat the failing step and settlement checks. |
 | 4. Prepare moderation and privacy | Close M-01, M-02, M-06, M-14 and M-15 before inviting external testers. |
 | 5. Verify stock and notifications | Check M-05, M-07, M-18 and S-08. Keep optional alerts separate from sign-in email. |
 | 6. Verify operations | Demonstrate M-03, M-04, M-08 and M-09 against the [quality criteria](SPEC.md#4-measurable-criteria). |
@@ -17,7 +17,7 @@
 
 ### Release snapshot
 
-PRs [#161](https://github.com/Dimiany/Tradio/pull/161) through [#164](https://github.com/Dimiany/Tradio/pull/164) are merged. The remaining draft [#91](https://github.com/Dimiany/Tradio/pull/91) covers email notifications. The [18 December backlog](https://github.com/Dimiany/Tradio/blob/6a322eb/BACKLOG.md) preserves the old PR triage. R1-05 continues under M-07.
+PRs [#161](https://github.com/Dimiany/Tradio/pull/161) through [#167](https://github.com/Dimiany/Tradio/pull/167) are merged. The remaining draft [#91](https://github.com/Dimiany/Tradio/pull/91) covers email notifications. The [18 December backlog](https://github.com/Dimiany/Tradio/blob/6a322eb/BACKLOG.md) preserves the old PR triage. R1-05 continues under M-07.
 
 See the [22 December audit](docs/pilot-audit-2026-12-22.md) for reproduction steps and remaining checks.
 
@@ -43,9 +43,9 @@ Status describes implementation and outstanding evidence. Historical role names 
 | M-12 | Mobile social screens | Engineering | implemented in #77 | Recheck the current screens under M-16. |
 | M-15 | Review [support attachments and replies](docs/community-pilot-2026-12-20.md#before-attachments-go-live) | Owner and engineering | partial | Verify size, retries, deletion, retention, restricted download and how the requester receives a reply. |
 | M-16 | Validate one complete exchange with two synthetic accounts and a third observer on an isolated stack | Engineering | in progress | Record sign-in, entry, match, proposal, chat, reservation, both confirmations, updated quantities and rating. Repeat stale stock, conflicting acceptance, cancellation, blocks and reconnect. Inspect Greek and English at 320, 390 and 1280 px. |
-| M-17 | Resolve the existing [dependency audit failure](https://github.com/Dimiany/Tradio/actions/runs/51013855802) | Engineering | open | Reproduce on a clean install. Verify npm audit --audit-level=high and the complete workflows without lowering thresholds. |
+| M-17 | Resolve the existing [dependency audit failure](https://github.com/Dimiany/Tradio/actions/runs/51013855802) | Engineering | done in [#167](https://github.com/Dimiany/Tradio/pull/167) | npm `overrides` pin patched `plist`, `minimatch` and `css-what`. `npm audit --audit-level=high` reports 0 and the checks and account workflows pass without lowered thresholds. Native prebuild, the only user of `plist`, is untested. |
 | M-18 | Verify available stock and device notifications | Engineering | partial | Compare displayed quantities with reservations and corrections. Test opt-in, delivery with the app closed and sign-out on Android and iOS. Track [proposals for stale stock](docs/community-pilot-2026-12-20.md#proposal-for-stale-duplicates) separately. |
-| M-19 | Prevent accidental additions beside the minus control | Engineering | reproduced on main | At 320, 390 and 1280 px a tap inside the 44 px target removes one copy on regular and Extra tiles. Tapping the rest of the tile still adds one. |
+| M-19 | Prevent accidental additions beside the minus control | Engineering | done in [#166](https://github.com/Dimiany/Tradio/pull/166) | At 320, 390 and 1280 px a tap inside the 44 px target removes one copy on regular and Extra tiles. Tapping the rest of the tile still adds one. |
 
 ## Should (strong value, pilot can start without it)
 
