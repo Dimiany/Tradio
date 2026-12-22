@@ -71,11 +71,12 @@ const agent = (client, id) =>
     p_owner: id,
     p_album: "euroleague-2026-27",
   });
-const edition = await agent(a, owner);
-assert.ifError(edition.error);
-assert.equal(edition.data.album.codes.length, 508);
+const agentEdition = await agent(a, owner);
+assert.ifError(agentEdition.error);
+assert.equal(agentEdition.data.album.codes.length, 508);
 assert.equal(
-  edition.data.album.codes.filter(({ printed }) => printed !== null).length,
+  agentEdition.data.album.codes.filter(({ printed }) => printed !== null)
+    .length,
   40,
 );
 assert.equal((await agent(b, owner)).error?.code, "42501");
