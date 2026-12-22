@@ -1083,6 +1083,12 @@ test("rollout checks cover every applied migration and all application roles", a
       "insert into supabase_migrations.schema_migrations values ($1)",
       [version],
     );
+  // PGlite lacks pg_cron. Model its scheduling role separately from the reader.
+  await db.exec(`
+    create schema cron;
+    create table cron.job(jobname text, username text, active boolean, schedule text, command text);
+    insert into cron.job values ('sticker-watch',current_user,true,'*/5 * * * *','select private.match_watches()');
+  `);
   for (const name of ["owner_access", "rollout_status", "sticker_watch"]) {
     const { rows } = await db.query<{ check_name: string; ok: boolean }>(
       readFileSync(`supabase/checks/${name}.sql`, "utf8"),
@@ -1100,6 +1106,15 @@ test("rollout checks cover every applied migration and all application roles", a
         versions.sort(),
       );
   }
+
+  await db.exec("update cron.job set username='authenticated'");
+  const wrongScheduler = await db.query<{ check_name: string; ok: boolean }>(
+    readFileSync("supabase/checks/sticker_watch.sql", "utf8"),
+  );
+  assert.deepEqual(
+    wrongScheduler.rows.filter((row) => !row.ok),
+    [{ check_name: "watch scheduler", ok: false }],
+  );
 
   await db.exec(
     "grant execute on function public.collector_profile(uuid) to anon; delete from supabase_migrations.schema_migrations where version='20261221000100'",

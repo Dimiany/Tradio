@@ -3,7 +3,7 @@ with expected(signature,owner_name,caller) as (values
  ('public.watch_sticker(uuid,text,text)','sticker_watcher','authenticated'),
  ('public.unwatch_sticker(uuid,text,text)','sticker_watcher','authenticated'),
  ('public.my_watches(uuid,text)','sticker_watcher','authenticated'),
- ('private.match_watches()','sticker_watcher',current_user::text),
+ ('private.match_watches()','sticker_watcher',null),
  ('private.watch_available(uuid,text,text,uuid)','sticker_watcher','push_agent'),
  ('private.prune_watches()','sticker_watcher',null),
  ('private.queue_spares()','sticker_watcher',null),
@@ -22,6 +22,13 @@ select signature check_name,coalesce(p.proowner=to_regrole(owner_name) and p.pro
   and has_function_privilege('service_role',p.oid,'execute')=(caller is not distinct from 'service_role')
   and not exists(select from aclexplode(p.proacl) a where a.grantee=0),false) ok
 from expected left join pg_proc p on p.oid=to_regprocedure(signature)
+union all
+-- The CLI connects as supabase_read_only_user. Check the scheduled identity.
+select 'watch scheduler',count(*)=1 and bool_and(active and schedule='*/5 * * * *'
+  and command='select private.match_watches()'
+  and has_schema_privilege(username,'private','usage')
+  and has_function_privilege(username,'private.match_watches()','execute'))
+from cron.job where jobname='sticker-watch'
 union all
 select 'watch role',exists(select from pg_roles r where rolname='sticker_watcher'
   and not (rolcanlogin or rolinherit or rolbypassrls or rolsuper)
