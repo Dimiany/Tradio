@@ -10,6 +10,14 @@ Cloudflare Access protects the site. The browser independently signs in to Supab
 
 Totals count active profiles with usernames, live albums, positive stock rows, proposed plus accepted trades, completed trades and open trade plus message reports. Whole-site counts can be small. There are no individual records or filters by collector, city or album. The chart uses the existing 00:20 UTC close. DAU, WAU and MAU cover trailing 1, 7 and 30 days. Missing dates leave gaps. Period sums cover available days only. Current totals are independent of the selected period.
 
+## Stock and activity extension
+
+Before deploying this client, apply `20261222180000_admin_stock.sql` with separate owner approval on staging and then production. On each, verify `supabase/checks/rollout_status.sql` and test `admin_stock` as owner and non-owner. The existing two RPCs still support earlier clients. Roll back the client first, then follow the migration header.
+
+The new RPC counts active profiles’ registered stock across albums. Each full collection entry contributes one base copy and quantity minus one extras. Singles are the subset with quantity one. Duplicates-only lists omit the implicit base. Missing-only lists contribute nothing. Reserved and free extras partition all extras. Free means unreserved, regardless of matching visibility. Holders count distinct collectors. Raw inventory rows in additional totals include preserved rows and are independent of these rules.
+
+Today counts distinct collectors with an activity row since midnight UTC at refresh. The existing activity triggers track inventory changes, trade actions and text messages. Login alone does not count. The chart selector also shows each daily event series. Changing the period leaves current figures unchanged. No new tracking or retention is introduced.
+
 ## 1. Check Access before deploying
 
 1. In **Zero Trust → Access controls → Applications → Tradio Admin → Edit**, confirm that the public hostname is `admin.tradio.gr` with an empty path covering all paths. Keep only the **Tradio Admin - Owner Only** Allow policy with **Include → Emails** set to the exact owner email. Check for bypass policies and public path overrides.
@@ -44,7 +52,7 @@ Totals count active profiles with usernames, live albums, positive stock rows, p
 
 1. Select **Workers & Pages → tradio-admin → Settings → Domains & Routes**. Confirm that **workers.dev** and **Preview URLs** are disabled. Keep caching and script injection off for this hostname.
 2. Choose **Add → Custom Domain**, enter `admin.tradio.gr` without a scheme or path, then select **Add Custom Domain**. [Cloudflare provisions DNS and TLS](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/). Stop on a conflicting record or an existing binding to another Worker and review it with the owner.
-3. In a private browser, check both `https://admin.tradio.gr/` and `https://admin.tradio.gr/main.js` require Access. Verify an unlisted identity is denied and the allowlisted owner must complete MFA. Before granting membership, even a successful Supabase login must yield `42501` on both reporting RPCs.
+3. In a private browser, check both `https://admin.tradio.gr/` and `https://admin.tradio.gr/main.js` require Access. Verify an unlisted identity is denied and the allowlisted owner must complete MFA. Before granting membership, even a successful Supabase login must yield `42501` on all deployed reporting RPCs.
 
 ## 4. Optional Auth redirect change, separately approved
 
@@ -82,13 +90,13 @@ where user_id = 'OWNER_UUID'::uuid and active;
 
 ## 6. Verify the approved grant
 
-- After Access MFA sign in with a normal Supabase account. Both RPCs must return SQLSTATE `42501` in the network response. Keep credentials, headers and identity data out of screenshots and logs.
-- Sign in as owner. Check the six totals against approved aggregate counts, change ranges and inspect daily rows. Verify English and Greek, sign-out, CSP and the empty state if no day has closed. Test revocation in staging by deleting the grant and refreshing the existing session. Expect `42501`.
+- After Access MFA sign in with a normal Supabase account. All deployed reporting RPCs must return SQLSTATE `42501` in the network response. Keep credentials, headers and identity data out of screenshots and logs.
+- Sign in as owner. Check the totals and stock breakdown against approved aggregate counts, change ranges and inspect daily rows. Verify English and Greek, sign-out, CSP and the empty state if no day has closed. Test revocation in staging by deleting the grant and refreshing the existing session. Expect `42501`.
 - Repeat only with separate approval for each environment. Disable temporary staging grants.
 - Local check with a synthetic publishable placeholder and the staging URL set in the environment uses `npm run build:admin` then `node tests/admin-browser.mjs`. Playwright intercepts every request. CI separately exercises PostgREST against disposable Supabase.
 
 ## Rollback
 
-Immediately revoke membership with `delete from private.admin_roles where user_id = 'OWNER_UUID'::uuid;`. For a full shutdown revoke execute on both functions from authenticated, deny Access and disable the admin Worker. Previously displayed data cannot be recalled. If changed, restore the previous redirect list via the reviewed diff and approved push. Leave phase 0 and collector data intact.
+Immediately revoke membership with `delete from private.admin_roles where user_id = 'OWNER_UUID'::uuid;`. For a full shutdown revoke execute on all deployed reporting functions from authenticated, deny Access and disable the admin Worker. Previously displayed data cannot be recalled. If changed, restore the previous redirect list via the reviewed diff and approved push. Leave phase 0 and collector data intact.
 
 Keep the recorded migration intact. Use a new reviewed migration for any future schema removal.

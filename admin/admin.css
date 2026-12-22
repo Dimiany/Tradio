@@ -108,6 +108,8 @@ select {
 button,
 select,
 summary {
+  min-height: 44px;
+  max-width: 100%;
   cursor: pointer;
   font-size: 0.9rem;
   font-weight: 600;
@@ -150,6 +152,9 @@ input,
 .heading {
   justify-content: space-between;
 }
+details + details {
+  margin-top: 12px;
+}
 article > .heading,
 section {
   margin-bottom: 26px;
@@ -165,9 +170,10 @@ dl div {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  overflow-wrap: anywhere;
+  min-width: 0;
 }
 dd {
+  overflow-wrap: anywhere;
   font-size: 1.65rem;
   letter-spacing: -0.03em;
   font-weight: 650;
@@ -176,8 +182,9 @@ dd {
 #events {
   grid-template-columns: repeat(5, 1fr);
 }
-#coverage {
-  margin: 8px 0 18px;
+#coverage,
+section .heading + p {
+  margin: 10px 0;
 }
 #legend {
   gap: 12px 26px;
@@ -271,7 +278,7 @@ th:first-child {
 @media (max-width: 620px) {
   dl,
   #events {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   section,
   details,
@@ -283,6 +290,12 @@ th:first-child {
   }
   button {
     padding: 10px 8px;
+  }
+  dl div {
+    padding: 8px;
+  }
+  dt {
+    font-size: 0.83rem;
   }
   #events div:last-child {
     grid-column: 1 / -1;

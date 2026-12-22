@@ -46,9 +46,13 @@
         </div>
         <h2 data-label="now"></h2>
         <dl id="counts"></dl>
+        <h2 data-label="stock"></h2>
+        <p data-label="definition"></p>
+        <dl id="stock"></dl>
         <section>
           <div class="row heading">
-            <h2 data-label="active"></h2>
+            <h2 data-label="history"></h2>
+            <select id="metric"></select>
             <select id="range">
               <option value="7"></option>
               <option value="30" selected></option>
@@ -56,12 +60,17 @@
               <option value="400"></option>
             </select>
           </div>
+          <p data-label="activityInfo"></p>
           <p id="coverage"></p>
           <div id="legend"></div>
           <div id="chart"></div>
         </section>
         <h2 data-label="period"></h2>
         <dl id="events"></dl>
+        <details>
+          <summary data-label="more"></summary>
+          <dl id="other"></dl>
+        </details>
         <details>
           <summary data-label="daily"></summary>
           <div tabindex="0" class="scroll">

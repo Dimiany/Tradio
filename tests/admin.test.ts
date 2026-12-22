@@ -46,7 +46,10 @@ insert into private.daily_metrics select date '2024-01-01'+n,1,2,3,4,5,6,7,8,now
       "select * from public.admin_metrics($1,date '2024-01-01',date '2024-01-01'+$2::int)",
       [id, offset],
     );
+  const stock = (id: string) =>
+    db.query("select * from public.admin_stock($1)", [id]);
   const denied = async (id: string) => {
+    await assert.rejects(stock(id), { code: "42501" });
     await assert.rejects(totals(id), { code: "42501" });
     await assert.rejects(metrics(id), { code: "42501" });
   };
@@ -79,6 +82,46 @@ insert into private.daily_metrics select date '2024-01-01'+n,1,2,3,4,5,6,7,8,now
       open_trades: 2,
       completed_trades: 1,
       open_reports: 1,
+    },
+  ]);
+  await db.exec(`reset role; set request.jwt.claim.sub='';
+    update private.inventory set quantity=4,reserved=1;
+    insert into private.inventory(user_id,edition,code,quantity,reserved) values
+      ('${other}','euroleague-2025-26','002',1,0),
+      ('${owner}','euroleague-2025-26','001',3,2),
+      ('${third}','euroleague-2025-26','001',9,0);
+    insert into private.collection_modes values
+      ('${owner}','euroleague-2025-26','duplicates'),
+      ('${third}','euroleague-2025-26','missing');
+    insert into private.activity_days values
+      ('${other}',(now() at time zone 'utc')::date),
+      ('${other}',(now() at time zone 'utc')::date-1);`);
+  await login(owner);
+  assert.deepEqual((await stock(owner)).rows, [
+    {
+      active_today: 1,
+      holders: 2,
+      spare_holders: 1,
+      singles: 1,
+      kept: 2,
+      duplicates: 5,
+      reserved_copies: 3,
+      available: 2,
+    },
+  ]);
+  await db.exec(`reset role; set request.jwt.claim.sub=''; update private.profiles set active=false where user_id='${other}';
+    delete from private.inventory where user_id='${owner}'`);
+  await login(owner);
+  assert.deepEqual((await stock(owner)).rows, [
+    {
+      active_today: 0,
+      holders: 0,
+      spare_holders: 0,
+      singles: 0,
+      kept: 0,
+      duplicates: 0,
+      reserved_copies: 0,
+      available: 0,
     },
   ]);
   const result = await metrics(owner);
