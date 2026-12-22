@@ -123,7 +123,9 @@ test("old #scan links open Search and a pack is added in one tap", async ({
   await expect(page.getByText("3 stickers added")).toBeVisible();
   await expect(field).toHaveValue("");
   await page.getByRole("button", { name: "Home", exact: true }).click();
-  await page.getByRole("button", { name: "Open album", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Continue album", exact: true })
+    .click();
   await expect(page.getByText("2 / 980")).toBeVisible();
   await expect(page.getByRole("tab", { name: "Duplicates 1" })).toBeVisible();
 });

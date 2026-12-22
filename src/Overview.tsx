@@ -23,10 +23,10 @@ import {
   type MissingLibrary,
 } from "./domain";
 import { simpleCopy } from "./simpleCopy";
-import { CoverThumb, Perforation, SlotStrip, Stamp } from "./paper";
+import { CoverThumb, SlotStrip, Stamp } from "./paper";
 import { paper, radius, styles as s, theme } from "./styles";
 import type { Strings, Language } from "./copy";
-import { Badge, Icon, Button } from "./ui";
+import { Icon, Button } from "./ui";
 import type { Filter } from "./AlbumView";
 
 type Props = {
@@ -40,10 +40,6 @@ type Props = {
   select: (album: Album, filter?: Filter) => void;
 };
 
-/**
- * The current album as a paper sheet on the navy frame: perforated top edge,
- * a small cover thumbnail for identification, progress as a strip of slots.
- */
 export function Overview({
   albums,
   swipe,
@@ -98,7 +94,6 @@ export function Overview({
   );
   // Previous/next buttons beside the dots: the swipe is not discoverable
   // on a desktop, and the dots alone do not say there are more albums.
-  const phone = useWindowDimensions().width < 780;
   const arrow = (step: 1 | -1) => {
     const target = neighbor(step);
     return (
@@ -111,18 +106,9 @@ export function Overview({
         disabled={!target}
         onPress={() => target && jump(target)}
         style={{
-          position: "absolute",
-          top: "50%",
-          // The dots row sits below the card: centre on the card itself.
-          marginTop: -41,
-          // Straddle the album card's own edge. On a wide screen the stats
-          // column (31%, 18 px gap) sits to the right of the card.
-          [step > 0 ? "right" : "left"]:
-            step > 0 && !phone ? (width - 16) * 0.31 + 1 : -8,
-          zIndex: 2,
-          width: 34,
-          height: 34,
-          borderRadius: 17,
+          width: 44,
+          height: 44,
+          borderRadius: 22,
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: theme.surface,
@@ -141,12 +127,6 @@ export function Overview({
   };
   return (
     <View>
-      {albums.length > 1 && index >= 0 && (
-        <>
-          {arrow(-1)}
-          {arrow(1)}
-        </>
-      )}
       <View
         testID="album-swipe"
         {...gesture}
@@ -182,11 +162,10 @@ export function Overview({
                 justifyContent: "center",
                 gap: 0,
                 marginTop: 4,
-                // Centre the dots under the album card, not under the stats.
-                paddingRight: phone ? 0 : (width - 16) * 0.31 + 18,
               },
             ]}
           >
+            {arrow(-1)}
             {albums.map((a, i) => {
               const on = i === index;
               return (
@@ -220,6 +199,7 @@ export function Overview({
                 </Pressable>
               );
             })}
+            {arrow(1)}
           </View>
         )}
       </View>
@@ -258,171 +238,229 @@ function OverviewCard({
     missing: mode === "missing" ? missingCodes.length : summary.base.missing,
     duplicates: summary.spareCopies,
   };
-  return (
-    <View style={{ gap: 18, flexDirection: compact ? "column" : "row" }}>
-      <View style={[s.hero, compact ? {} : { flex: 1 }]}>
-        <View style={{ padding: small ? 18 : 26, gap: 14 }}>
-          <Perforation count={small ? 16 : 30} />
-          <View
-            style={{
-              flexDirection: "row",
-              gap: tiny ? 10 : small ? 14 : 22,
-              alignItems: "flex-start",
-            }}
-          >
-            <View style={{ flex: 1, gap: 10, minWidth: 0 }}>
-              <Stamp
-                label={t.active.toLocaleUpperCase(lang)}
-                tone="solid"
-                check
-              />
-              <Text
-                style={{
-                  color: paper.ink,
-                  fontSize: tiny ? 20 : small ? 23 : 32,
-                  lineHeight: tiny ? 25 : small ? 28 : 37,
-                  fontWeight: "800",
-                  letterSpacing: -0.6,
-                }}
-              >
-                {albumTitle(album, lang)}
-              </Text>
-              <Text
-                style={{
-                  color: paper.muted,
-                  fontSize: 15,
-                  fontWeight: "700",
-                }}
-              >
-                {mode === "duplicates"
-                  ? c.currentDuplicates(
-                      summary.duplicateCodes,
-                      summary.spareCopies,
-                    )
-                  : mode === "missing"
-                    ? c.currentMissing(missingCodes.length)
-                    : completionLabel(album, stock, t.extraTag)}
-                {mode === "full" && summary.complete ? ` · ${t.complete}` : ""}
-              </Text>
-            </View>
-            <View style={{ transform: [{ rotate: "2deg" }] }}>
-              <CoverThumb
-                album={album}
-                lang={lang}
-                width={tiny ? 54 : small ? 68 : 92}
-              />
-            </View>
-          </View>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 12,
-            }}
-          >
-            {mode === "full" ? (
-              <SlotStrip percent={percent} slots={small ? 14 : 22} />
-            ) : (
-              <Text style={{ color: paper.muted, fontWeight: "700" }}>
-                {mode === "duplicates" ? c.duplicates : c.missing}
-              </Text>
-            )}
-            <Text
-              style={{
-                color: paper.ink,
-                fontWeight: "800",
-                fontSize: 20,
-                minWidth: 52,
-                textAlign: "right",
-              }}
-            >
-              {mode === "full" ? `${percent}%` : "—"}
-            </Text>
-          </View>
-          <Pressable
-            onPress={() => select(album)}
-            accessibilityLabel={t.view}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              {
-                alignSelf: "flex-start",
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 8,
-                minHeight: 46,
-                paddingHorizontal: 18,
-                borderRadius: radius.control,
-                backgroundColor: paper.ink,
-                opacity: pressed ? 0.8 : 1,
-              },
-            ]}
-          >
-            <Text
-              style={{ color: paper.bright, fontWeight: "800", fontSize: 15 }}
-            >
-              {t.view}
-            </Text>
-            <Icon name="arrow" color={theme.orange} size={18} />
-          </Pressable>
-          {openSimple && (
-            <Button
-              icon="entry"
-              label={c.entry}
-              action={() => openSimple()}
-              colors={{
-                bg: paper.bright,
-                fg: paper.ink,
-                border: paper.line,
-              }}
-            />
-          )}
-        </View>
-      </View>
-      <View
-        style={[
-          s.card,
-          compact
-            ? { flexDirection: "row", padding: 12, gap: 2 }
-            : { width: "31%", justifyContent: "space-between" },
+  const cream = "#fff7e7";
+  const label = {
+    color: cream,
+    fontWeight: "700" as const,
+    fontSize: tiny ? 13 : 15,
+  };
+  const cover = (
+    <View
+      style={{
+        transform: [{ rotate: "-5deg" }],
+        ...(Platform.OS === "web" && {
+          filter: "drop-shadow(6px 10px 9px #0e072988)",
+        }),
+      }}
+    >
+      <CoverThumb
+        album={album}
+        lang={lang}
+        width={tiny ? 60 : small ? 84 : compact ? 108 : 136}
+      />
+    </View>
+  );
+  const title = (
+    <View style={{ gap: 6, flexShrink: 1, minWidth: 0 }}>
+      <Text
+        style={{
+          color: "#d5c1ff",
+          letterSpacing: 1,
+          fontWeight: "700",
+          fontSize: tiny ? 10 : 12,
+        }}
+      >
+        {t.active.toLocaleUpperCase(lang)}
+      </Text>
+      <Text
+        style={{
+          color: cream,
+          fontWeight: "800",
+          letterSpacing: -0.5,
+          fontSize: tiny ? 17 : small ? 21 : compact ? 26 : 34,
+        }}
+      >
+        {albumTitle(album, lang)}
+      </Text>
+    </View>
+  );
+  function stat(key: keyof typeof counts, text: string) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t[key] + " " + counts[key]}
+        onPress={() => select(album, key)}
+        style={({ pressed }) => ({
+          minHeight: 44,
+          minWidth: 44,
+          justifyContent: "center",
+          opacity: pressed ? 0.7 : 1,
+        })}
+      >
+        <Text
+          style={[label, { fontSize: key === "owned" ? 19 : tiny ? 12 : 14 }]}
+        >
+          {text}
+        </Text>
+      </Pressable>
+    );
+  }
+  function action(
+    primary: boolean,
+    text: string,
+    name: string,
+    press: () => void,
+  ) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={name}
+        onPress={press}
+        style={({ pressed }) => [
+          {
+            minHeight: 48,
+            width: small ? "100%" : undefined,
+            paddingHorizontal: 18,
+            paddingVertical: 10,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            borderRadius: 16,
+            borderWidth: 1,
+            borderColor: primary ? "#fff9" : "#d6baff88",
+            backgroundColor: primary ? "#e1ccff" : "#473265",
+            opacity: pressed ? 0.8 : 1,
+          },
+          Platform.OS === "web" && {
+            backgroundImage: primary
+              ? "linear-gradient(174deg,#fffefa88,transparent 50%),linear-gradient(108deg,#fff4db,#f5ebff 50%,#c9acff)"
+              : "linear-gradient(165deg,#c7a6ff42,#b99ff81a 50%,#ccaaff35)",
+            boxShadow: primary
+              ? "inset 0 1px 0 #fff9,inset 0 -2px 3px #68479a35,0 5px 16px #11062555"
+              : "inset 0 1px 0 #fff4,inset 0 -1px 2px #dbbdff36",
+          },
         ]}
       >
-        {!compact && <Text style={s.section}>{t.stats}</Text>}
-        {(mode === "duplicates"
-          ? (["duplicates"] as const)
-          : mode === "missing"
-            ? (["missing"] as const)
-            : (["owned", "missing", "duplicates"] as const)
-        ).map((key, i) => (
-          <Pressable
-            key={key}
-            accessibilityRole="button"
-            accessibilityLabel={t[key] + " " + counts[key]}
-            onPress={() => select(album, key)}
-            style={({ pressed }) => [
-              s.row,
-              { opacity: pressed ? 0.6 : 1 },
-              compact
-                ? { flex: 1, flexDirection: "column", gap: 6 }
-                : { paddingVertical: 4 },
-            ]}
-          >
-            <Badge
-              name={key}
-              bg={[theme.limeSoft, theme.noticeBg, theme.magentaSoft][i]}
-              color={[theme.limeInk, theme.noticeInk, theme.magenta][i]}
-            />
-            {compact && <Text style={s.number}>{counts[key]}</Text>}
-            <Text style={[s.strong, compact ? { fontSize: 13 } : { flex: 1 }]}>
-              {t[key]}
-            </Text>
-            {!compact && (
-              <>
-                <Text style={s.number}>{counts[key]}</Text>
-                <Icon name="right" color={theme.muted} size={16} />
-              </>
-            )}
-          </Pressable>
-        ))}
+        <Text
+          style={[
+            label,
+            {
+              color: primary ? "#281441" : cream,
+              flexShrink: 1,
+              textAlign: "center",
+            },
+          ]}
+        >
+          {text}
+        </Text>
+        {primary && <Icon name="arrow" color="#281441" size={18} />}
+      </Pressable>
+    );
+  }
+  const mainLabel = summary.owned && mode === "full" ? c.resume : t.view;
+  return (
+    <View
+      style={{
+        backgroundColor: "#24183f",
+        borderRadius: 22,
+        borderWidth: 1,
+        borderColor: "#bfa5ea66",
+        padding: tiny ? 14 : small ? 18 : 30,
+        flexDirection: compact ? "column" : "row",
+        alignItems: compact ? "stretch" : "center",
+        gap: compact ? 12 : 44,
+        ...(Platform.OS === "web" && {
+          backgroundImage:
+            "radial-gradient(ellipse 52% 110% at 12% 0%,#60448b77,transparent),linear-gradient(119deg,#302052,#201438 54%,#302048)",
+          boxShadow: "inset 0 1px 0 #ffffff28",
+        }),
+      }}
+    >
+      {!compact && (
+        <View style={{ alignItems: "center", width: "21%" }}>{cover}</View>
+      )}
+      <View style={compact ? undefined : { flex: 1, minWidth: 0 }}>
+        {compact ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+            {cover}
+            {title}
+          </View>
+        ) : (
+          title
+        )}
+        <View style={{ marginTop: 12, marginBottom: 12 }}>
+          {mode === "full" ? (
+            <>
+              <View style={s.between}>
+                {stat(
+                  "owned",
+                  c.progress(summary.base.owned, summary.base.total),
+                )}
+                <Text style={label}>
+                  {summary.complete ? t.complete + " · " : ""}
+                  {percent}%
+                </Text>
+              </View>
+              <View
+                accessibilityRole="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={percent}
+                accessibilityLabel={t.owned}
+                accessibilityValue={{ min: 0, max: 100, now: percent }}
+                style={{
+                  height: 10,
+                  borderRadius: 8,
+                  backgroundColor: "#ffffff21",
+                  overflow: "hidden",
+                }}
+              >
+                <View
+                  style={{
+                    height: 10,
+                    width: `${percent}%`,
+                    borderRadius: 8,
+                    backgroundColor: "#d7baff",
+                    ...(Platform.OS === "web" && {
+                      backgroundImage:
+                        "linear-gradient(180deg,#ffffff70,transparent 58%,#56378522),linear-gradient(90deg,#ac87fa,#d7baff 60%,#fff5db)",
+                    }),
+                  }}
+                />
+              </View>
+              <View style={[s.row, { gap: tiny ? 8 : 16 }]}>
+                {stat("missing", t.missing + " " + counts.missing)}
+                {summary.extra.total > 0 && (
+                  <Text style={[label, { fontSize: tiny ? 12 : 14 }]}>
+                    {t.extraTag} {summary.extra.owned}/{summary.extra.total}
+                  </Text>
+                )}
+                {stat("duplicates", t.duplicates + " " + counts.duplicates)}
+              </View>
+            </>
+          ) : (
+            stat(
+              mode,
+              mode === "duplicates"
+                ? c.currentDuplicates(
+                    summary.duplicateCodes,
+                    summary.spareCopies,
+                  )
+                : c.currentMissing(missingCodes.length),
+            )
+          )}
+        </View>
+        <View
+          style={{
+            flexDirection: small ? "column" : "row",
+            gap: 12,
+            flexWrap: small ? "nowrap" : "wrap",
+          }}
+        >
+          {action(true, mainLabel, mainLabel, () => select(album))}
+          {openSimple && action(false, c.shortEntry, c.entry, openSimple)}
+        </View>
       </View>
     </View>
   );

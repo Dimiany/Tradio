@@ -609,3 +609,19 @@ test("an older tab changing FIFA pages cannot erase a new EuroLeague follow", as
   await expect(remove).toBeVisible();
   await old.close();
 });
+
+test("album banner keeps progress and links to filtered lists", async ({
+  page,
+}) => {
+  await page.goto("/en/");
+  const card = page.getByTestId("current-album");
+  await expect(card.getByRole("progressbar")).toHaveAttribute(
+    "aria-valuenow",
+    "0",
+  );
+  await card.getByRole("button", { name: "Missing 980" }).click();
+  await expect(page.getByRole("tab", { name: "Missing 980" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+});
