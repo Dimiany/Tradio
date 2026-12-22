@@ -165,6 +165,15 @@ test("follow, confirm removal and recover stock at 320px", async ({ page }) => {
   await button("Keep album").click();
   await button("Unfollow " + title).click();
   await button("Unfollow").click();
+  // The shelf is saved asynchronously; reload only after it is written.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("preferences-v1") ?? "{}").followed,
+      ),
+    )
+    .not.toContain("special-demo");
   await page.reload();
   await button("Change album").click();
   await button("Manage albums").click();
