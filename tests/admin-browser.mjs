@@ -59,7 +59,8 @@ try {
         signOuts++;
         return route.fulfill({ headers, status: 204 });
       }
-      assert.equal(req.headers().authorization, "Bearer fixture");
+      if (req.headers().authorization !== "Bearer fixture")
+        errors.push("Missing or incorrect RPC authorization");
       if (denied)
         return route.fulfill({ headers, status: 403, json: { code: "42501" } });
       const { p_owner, p_from, p_to } = req.postDataJSON();
@@ -146,6 +147,12 @@ try {
       await page.fill("#password", "fixture");
       await page.click("#submit");
     };
+    const logoutResponse = () =>
+      page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === "/auth/v1/logout" &&
+          response.request().method() === "POST",
+      );
     await signIn();
     await page.waitForSelector("#chart path");
     assert.equal(await page.locator("#chart path").count(), 3);
@@ -221,8 +228,9 @@ try {
     assert.equal(await page.locator("#events dd").first().innerText(), "—");
     await page.click("#directory summary");
     await page.getByText("Pilot01").waitFor();
-    await page.clock.fastForward(60_000);
+    await Promise.all([logoutResponse(), page.clock.fastForward(60_000)]);
     await page.waitForSelector("#email");
+    assert.equal(signOuts, 1);
     assert.equal(await page.locator("#query").inputValue(), "");
     assert.equal(await page.locator("#directory tbody tr").count(), 0);
     assert.equal(await page.locator("#stock dd").count(), 0);
@@ -232,30 +240,32 @@ try {
     empty = false;
     await signIn();
     await page.waitForSelector("#chart path");
-    await page.click("#language");
-    await page.click("#out");
+    await Promise.all([logoutResponse(), page.click("#out")]);
+    assert.equal(signOuts, 2);
     assert.equal(await page.locator("#query").inputValue(), "");
     assert.equal(await page.locator("#directory tbody tr").count(), 0);
     assert.equal(await page.locator("#stock dd").count(), 0);
+    await page.reload();
+    await page.waitForSelector("#email");
+    await page.click("#language");
     malformed = true;
-    await signIn();
+    await Promise.all([logoutResponse(), signIn()]);
     await page.getByText("Αποτυχία φόρτωσης. Συνδέσου ξανά.").waitFor();
     malformed = false;
     assert.equal(await page.locator("tbody tr").count(), 0);
-    await signIn();
-    await page.waitForSelector("#chart path");
-    await page.click("#out");
-    await page.reload();
-    await page.waitForSelector("#email");
-    assert.equal(await page.locator("tbody tr").count(), 0);
+    denied = true;
+    await Promise.all([logoutResponse(), signIn()]);
+    await page.getByText("Απαιτούνται δικαιώματα διαχειριστή.").waitFor();
+    denied = false;
     await signIn();
     await page.waitForSelector("#chart path");
     denied = true;
-    await page.reload();
+    await Promise.all([logoutResponse(), page.reload()]);
     await page.getByText("Owner access required.").waitFor();
     assert.equal(await page.locator("tbody tr").count(), 0);
     await page.reload();
     await page.waitForSelector("#email");
+    assert.equal(signOuts, 5);
     assert.deepEqual(errors, []);
     await page.close();
     console.log("Passed synthetic dashboard at " + width + "px");

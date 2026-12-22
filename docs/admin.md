@@ -6,6 +6,8 @@ Owner-only runbook. The owner confirmed that `20261217540000_admin_cockpit.sql` 
 
 Cloudflare Access protects the site. The browser independently signs in to Supabase with email and password. It keeps the access token and its original deadline (at most one hour after sign-in) in tab-scoped `sessionStorage` and discards the refresh token. Reloading within that deadline restores the session and requests fresh data through the owner RPCs. Sign-out, expiry or denied access clears the stored session and the view.
 
+Closing the tab does not invoke Supabase sign-out. See the [admin session decision](decisions/2026-12-22-admin-session-reload.md) for tab duplication and browser session recovery.
+
 **An owner JWT can call the public Supabase RPCs directly, outside Access.** Postgres verifies the signed-in subject, active profile and current owner grant on each call. Phase B has no Access assertion binding, server session, per-read audit log or moderation UI. If MFA through Access must also gate direct API reads, leave membership empty until a server-side gateway is in place.
 
 Totals count active profiles with usernames, live albums, positive stock rows, proposed plus accepted trades, completed trades and open trade plus message reports. Whole-site counts can be small. The overview contains site-wide totals. The separate directory below exposes limited profile data to the owner. The chart uses the existing 00:20 UTC close. DAU, WAU and MAU cover trailing 1, 7 and 30 days. Missing dates leave gaps. Period sums cover available days only. Current totals are independent of the selected period.
