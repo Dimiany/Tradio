@@ -628,3 +628,52 @@ test("album banner keeps progress and links to filtered lists", async ({
     "true",
   );
 });
+
+for (const width of [320, 390, 1280]) {
+  test(
+    "remove target never adds a copy at width " + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 820 });
+      await page.addInitScript(() => {
+        const album = "euroleague-2026-27";
+        localStorage.setItem(
+          "preferences-v1",
+          JSON.stringify({ album, followed: [album] }),
+        );
+        localStorage.setItem(
+          "inventory-v1",
+          JSON.stringify({ [album]: { "001": 2, "486": 2 } }),
+        );
+      });
+      await page.goto("/en/#albums");
+      for (const [shown, code] of [
+        ["001", "001"],
+        ["S250", "486"],
+      ] as const) {
+        if (shown === "S250") await page.getByLabel("Find or add").fill(shown);
+        const remove = page.getByRole("button", {
+          name: "Remove one " + shown,
+          exact: true,
+        });
+        await remove.evaluate((el) => el.scrollIntoView({ block: "center" }));
+        const box = await remove.boundingBox();
+        expect(box?.width).toBeGreaterThanOrEqual(44);
+        expect(box?.height).toBeGreaterThanOrEqual(44);
+        const quantity = () =>
+          page.evaluate(
+            (k) =>
+              JSON.parse(localStorage.getItem("inventory-v1") ?? "{}")[
+                "euroleague-2026-27"
+              ][k],
+            code,
+          );
+        await remove.click({ position: { x: 7, y: 19 } });
+        await expect.poll(quantity).toBe(1);
+        await page
+          .getByRole("button", { name: new RegExp("^" + shown + ",") })
+          .click({ position: { x: 8, y: 54 } });
+        await expect.poll(quantity).toBe(2);
+      }
+    },
+  );
+}
