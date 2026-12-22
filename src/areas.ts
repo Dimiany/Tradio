@@ -1,6 +1,6 @@
 // Swap areas a collector may choose: a country, or a city from a fixed list.
 // Codes must match private.areas (migrations 000100, 001300,
-// 20261217550000 and 20261217570000). Only cities
+// 20261217550000, 20261217570000 and 20261222153000). Only cities
 // have proximity bands; a country alone is never matched by distance.
 import type { Language } from "./copy";
 

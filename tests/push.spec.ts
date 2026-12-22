@@ -53,8 +53,33 @@ test("worker displays subscription language and opens the trade", async ({
       }),
     );
     await pending;
-    return { target, body, id: data.trade_id };
+    const trade = { target, body, id: data.trade_id };
+    const watch = {
+      event: "spare_available",
+      edition: "fixture-special",
+      code: "A1",
+      notification_id: "100",
+    };
+    dispatchEvent(
+      Object.assign(new Event("push"), {
+        data: { json: () => watch },
+        waitUntil,
+      }),
+    );
+    await pending;
+    dispatchEvent(
+      Object.assign(new Event("notificationclick"), {
+        notification: { close() {}, data: watch },
+        waitUntil,
+      }),
+    );
+    await pending;
+    return { ...trade, watchTarget: target, watchBody: body };
   });
+  expect(result.watchBody).toBe(pushCopy.el.events.spare_available);
+  expect(result.watchTarget).toBe(
+    new URL("/#/trades/search::fixture-special", page.url()).href,
+  );
   expect(result.body).toBe(pushCopy.el.events.accepted);
   expect(result.target).toBe(
     new URL("/#/trades/" + result.id, page.url()).href,

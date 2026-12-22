@@ -5,7 +5,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { migrations, fixtures, fixtureMigrations } from "./migrations";
 import { reciprocal, type Stock } from "../src/domain";
 import type { MatchList } from "../src/matching";
-import { areaCodes, countries } from "../src/areas";
+import { areaCodes, countries, countryOf } from "../src/areas";
 
 async function database(
   t: { after: (close: () => Promise<void>) => void },
@@ -47,10 +47,12 @@ test("collectors can save a city or a country from migration 001300", async (t) 
   await assert.rejects(save("atlantis"), /foreign key/);
   await db.exec("reset role");
   // Cities match themselves; a country alone has no distance band.
-  const areas = await db.query<{ code: string }>(
-    "select code from private.areas",
+  const areas = await db.query<{ code: string; country: string }>(
+    "select code,country from private.areas",
   );
   assert.deepEqual(areas.rows.map((r) => r.code).sort(), [...areaCodes].sort());
+  for (const area of areas.rows)
+    assert.equal(area.country, countryOf(area.code), area.code);
   const bands = await db.query<{ from_area: string }>(
     "select from_area from private.area_bands where from_area=to_area and band=0",
   );
@@ -1081,7 +1083,7 @@ test("rollout checks cover every applied migration and all application roles", a
       "insert into supabase_migrations.schema_migrations values ($1)",
       [version],
     );
-  for (const name of ["owner_access", "rollout_status"]) {
+  for (const name of ["owner_access", "rollout_status", "sticker_watch"]) {
     const { rows } = await db.query<{ check_name: string; ok: boolean }>(
       readFileSync(`supabase/checks/${name}.sql`, "utf8"),
     );

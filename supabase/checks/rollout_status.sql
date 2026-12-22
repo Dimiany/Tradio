@@ -39,7 +39,8 @@ with migrations(version,description) as (values
   ('20261219210100','album_follows_grants'),
   ('20261220120000','support_files'),
   ('20261220220000','web_push'),
-  ('20261221000100','owner_access')
+  ('20261221000100','owner_access'),
+  ('20261222153000','sticker_watch')
 ), expected_roles(role_name) as (values
   ('activity_recorder'),
   ('album_follower'),
@@ -51,7 +52,8 @@ with migrations(version,description) as (values
   ('request_agent'),
   ('sticker_matcher'),
   ('sticker_messenger'),
-  ('sticker_trader')
+  ('sticker_trader'),
+  ('sticker_watcher')
 ), routines as (
   select p.* from pg_proc p join pg_namespace n on n.oid=p.pronamespace
   where n.nspname in ('private','public')
@@ -63,6 +65,8 @@ with migrations(version,description) as (values
 select version || ' ' || description as check_name,
   exists(select from supabase_migrations.schema_migrations h where h.version=m.version) as ok
 from migrations m
+union all
+select 'watch job installed',to_regprocedure('private.match_watches()') is not null
 union all
 select 'role ' || role_name, exists (
   select from pg_roles r where rolname=role_name

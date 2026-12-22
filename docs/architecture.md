@@ -35,6 +35,7 @@ Routes (`Navigation.tsx`): tabs `home`, `albums`, `search`, `trades`, `chat`; pa
 - **Collection.** `useInventory` keeps a guest collection in AsyncStorage, or a signed-in one on the server. A stock edit calls `commit_inventory`. A change of collection mode (full, duplicates only, missing only) or of the missing list calls `commit_collection`. Both are a revision compare-and-swap; `PT409` means stale, and the client refetches. Refetch triggers: the `inventory_versions` hint, app resume, and every 60 s. One write is in flight at a time. Tile taps are edits (`adjustCollection` in `domain.ts`): taps made during a pending write queue and are sent together in the next compare-and-swap once it succeeds, and are dropped with it after `PT409` or an uncertain result. Whole-state writes (bulk entry, simple lists, undo) are refused while a write is pending, and their screens stay disabled.
 - **Shelf** (followed albums). `albumFollows.ts` syncs add/remove deltas under its own revision. It retries up to three times on `PT409`.
 - **Web Push.** [Owner decision pending](decisions/2026-12-20-web-push.md). Settings calls `push.ts` to opt in on this device. The `push_agent` role owns subscription and delivery RPCs. The minute job `push-deliveries` calls the Edge sender. The build embeds `pushCopy.ts` translations and the shared parser into the worker. Database tests live in `chat.test.ts` with a two-session check in `supabase-local.mjs`.
+- **[Sticker watches](decisions/2026-12-22-notification-email-and-sticker-watch.md).** Inventory statement triggers queue free-spare increases. Leaving missing-only mode also queues newly visible spares. A revision trigger prunes obsolete watches after collection replacement or settlement. The job checks the changed holder against current stock, needs, claims, blocks, profiles and consented countries. No area or `other` cannot establish a shared country. `my_watches` and push claims recheck availability. The job writes `spare_available` with edition and code and bumps `chat_versions`. Both bell RPCs take an extra `p_watches=true` to include these events. Legacy calls exclude them. Push opens `#/trades/search::<edition>` without changing the saved album. See [migration](../supabase/migrations/20261222153000_sticker_watch.sql) and [checks](../supabase/checks/sticker_watch.sql).
 - **Chat, trades, notifications.** `chat_versions` is the single hint for all three. Trade and friendship events bump it, and the inbox, trades and the bell refetch.
 - **Public pages.** Signed-out visitors see `Welcome`, whose spares list comes from `album_spares` (anonymous counts). Guest use of the app exists only in builds with `EXPO_PUBLIC_GUEST_MODE=1`.
 
@@ -48,6 +49,7 @@ Routes (`Navigation.tsx`): tabs `home`, `albums`, `search`, `trades`, `chat`; pa
   | `owner_access`        | Owner-checked profile reads, profile saves and inventory snapshots (20261221000100). Older invoker signatures remain for installed clients. |
   | `sticker_matcher`     | opt-in matching, match blocks                                                                                                               |
   | `sticker_trader`      | trades, collector search and cards, reports, ratings, expiry                                                                                |
+  | `sticker_watcher` | watch RPCs, spare queue, visibility, pruning and alerts |
   | `sticker_messenger`   | chat, friends, blocks, message reports, notifications, purges                                                                               |
   | `collection_writer`   | `commit_collection`                                                                                                                         |
   | `album_follower`      | `album_follows`                                                                                                                             |
@@ -59,6 +61,7 @@ Routes (`Navigation.tsx`): tabs `home`, `albums`, `search`, `trades`, `chat`; pa
   Functions that must touch `auth.users` stay owned by the migration role: `register_collector`, `sync_verification`, `erase_collector`, `delete_account`, the deletion guard and `check_alias`. `private.apply_inventory` predates the role pattern.
 
 - **Scheduled jobs** (pg_cron; skipped with a notice where it is missing, as in PGlite):
+  - `sticker-watch`, every 5 minutes, up to 1,000 queue entries per run. Unscheduling pauses alerts while writes continue to queue.
   - `expire-trades`, every 5 min;
   - `purge-messages`, 03:15 UTC;
   - `purge-notifications`, 03:45 UTC;

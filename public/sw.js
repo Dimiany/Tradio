@@ -73,7 +73,7 @@ self.addEventListener("push", (event) => {
       if (lang !== "en" && lang !== "el") return;
       await self.registration.showNotification("Tradio", {
         body: pushText[lang][payload.event],
-        tag: payload.trade_id,
+        tag: payload.trade_id ?? "watch-" + payload.notification_id,
         data: payload,
       });
     })(),
@@ -83,9 +83,9 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   event.waitUntil(
     (async () => {
-      const { trade_id } = parsePushPayload(event.notification.data);
-      const target = new URL("/#/trades/" + trade_id, self.location.origin)
-        .href;
+      const payload = parsePushPayload(event.notification.data);
+      const screen = payload.trade_id ?? "search::" + payload.edition;
+      const target = new URL("/#/trades/" + screen, self.location.origin).href;
       const windows = await self.clients.matchAll({
         type: "window",
         includeUncontrolled: true,
