@@ -5,7 +5,6 @@ import { activeAlbum, defaultFollowed } from "./followed";
 import { requestCopy } from "./requestCopy";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   AppState,
   Pressable,
   ScrollView,
@@ -42,7 +41,7 @@ import { FooterNotice, LegalDialog, LegalLinks, LegalPage } from "./Legal";
 import { legalCopy, type LegalDoc } from "./legalCopy";
 import { Overview, Selector } from "./Overview";
 import { AlbumSwitcher } from "./AlbumSwitcher";
-import { BackButton, Badge, Button, Icon } from "./ui";
+import { BackButton, Badge, Button, Icon, LoadingMark } from "./ui";
 import {
   Access,
   Onboarding,
@@ -407,7 +406,7 @@ function Dashboard({ owner }: { owner?: string }) {
         )}
       </>
     ) : (
-      <ActivityIndicator style={{ marginTop: 80 }} color={theme.brand} />
+      <LoadingMark lang={lang} />
     );
   if (!library || !ready)
     return problem ? (
@@ -417,7 +416,7 @@ function Dashboard({ owner }: { owner?: string }) {
         {owner && <Button label={accountCopy[lang].signOut} action={signOut} />}
       </View>
     ) : (
-      <ActivityIndicator style={{ marginTop: 80 }} color={theme.brand} />
+      <LoadingMark lang={lang} />
     );
   if (owner && cloud && (!cloud.alias || !cloud.termsAccepted))
     return (

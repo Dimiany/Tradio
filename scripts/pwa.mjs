@@ -10,6 +10,16 @@ const beacon =
     : `
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "f5f516b7196c45db99628af271438d71"}'></script>`;
 
+// The pack mark from the browser tab icon, inlined so it needs no request.
+const mark = readFileSync("assets/favicon.svg", "utf8")
+  .replace(/<\?xml[^>]*>\s*/, "")
+  .replace(/<svg[^>]*>/, (tag) =>
+    tag
+      .replace(/\s(width|height)="[^"]*"/g, "")
+      .replace("<svg ", '<svg aria-hidden="true" focusable="false" '),
+  )
+  .replace(/\s*\n\s*/g, "");
+
 // First-visit language redirect (see public/lang-redirect.js), Greek home page
 // only. Skipped for guest/test builds so automated runs keep their language.
 const redirect =
@@ -24,12 +34,20 @@ for (const file of ["dist/index.html", "dist/en/index.html"]) {
   const viewport =
     '<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />';
   if (!html.includes(viewport)) throw Error("Missing Expo viewport");
+  // The pack mark shows while the bundle loads; React replaces #root's
+  // content on its first render, where LoadingMark (src/ui.tsx) takes over.
+  const root = '<div id="root"></div>';
+  if (!html.includes(root)) throw Error("Missing Expo root");
+  const boot = `<div id="root"><div id="boot" role="progressbar" aria-label="${
+    file.includes("/en/") ? "Loading…" : "Φόρτωση…"
+  }">${mark}</div></div>`;
   writeFileSync(
     file,
     // Use the default iOS status bar. A translucent bar can leave a strip
     // below the standalone viewport (WebKit 313800). Keep viewport-fit=cover
     // so the navigation still receives the home indicator inset.
     html
+      .replace(root, () => boot)
       .replace(
         viewport,
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />',
@@ -38,6 +56,7 @@ for (const file of ["dist/index.html", "dist/en/index.html"]) {
         "</head>",
         `
 <style>@media(display-mode:standalone){html,body,#root{height:100dvh;background:#17102b}}</style>
+<style>#boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#17102b}#boot svg{width:72px;height:72px;animation:boot 1.4s ease-in-out infinite alternate}@keyframes boot{to{opacity:.55}}@media(prefers-reduced-motion:reduce){#boot svg{animation:none}}</style>
 <link rel="apple-touch-icon" href="/tradio-192.png?v=2">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#17102b">${file === "dist/index.html" ? redirect : ""}
