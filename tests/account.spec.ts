@@ -6,6 +6,7 @@ import { accountCopy } from "../src/accountCopy";
 import { tradeCopy } from "../src/tradeCopy";
 import { chatCopy } from "../src/chatCopy";
 import type { Page } from "@playwright/test";
+import { registerMultiUserTests } from "./multiuser";
 
 // Sync trace for the cross-device steps, printed only when the test fails.
 // Tokens are stripped; the stack is disposable and the account is random.
@@ -713,3 +714,7 @@ test("public contact preserves a rate-limited message and sends only the three f
   await expect(page.getByPlaceholder("Γράψε μας το μήνυμά σου…")).toBeVisible();
   await expect(page.getByLabel("Μήνυμα", { exact: true })).toBeVisible();
 });
+
+// The multi-user tests match in Thessaloniki, apart from the Athens account
+// tests above, and are registered last so their data never precedes them.
+registerMultiUserTests();
