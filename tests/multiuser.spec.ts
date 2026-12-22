@@ -96,7 +96,11 @@ async function quickAdd(page: Page, code: string, times: number) {
   await btn(page, "My Albums").click();
   for (let i = 0; i < times; i++) {
     await page.getByLabel("Find or add").fill(code);
+    // One write at a time: a tap during a pending save is ignored, so wait
+    // for each commit before the next tap (and before any reload).
+    const saved = page.waitForResponse("**/rpc/commit_inventory*");
     await btn(page, "+1").click();
+    expect((await saved).ok()).toBeTruthy();
     await expect(field(page, "Find or add")).toHaveValue("");
   }
 }
