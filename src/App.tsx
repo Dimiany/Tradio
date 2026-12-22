@@ -583,7 +583,8 @@ function Dashboard({ owner }: { owner?: string }) {
       </ThreadViewport>
     );
   }
-  const add = () => navigate("search");
+  const adding = tab === "albums" && param === "add";
+  const add = () => navigate("albums", mode === "full" ? "add" : "entry");
   return (
     <>
       {bar}
@@ -604,7 +605,8 @@ function Dashboard({ owner }: { owner?: string }) {
           (phoneAlbum || phoneSocial) && { gap: 10, paddingTop: 10 },
         ]}
       >
-        {(tab === "profile" ||
+        {(adding ||
+          tab === "profile" ||
           tab === "settings" ||
           tab === "support" ||
           tab === "contact" ||
@@ -624,9 +626,9 @@ function Dashboard({ owner }: { owner?: string }) {
                 phoneAlbum && { fontSize: 18, flexShrink: 1 },
               ]}
             >
-              {heading[tab]}
+              {adding ? t.pack : heading[tab]}
             </Text>
-            {active && (tab === "home" || tab === "albums") && (
+            {active && !adding && (tab === "home" || tab === "albums") && (
               <View style={[s.row, { gap: 8 }]}>
                 <Button active label={t.pack} action={add} />
               </View>
@@ -690,7 +692,7 @@ function Dashboard({ owner }: { owner?: string }) {
         {!active && (tab === "albums" || tab === "search") && (
           <Selector {...props} />
         )}
-        {((active && tab === "albums" && !simpleOpen) ||
+        {((active && tab === "albums" && !adding && !simpleOpen) ||
           (tab === "trades" && owner && (!compact || !param))) && (
           <>
             <View
@@ -767,7 +769,7 @@ function Dashboard({ owner }: { owner?: string }) {
             close={back}
           />
         )}
-        {active && tab === "albums" && !simpleOpen && (
+        {active && tab === "albums" && !adding && !simpleOpen && (
           <AlbumView
             key={filter}
             album={album}
@@ -789,8 +791,10 @@ function Dashboard({ owner }: { owner?: string }) {
             openSimple={props.openSimple}
           />
         )}
-        {active && tab === "search" && (
+        {active && (adding || tab === "search") && (
           <SearchScreen
+            key={adding ? "add" : "search"}
+            entry={adding}
             quickMatches={
               owner && (
                 <CollectorMatches
@@ -818,7 +822,7 @@ function Dashboard({ owner }: { owner?: string }) {
             query={packets[album.id] ?? ""}
             setQuery={(v) => setPackets({ ...packets, [album.id]: v })}
             adjust={adjust}
-            owner={owner}
+            owner={adding ? undefined : owner}
             mode={mode}
             missingCodes={missingCodes}
             openSimple={props.openSimple}

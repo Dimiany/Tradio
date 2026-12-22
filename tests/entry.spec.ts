@@ -93,3 +93,19 @@ test("200 saved codes have a compact searchable menu and return to Search", asyn
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(page).toHaveURL(/#search$/);
 });
+
+test("Add stickers opens code entry directly from home and returns there", async ({
+  page,
+}) => {
+  await page.goto("/en/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Add stickers").click();
+  await expect(page).toHaveURL(/#albums\/add$/);
+  await expect(page.getByLabel("Search stickers")).toHaveCount(0);
+  await page.getByLabel("Sticker codes").fill("6");
+  await button("Add 1 sticker to the collection").click();
+  await expect(page.getByText("1 sticker added")).toBeVisible();
+  await button("Back").click();
+  await expect(button("Open album")).toBeVisible();
+});

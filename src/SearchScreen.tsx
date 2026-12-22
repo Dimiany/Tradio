@@ -38,8 +38,9 @@ export function SearchScreen({
   stock,
   lang,
   busy,
-  query,
-  setQuery,
+  entry = false,
+  query: search,
+  setQuery: setSearch,
   adjust,
   owner,
   findTrade,
@@ -55,6 +56,7 @@ export function SearchScreen({
   stock: Stock;
   lang: Language;
   busy: boolean;
+  entry?: boolean;
   query: string;
   setQuery: (value: string) => void;
   adjust: (codes: string[], delta: 1 | -1) => Promise<boolean>;
@@ -64,6 +66,9 @@ export function SearchScreen({
   missingCodes?: readonly string[];
   openSimple?: () => void;
 }) {
+  const [codes, setCodes] = useState("");
+  const query = entry ? codes : search;
+  const setQuery = entry ? setCodes : setSearch;
   const t = searchCopy[lang];
   const c = simpleCopy[lang];
   const needed = new Set(missingCodes);
@@ -105,7 +110,7 @@ export function SearchScreen({
     };
   }, [owner, album.id]);
   const offered = spares?.id === album.id ? spares.codes : undefined;
-  const pack = isPackInput(album, query);
+  const pack = entry || isPackInput(album, query);
   const found = findStickers(
     album,
     stock,
@@ -166,15 +171,15 @@ export function SearchScreen({
           },
         ]}
       >
-        <Icon name="search" size={20} color={theme.muted} />
+        <Icon name={entry ? "plus" : "search"} size={20} color={theme.muted} />
         <TextInput
           nativeID="sticker-search"
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          accessibilityLabel={t.field}
+          accessibilityLabel={entry ? t.codes : t.field}
           value={query}
           onChangeText={setQuery}
-          placeholder={t.placeholder}
+          placeholder={entry ? t.example : t.placeholder}
           placeholderTextColor={theme.muted}
           autoCorrect={false}
           autoCapitalize="none"
@@ -195,7 +200,7 @@ export function SearchScreen({
         {typed && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t.clear}
+            accessibilityLabel={entry ? t.clearCodes : t.clear}
             onPress={() => setQuery("")}
             style={{
               width: 44,
