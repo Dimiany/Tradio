@@ -66,7 +66,8 @@ async function signUp(browser: Browser, name: string): Promise<Collector> {
   await btn(page, "Create account").click();
   await field(page, "Email code").fill(await emailCode(email));
   await btn(page, "Verify email").click();
-  // Wizard: username, albums (FIFA World Cup 2026 preselected), area skipped.
+  // Wizard: username, albums (FIFA World Cup 2026 preselected), area and
+  // notifications skipped.
   await field(page, "Username").fill(name);
   await btn(page, "Next").click();
   await expect(
@@ -74,6 +75,7 @@ async function signUp(browser: Browser, name: string): Promise<Collector> {
   ).toBeChecked();
   await btn(page, "Next").click();
   await btn(page, "Next").click();
+  await btn(page, "Not now").click();
   await btn(page, "Let's go!").click();
   await expect(btn(page, "Account menu")).toBeVisible();
   // Matching needs an alias and a swap area with consent.
