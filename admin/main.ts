@@ -7,6 +7,9 @@ import {
   type Collector,
   logout,
   load,
+  restoreSession,
+  rememberSession,
+  forgetSession,
   type Snapshot,
   type Session,
 } from "./api.js";
@@ -305,11 +308,10 @@ function render() {
   if (directory.open) showDirectory();
 }
 let generation = 0;
-function clear(message?: Label) {
+function clearView(message?: Label) {
   generation++;
   resetDirectory();
   clearTimeout(timer);
-  if (session) logout(session);
   session = undefined;
   snapshot = undefined;
   notice = message;
@@ -327,6 +329,24 @@ function clear(message?: Label) {
     el(selector).replaceChildren();
   render();
 }
+function clear(message?: Label) {
+  forgetSession();
+  if (session) logout(session);
+  clearView(message);
+}
+function startSession(active: Session) {
+  session = active;
+  timer = window.setTimeout(
+    () => clear("expired"),
+    active.expiresAt - Date.now(),
+  );
+}
+function resume() {
+  const active = restoreSession();
+  if (!active) return render();
+  startSession(active);
+  void refresh();
+}
 async function refresh(credentials?: { email: string; password: string }) {
   resetDirectory();
   const request = ++generation;
@@ -337,8 +357,8 @@ async function refresh(credentials?: { email: string; password: string }) {
     if (credentials) {
       const signed = await login(credentials.email, credentials.password);
       if (request !== generation) return logout(signed);
-      session = signed;
-      timer = window.setTimeout(() => clear("expired"), session.expires);
+      rememberSession(signed);
+      startSession(signed);
     }
     if (!session) return;
     const data = await load(session, Number(range.value));
@@ -374,8 +394,11 @@ metric.onchange = () => {
   if (snapshot) display(snapshot);
 };
 range.onchange = el("#refresh").onclick = () => void refresh();
-window.addEventListener("pagehide", () => clear());
+window.addEventListener("pagehide", () => clearView());
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) resume();
+});
 window.addEventListener("resize", () => {
   if (snapshot) chart(snapshot);
 });
-render();
+resume();

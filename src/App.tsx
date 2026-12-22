@@ -127,12 +127,12 @@ function Dashboard({ owner }: { owner?: string }) {
   } = useInventory(owner);
   const [undone, setUndone] = useState(false);
   const [farewell, setFarewell] = useState(false);
-  // The "Change saved" toast lives one second after a tile or pack change
+  // The "Change saved" toast lives three seconds after a tile or pack change
   // (owner, 23 Dec 2026), then the snapshot is dropped so a stale undo can
   // never fire later.
   useEffect(() => {
     if (!undo) return;
-    const timer = setTimeout(forget, 1000);
+    const timer = setTimeout(forget, 3000);
     return () => clearTimeout(timer);
   }, [undo]);
   useEffect(() => {
