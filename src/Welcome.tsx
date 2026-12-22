@@ -1421,8 +1421,8 @@ type Jump = "about" | "spares" | "contact";
 /** Section links in the desktop header. */
 function NavLinks({ t, jump }: { t: Strings; jump: (to: Jump) => void }) {
   const links: [Jump, string][] = [
-    ["about", t.navAbout],
     ["spares", t.navSpares],
+    ["about", t.navAbout],
     ["contact", t.navContact],
   ];
   const items = links.map(([key, label]) => (
