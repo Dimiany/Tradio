@@ -127,27 +127,33 @@ async function simpleEntry(
 
 // Desktop shows the collector search inline on Trades; only phones have a
 // "Find collectors" button. Results load on mount, so reload for fresh ones.
-async function findCollectors(page: Page) {
+// Opens Trades with fresh results and returns the aliases the server sent.
+// Search shares a 30-per-minute limit with the other match requests, and every
+// reload makes several; a person never taps this fast, so on PT429 wait for
+// the window to move on and try again. Search is not limited to an area, so
+// assert on named collectors, never on an empty list.
+async function findCollectors(page: Page): Promise<string[]> {
   await page.goto(new URL("#trades", page.url()).href);
-  const search = page.waitForResponse("**/rpc/search_collectors*");
-  await page.reload();
-  const response = await search;
-  // Name the server's answer on failure (for example a PT429 rate limit),
-  // instead of a missing result button further down.
-  expect(
-    response.ok(),
-    `search_collectors ${response.status()} ${await response.text()}`,
-  ).toBeTruthy();
-  const results = (await response.json()) as {
-    results: { alias: string }[];
-  };
-  console.log(
-    "search_collectors →",
-    results.results.map((r) => r.alias).join(", ") || "(none)",
-  );
-  await expect(
-    page.getByText("Find collectors", { exact: true }).first(),
-  ).toBeVisible();
+  for (let attempt = 0; ; attempt++) {
+    const search = page.waitForResponse("**/rpc/search_collectors*");
+    await page.reload();
+    const response = await search;
+    if (response.status() === 429 && attempt < 6) {
+      await page.waitForTimeout(10000);
+      continue;
+    }
+    expect(
+      response.ok(),
+      `search_collectors ${response.status()} ${await response.text()}`,
+    ).toBeTruthy();
+    const { results } = (await response.json()) as {
+      results: { alias: string }[];
+    };
+    await expect(
+      page.getByText("Find collectors", { exact: true }).first(),
+    ).toBeVisible();
+    return results.map((r) => r.alias);
+  }
 }
 
 const viewButton = (page: Page, name: string) =>
@@ -282,12 +288,13 @@ test("four collectors: match, reserve, trade to completion, rate, chat and block
 
   // Accepting reserves the only spare on each side (spares = quantity - 1 -
   // reserved), so Delta no longer finds Alpha or Beta; Gamma's spare is free.
-  await findCollectors(delta.page);
-  await expect(viewButton(delta.page, gamma.alias)).toBeVisible({
-    timeout: 15000,
-  });
-  await expect(viewButton(delta.page, alpha.alias)).toHaveCount(0);
-  await expect(viewButton(delta.page, beta.alias)).toHaveCount(0);
+  {
+    const found = await findCollectors(delta.page);
+    expect(found).toContain(gamma.alias);
+    expect(found).not.toContain(alpha.alias);
+    expect(found).not.toContain(beta.alias);
+    await expect(viewButton(delta.page, gamma.alias)).toBeVisible();
+  }
 
   // Chat: both parties exchange messages; Gamma, a third collector, has no
   // conversation with either and cannot see the text.
@@ -357,12 +364,13 @@ test("four collectors: match, reserve, trade to completion, rate, chat and block
     for (const code of ["FWC 3", "FWC 4"])
       await expectCopies(collector.page, code, "1 copy");
   }
-  await findCollectors(delta.page);
-  await expect(viewButton(delta.page, gamma.alias)).toBeVisible({
-    timeout: 15000,
-  });
-  await expect(viewButton(delta.page, alpha.alias)).toHaveCount(0);
-  await expect(viewButton(delta.page, beta.alias)).toHaveCount(0);
+  {
+    const found = await findCollectors(delta.page);
+    expect(found).toContain(gamma.alias);
+    expect(found).not.toContain(alpha.alias);
+    expect(found).not.toContain(beta.alias);
+    await expect(viewButton(delta.page, gamma.alias)).toBeVisible();
+  }
 
   // Rating: once, from the completed trade in History.
   await openHistory(alpha.page);
@@ -379,10 +387,8 @@ test("four collectors: match, reserve, trade to completion, rate, chat and block
   // blocks Alpha from the chat. Neither finds the other any more, Beta's
   // inbox drops the conversation and Alpha's thread is closed for sending.
   await quickAdd(alpha.page, "FWC 5", 2);
-  await findCollectors(alpha.page);
-  await expect(viewButton(alpha.page, beta.alias)).toBeVisible({
-    timeout: 15000,
-  });
+  expect(await findCollectors(alpha.page)).toContain(beta.alias);
+  await expect(viewButton(alpha.page, beta.alias)).toBeVisible();
   await openChat(beta, alpha.alias);
   await btn(beta.page, "Block").click();
   await expect(
@@ -393,11 +399,7 @@ test("four collectors: match, reserve, trade to completion, rate, chat and block
   const blocked = beta.page.waitForResponse("**/rpc/block_collector*");
   await btn(beta.page, "Block").click();
   expect((await blocked).ok()).toBeTruthy();
-  await findCollectors(alpha.page);
-  // Beta was Alpha's only match (FWC 5); with the block, the list is empty.
-  await expect(
-    alpha.page.getByText("No collectors to trade with in this album yet."),
-  ).toBeVisible({ timeout: 15000 });
+  expect(await findCollectors(alpha.page)).not.toContain(beta.alias);
   await expect(viewButton(alpha.page, beta.alias)).toHaveCount(0);
   await beta.page.goto(new URL("#chat", beta.page.url()).href);
   await beta.page.reload();
