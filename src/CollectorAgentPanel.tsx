@@ -58,16 +58,18 @@ const glow =
     ? { boxShadow: "0 0 0 1px #ffffff2e, 0 8px 28px #9e52ffa6" }
     : {};
 
-// One access check per account and page load: each one costs an Auth and an
-// RPC call on the server. A failed check is forgotten, so a reload can retry.
+// One answer per account and page load: each check costs an Auth and an RPC
+// call on the server. A refusal is an answer; a failed call is forgotten, so
+// the next screen can try again.
 const access = new Map<string, Promise<boolean>>();
 function checkAccess(owner: string, lang: Language) {
   let known = access.get(owner);
   if (!known) {
     known = collectAgent(owner, lang).then(
       (result) => result.result === "access",
-      () => {
-        access.delete(owner);
+      (error: unknown) => {
+        if (!(error instanceof Error && error.message === "disabled"))
+          access.delete(owner);
         return false;
       },
     );
@@ -98,7 +100,7 @@ export function CollectorAgent(props: Props) {
     return () => {
       active = false;
     };
-  }, [owner]);
+  }, [owner, place]);
   // A phone shows the screen the assistant or a button led to.
   const from = useRef(place);
   useEffect(() => {

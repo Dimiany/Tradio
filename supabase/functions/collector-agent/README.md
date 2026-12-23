@@ -88,13 +88,13 @@ and [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/
 
 State on 23 December 2026:
 
-| Step                           | Staging                | Production             |
-| ------------------------------ | ---------------------- | ---------------------- |
-| Migration `20261223121000`     | Applied                | Applied                |
-| Function `collector-agent`     | Response version 8     | Response version 10    |
-| `COLLECTOR_AGENT_OWNER_ID`     | Synthetic test account | Owner's account        |
-| Budget Worker and its settings | Not configured         | Configured             |
-| App flag                       | Local test build only  | Off; on in the preview |
+| Step                           | Staging                | Production                             |
+| ------------------------------ | ---------------------- | -------------------------------------- |
+| Migration `20261223121000`     | Applied                | Applied                                |
+| Function `collector-agent`     | Response version 8     | Response version 9; 10 awaits approval |
+| `COLLECTOR_AGENT_OWNER_ID`     | Synthetic test account | Owner's account                        |
+| Budget Worker and its settings | Not configured         | Configured                             |
+| App flag                       | Local test build only  | Off; on in the preview                 |
 
 The older, manually
 deployed `Collector-agent` (capital C, revision 10) is still active in

@@ -444,6 +444,29 @@ test("a conversation follows names and several requests, and hides collectors fr
   await expect(page.getByText("Καλή συνέχεια!")).toBeVisible();
 });
 
+test("a failed access check is tried again on the next screen", async ({
+  page,
+}) => {
+  await open(page, "en");
+  await expect(launcher(page)).toBeVisible();
+  let failures = 0;
+  await page.route("**/functions/v1/collector-agent", (route) => {
+    if (route.request().method() === "OPTIONS" || failures++)
+      return route.fallback();
+    return route.fulfill({ status: 503, headers: cors, json: {} });
+  });
+  const failed = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/collector-agent") && response.status() === 503,
+  );
+  await page.reload();
+  await failed;
+  await expect(page.getByText("My Albums").first()).toBeVisible();
+  await expect(launcher(page)).toHaveCount(0);
+  await page.evaluate(() => (location.hash = "#home"));
+  await expect(launcher(page)).toBeVisible();
+});
+
 test("an unclear name becomes a choice", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const star = album.sticker("233")!.name;
