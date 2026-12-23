@@ -246,7 +246,7 @@ async function assistantEntry(pilot: Page, other: Page) {
   expect(after.revision).toBe(before.revision + 1);
   expect(after.modes["fifa-world-cup-2026"]).toBe("duplicates");
   expect(after.library["fifa-world-cup-2026"]["FWC 3"]).toBe(2);
-  await btn(pilot, "Close the assistant").click();
+  await btn(pilot, "Close and end the conversation").click();
 
   // Euroleague Extras appear by their printed codes (S250), never as 486, and
   // the album counts its base and Extra stickers separately.
@@ -278,7 +278,7 @@ async function assistantEntry(pilot: Page, other: Page) {
   }
   await btn(pilot, "Cancel").click();
   expect(await snapshot()).toEqual(followed);
-  await btn(pilot, "Close the assistant").click();
+  await btn(pilot, "Close and end the conversation").click();
   // The rest of the scenario reads the World Cup album.
   await btn(pilot, "Change album").click();
   await pilot
