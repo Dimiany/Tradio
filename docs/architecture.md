@@ -69,7 +69,7 @@ Routes (`Navigation.tsx`): tabs `home`, `albums`, `search`, `trades`, `chat`; pa
   - `purge-notifications`, 03:45 UTC;
   - `activity-daily`, 00:20 UTC.
 - **Migrations by area.** The folder is the authoritative list.
-  - Accounts and profiles: `000100`, `000500`, `000800` (deletion by anonymisation), `001000` (alias policy, `PT422`), `001400` (no age limit).
+  - Accounts and profiles: `000100`, `000500`, `000800` (deletion by anonymisation), `001000` (alias policy, `PT422`; characters since `20261223130000`), `001400` (no age limit).
   - Areas: `001300`, `…550000_greek_cities`, `…570000_european_areas`.
   - Inventory and modes: `000200`, `…19180000_simple_collection_modes`, `…19210000_album_follows` (+ grants fix).
   - Matching, trades, trust: `000300`, `000400`, `000500`, `001100`, `001200` (definer fixes, `request_uid`), `…500000_trust_tiers`.

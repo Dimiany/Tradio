@@ -353,7 +353,7 @@ test("friends can chat without a trade; blocks close the chat", async (t) => {
     );
     await query("update private.profiles set alias=$2 where user_id=$1", [
       id,
-      "Extra " + i,
+      "Extra" + i,
     ]);
     const match = await query<string>(
       "select match_id as data from private.profiles where user_id=$1",

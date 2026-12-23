@@ -296,7 +296,7 @@ test("signed-in collectors search and see public cards with verification", async
     await signUp(id);
     await query("update private.profiles set alias=$2 where user_id=$1", [
       id,
-      "Extra " + i,
+      "Extra" + i,
     ]);
     await query(
       "insert into private.inventory(user_id,edition,code,quantity) values ($1,'fixture-special','C1',2)",

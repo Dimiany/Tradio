@@ -112,8 +112,8 @@ export const accountCopy = {
     termsSentence: "I accept the {terms} and have read the {privacy}.",
     termsLink: "terms of use",
     privacyLink: "privacy notice",
-    greekName:
-      "Use Latin letters, numbers or symbols. Greek letters are not allowed.",
+    nameCharacters:
+      "Use Latin letters, numbers, dots, hyphens or underscores, without spaces.",
     continue: "Continue",
     notAllowed: "This name is not allowed. Please choose another.",
     outdated: "The terms have changed. Reload the app and try again.",
@@ -257,8 +257,8 @@ export const accountCopy = {
     termsSentence: "Αποδέχομαι τους {terms} και διάβασα την {privacy}.",
     termsLink: "όρους χρήσης",
     privacyLink: "πολιτική απορρήτου",
-    greekName:
-      "Χρησιμοποίησε λατινικούς χαρακτήρες, αριθμούς ή σύμβολα. Δεν επιτρέπονται ελληνικά γράμματα.",
+    nameCharacters:
+      "Χρησιμοποίησε λατινικά γράμματα, αριθμούς, τελεία, παύλα ή κάτω παύλα, χωρίς κενά.",
     continue: "Συνέχεια",
     notAllowed: "Αυτό το όνομα δεν επιτρέπεται. Διάλεξε άλλο.",
     outdated: "Οι όροι άλλαξαν. Φόρτωσε ξανά την εφαρμογή και δοκίμασε πάλι.",

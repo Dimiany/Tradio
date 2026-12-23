@@ -454,7 +454,7 @@ test("matching keeps reciprocal offers private and agrees with the TypeScript re
   const claims: object[] = [];
   const candidates = Array.from({ length: 31 }, (_, i) => {
     const id = i === 0 ? viewer : user(i + 10);
-    const alias = "Collector " + i;
+    const alias = "Collector" + i;
     const band = i % 2 === 0 ? 0 : 2;
     const age = i % 3;
     const stock: Record<string, number> = {};
@@ -560,18 +560,18 @@ test("usernames reject profanity and reserved names in Greek, Greeklish and Engl
     "Malakas13",
     "gamwto",
     "Admin",
-    "Moderator Nikos",
+    "Moderator_Nikos",
     "Διαγραμμένος συλλέκτης",
     "Ass",
     "!!",
   ])
-    // Greek words now stop at the Latin-script rule first.
+    // Greek words and spaces stop at the character rule first.
     await assert.rejects(
       save(alias),
-      /Alias not allowed|Alias must not use Greek letters/,
+      /Alias not allowed|Alias has a refused character/,
       alias,
     );
-  for (const alias of ["Nikos", "Zoë_7", "Classic Cards", "Grapes"])
+  for (const alias of ["Nikos", "Zoë_7", "Classic-Cards.1", "Grapes"])
     await save(alias);
   assert.equal(
     (await db.query<{ alias: string }>("select alias from private.profiles"))
@@ -580,7 +580,7 @@ test("usernames reject profanity and reserved names in Greek, Greeklish and Engl
   );
 });
 
-test("new usernames refuse Greek letters; saved ones stay until changed", async (t) => {
+test("new usernames refuse spaces and other scripts; saved ones stay until changed", async (t) => {
   const db = await database(t);
   const id = "40000000-0000-4000-8000-000000000005";
   await db.exec(`insert into auth.users values ('${id}','{"adult":true}')`);
@@ -600,14 +600,19 @@ test("new usernames refuse Greek letters; saved ones stay until changed", async 
     ]);
   // Unchanged Greek name: other fields still save.
   await save("Γιώργος", "gr");
-  for (const alias of ["Νίκος", "nikoς", "ΆΡΗΣ_7", "ἄλφα", "Nikos Παπ"])
-    await assert.rejects(
-      save(alias),
-      /Alias must not use Greek letters/,
-      alias,
-    );
-  await save("Giorgos");
-  await assert.rejects(save("Γιώργος"), /Greek letters/);
+  for (const alias of [
+    "Νίκος",
+    "nikoς",
+    "ΆΡΗΣ_7",
+    "ἄλφα",
+    "Nikos P",
+    "Nikos\u00a0P",
+    "Nikоs", // Cyrillic о
+    "PAO!13",
+  ])
+    await assert.rejects(save(alias), /Alias has a refused character/, alias);
+  await save("Giorgos.P");
+  await assert.rejects(save("Γιώργος"), /refused character/);
 });
 
 test("the database catalogue equals the client catalogue after all migrations", async (t) => {
