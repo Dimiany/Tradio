@@ -714,6 +714,7 @@ function Dashboard({ owner }: { owner?: string }) {
                 albums={homeAlbums}
                 collection={{ library, modes, missing }}
                 commit={commitState}
+                openTrades={() => navigate("trades")}
               />
             )}
           </>
@@ -809,6 +810,7 @@ function Dashboard({ owner }: { owner?: string }) {
                 albums={homeAlbums}
                 collection={{ library, modes, missing }}
                 commit={commitState}
+                openTrades={() => navigate("trades")}
                 openLists={props.openSimple}
               />
             )}

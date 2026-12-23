@@ -1,17 +1,26 @@
 import { displayCode, type Album } from "./domain";
 
 type Choice = { id: string; el: string; en: string };
+export type Entry = { code: string; printed: string; quantity: number };
 export type Proposal = {
   result: "proposal";
   album: string;
-  kind: "duplicates" | "missing";
-  entries: { code: string; printed: string; quantity: number }[];
+  kind: "add" | "duplicates" | "missing";
+  entries: Entry[];
+  invalid: string[];
+};
+export type Lookup = {
+  result: "lookup";
+  album: string;
+  entries: Entry[];
   invalid: string[];
 };
 export type AgentResult =
   | { result: "access" }
   | { result: "needsAlbum"; albums: Choice[]; question: string }
   | Proposal
+  | Lookup
+  | { result: "collectors"; album: string }
   | { result: "reply"; reply: string };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -26,7 +35,7 @@ function isChoice(value: unknown): value is Choice {
   );
 }
 export function parseCollectorAgent(data: unknown, album?: Album): AgentResult {
-  if (!isRecord(data) || data.version !== 8)
+  if (!isRecord(data) || data.version !== 9)
     throw Error("Invalid assistant response");
   if (data.result === "access") return { result: "access" };
   if (data.result === "reply" && typeof data.reply === "string")
@@ -42,11 +51,21 @@ export function parseCollectorAgent(data: unknown, album?: Album): AgentResult {
       albums: data.albums,
       question: data.question,
     };
+  if (!album || data.album !== album.id)
+    throw Error("Invalid assistant response");
+  if (data.result === "collectors")
+    return { result: "collectors", album: album.id };
+  const kind =
+    data.result === "lookup"
+      ? "lookup"
+      : data.result === "proposal" &&
+          (data.kind === "add" ||
+            data.kind === "duplicates" ||
+            data.kind === "missing")
+        ? data.kind
+        : null;
   if (
-    data.result !== "proposal" ||
-    !album ||
-    data.album !== album.id ||
-    (data.kind !== "duplicates" && data.kind !== "missing") ||
+    !kind ||
     !Array.isArray(data.entries) ||
     data.entries.length > 100 ||
     !Array.isArray(data.invalid) ||
@@ -65,7 +84,7 @@ export function parseCollectorAgent(data: unknown, album?: Album): AgentResult {
       !Number.isSafeInteger(entry.quantity) ||
       entry.quantity < 1 ||
       entry.quantity > 99 ||
-      (data.kind === "missing" && entry.quantity !== 1)
+      ((kind === "missing" || kind === "lookup") && entry.quantity !== 1)
     )
       throw Error("Invalid assistant entry");
     seen.add(entry.code);
@@ -75,11 +94,8 @@ export function parseCollectorAgent(data: unknown, album?: Album): AgentResult {
       quantity: entry.quantity,
     };
   });
-  return {
-    result: "proposal",
-    album: album.id,
-    kind: data.kind,
-    entries,
-    invalid: data.invalid,
-  };
+  const checked = { album: album.id, entries, invalid: data.invalid };
+  return kind === "lookup"
+    ? { result: "lookup", ...checked }
+    : { result: "proposal", kind, ...checked };
 }

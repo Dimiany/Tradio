@@ -1,21 +1,31 @@
-import { useEffect, useRef, useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { Fragment, useEffect, useRef, useState } from "react";
+import {
+  Platform,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import {
   albumTitle,
   collectionMode,
   type Album,
   type Collection,
 } from "./domain";
+import { summarizeAlbum } from "./catalogue";
 import { CollectorAgentProposal } from "./CollectorAgentProposal";
 import { collectAgent } from "./collectorAgent";
 import { collectorAgentCopy } from "./collectorAgentCopy";
 import {
   applyCollectorProposal,
   collectorProposalQuantity,
+  stickerStatus,
 } from "./collectorAgentEdit";
 import type { AgentResult, Proposal } from "./collectorAgentParse";
 import type { Language } from "./copy";
-import { styles as s, theme } from "./styles";
+import { fetchMatches } from "./matching";
+import { radius, styles as s, theme } from "./styles";
 import { Button } from "./ui";
 
 type Props = {
@@ -26,6 +36,19 @@ type Props = {
   collection: Collection;
   commit: (edit: (latest: Collection) => Collection) => Promise<boolean>;
   openLists?: () => void;
+  openTrades?: () => void;
+};
+type Item = {
+  id: number;
+  mine?: boolean;
+  text: string;
+  /** A notice about the connection, not part of the conversation. */
+  failed?: boolean;
+  choices?: { id: string; el: string; en: string }[];
+  collectors?: string[];
+  proposal?: Proposal;
+  /** The proposal was saved, declined or replaced; `text` says which. */
+  closed?: boolean;
 };
 const orange = { bg: theme.orange, fg: theme.onBrand };
 
@@ -83,47 +106,147 @@ function Assistant({
   commit,
   close,
   openLists,
+  openTrades,
 }: Props & { close: () => void }) {
   const t = collectorAgentCopy[lang];
   const [message, setMessage] = useState("");
   const [selected, setSelected] = useState(album);
-  const [result, setResult] = useState<AgentResult>();
-  const [notice, setNotice] = useState<
-    "saved" | "mixed" | "quota" | "unavailable" | "failed"
-  >();
-  const [working, setWorking] = useState(false);
+  const [items, setItems] = useState<Item[]>([]);
+  const [working, setWorking] = useState<"asking" | "saving">();
   const lock = useRef(false);
-  const proposal = result?.result === "proposal" ? result : null;
-  const canConfirm =
-    selected &&
-    proposal &&
-    !!applyCollectorProposal(selected, collection, proposal);
+  const count = useRef(0);
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const open = items.find((item) => item.proposal && !item.closed);
 
-  async function send(target = selected) {
-    if (lock.current || !message.trim()) return;
+  const { height } = useWindowDimensions();
+  const card = useRef<React.ComponentRef<typeof View>>(null);
+  // Keep the newest message and the writing field above the phone navigation.
+  useEffect(() => {
+    if (Platform.OS !== "web" || !items.length) return;
+    const frame = requestAnimationFrame(() =>
+      (card.current as unknown as HTMLElement | null)?.scrollIntoView({
+        block: "end",
+      }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [items]);
+
+  const push = (item: Omit<Item, "id">) =>
+    setItems((all) => [...all, { ...item, id: ++count.current }]);
+  const settle = (id: number, text: string) =>
+    setItems((all) =>
+      all.map((item) =>
+        item.id === id ? { ...item, closed: true, text } : item,
+      ),
+    );
+  const summary = ({ kind, entries }: Proposal) =>
+    `${t[kind]}: ${entries
+      .map(({ printed, quantity }) =>
+        quantity > 1 ? `${printed} ×${quantity}` : printed,
+      )
+      .join(", ")}.`;
+  const applies = (proposal: Proposal) =>
+    !!selected && !!applyCollectorProposal(selected, collection, proposal);
+
+  async function answer(result: AgentResult, target: Album | undefined) {
+    if (result.result === "reply") return push({ text: result.reply });
+    if (result.result === "needsAlbum")
+      return push({ text: result.question, choices: result.albums });
+    if (!target || result.result === "access") throw Error("unavailable");
+    if (result.result === "proposal")
+      return push({ text: "", proposal: result });
+    if (result.result === "lookup")
+      return push({
+        text: [
+          ...result.entries.map(({ code, printed }) => {
+            const { state, spares } = stickerStatus(
+              collection,
+              target.id,
+              code,
+            );
+            const name = target.sticker(code)?.name;
+            return `${printed}${name ? ` · ${name}` : ""}: ${
+              spares ? t.lookup.spares(spares) : t.lookup[state]
+            }`;
+          }),
+          ...(result.invalid.length
+            ? [t.unknown(result.invalid.join(", "))]
+            : []),
+        ].join("\n"),
+      });
+    const { matches } = await fetchMatches(owner, target);
+    push(
+      matches.length
+        ? {
+            text: t.collectors(matches.length),
+            // Shown to the collector only; the model never receives names.
+            collectors: matches.map(
+              ({ alias, pairs }) => `${alias} · ${t.pairs(pairs)}`,
+            ),
+          }
+        : { text: t.noCollectors },
+    );
+  }
+
+  async function ask(text: string, target = selected, repeat = false) {
+    if (lock.current || !text) return;
     lock.current = true;
-    setWorking(true);
-    setNotice(undefined);
-    setResult(undefined);
+    setWorking("asking");
+    if (open) settle(open.id, `${summary(open.proposal!)} ${t.replaced}`);
+    if (!repeat) push({ mine: true, text });
     setSelected(target);
+    setMessage("");
+    const history = items
+      .filter((item) => !item.failed)
+      .map((item) => ({
+        role: item.mine ? ("user" as const) : ("assistant" as const),
+        text: (item.proposal && !item.closed
+          ? `${summary(item.proposal)} ${t.replaced}`
+          : item.text
+        ).slice(0, 600),
+      }))
+      .slice(-10);
+    const full =
+      target && collectionMode(collection.modes, target.id) === "full";
+    const totals =
+      full && summarizeAlbum(target, collection.library[target.id] ?? {});
     try {
-      setResult(await collectAgent(owner, lang, { message, album: target }));
+      await answer(
+        await collectAgent(owner, lang, {
+          message: text,
+          album: target,
+          history: repeat ? history.slice(0, -2) : history,
+          counts: totals
+            ? {
+                have: totals.base.owned,
+                missing: totals.base.missing,
+                spares: totals.spareCopies,
+              }
+            : undefined,
+        }),
+        target,
+      );
     } catch (error) {
       const code = error instanceof Error ? error.message : "";
-      setNotice(code === "mixed" || code === "quota" ? code : "unavailable");
+      push({
+        failed: true,
+        text: t[code === "mixed" || code === "quota" ? code : "unavailable"],
+      });
+      setMessage((draft) => draft || text);
     } finally {
       lock.current = false;
-      setWorking(false);
+      setWorking(undefined);
     }
   }
 
-  async function confirm(target: Album, change: Proposal) {
+  async function confirm(id: number, target: Album, change: Proposal) {
     if (lock.current) return;
     lock.current = true;
-    setWorking(true);
+    setWorking("saving");
     let applied = false;
+    let saved = false;
     try {
-      const saved = await commit((latest) => {
+      saved = await commit((latest) => {
         if (
           collectionMode(latest.modes, target.id) !==
             collectionMode(collection.modes, target.id) ||
@@ -138,127 +261,232 @@ function Assistant({
         applied = !!next;
         return next ?? latest;
       });
-      setResult(undefined);
-      setNotice(saved && applied ? "saved" : "failed");
-      if (saved && applied) setMessage("");
     } catch {
-      setResult(undefined);
-      setNotice("failed");
+      saved = false;
     } finally {
+      settle(id, summary(change));
+      push({ text: saved && applied ? t.saved : t.failed });
       lock.current = false;
-      setWorking(false);
+      setWorking(undefined);
     }
   }
 
+  function send(raw = message) {
+    const text = raw.trim();
+    if (!text || lock.current) return;
+    // "Yes" or "no" answers the sheet on screen and needs no model.
+    const word = text
+      .normalize("NFD")
+      .replace(/\p{M}|[.!]/gu, "")
+      .trim()
+      .toLowerCase();
+    if (open && selected && /^(ναι|nai|yes|ok|οκ)$/.test(word)) {
+      if (applies(open.proposal!)) {
+        push({ mine: true, text });
+        setMessage("");
+        void confirm(open.id, selected, open.proposal!);
+        return;
+      }
+    } else if (open && /^(οχι|oxi|no)$/.test(word)) {
+      settle(open.id, summary(open.proposal!));
+      push({ mine: true, text });
+      push({ text: t.replaced });
+      setMessage("");
+      return;
+    }
+    void ask(text);
+  }
+
+  const last = items.at(-1);
+  const lastText = items.findLast((item) => item.mine)?.text ?? "";
   return (
-    <View style={[s.card, { gap: 12 }]}>
+    <View ref={card} style={[s.card, { gap: 12 }]}>
       <View style={[s.between, { flexWrap: "nowrap" }]}>
-        <Text accessibilityRole="header" style={[s.section, { flex: 1 }]}>
-          {t.title}
-        </Text>
+        <View style={{ flex: 1 }}>
+          <Text accessibilityRole="header" style={s.section}>
+            {t.title}
+          </Text>
+          {selected && (
+            <Text style={s.muted}>{albumTitle(selected, lang)}</Text>
+          )}
+        </View>
         <Button
           label={t.closeShort}
           hint={t.close}
           icon="close"
           action={close}
-          disabled={working}
+          disabled={!!working}
         />
       </View>
-      {selected && <Text style={s.muted}>{albumTitle(selected, lang)}</Text>}
-      <Text style={s.strong}>{t.message}</Text>
-      <TextInput
-        accessibilityLabel={t.message}
-        value={message}
-        onChangeText={(text) => {
-          setMessage(text);
-          setResult(undefined);
-          setNotice(undefined);
-        }}
-        editable={!working}
-        maxLength={1000}
-        multiline
-        placeholder={t.hint}
-        placeholderTextColor={theme.faint}
-        style={[s.field, { minHeight: 76, textAlignVertical: "top" }]}
-      />
-      <Text style={s.muted}>{t.privacy}</Text>
-      <View style={{ alignSelf: "flex-start" }}>
+      <ScrollView
+        ref={scroll}
+        style={{ maxHeight: Math.min(460, Math.max(220, height - 390)) }}
+        contentContainerStyle={{ gap: 10, paddingBottom: 8 }}
+        onContentSizeChange={() =>
+          scroll.current?.scrollToEnd({ animated: false })
+        }
+        keyboardShouldPersistTaps="handled"
+      >
+        <View role="log" accessibilityLiveRegion="polite" style={{ gap: 10 }}>
+          <Bubble label={t.bot}>{t.welcome}</Bubble>
+          {items.map((item) => (
+            <Fragment key={item.id}>
+              {!!item.text && (
+                <Bubble mine={item.mine} label={item.mine ? t.you : t.bot}>
+                  {item.text}
+                </Bubble>
+              )}
+              {item.collectors && (
+                <View style={{ gap: 8, alignItems: "flex-start" }}>
+                  {item.collectors.map((line, i) => (
+                    <Text key={i} style={s.strong}>
+                      {line}
+                    </Text>
+                  ))}
+                  {openTrades && (
+                    <Button label={t.openTrades} action={openTrades} />
+                  )}
+                </View>
+              )}
+              {item.choices && item === last && (
+                <View style={[s.row, { flexWrap: "wrap" }]}>
+                  {item.choices.length === 0 && (
+                    <Text style={s.muted}>{t.noAlbums}</Text>
+                  )}
+                  {item.choices.map((choice) => {
+                    const target = albums.find(({ id }) => id === choice.id);
+                    return target ? (
+                      <Button
+                        key={choice.id}
+                        label={choice[lang]}
+                        disabled={!!working}
+                        action={() => void ask(lastText, target, true)}
+                      />
+                    ) : null;
+                  })}
+                </View>
+              )}
+              {item.proposal && !item.closed && selected && (
+                <CollectorAgentProposal
+                  album={selected}
+                  lang={lang}
+                  proposal={item.proposal}
+                  found={
+                    collectionMode(collection.modes, selected.id) === "missing"
+                  }
+                  current={(code) =>
+                    collectorProposalQuantity(collection, item.proposal!, code)
+                  }
+                  note={proposalNote(t, selected, collection, item.proposal)}
+                  working={!!working}
+                  confirm={
+                    applies(item.proposal)
+                      ? () => void confirm(item.id, selected, item.proposal!)
+                      : undefined
+                  }
+                  cancel={() =>
+                    settle(item.id, `${summary(item.proposal!)} ${t.replaced}`)
+                  }
+                  openLists={openLists}
+                />
+              )}
+            </Fragment>
+          ))}
+          {working === "asking" && <Bubble label={t.bot}>{t.thinking}</Bubble>}
+        </View>
+      </ScrollView>
+      {!items.length && album && (
+        <View style={[s.row, { flexWrap: "wrap" }]}>
+          {t.examples.map((example) => (
+            <Button
+              key={example}
+              label={example}
+              action={() => send(example)}
+            />
+          ))}
+        </View>
+      )}
+      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
+        <TextInput
+          accessibilityLabel={t.message}
+          value={message}
+          onChangeText={setMessage}
+          maxLength={1000}
+          multiline
+          numberOfLines={1}
+          placeholder={t.hint}
+          placeholderTextColor={theme.faint}
+          onKeyPress={(event) => {
+            const key = event.nativeEvent as {
+              key: string;
+              shiftKey?: boolean;
+              isComposing?: boolean;
+            };
+            if (key.key !== "Enter" || key.shiftKey || key.isComposing) return;
+            event.preventDefault();
+            send();
+          }}
+          style={[s.field, { flex: 1, minWidth: 0, minHeight: 48 }]}
+        />
         <Button
-          label={working ? t.working : t.review}
-          action={() => void send()}
+          label={t.review}
+          action={() => send()}
           icon="send"
           // Only one orange action at a time: a proposal's Confirm takes over.
-          colors={proposal ? undefined : orange}
-          disabled={working || !message.trim()}
+          colors={open ? undefined : orange}
+          disabled={!!working || !message.trim()}
         />
       </View>
-      {notice && (
-        <Text
-          accessibilityLiveRegion="polite"
-          style={notice === "saved" ? s.success : s.strong}
-        >
-          {t[notice]}
-        </Text>
-      )}
-      {result?.result === "reply" && (
-        <View style={{ gap: 6 }}>
-          <Text accessibilityLiveRegion="polite" style={s.strong}>
-            {result.reply}
-          </Text>
-          <Text style={s.muted}>{t.replyNotice}</Text>
-        </View>
-      )}
-      {result?.result === "needsAlbum" && (
-        <View style={{ gap: 8 }}>
-          <Text accessibilityLiveRegion="polite" style={s.strong}>
-            {result.question}
-          </Text>
-          {result.albums.length === 0 && (
-            <Text style={s.muted}>{t.noAlbums}</Text>
-          )}
-          <View style={[s.row, { flexWrap: "wrap" }]}>
-            {result.albums.map((choice) => {
-              const target = albums.find(({ id }) => id === choice.id);
-              return target ? (
-                <Button
-                  key={choice.id}
-                  label={choice[lang]}
-                  action={() => void send(target)}
-                />
-              ) : null;
-            })}
-          </View>
-        </View>
-      )}
-      {proposal && selected && (
-        <CollectorAgentProposal
-          album={selected}
-          lang={lang}
-          proposal={proposal}
-          current={(code) =>
-            collectorProposalQuantity(collection, proposal, code)
-          }
-          note={
-            canConfirm
-              ? collectionMode(collection.modes, selected.id) === "full"
-                ? proposal.kind === "duplicates"
-                  ? t.startDuplicates
-                  : t.startMissing
-                : undefined
-              : proposal.invalid.length
-                ? undefined
-                : proposal.entries.length
-                  ? t.wrongMode
-                  : t.empty
-          }
-          working={working}
-          confirm={
-            canConfirm ? () => void confirm(selected, proposal) : undefined
-          }
-          cancel={() => setResult(undefined)}
-          openLists={openLists}
-        />
-      )}
+      <Text style={s.muted}>{t.privacy}</Text>
+    </View>
+  );
+}
+
+function proposalNote(
+  t: (typeof collectorAgentCopy)[Language],
+  album: Album,
+  collection: Collection,
+  proposal: Proposal,
+) {
+  const next = applyCollectorProposal(album, collection, proposal);
+  if (!next)
+    return proposal.invalid.length
+      ? undefined
+      : proposal.entries.length
+        ? t.wrongMode
+        : t.empty;
+  const mode = collectionMode(next.modes, album.id);
+  if (mode === collectionMode(collection.modes, album.id)) return t.startAdd;
+  return mode === "duplicates" ? t.startDuplicates : t.startMissing;
+}
+
+function Bubble({
+  mine = false,
+  label,
+  children,
+}: {
+  mine?: boolean;
+  label: string;
+  children: string;
+}) {
+  return (
+    <View
+      style={{
+        alignSelf: mine ? "flex-end" : "flex-start",
+        maxWidth: "88%",
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+        borderRadius: radius.control,
+        backgroundColor: mine ? theme.limeSoft : theme.surfaceStrong,
+        borderWidth: 1,
+        borderColor: theme.line,
+        gap: 2,
+      }}
+    >
+      <Text style={[s.muted, { fontSize: 13 }]}>{label}</Text>
+      <Text style={{ color: theme.ink, fontSize: 16, lineHeight: 23 }}>
+        {children}
+      </Text>
     </View>
   );
 }

@@ -18,7 +18,14 @@ const cors = {
   "access-control-allow-methods": "GET, POST, OPTIONS",
 };
 
-async function open(page: Page, lang: "el" | "en", spares = {}) {
+type Reply = { content?: string; tool?: string; input?: object };
+async function open(
+  page: Page,
+  lang: "el" | "en",
+  spares = {},
+  replies: Reply[] = [],
+  mode?: "full",
+) {
   const user = {
     id: owner,
     aud: "authenticated",
@@ -37,10 +44,12 @@ async function open(page: Page, lang: "el" | "en", spares = {}) {
     "synthetic",
   ].join(".");
   const writes: unknown[] = [];
+  const prompts: string[] = [];
   let revision = 1;
   const collection = {
     library: { [album.id]: spares },
-    modes: Object.keys(spares).length ? { [album.id]: "duplicates" } : {},
+    modes:
+      !mode && Object.keys(spares).length ? { [album.id]: "duplicates" } : {},
     missing: {},
   };
   const names = { id: album.id, en: album.en, el: album.el };
@@ -49,14 +58,40 @@ async function open(page: Page, lang: "el" | "en", spares = {}) {
       supabaseUrl: "https://local.example.invalid",
       publishableKey: "fixture",
       pilotOwner: owner,
-      cloudflareAccount: "",
-      cloudflareToken: "",
-      budgetUrl: "",
-      budgetToken: "",
-      subjectKey: "",
+      cloudflareAccount: "fixture",
+      cloudflareToken: "fixture",
+      budgetUrl: "https://budget.example.invalid",
+      budgetToken: "fixture",
+      subjectKey: "fixture",
     },
-    async (url, options) =>
-      String(url).endsWith("/auth/v1/user")
+    async (url, options) => {
+      if (String(url).startsWith("https://budget."))
+        return new Response(null, { status: 204 });
+      if (String(url).startsWith("https://api.cloudflare.com")) {
+        prompts.push(String(options?.body));
+        const next = replies.shift();
+        return next
+          ? Response.json({
+              choices: [
+                {
+                  message: next.tool
+                    ? {
+                        tool_calls: [
+                          {
+                            function: {
+                              name: next.tool,
+                              arguments: JSON.stringify(next.input ?? {}),
+                            },
+                          },
+                        ],
+                      }
+                    : { content: next.content },
+                },
+              ],
+            })
+          : new Response(null, { status: 429 });
+      }
+      return String(url).endsWith("/auth/v1/user")
         ? Response.json(user)
         : Response.json({
             albums: [names],
@@ -69,7 +104,8 @@ async function open(page: Page, lang: "el" | "en", spares = {}) {
                   })),
                 }
               : null,
-          }),
+          });
+    },
   );
   const write = (body: Record<string, unknown>) => {
     writes.push(body);
@@ -86,6 +122,21 @@ async function open(page: Page, lang: "el" | "en", spares = {}) {
     }),
     inventory_snapshot: () => ({ owner, revision, ...collection }),
     album_follows: () => ({ owner, revision: 1, ids: [album.id] }),
+    collector_matches: () => ({
+      canEnable: true,
+      maxBand: 1,
+      fresh: true,
+      matches: [
+        {
+          id: "20000000-0000-4000-8000-000000000002",
+          alias: "SecretName",
+          band: 1,
+          pairs: 2,
+          give: ["045", "046"],
+          receive: ["012", "013"],
+        },
+      ],
+    }),
     commit_collection: write,
     commit_inventory: write,
   };
@@ -134,7 +185,7 @@ async function open(page: Page, lang: "el" | "en", spares = {}) {
     ],
   );
   await page.goto(lang === "el" ? "/#albums" : "/en/#albums");
-  return { writes };
+  return { writes, prompts };
 }
 
 const button = (page: Page, name: string | RegExp) =>
@@ -255,4 +306,64 @@ test("a long list folds and unknown codes block the write", async ({
   await button(page, "Cancel").click();
   await expect(lines).toHaveCount(0);
   expect(writes).toHaveLength(0);
+});
+
+test("a conversation adds a pack, answers from the collection and hides names from the model", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { writes, prompts } = await open(
+    page,
+    "el",
+    { "045": 2, "046": 2 },
+    [
+      { content: "Γεια σου! Τι πήρες σήμερα;" },
+      { tool: "check_stickers", input: { codes: ["12", "45"] } },
+      { tool: "propose_change", input: { kind: "add", codes: ["12", "45"] } },
+      { tool: "find_collectors" },
+      { content: "Καλή συνέχεια!" },
+    ],
+    "full",
+  );
+  await button(page, "Βοηθός συλλογής").click();
+  const message = page.getByLabel("Μήνυμα", { exact: true });
+  const say = async (text: string) => {
+    await message.fill(text);
+    await message.press("Enter");
+    await expect(message).toHaveValue("");
+  };
+  await say("γεια");
+  await expect(page.getByText("Τι πήρες σήμερα;")).toBeVisible();
+  await say("έχω τα 12 και 45;");
+  await expect(page.getByText(/012 · .*: σου λείπει/)).toBeVisible();
+  await expect(page.getByText(/045 · .*: το έχεις, 1 διπλό/)).toBeVisible();
+  await say("τα πήρα σήμερα, βάλ' τα");
+  await expect(
+    page.getByRole("listitem", { name: /^045, .*από 2 σε 3 αντίτυπα/ }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: "test-results/collector-agent-chat-proposal.png",
+    animations: "disabled",
+  });
+  expect(writes).toHaveLength(0);
+  await say("Ναι!");
+  await expect(page.getByText(/Η λίστα αποθηκεύτηκε/)).toBeVisible();
+  expect(writes).toHaveLength(1);
+  await say("ποιος έχει αυτά που μου λείπουν;");
+  await expect(page.getByText("SecretName · 2 αυτοκόλλητα")).toBeVisible();
+  await page.screenshot({
+    path: "test-results/collector-agent-chat.png",
+    animations: "disabled",
+  });
+  await say("ευχαριστώ");
+  await expect(page.getByText("Καλή συνέχεια!")).toBeVisible();
+  // "Yes" was answered by the app; the model saw five messages and no name.
+  expect(prompts).toHaveLength(5);
+  expect(prompts.join()).not.toContain("SecretName");
+  expect(prompts[4]).toContain("Τι πήρες σήμερα;");
+  // Out of free quota: say so and keep the text for another try.
+  await message.fill("μία ακόμη");
+  await message.press("Enter");
+  await expect(page.getByText(/έφτασε το όριο/)).toBeVisible();
+  await expect(message).toHaveValue("μία ακόμη");
 });

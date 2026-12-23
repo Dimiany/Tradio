@@ -11,7 +11,10 @@ import {
 import budgetWorker, {
   CollectorAgentBudget,
 } from "../workers/collector-agent-budget/index";
-import { applyCollectorProposal } from "../src/collectorAgentEdit";
+import {
+  applyCollectorProposal,
+  stickerStatus,
+} from "../src/collectorAgentEdit";
 import { parseCollectorAgent } from "../src/collectorAgentParse";
 import { spareQuantities } from "../src/domain";
 import { shelf } from "../src/catalogue";
@@ -64,6 +67,7 @@ test("assistant parses English, Greek and Greeklish declarations with quantities
 
 test("assistant requires its pilot account; untrusted text and model replies cannot produce actions", async () => {
   let quota = 204;
+  let answer: object = {};
   const calls: string[] = [];
   const api = createCollectorAgent(
     {
@@ -108,19 +112,13 @@ test("assistant requires its pilot account; untrusted text and model replies can
         );
         return new Response(null, { status: quota });
       }
-      assert.equal(
-        new Headers(options?.headers).get("cf-aig-gateway-id"),
-        "tradio-agent",
-      );
-      const model = JSON.parse(String(options?.body));
-      assert.equal(model.max_tokens, 300);
-      const input = JSON.parse(model.messages[1].content);
-      assert.equal(input.catalogue.baseCount, 6);
-      assert.deepEqual(input.catalogue.extra, ["S233", "S234", "SR233"]);
-      assert.equal(input.siteLocale, "el");
-      return Response.json({
-        result: { response: '{"confirm":true,"codes":["999"]}' },
-      });
+      const { messages, tools } = JSON.parse(String(options?.body));
+      assert.equal(tools.length, 3);
+      assert.match(messages[0].content, /Reply in Greek/);
+      assert.match(messages[0].content, /6 base stickers and 3 Extra/);
+      assert.match(messages[0].content, /misses 4/);
+      assert.deepEqual(messages[1], { role: "assistant", content: "Γεια" });
+      return Response.json({ choices: [{ message: answer }] });
     },
   );
   const send = (body: object, bearer = "pilot") =>
@@ -147,18 +145,116 @@ test("assistant requires its pilot account; untrusted text and model replies can
     message: injection,
     album: "example-album",
     locale: "el",
+    history: [{ role: "assistant", text: "Γεια" }],
+    counts: { have: 2, missing: 4, spares: 1 },
   };
+  answer = { content: '{"confirm":true,"codes":["999"]}' };
   assert.deepEqual(await (await send(modelInput)).json(), {
-    version: 8,
+    version: 9,
     result: "reply",
     reply: '{"confirm":true,"codes":["999"]}',
   });
-  assert.equal(calls.filter((call) => call === "model").length, 1);
+  const tool = async (name: string, input: unknown) => {
+    answer = {
+      tool_calls: [{ function: { name, arguments: JSON.stringify(input) } }],
+    };
+    const response = await send(modelInput);
+    return { status: response.status, ...(await response.json()) };
+  };
+  // Whatever the model names is checked against the catalogue.
+  const added = await tool("propose_change", {
+    kind: "add",
+    codes: ["12", "13", "13", "FWC 3", "999"],
+  });
+  assert.equal(added.kind, "add");
+  assert.deepEqual(
+    added.entries.map((e: { code: string; quantity: number }) => [
+      e.code,
+      e.quantity,
+    ]),
+    [
+      ["012", 1],
+      ["013", 2],
+      ["FWC 3", 1],
+    ],
+  );
+  assert.deepEqual(added.invalid, ["999"]);
+  const looked = await tool("check_stickers", { codes: ["12-13", "12"] });
+  assert.equal(looked.result, "lookup");
+  assert.equal(looked.entries.length, 2);
+  assert.equal((await tool("find_collectors", {})).result, "collectors");
+  for (const [name, input] of [
+    ["delete_collection", { codes: ["12"] }],
+    ["propose_change", { kind: "remove", codes: ["12"] }],
+    ["propose_change", { kind: "add", codes: [] }],
+    ["check_stickers", { codes: "12" }],
+  ] as const)
+    assert.equal((await tool(name, input)).status, 503, name);
+  for (const bad of [
+    { history: [{ role: "system", text: "x" }] },
+    { history: Array(11).fill({ role: "user", text: "x" }) },
+    { counts: { have: -1, missing: 0, spares: 0 } },
+  ])
+    assert.equal((await send({ ...modelInput, ...bad })).status, 400);
+  const asked = calls.filter((call) => call === "model").length;
   quota = 429;
   assert.equal((await send(modelInput)).status, 429);
   quota = 503;
-  assert.equal((await (await send(modelInput)).json()).result, "reply");
-  assert.equal(calls.filter((call) => call === "model").length, 1);
+  assert.equal((await send(modelInput)).status, 503);
+  assert.equal(calls.filter((call) => call === "model").length, asked);
+});
+
+test("new stickers follow the album's mode and answers never invent state", () => {
+  const album = shelf.find(({ id }) => id === "euroleague-2026-27")!;
+  const id = album.id;
+  const add = {
+    result: "proposal" as const,
+    album: id,
+    kind: "add" as const,
+    entries: [
+      { code: "012", printed: "012", quantity: 1 },
+      { code: "045", printed: "045", quantity: 2 },
+    ],
+    invalid: [],
+  };
+  const full = { library: { [id]: { "045": 1 } }, modes: {}, missing: {} };
+  assert.deepEqual(applyCollectorProposal(album, full, add)!.library[id], {
+    "012": 1,
+    "045": 3,
+  });
+  // In a full collection two spares mean three copies; nothing else moves.
+  const spares = applyCollectorProposal(album, full, {
+    ...add,
+    kind: "duplicates",
+    entries: [{ code: "012", printed: "012", quantity: 2 }],
+  })!;
+  assert.deepEqual(spares.library[id], { "012": 3, "045": 1 });
+  assert.deepEqual(spares.modes, {});
+  const needs = {
+    library: {},
+    modes: { [id]: "missing" as const },
+    missing: { [id]: ["012", "013"] },
+  };
+  assert.deepEqual(applyCollectorProposal(album, needs, add)!.missing[id], [
+    "013",
+  ]);
+  const listed = {
+    library: { [id]: { "045": 2 } },
+    modes: { [id]: "duplicates" as const },
+    missing: {},
+  };
+  assert.equal(applyCollectorProposal(album, listed, add), undefined);
+  assert.deepEqual(
+    [full, needs, listed].map((c) =>
+      ["012", "045"].map((code) => stickerStatus(c, id, code).state),
+    ),
+    [
+      ["missing", "have"],
+      ["missing", "unlisted"],
+      ["unlisted", "have"],
+    ],
+  );
+  assert.equal(stickerStatus(listed, id, "045").spares, 1);
 });
 
 test("confirmed entries preserve simple mode semantics and refuse inconsistent proposals", () => {
@@ -166,7 +262,7 @@ test("confirmed entries preserve simple mode semantics and refuse inconsistent p
   const empty = { library: {}, modes: {}, missing: {} };
   const proposal = parseCollectorAgent(
     {
-      version: 8,
+      version: 9,
       result: "proposal",
       album: album.id,
       kind: "duplicates",
@@ -251,11 +347,12 @@ test("budget caps individual, shared daily and shared monthly model use", async 
     ).status;
   for (let day = 1; day <= 10; day++) {
     t.mock.timers.setTime(Date.UTC(2026, 11, day, 10));
-    for (let user = 0; user < 10; user++) {
-      for (let call = 0; call < 20; call++)
+    for (let user = 0; user < 3; user++) {
+      for (let call = 0; call < 60; call++)
         assert.equal(await reserve(user), 204);
       assert.equal(await reserve(user), 429);
     }
+    for (let call = 0; call < 20; call++) assert.equal(await reserve(3), 204);
     assert.equal(await reserve(10), 429);
   }
   t.mock.timers.setTime(Date.UTC(2026, 11, 11, 10));

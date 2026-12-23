@@ -1,5 +1,7 @@
 export type Locale = "el" | "en";
 export type Kind = "duplicates" | "missing";
+/** "add" records copies just obtained; the other two set a list. */
+export type ProposalKind = Kind | "add";
 export type Code = { code: string; printed: string | null };
 export type Entry = { code: string; printed: string; quantity: number };
 
@@ -23,15 +25,6 @@ export function declaration(message: string) {
       .slice(first.index + first[0].length)
       .replace(/^\s*[:=]?\s*/, ""),
   };
-}
-
-export function replyLocale(message: string, locale: Locale): Locale {
-  if (/\p{Script=Greek}/u.test(message)) return "el";
-  if (locale === "el" && declaration(message)) {
-    if (/\b(dipla|leipoun|lipoun|exo|echo|mou)\b/i.test(message)) return "el";
-    if (/\b(duplicates?|spares?|missing)\b/i.test(message)) return "en";
-  }
-  return locale;
 }
 
 const numeric = /^([A-Z]*)(\d{1,5})$/;

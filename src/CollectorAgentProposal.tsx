@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Platform, Text, View, useWindowDimensions } from "react-native";
 import { extraVariant } from "./catalogue";
 import { collectorAgentCopy } from "./collectorAgentCopy";
-import type { Proposal } from "./collectorAgentParse";
+import type { Entry, Proposal } from "./collectorAgentParse";
 import type { Language } from "./copy";
 import { albumTitle, type Album } from "./domain";
 import { Perforation, slotStyle } from "./paper";
@@ -23,6 +23,7 @@ export function CollectorAgentProposal({
   lang,
   proposal,
   current,
+  found,
   note,
   working,
   confirm,
@@ -34,6 +35,8 @@ export function CollectorAgentProposal({
   proposal: Proposal;
   /** Copies (or 1 for a listed missing sticker) the list holds now. */
   current: (code: string) => number;
+  /** The album keeps a missing-only list, where a new sticker leaves it. */
+  found: boolean;
   note?: string;
   working: boolean;
   /** Absent when the proposal cannot be saved; the sheet then says why. */
@@ -100,7 +103,7 @@ export function CollectorAgentProposal({
               columnGap: 32,
             }}
           >
-            {shown.map(({ code, printed, quantity }) => (
+            {shown.map(({ code, printed, quantity }: Entry) => (
               <Line
                 key={code}
                 album={album}
@@ -109,7 +112,10 @@ export function CollectorAgentProposal({
                 printed={printed}
                 kind={kind}
                 before={current(code)}
-                after={quantity}
+                after={
+                  kind === "add" && !found ? current(code) + quantity : quantity
+                }
+                found={found}
                 half={columns === 2}
                 narrow={narrow}
               />
@@ -220,6 +226,7 @@ function Line({
   kind,
   before,
   after,
+  found,
   half,
   narrow,
 }: {
@@ -230,6 +237,7 @@ function Line({
   kind: Proposal["kind"];
   before: number;
   after: number;
+  found: boolean;
   half: boolean;
   /** Tighter gaps leave room for the longest word of a name at 320 px. */
   narrow: boolean;
@@ -238,13 +246,17 @@ function Line({
   const name = album.sticker(code)?.name;
   const variant = extraVariant(album, code);
   const tone = variant && extraRarity[variant.rarity];
-  const spares = kind === "duplicates";
+  const spares = kind === "duplicates" || (kind === "add" && !found);
   const same = before === after;
   // A proposal sets the count, so say it when that takes copies away.
   const remark = !spares
-    ? same
-      ? t.listed
-      : t.added
+    ? kind === "add"
+      ? before
+        ? t.found
+        : t.notListed
+      : same
+        ? t.listed
+        : t.added
     : same
       ? t.same
       : after < before
@@ -256,7 +268,7 @@ function Line({
       accessibilityLabel={[
         printed,
         name,
-        spares && t.change(before, after),
+        spares && (kind === "add" ? t.copies : t.change)(before, after),
         remark,
       ]
         .filter(Boolean)

@@ -1,10 +1,4 @@
 export const agentCopy = {
-  el: {
-    question: "Σε ποιο άλμπουμ;",
-    unavailable: "Ο βοηθός δεν είναι διαθέσιμος αυτή τη στιγμή.",
-  },
-  en: {
-    question: "Which album?",
-    unavailable: "The assistant is unavailable right now.",
-  },
+  el: { question: "Για ποιο άλμπουμ μιλάμε;" },
+  en: { question: "Which album is this about?" },
 };

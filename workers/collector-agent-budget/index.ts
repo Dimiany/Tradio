@@ -76,7 +76,7 @@ export class CollectorAgentBudget {
         month,
       );
       const limits = [
-        { period: day, subject, maximum: 20 },
+        { period: day, subject, maximum: 60 },
         { period: day, subject: "all", maximum: 200 },
         { period: month, subject: "all", maximum: 2000 },
       ];
