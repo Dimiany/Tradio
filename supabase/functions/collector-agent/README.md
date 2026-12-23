@@ -72,15 +72,23 @@ and [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/
 
 ## Rollout and rollback
 
-Read-only inspection on 23 December 2026 found the manually deployed production
-slug `Collector-agent`, Supabase revision 10, response version 8, and legacy JWT
-verification off. The staging list contained no collector agent. The repository
-and client use the lowercase slug `collector-agent`. Confirm how to handle the
-existing production slug before enabling the pilot.
+State on 23 December 2026:
 
-After owner approval, apply and verify the catalogue migration on staging,
-configure the budget Worker on Workers Free if model fallback is needed, and
-deploy the lowercase Edge Function with only the pilot account allowed. Enable
-the app flag after staging checks and visual approval. To roll back, disable
-the flag and remove the server-side pilot owner setting through the approved
-hosted-change workflow. The new catalogue metadata can remain.
+| Step                           | Staging                | Production      |
+| ------------------------------ | ---------------------- | --------------- |
+| Migration `20261223121000`     | Applied                | Applied         |
+| Function `collector-agent`     | Version 1              | Version 1       |
+| `COLLECTOR_AGENT_OWNER_ID`     | Synthetic test account | Owner's account |
+| Budget Worker and its settings | Not configured         | Not configured  |
+| App flag                       | Local test build only  | Off             |
+
+Without the budget Worker, free-form questions answer "unavailable";
+declarations of duplicates and missing stickers work. The older, manually
+deployed `Collector-agent` (capital C, revision 10) is still active in
+production and separate from this function. Removing it needs the owner's
+approval. `CF_ACCOUNT_ID` and `CF_API_TOKEN` are shared with this function, so
+keep them if model answers are wanted later.
+
+To roll back, disable the app flag and remove `COLLECTOR_AGENT_OWNER_ID`
+through the approved hosted-change workflow. The new catalogue metadata can
+remain.

@@ -16,4 +16,6 @@
 
 **Rollout.** Each step needs the owner's approval: migration on staging, then production; secrets `COLLECTOR_AGENT_OWNER_ID`, `COLLECTOR_AGENT_BUDGET_URL`, `COLLECTOR_AGENT_BUDGET_TOKEN`, `COLLECTOR_AGENT_SUBJECT_KEY`; deploy of the budget Worker; deploy of the lowercase function `collector-agent` and removal of the manually deployed `Collector-agent`; the build flag in Cloudflare.
 
+**Done on 23 December 2026.** With the owner's approval: the migration and the lowercase function on staging and production, and the pilot account on each (a synthetic account on staging, the owner's on production). Tested on staging in a browser with a real session: cancelling wrote nothing; confirming duplicates and missing stickers saved them and they remained after a reload; an unknown code offered no confirmation; a missing list was refused in a duplicates-only album. Not yet tested with a real session on production. Open, each for the owner to decide: the build flag, visual approval and merge, removal of the old `Collector-agent`, and the budget Worker.
+
 **Rollback.** Turn the build flag off and clear `COLLECTOR_AGENT_OWNER_ID`, which makes the function answer 403. Then revoke execute on `public.collector_agent_catalogue` if needed. The `printed_code` column can stay.
