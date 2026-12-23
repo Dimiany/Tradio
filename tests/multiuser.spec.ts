@@ -222,9 +222,10 @@ async function assistantEntry(pilot: Page, other: Page) {
       await expect
         .poll(() => pilot.evaluate(() => document.documentElement.scrollWidth))
         .toBeLessThanOrEqual(width + 1);
-      await pilot
-        .getByRole("listitem", { name: /^FWC 3,/ })
-        .scrollIntoViewIfNeeded();
+      // The window becomes a full screen on a phone, so wait for the new one.
+      await expect(
+        pilot.getByRole("listitem", { name: /^FWC 3,/ }),
+      ).toBeInViewport();
       await pilot.screenshot({
         path: `test-results/collector-agent-${language}-${width}.png`,
         animations: "disabled",
@@ -269,7 +270,7 @@ async function assistantEntry(pilot: Page, other: Page) {
     await expect
       .poll(() => pilot.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(width + 1);
-    await card.scrollIntoViewIfNeeded();
+    await expect(card).toBeInViewport();
     await pilot.screenshot({
       path: `test-results/collector-agent-euroleague-en-${width}.png`,
       animations: "disabled",
