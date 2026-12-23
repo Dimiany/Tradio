@@ -6,6 +6,7 @@ import {
   type Album,
   type Collection,
 } from "./domain";
+import { CollectorAgentProposal } from "./CollectorAgentProposal";
 import { collectAgent } from "./collectorAgent";
 import { collectorAgentCopy } from "./collectorAgentCopy";
 import {
@@ -151,11 +152,17 @@ function Assistant({
 
   return (
     <View style={[s.card, { gap: 12 }]}>
-      <View style={s.between}>
-        <Text accessibilityRole="header" style={s.section}>
+      <View style={[s.between, { flexWrap: "nowrap" }]}>
+        <Text accessibilityRole="header" style={[s.section, { flex: 1 }]}>
           {t.title}
         </Text>
-        <Button label={t.close} action={close} disabled={working} />
+        <Button
+          label={t.closeShort}
+          hint={t.close}
+          icon="close"
+          action={close}
+          disabled={working}
+        />
       </View>
       {selected && <Text style={s.muted}>{albumTitle(selected, lang)}</Text>}
       <Text style={s.strong}>{t.message}</Text>
@@ -179,12 +186,17 @@ function Assistant({
         <Button
           label={working ? t.working : t.review}
           action={() => void send()}
-          colors={orange}
+          icon="send"
+          // Only one orange action at a time: a proposal's Confirm takes over.
+          colors={proposal ? undefined : orange}
           disabled={working || !message.trim()}
         />
       </View>
       {notice && (
-        <Text accessibilityLiveRegion="polite" style={s.strong}>
+        <Text
+          accessibilityLiveRegion="polite"
+          style={notice === "saved" ? s.success : s.strong}
+        >
           {t[notice]}
         </Text>
       )}
@@ -219,65 +231,33 @@ function Assistant({
         </View>
       )}
       {proposal && selected && (
-        <View
-          style={[
-            s.card,
-            { padding: 12, gap: 10, backgroundColor: theme.surfaceStrong },
-          ]}
-        >
-          <Text accessibilityLiveRegion="polite" style={s.strong}>
-            {albumTitle(selected, lang)} · {t[proposal.kind]}
-          </Text>
-          {!!proposal.entries.length && (
-            <Text style={s.strong}>
-              {proposal.entries
-                .map(
-                  ({ code, printed, quantity }) =>
-                    `${printed} · ${collectorProposalQuantity(collection, proposal, code)} → ${quantity}`,
-                )
-                .join(", ")}
-            </Text>
-          )}
-          {canConfirm &&
-            collectionMode(collection.modes, selected.id) === "full" && (
-              <Text style={s.muted}>
-                {proposal.kind === "duplicates"
+        <CollectorAgentProposal
+          album={selected}
+          lang={lang}
+          proposal={proposal}
+          current={(code) =>
+            collectorProposalQuantity(collection, proposal, code)
+          }
+          note={
+            canConfirm
+              ? collectionMode(collection.modes, selected.id) === "full"
+                ? proposal.kind === "duplicates"
                   ? t.startDuplicates
-                  : t.startMissing}
-              </Text>
-            )}
-          {!!proposal.invalid.length && (
-            <Text style={s.muted}>
-              {t.invalid} · {proposal.invalid.join(", ")}
-            </Text>
-          )}
-          {!proposal.invalid.length && !proposal.entries.length && (
-            <Text style={s.muted}>{t.empty}</Text>
-          )}
-          {!proposal.invalid.length &&
-            !!proposal.entries.length &&
-            !canConfirm && <Text style={s.muted}>{t.wrongMode}</Text>}
-          <View style={[s.row, { flexWrap: "wrap" }]}>
-            <Button
-              label={t.confirm}
-              action={() => void confirm(selected, proposal)}
-              colors={orange}
-              disabled={working || !canConfirm}
-            />
-            <Button
-              label={t.cancel}
-              action={() => setResult(undefined)}
-              disabled={working}
-            />
-            {!canConfirm && openLists && (
-              <Button
-                label={t.openLists}
-                action={openLists}
-                disabled={working}
-              />
-            )}
-          </View>
-        </View>
+                  : t.startMissing
+                : undefined
+              : proposal.invalid.length
+                ? undefined
+                : proposal.entries.length
+                  ? t.wrongMode
+                  : t.empty
+          }
+          working={working}
+          confirm={
+            canConfirm ? () => void confirm(selected, proposal) : undefined
+          }
+          cancel={() => setResult(undefined)}
+          openLists={openLists}
+        />
       )}
     </View>
   );

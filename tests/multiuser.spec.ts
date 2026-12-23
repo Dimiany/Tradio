@@ -215,7 +215,7 @@ async function assistantEntry(pilot: Page, other: Page) {
     );
     await btn(pilot, en ? "Send" : "Αποστολή").click();
     await expect(
-      pilot.getByText("FWC 3 · 0 → 1", { exact: true }),
+      pilot.getByRole("listitem", { name: /^FWC 3,.* 0 (to|σε) 1 / }),
     ).toBeVisible();
     for (const width of [390, 1280]) {
       await pilot.setViewportSize({ width, height: 900 });
@@ -223,7 +223,7 @@ async function assistantEntry(pilot: Page, other: Page) {
         .poll(() => pilot.evaluate(() => document.documentElement.scrollWidth))
         .toBeLessThanOrEqual(width + 1);
       await pilot
-        .getByText("FWC 3 · 0 → 1", { exact: true })
+        .getByRole("listitem", { name: /^FWC 3,/ })
         .scrollIntoViewIfNeeded();
       await pilot.screenshot({
         path: `test-results/collector-agent-${language}-${width}.png`,
@@ -261,7 +261,7 @@ async function assistantEntry(pilot: Page, other: Page) {
   const followed = await snapshot();
   await field(pilot, "Message").fill("Duplicates S250 x2, 233-234");
   await btn(pilot, "Send").click();
-  const card = pilot.getByText("S250 · 0 → 2", { exact: false });
+  const card = pilot.getByRole("listitem", { name: /^S250,.* 0 to 2 / });
   await expect(card).toBeVisible();
   await expect(pilot.getByText(/\b486\b/)).toHaveCount(0);
   for (const width of [390, 1280]) {
