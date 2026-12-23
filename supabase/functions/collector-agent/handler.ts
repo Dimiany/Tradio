@@ -1,17 +1,12 @@
-import { agentCopy } from "./copy.ts";
 import {
-  modelIntent,
+  modelAnswer,
   modelRequest,
+  type Answer,
   type Counts,
   type Intent,
   type Turn,
 } from "./model.ts";
-import {
-  declaration,
-  parseEntries,
-  type Code,
-  type ProposalKind,
-} from "./parser.ts";
+import { declaration, parseEntries, type Code } from "./parser.ts";
 
 type Settings = {
   supabaseUrl: string;
@@ -73,7 +68,7 @@ export function createCollectorAgent(
   async function askModel(
     owner: string,
     body: ReturnType<typeof modelRequest>,
-  ): Promise<Intent | "quota" | null> {
+  ): Promise<{ answer: Answer } | "quota" | "unclear" | null> {
     if (
       !settings.budgetUrl ||
       !settings.budgetToken ||
@@ -127,7 +122,9 @@ export function createCollectorAgent(
       );
       // Workers AI answers 429 once the free daily allocation is used up.
       if (response.status === 429) return "quota";
-      return response.ok ? modelIntent(await response.json()) : null;
+      if (!response.ok) return null;
+      const answer = modelAnswer(await response.json());
+      return answer ? { answer } : "unclear";
     } catch {
       return null;
     }
@@ -185,6 +182,7 @@ export function createCollectorAgent(
         typeof payload.message === "string" ? payload.message.trim() : "";
       if (!access && (!message || message.length > 1000))
         return problem("message_length");
+      if (!access && !payload.album) return problem("invalid_request");
       const locale = payload.locale === "el" ? "el" : "en";
       const catalogue = await send(
         settings.supabaseUrl + "/rest/v1/rpc/collector_agent_catalogue",
@@ -209,72 +207,86 @@ export function createCollectorAgent(
         !context.albums.every(isAlbum)
       )
         return problem("unavailable", 503);
-      const version = 9;
+      const version = 10;
       if (access) return json({ version, result: "access" });
-      const album = context.album;
-      if (
-        album !== null &&
-        (!isCatalogueAlbum(album) || album.id !== payload.album)
-      )
+      const { album, albums } = context;
+      if (!isCatalogueAlbum(album) || album.id !== payload.album)
         return problem("unavailable", 503);
-      const needsAlbum = () =>
+      // Codes are checked here; the app looks names up in the same catalogue.
+      const prepare = (intent: Intent): object => {
+        if (!("codes" in intent)) return intent;
+        const single =
+          intent.result !== "proposal" || intent.kind === "missing";
+        return {
+          ...intent,
+          codes: undefined,
+          ...parseEntries(
+            album.codes,
+            intent.codes,
+            single ? "missing" : "duplicates",
+          ),
+        };
+      };
+      const act = (intents: Intent[]) =>
         json({
           version,
-          result: "needsAlbum",
-          albums: context.albums,
-          question: agentCopy[locale].question,
+          result: "actions",
+          album: album.id,
+          actions: intents.map(prepare),
         });
-      const propose = (kind: ProposalKind, codes: string) =>
-        album
-          ? json({
-              version,
-              result: "proposal",
-              album: album.id,
-              kind,
-              ...parseEntries(
-                album.codes,
-                codes,
-                kind === "missing" ? "missing" : "duplicates",
-              ),
-            })
-          : needsAlbum();
       // An explicit declaration needs no model and keeps working without one.
       const command = declaration(message);
-      if (command?.mixed) return problem("mixed");
-      if (command) return propose(command.kind, command.input);
-      const extra = album?.codes.flatMap(({ printed }) =>
+      if (
+        command &&
+        !command.mixed &&
+        /\d/.test(command.input) &&
+        // A question or other words around the codes are for the model.
+        !/[?;]\s*$/.test(message) &&
+        !parseEntries(album.codes, command.input, command.kind).invalid.some(
+          (token) => !/\d/.test(token),
+        )
+      )
+        return act([
+          {
+            result: "proposal",
+            kind: command.kind,
+            codes: command.input,
+            names: [],
+          },
+        ]);
+      const extra = album.codes.flatMap(({ printed }) =>
         printed ? [printed] : [],
       );
-      const intent = await askModel(
+      const result = await askModel(
         actor.id,
         modelRequest(
           locale,
           message,
           (payload.history as Turn[] | undefined) ?? [],
-          album && extra
-            ? {
-                title: album[locale],
-                base: album.codes.length - extra.length,
-                extra,
-              }
-            : null,
+          {
+            title: album[locale],
+            base: album.codes.length - extra.length,
+            extra,
+          },
+          albums.map((item) => ({ id: item.id, title: item[locale] })),
           (payload.counts as Counts | undefined) ?? null,
         ),
       );
-      if (intent === "quota") return problem("quota", 429);
-      if (!intent) return problem("unavailable", 503);
-      if (intent.result === "reply") return json({ version, ...intent });
-      if (!album) return needsAlbum();
-      if (intent.result === "collectors")
-        return json({ version, result: "collectors", album: album.id });
-      if (intent.result === "lookup")
-        return json({
-          version,
-          result: "lookup",
-          album: album.id,
-          ...parseEntries(album.codes, intent.codes, "missing"),
-        });
-      return propose(intent.kind, intent.codes);
+      if (result === "quota") return problem("quota", 429);
+      if (result === "unclear") return problem("unclear", 422);
+      if (!result) return problem("unavailable", 503);
+      const { answer } = result;
+      if (typeof answer === "string")
+        return json({ version, result: "reply", reply: answer });
+      if (
+        answer.some(
+          (intent) =>
+            intent.result === "album" &&
+            !albums.some(({ id }) => id === intent.album),
+        )
+      )
+        return problem("unclear", 422);
+      return act(answer);
     } catch {
       return problem("unavailable", 503);
     }

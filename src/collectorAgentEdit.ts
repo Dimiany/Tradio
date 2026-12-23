@@ -20,7 +20,11 @@ export function collectorProposalQuantity(
       collectionMode(collection.modes, proposal.album) === "missing")
   )
     return Number(collection.missing[proposal.album]?.includes(code) ?? false);
-  return proposal.kind === "add" ? copies : Math.max(0, copies - 1);
+  return proposal.kind === "add" ||
+    (proposal.kind === "remove" &&
+      collectionMode(collection.modes, proposal.album) === "full")
+    ? copies
+    : Math.max(0, copies - 1);
 }
 
 /** What the app can say about one sticker without inventing unknown state. */
@@ -51,6 +55,7 @@ export function applyCollectorProposal(
   if (
     proposal.album !== album.id ||
     proposal.invalid.length ||
+    proposal.names.length ||
     !proposal.entries.length
   )
     return;
@@ -79,6 +84,22 @@ export function applyCollectorProposal(
           ...collection,
           library: { ...collection.library, [album.id]: next },
         };
+  }
+  if (proposal.kind === "remove") {
+    if (mode === "missing") return;
+    // A duplicates-only list never gives away the copy in the album.
+    const kept = mode === "duplicates" ? 1 : 0;
+    const next: Record<string, number> = { ...stock };
+    for (const { code, quantity } of proposal.entries) {
+      const left = (next[code] ?? 0) - quantity;
+      if (left < kept) return;
+      if (left > kept) next[code] = left;
+      else delete next[code];
+    }
+    return {
+      ...collection,
+      library: { ...collection.library, [album.id]: next },
+    };
   }
   // In a full collection a spare means one copy in the album plus the rest.
   if (
@@ -129,5 +150,40 @@ export function applyCollectorProposal(
       ...collection.library,
       [album.id]: stockFromDuplicates(album, stock, spares),
     },
+  };
+}
+
+type Slice = Pick<Collection, "library" | "modes" | "missing">;
+const sameAlbum = (a: Slice, b: Slice, id: string) => {
+  const stock = (side: Slice) =>
+    JSON.stringify(Object.entries(side.library[id] ?? {}).sort());
+  const missing = (side: Slice) =>
+    JSON.stringify([...(side.missing[id] ?? [])].sort());
+  return (
+    collectionMode(a.modes, id) === collectionMode(b.modes, id) &&
+    stock(a) === stock(b) &&
+    missing(a) === missing(b)
+  );
+};
+
+/**
+ * Takes back one saved change of an album, or undefined when the album has
+ * changed since. Other albums keep whatever they hold now.
+ */
+export function undoAlbumChange(
+  id: string,
+  latest: Collection,
+  before: Collection,
+  after: Collection,
+): Collection | undefined {
+  if (!sameAlbum(latest, after, id)) return;
+  const modes = { ...latest.modes };
+  const mode = collectionMode(before.modes, id);
+  if (mode === "full") delete modes[id];
+  else modes[id] = mode;
+  return {
+    library: { ...latest.library, [id]: before.library[id] ?? {} },
+    modes,
+    missing: { ...latest.missing, [id]: before.missing[id] ?? [] },
   };
 }

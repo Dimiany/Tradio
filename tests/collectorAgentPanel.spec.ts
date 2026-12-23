@@ -18,7 +18,7 @@ const cors = {
   "access-control-allow-methods": "GET, POST, OPTIONS",
 };
 
-type Reply = { content?: string; tool?: string; input?: object };
+type Reply = { content?: string; tools?: [string, object?][] };
 async function open(
   page: Page,
   lang: "el" | "en",
@@ -74,16 +74,14 @@ async function open(
           ? Response.json({
               choices: [
                 {
-                  message: next.tool
+                  message: next.tools
                     ? {
-                        tool_calls: [
-                          {
-                            function: {
-                              name: next.tool,
-                              arguments: JSON.stringify(next.input ?? {}),
-                            },
+                        tool_calls: next.tools.map(([name, input]) => ({
+                          function: {
+                            name,
+                            arguments: JSON.stringify(input ?? {}),
                           },
-                        ],
+                        })),
                       }
                     : { content: next.content },
                 },
@@ -137,6 +135,7 @@ async function open(
         },
       ],
     }),
+    my_trades: () => [],
     commit_collection: write,
     commit_inventory: write,
   };
@@ -191,18 +190,33 @@ async function open(
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name, exact: typeof name === "string" }).first();
 
+const launcher = (page: Page) =>
+  page.getByRole("button", { name: /AI Collector Assistant/ });
+
 for (const lang of ["el", "en"] as const)
   for (const width of [320, 390, 1280])
-    test(`proposal sheet fits and confirms in ${lang} at ${width}`, async ({
+    test(`the floating button opens a chat that fits in ${lang} at ${width}`, async ({
       page,
     }) => {
       const en = lang === "en";
       await page.setViewportSize({ width, height: 844 });
-      const { writes } = await open(page, lang, { "012": 4, "014": 2 });
-      await button(
-        page,
-        en ? "Collection assistant" : "Βοηθός συλλογής",
-      ).click();
+      const { writes, prompts } = await open(page, lang, {
+        "012": 4,
+        "014": 2,
+      });
+      await expect(launcher(page)).toBeInViewport({ ratio: 1 });
+      await page.screenshot({
+        path: `test-results/collector-agent-button-${lang}-${width}.png`,
+        animations: "disabled",
+      });
+      const spot = (await launcher(page).boundingBox())!;
+      expect(Math.min(spot.width, spot.height)).toBeGreaterThanOrEqual(44);
+      await launcher(page).click();
+      await expect(page.getByText("Workers AI")).toHaveCount(0);
+      await page.screenshot({
+        path: `test-results/collector-agent-welcome-${lang}-${width}.png`,
+        animations: "disabled",
+      });
       await page
         .getByLabel(en ? "Message" : "Μήνυμα", { exact: true })
         .fill((en ? "Duplicates" : "Διπλά") + " S250 x2, SR236, 12, 14, 233");
@@ -219,25 +233,10 @@ for (const lang of ["el", "en"] as const)
           en ? "Fewer than you have listed" : "Λιγότερα από όσα έχεις δηλώσει",
         ),
       ).toHaveCount(1);
-      await expect(
-        page.getByText(en ? "No change" : "Χωρίς αλλαγή"),
-      ).toHaveCount(1);
-
-      // The sheet scrolls itself into view, clear of the phone navigation.
       const confirm = button(page, en ? "Confirm" : "Επιβεβαίωση");
       await expect(confirm).toBeInViewport({ ratio: 1 });
       const box = (await confirm.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(44);
-      expect(
-        await page.evaluate(
-          ([x, y]) =>
-            document
-              .elementFromPoint(x!, y!)
-              ?.closest("[role=button],button")
-              ?.getAttribute("aria-label"),
-          [box.x + box.width / 2, box.y + box.height - 3],
-        ),
-      ).toBe(en ? "Confirm" : "Επιβεβαίωση");
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(width);
@@ -269,27 +268,32 @@ for (const lang of ["el", "en"] as const)
       expect(writes).toHaveLength(0);
       await confirm.click();
       await expect(
-        page.getByText(en ? "List saved." : "Η λίστα αποθηκεύτηκε."),
+        page.getByText(en ? "Saved!" : "Αποθηκεύτηκε!"),
       ).toBeVisible();
       expect(writes).toHaveLength(1);
+      // Undo is part of the conversation.
+      await button(page, en ? "Undo" : "Αναίρεση").click();
+      await expect(
+        page.getByText(en ? /put it back/ : /το έφερα όπως ήταν/),
+      ).toBeVisible();
+      expect(writes).toHaveLength(2);
+      expect(prompts).toHaveLength(0);
+      await page.keyboard.press("Escape");
+      await expect(launcher(page)).toBeFocused();
     });
 
-test("a long list folds and unknown codes block the write", async ({
+test("a long list folds and unknown codes wait for the collector", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const { writes } = await open(page, "en");
-  await button(page, "Collection assistant").click();
+  await launcher(page).click();
   const message = page.getByLabel("Message", { exact: true });
   await message.fill("Missing 12-40");
   await button(page, "Send").click();
   const lines = page.getByRole("listitem");
   await expect(lines).toHaveCount(6);
   await expect(button(page, "Confirm")).toBeInViewport({ ratio: 1 });
-  await page.screenshot({
-    path: "test-results/collector-agent-sheet-folded.png",
-    animations: "disabled",
-  });
   await button(page, "Show all 29").click();
   await expect(lines).toHaveCount(29);
   await button(page, "Show fewer").click();
@@ -303,12 +307,61 @@ test("a long list folds and unknown codes block the write", async ({
     path: "test-results/collector-agent-sheet-invalid.png",
     animations: "disabled",
   });
+  await button(page, "Continue without them").click();
+  await expect(button(page, "Confirm")).toBeVisible();
   await button(page, "Cancel").click();
   await expect(lines).toHaveCount(0);
   expect(writes).toHaveLength(0);
 });
 
-test("a conversation adds a pack, answers from the collection and hides names from the model", async ({
+test("suggestions and bare numbers answer from the collection without the model", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 844 });
+  const { writes, prompts } = await open(
+    page,
+    "el",
+    { "045": 2, "046": 1 },
+    [],
+    "full",
+  );
+  await launcher(page).click();
+  const message = page.getByLabel("Μήνυμα", { exact: true });
+  await expect(message).toBeFocused();
+  await button(page, "Τι μου λείπει;").click();
+  await expect(page.getByText(/Σου λείπουν 466 αυτοκόλλητα/)).toBeVisible();
+  await page.screenshot({
+    path: "test-results/collector-agent-missing.png",
+    animations: "disabled",
+  });
+  await button(page, "Πού βρίσκομαι;").click();
+  await expect(page.getByText(/Έχεις 2 από τα 468/)).toBeVisible();
+  await message.fill("45;");
+  await message.press("Enter");
+  await expect(page.getByText(/μάλιστα 1 διπλό/)).toBeVisible();
+  await button(page, "Έδωσα ένα").click();
+  await expect(
+    page.getByRole("listitem", { name: /^045, .*από 2 σε 1 αντίτυπα/ }),
+  ).toBeVisible();
+  await message.fill("ναι");
+  await message.press("Enter");
+  await expect(page.getByText(/Αποθηκεύτηκε! Έχεις πλέον 2/)).toBeVisible();
+  expect(writes).toHaveLength(1);
+  expect(prompts).toHaveLength(0);
+  // Moving to another screen keeps the window and the conversation.
+  await page.evaluate(() => (location.hash = "#trades"));
+  await expect(page.getByText(/Αποθηκεύτηκε! Έχεις πλέον 2/)).toBeVisible();
+  // Outside the free quota the buttons go on working.
+  await message.fill("πες μου κάτι");
+  await message.press("Enter");
+  await expect(page.getByText(/δωρεάν όριό μου/)).toBeVisible();
+  await button(page, "Οι ανταλλαγές μου").click();
+  await expect(
+    page.getByText("Δεν έχεις ανοιχτές ανταλλαγές.", { exact: true }),
+  ).toBeVisible();
+});
+
+test("a conversation follows names and several requests, and hides collectors from the model", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -318,14 +371,21 @@ test("a conversation adds a pack, answers from the collection and hides names fr
     { "045": 2, "046": 2 },
     [
       { content: "Γεια σου! Τι πήρες σήμερα;" },
-      { tool: "check_stickers", input: { codes: ["12", "45"] } },
-      { tool: "propose_change", input: { kind: "add", codes: ["12", "45"] } },
-      { tool: "find_collectors" },
+      { tools: [["check_stickers", { codes: ["12", "45"] }]] },
+      {
+        tools: [
+          ["propose_change", { kind: "add", codes: ["12"] }],
+          ["propose_change", { kind: "remove", codes: ["45"] }],
+        ],
+      },
+      { tools: [["find_collectors", {}]] },
+      { tools: [["delete_everything", {}]] },
       { content: "Καλή συνέχεια!" },
+      { tools: [["open_screen", { screen: "settings" }]] },
     ],
     "full",
   );
-  await button(page, "Βοηθός συλλογής").click();
+  await launcher(page).click();
   const message = page.getByLabel("Μήνυμα", { exact: true });
   const say = async (text: string) => {
     await message.fill(text);
@@ -335,35 +395,77 @@ test("a conversation adds a pack, answers from the collection and hides names fr
   await say("γεια");
   await expect(page.getByText("Τι πήρες σήμερα;")).toBeVisible();
   await say("έχω τα 12 και 45;");
-  await expect(page.getByText(/012 · .*: σου λείπει/)).toBeVisible();
-  await expect(page.getByText(/045 · .*: το έχεις, 1 διπλό/)).toBeVisible();
-  await say("τα πήρα σήμερα, βάλ' τα");
+  await expect(page.getByText(/έχεις 1 και σου λείπουν 1/)).toBeVisible();
+  await say("πήρα το πρώτο και έδωσα το άλλο");
   await expect(
-    page.getByRole("listitem", { name: /^045, .*από 2 σε 3 αντίτυπα/ }),
+    page.getByRole("listitem", { name: /^012, .*από 0 σε 1 αντίτυπα/ }),
   ).toBeVisible();
   await page.screenshot({
     path: "test-results/collector-agent-chat-proposal.png",
     animations: "disabled",
   });
   expect(writes).toHaveLength(0);
+  // The second change waits for the answer to the first.
   await say("Ναι!");
-  await expect(page.getByText(/Η λίστα αποθηκεύτηκε/)).toBeVisible();
+  await expect(
+    page.getByRole("listitem", { name: /^045, .*από 2 σε 1 αντίτυπα/ }),
+  ).toBeVisible();
+  expect(writes).toHaveLength(1);
+  await say("όχι");
+  await expect(page.getByText(/δεν άλλαξα τίποτα/)).toBeVisible();
   expect(writes).toHaveLength(1);
   await say("ποιος έχει αυτά που μου λείπουν;");
-  await expect(page.getByText("SecretName · 2 αυτοκόλλητα")).toBeVisible();
+  await expect(page.getByText("SecretName", { exact: true })).toBeVisible();
   await page.screenshot({
     path: "test-results/collector-agent-chat.png",
     animations: "disabled",
   });
+  await say("σβήσ' τα όλα");
+  await expect(page.getByText(/Δεν το κατάλαβα/)).toBeVisible();
   await say("ευχαριστώ");
   await expect(page.getByText("Καλή συνέχεια!")).toBeVisible();
-  // "Yes" was answered by the app; the model saw five messages and no name.
-  expect(prompts).toHaveLength(5);
+  // Answers to the sheets came from the app; no name reached the model.
+  expect(prompts).toHaveLength(6);
   expect(prompts.join()).not.toContain("SecretName");
-  expect(prompts[4]).toContain("Τι πήρες σήμερα;");
-  // Out of free quota: say so and keep the text for another try.
-  await message.fill("μία ακόμη");
+  expect(prompts[1]).toContain("Τι πήρες σήμερα;");
+  for (const prompt of prompts) {
+    const roles = JSON.parse(prompt)
+      .messages.slice(1)
+      .map(({ role }: { role: string }) => role);
+    expect(roles).toEqual(
+      roles.map((_: string, i: number) => (i % 2 ? "assistant" : "user")),
+    );
+  }
+  // A phone closes the window on the screen it was asked for.
+  await say("πήγαινέ με στις ρυθμίσεις").catch(() => {});
+  await expect(page).toHaveURL(/#settings/);
+  await expect(launcher(page)).toBeVisible();
+  await launcher(page).click();
+  await expect(page.getByText("Καλή συνέχεια!")).toBeVisible();
+});
+
+test("an unclear name becomes a choice", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const star = album.sticker("233")!.name;
+  const { writes } = await open(
+    page,
+    "el",
+    { "045": 2 },
+    [{ tools: [["propose_change", { kind: "add", names: [star] }]] }],
+    "full",
+  );
+  await launcher(page).click();
+  const message = page.getByLabel("Μήνυμα", { exact: true });
+  await message.fill("πήρα τον " + star);
   await message.press("Enter");
-  await expect(page.getByText(/έφτασε το όριο/)).toBeVisible();
-  await expect(message).toHaveValue("μία ακόμη");
+  await expect(page.getByText(`Ποιο «${star}» εννοείς;`)).toBeVisible();
+  await page.screenshot({
+    path: "test-results/collector-agent-pick.png",
+    animations: "disabled",
+  });
+  await button(page, "233 " + star).click();
+  await expect(page.getByRole("listitem", { name: /^233, / })).toBeVisible();
+  await button(page, "Επιβεβαίωση").click();
+  await expect(page.getByText(/Αποθηκεύτηκε! Έχεις πλέον 2/)).toBeVisible();
+  expect(writes).toHaveLength(1);
 });

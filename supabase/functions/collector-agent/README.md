@@ -20,36 +20,43 @@ the token with Supabase Auth and checks the account against the pilot setting.
 }
 ```
 
-The optional album comes from the current screen or a choice from the collector's
-shelf. A conversation also sends `history` (up to ten `{ role, text }` turns) and
-`counts` (`have`, `missing`, `spares`). `{"access":true}` checks visibility.
-Responses declare `version: 9` and a `result`.
+`album` is the album on screen and is required with a message. A conversation
+also sends `history` (up to ten `{ role, text }` turns) and `counts` (`have`,
+`missing`, `spares`). `{"access":true}` checks visibility. Responses declare
+`version: 10` and a `result`: `access`, `reply` (with `reply`, plain text) or
+`actions` (with `album` and `actions`, up to five steps in order).
 
-| Result       | Additional fields                                                                                           |
-| ------------ | ----------------------------------------------------------------------------------------------------------- |
-| `access`     | None                                                                                                        |
-| `needsAlbum` | `question`, `albums: [{ id, el, en }]`                                                                      |
-| `proposal`   | `album`, `kind` (add, duplicates or missing), `entries: [{ code, printed, quantity }]`, `invalid: string[]` |
-| `lookup`     | `album`, `entries`, `invalid`; the app answers from the collection                                          |
-| `collectors` | `album`; the app fetches matches itself                                                                     |
-| `reply`      | `reply` (plain text)                                                                                        |
+| Action       | Fields                                              | The app then                                     |
+| ------------ | --------------------------------------------------- | ------------------------------------------------ |
+| `proposal`   | `kind` (add, remove, duplicates, missing), stickers | Shows the change; saves only after confirmation  |
+| `lookup`     | Stickers                                            | Answers from the collection                      |
+| `collectors` | Stickers, empty for "who can I swap with"           | Fetches matches through the existing RPC         |
+| `list`       | `status` (missing, spares), `team`                  | Lists the codes by section                       |
+| `progress`   | None                                                | Shows totals                                     |
+| `trades`     | None                                                | Lists open trades                                |
+| `open`       | `screen`                                            | Navigates                                        |
+| `album`      | `album`, one the collector follows                  | Switches album and asks again if more was wanted |
 
-An explicit declaration ("Duplicates …", "Missing …") is parsed without a model.
-For anything else the model picks one tool or writes a short reply. It never
-receives other collectors' names, and every code it names is checked against the
-catalogue. An unusable model answer returns 503, never a guess.
+Stickers are `entries: [{ code, printed, quantity }]`, `invalid: string[]` and
+`names: string[]`. The function checks codes against the catalogue; the app looks
+names up with its album search and asks when a name fits several stickers.
 
-The catalogue supplies canonical and printed codes. Invalid entries block
-confirmation. A duplicates proposal sets spare quantities for the listed
-codes. An add proposal records new copies in a full collection and removes found
-stickers from a missing-only list. A missing proposal adds the listed codes to the missing-only list.
-An empty album can begin in the corresponding simple mode. An album with
-existing tracking must already use the compatible mode. Mixed declarations
-require separate messages.
+An explicit declaration ("Duplicates …", "Missing …") is parsed without a model,
+and the app answers its own suggestion buttons and bare numbers without calling
+this function. For anything else the model calls tools or writes a short reply.
+It never receives trades or other collectors' names. If one requested step is not
+usable the whole answer is refused (422), so nothing is skipped quietly.
 
-Errors return an `error` field. HTTP 400 covers malformed or mixed input, 401
+A duplicates proposal sets spare quantities for the listed codes; add and remove
+move copies. Codes that are not in the album block confirmation until the
+collector drops them. An empty album can begin in the corresponding simple mode;
+an album with existing tracking must already use a compatible mode. A saved
+change can be undone from the conversation while the album has not changed since.
+
+Errors return an `error` field. HTTP 400 covers malformed input, 401
 invalid authentication, 403 disabled access, 404 an unavailable album, 405 an
-unsupported method, 429 model quota and 503 catalogue unavailability.
+unsupported method, 422 an answer the app cannot use, 429 model quota and 503
+an unavailable catalogue or model.
 
 ## Settings and quotas
 
@@ -81,17 +88,15 @@ and [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/
 
 State on 23 December 2026:
 
-| Step                           | Staging                | Production      |
-| ------------------------------ | ---------------------- | --------------- |
-| Migration `20261223121000`     | Applied                | Applied         |
-| Function `collector-agent`     | Version 1              | Version 1       |
-| `COLLECTOR_AGENT_OWNER_ID`     | Synthetic test account | Owner's account |
-| Budget Worker and its settings | Not configured         | Not configured  |
-| App flag                       | Local test build only  | Off             |
+| Step                           | Staging                | Production             |
+| ------------------------------ | ---------------------- | ---------------------- |
+| Migration `20261223121000`     | Applied                | Applied                |
+| Function `collector-agent`     | Response version 8     | Response version 10    |
+| `COLLECTOR_AGENT_OWNER_ID`     | Synthetic test account | Owner's account        |
+| Budget Worker and its settings | Not configured         | Configured             |
+| App flag                       | Local test build only  | Off; on in the preview |
 
-The deployed function is response version 8; the conversation needs version 9.
-Without the budget Worker, conversation answers "unavailable";
-declarations of duplicates and missing stickers work. The older, manually
+The older, manually
 deployed `Collector-agent` (capital C, revision 10) is still active in
 production and separate from this function. Removing it needs the owner's
 approval. `CF_ACCOUNT_ID` and `CF_API_TOKEN` are shared with this function, so

@@ -1,7 +1,7 @@
 export type Locale = "el" | "en";
 export type Kind = "duplicates" | "missing";
-/** "add" records copies just obtained; the other two set a list. */
-export type ProposalKind = Kind | "add";
+/** "add" and "remove" move copies; the other two set a list. */
+export type ProposalKind = Kind | "add" | "remove";
 export type Code = { code: string; printed: string | null };
 export type Entry = { code: string; printed: string; quantity: number };
 

@@ -89,9 +89,9 @@ export const legalCopy: Record<
           ],
         },
         {
-          title: "Βοηθός συλλογής",
+          title: "AI Collector Assistant",
           body: [
-            "Όταν χρησιμοποιείς τον βοηθό, η Supabase επεξεργάζεται το μήνυμά σου και το επιλεγμένο άλμπουμ. Εκτός αν το μήνυμα είναι απλή λίστα με διπλά ή με αυτοκόλλητα που λείπουν, στο Cloudflare Workers AI αποστέλλονται το μήνυμα, έως δέκα προηγούμενα μηνύματα της συνομιλίας (μαζί με τις απαντήσεις του βοηθού για τα αυτοκόλλητά σου), η γλώσσα, στοιχεία του καταλόγου και τα σύνολα της συλλογής σου σε αυτό το άλμπουμ. Τα ονόματα άλλων συλλεκτών που σου δείχνει ο βοηθός δεν περιλαμβάνονται. Η εφαρμογή δεν αποθηκεύει τη συνομιλία. Ένας ψευδωνυμοποιημένος μετρητής χρήσης εφαρμόζει το ημερήσιο όριο. Ο βοηθός διαβάζει στοιχεία του καταλόγου και προτείνει αλλαγές στις λίστες σου, τις οποίες αποθηκεύεις μόνο αν τις επιβεβαιώσεις.",
+            "Όταν χρησιμοποιείς τον βοηθό, η Supabase επεξεργάζεται το μήνυμά σου και το επιλεγμένο άλμπουμ. Εκτός αν το μήνυμα είναι απλή λίστα με διπλά ή με αυτοκόλλητα που λείπουν, στο Cloudflare Workers AI αποστέλλονται το μήνυμα, έως δέκα προηγούμενα μηνύματα της συνομιλίας (μαζί με τις απαντήσεις του βοηθού για τα αυτοκόλλητά σου), η γλώσσα, στοιχεία του καταλόγου, τα άλμπουμ που ακολουθείς και τα σύνολα της συλλογής σου σε αυτό το άλμπουμ. Οι ανταλλαγές σου και τα ονόματα άλλων συλλεκτών που σου δείχνει ο βοηθός δεν περιλαμβάνονται. Η εφαρμογή δεν αποθηκεύει τη συνομιλία. Ένας ψευδωνυμοποιημένος μετρητής χρήσης εφαρμόζει το ημερήσιο όριο. Ο βοηθός διαβάζει στοιχεία του καταλόγου και προτείνει αλλαγές στις λίστες σου, τις οποίες αποθηκεύεις μόνο αν τις επιβεβαιώσεις.",
           ],
         },
         {
@@ -199,9 +199,9 @@ export const legalCopy: Record<
           ],
         },
         {
-          title: "Collection assistant",
+          title: "AI Collector Assistant",
           body: [
-            "When you use the assistant, Supabase processes your message and selected album. Unless a message is a plain list of duplicates or missing stickers, the message, up to ten earlier messages of the conversation (with the assistant's answers about your stickers), the language, catalogue details and the totals of your collection in that album are sent to Cloudflare Workers AI. The names of other collectors that the assistant shows you are not included. The app does not store the conversation. A pseudonymous usage counter applies the daily limit. The assistant reads catalogue information and proposes list changes, which are saved only if you confirm them.",
+            "When you use the assistant, Supabase processes your message and selected album. Unless a message is a plain list of duplicates or missing stickers, the message, up to ten earlier messages of the conversation (with the assistant's answers about your stickers), the language, catalogue details, the albums you follow and the totals of your collection in that album are sent to Cloudflare Workers AI. Your trades and the names of other collectors that the assistant shows you are not included. The app does not store the conversation. A pseudonymous usage counter applies the daily limit. The assistant reads catalogue information and proposes list changes, which are saved only if you confirm them.",
           ],
         },
         {

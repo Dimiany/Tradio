@@ -4,8 +4,11 @@
 
 **Decision.** The assistant is a chat, not a form. It must stay strictly free, so it runs on Cloudflare Workers AI within the free daily allocation. It follows the page language: the browser's on a first visit, then the EN/EL button.
 
+- It is called AI Collector Assistant in both languages. A floating button on every screen except an open chat thread and the quick list opens it: a window on a wide screen, the full screen on a phone. The conversation survives moving between screens and is not stored.
+- The window carries no processing notice (owner); the privacy notice describes what is sent.
 - The model, `@cf/google/gemma-4-26b-a4b-it`, only recognises what the collector wants or writes a short reply. The app answers questions about stickers from the collection and lists collectors from the existing matching RPC, so the model cannot invent them.
 - Changes are saved only after Confirm or "yes" to the sheet on screen. The assistant never sends messages or trade proposals.
+- Suggestion buttons and bare numbers are answered by the app alone, so they are immediate and keep working when the free quota is used up.
 - Limits: 60 model calls per collector and 200 in total a day, 2,000 a month.
 
 **Model choice.** On 23 December five free models answered five synthetic requests in Greek and English. Gemma 4 and GLM 4.7 Flash chose the right tool each time; Gemma's Greek was clearly better. gpt-oss-120b rejected one tool exchange and wrote long Markdown. Two others had been retired. This is a small sample, and Gemma took 3 to 12 seconds.

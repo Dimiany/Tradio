@@ -8,7 +8,7 @@ export async function collectAgent(
   locale: Language,
   input?: {
     message: string;
-    album?: Album;
+    album: Album;
     history: { role: "user" | "assistant"; text: string }[];
     counts?: { have: number; missing: number; spares: number };
   },
@@ -24,7 +24,7 @@ export async function collectAgent(
     {
       headers: { Authorization: "Bearer " + session.access_token },
       body: input
-        ? { ...input, locale, album: input.album?.id }
+        ? { ...input, locale, album: input.album.id }
         : { access: true },
       timeout: 40000,
     },
@@ -32,16 +32,7 @@ export async function collectAgent(
   if (error) {
     if (response?.status === 429) throw Error("quota");
     if (response?.status === 403) throw Error("disabled");
-    if (response?.status === 400) {
-      const problem: unknown = await response.json().catch(() => null);
-      if (
-        problem &&
-        typeof problem === "object" &&
-        "error" in problem &&
-        problem.error === "mixed"
-      )
-        throw Error("mixed");
-    }
+    if (response?.status === 422) throw Error("unclear");
     throw Error("unavailable");
   }
   return parseCollectorAgent(data, input?.album);
