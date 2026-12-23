@@ -12,6 +12,8 @@ on:
       - "scripts/**"
       - "src/push.ts"
       - "src/accounts.ts"
+      - "src/collectorAgent*.ts"
+      - "src/CollectorAgent*.tsx"
       - "src/authErrorParse.ts"
       - "src/accountCopy.ts"
       - "src/albumFollows.ts"
@@ -56,6 +58,7 @@ on:
       - "src/resetLink.ts"
       - "src/Navigation.tsx"
       - "tests/multiuser.spec.ts"
+      - "tests/collectorAgentPanel.spec.ts"
       - "tests/welcome.spec.ts"
       - "tests/*.test.ts"
       - "tests/migrations.ts"
@@ -118,13 +121,21 @@ jobs:
           docker restart supabase_auth_sticker-exchange
           curl --retry 10 --retry-delay 2 --retry-all-errors -fsS -H "apikey: $key" http://127.0.0.1:54321/auth/v1/health >/dev/null
       - run: node tests/supabase-local.mjs
-      - name: Supply a synthetic public key for the mocked PushManager
-        run: echo "EXPO_PUBLIC_VAPID_PUBLIC_KEY=mock" >> "$GITHUB_ENV"
+      - name: Enable the pilot and mocked PushManager for the disposable build
+        run: |
+          echo "EXPO_PUBLIC_VAPID_PUBLIC_KEY=mock" >> "$GITHUB_ENV"
+          echo "EXPO_PUBLIC_COLLECTOR_AGENT=1" >> "$GITHUB_ENV"
       - run: npm run build:web
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e -- tests/account.spec.ts tests/authErrors.spec.ts tests/resetPassword.spec.ts tests/multiuser.spec.ts
+      - run: npm run test:e2e -- tests/account.spec.ts tests/authErrors.spec.ts tests/resetPassword.spec.ts tests/multiuser.spec.ts tests/collectorAgentPanel.spec.ts
         env:
           LOCAL_ACCOUNTS_TEST: "1"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: collector-agent-screenshots
+          path: test-results/collector-agent-*.png
+          if-no-files-found: warn
       - name: Public sticker search and spares list on the welcome page (mocked RPC)
         run: npm run test:e2e -- tests/welcome.spec.ts -g "public sticker search|spares"
         env:

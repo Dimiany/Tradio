@@ -89,6 +89,12 @@ export const legalCopy: Record<
           ],
         },
         {
+          title: "Βοηθός συλλογής",
+          body: [
+            "Όταν χρησιμοποιείς τον βοηθό, η Supabase επεξεργάζεται το μήνυμά σου και το επιλεγμένο άλμπουμ. Για ερωτήσεις ελεύθερου κειμένου, το μήνυμα, η γλώσσα και στοιχεία του καταλόγου για το άλμπουμ αποστέλλονται στο Cloudflare Workers AI. Ένας ψευδωνυμοποιημένος μετρητής χρήσης εφαρμόζει το ημερήσιο όριο. Ο βοηθός διαβάζει στοιχεία του καταλόγου και προτείνει αλλαγές στις λίστες σου, τις οποίες αποθηκεύεις μόνο αν τις επιβεβαιώσεις.",
+          ],
+        },
+        {
           title: "Cookies και ιχνηλάτες",
           body: [
             "Η εφαρμογή αποθηκεύει τοπικά τη συνεδρία σύνδεσης, τη γλώσσα, τις ρυθμίσεις και την επιλογή σου για τα cookies. Με την επιλογή «Μόνο απαραίτητα», η σύνδεση μέσω Google γίνεται με ανακατεύθυνση όταν την επιλέξεις.",
@@ -190,6 +196,12 @@ export const legalCopy: Record<
           body: [
             "To respond to requests we keep the visitor’s email or member ID, subject, message, any attachments and suggested album details. The operator can access these records and the request history.",
             "We have a legitimate interest in answering enquiries and protecting the community from abuse. We keep request times and IDs to limit repeated actions. Moderators review reports and copies of reported messages. Database administrators can access conversations.",
+          ],
+        },
+        {
+          title: "Collection assistant",
+          body: [
+            "When you use the assistant, Supabase processes your message and selected album. For free-form questions, the message, language and catalogue details for that album are sent to Cloudflare Workers AI. A pseudonymous usage counter applies the daily limit. The assistant reads catalogue information and proposes list changes, which are saved only if you confirm them.",
           ],
         },
         {
