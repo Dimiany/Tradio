@@ -1,0 +1,13 @@
+{
+  "name": "tradio-agent-budget",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-23",
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [{ "name": "BUDGET", "class_name": "CollectorAgentBudget" }]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["CollectorAgentBudget"] }
+  ]
+}

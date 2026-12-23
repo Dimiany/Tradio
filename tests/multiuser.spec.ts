@@ -1,5 +1,6 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { createCollectorAgent } from "../supabase/functions/collector-agent/handler.ts";
 
 // Four collectors signed in at the same time, in separate browser contexts,
 // against the disposable local Supabase stack only. This covers what the
@@ -127,6 +128,167 @@ async function simpleEntry(
   await btn(page, "Back").click();
 }
 
+async function assistantEntry(pilot: Page, other: Page) {
+  const url = "http://127.0.0.1:54321";
+  const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!key) throw Error("Missing local publishable key");
+  let handler: ReturnType<typeof createCollectorAgent> | undefined;
+  let pilotHeaders: Record<string, string> | undefined;
+  let owner = "";
+  const register = (page: Page) =>
+    page.route("**/functions/v1/collector-agent", async (route) => {
+      const request = route.request();
+      const headers = await request.allHeaders();
+      if (page === pilot && request.method() === "POST" && !handler) {
+        const auth = headers.authorization ?? "";
+        const user = await fetch(url + "/auth/v1/user", {
+          headers: { Authorization: auth, apikey: key },
+        });
+        if (!user.ok) return route.abort();
+        owner = (await user.json()).id;
+        pilotHeaders = {
+          Authorization: auth,
+          apikey: key,
+          "Content-Type": "application/json",
+        };
+        handler = createCollectorAgent({
+          supabaseUrl: url,
+          publishableKey: key,
+          pilotOwner: owner,
+          cloudflareAccount: "",
+          cloudflareToken: "",
+          budgetUrl: "",
+          budgetToken: "",
+          subjectKey: "",
+        });
+      }
+      const upstream = new Request(request.url(), {
+        method: request.method(),
+        headers,
+        body: request.postData() ?? undefined,
+      });
+      const response = handler
+        ? await handler(upstream)
+        : new Response(null, {
+            status: 204,
+            headers: {
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Headers":
+                "authorization, apikey, content-type, x-client-info",
+              "Access-Control-Allow-Methods": "POST, OPTIONS",
+            },
+          });
+      await route.fulfill({
+        status: response.status,
+        headers: Object.fromEntries(response.headers),
+        body: await response.text(),
+      });
+    });
+  await register(pilot);
+  await register(other);
+  await btn(pilot, "My Albums").click();
+  await btn(pilot, "Collection assistant").click();
+  const snapshot = async () => {
+    const response = await fetch(url + "/rest/v1/rpc/inventory_snapshot", {
+      method: "POST",
+      headers: pilotHeaders,
+      body: "{}",
+    });
+    expect(response.ok).toBeTruthy();
+    return response.json();
+  };
+  const before = await snapshot();
+  const rejected = other.waitForResponse(
+    (response) =>
+      response.url().endsWith("/functions/v1/collector-agent") &&
+      response.request().method() === "POST",
+  );
+  await btn(other, "My Albums").click();
+  expect((await rejected).status()).toBe(403);
+  await expect(btn(other, "Collection assistant")).toHaveCount(0);
+
+  for (const language of ["en", "el"] as const) {
+    const en = language === "en";
+    if (!en) await btn(pilot, "Ελληνικά").click();
+    await field(pilot, en ? "Message" : "Μήνυμα").fill(
+      en ? "Duplicates FWC 3" : "Διπλά FWC 3",
+    );
+    await btn(pilot, en ? "Send" : "Αποστολή").click();
+    await expect(
+      pilot.getByRole("listitem", { name: /^FWC 3,.* 0 (to|σε) 1 / }),
+    ).toBeVisible();
+    for (const width of [390, 1280]) {
+      await pilot.setViewportSize({ width, height: 900 });
+      await expect
+        .poll(() => pilot.evaluate(() => document.documentElement.scrollWidth))
+        .toBeLessThanOrEqual(width + 1);
+      await pilot
+        .getByRole("listitem", { name: /^FWC 3,/ })
+        .scrollIntoViewIfNeeded();
+      await pilot.screenshot({
+        path: `test-results/collector-agent-${language}-${width}.png`,
+        animations: "disabled",
+      });
+    }
+    expect(await snapshot()).toEqual(before);
+    await btn(pilot, en ? "Cancel" : "Ακύρωση").click();
+    expect(await snapshot()).toEqual(before);
+  }
+  await btn(pilot, "English").click();
+  await field(pilot, "Message").fill("Duplicates FWC 3");
+  await btn(pilot, "Send").click();
+  const committed = pilot.waitForResponse("**/rpc/commit_collection*");
+  await btn(pilot, "Confirm").click();
+  expect((await committed).ok()).toBeTruthy();
+  await expect(pilot.getByText("List saved.")).toBeVisible();
+  const after = await snapshot();
+  expect(after.revision).toBe(before.revision + 1);
+  expect(after.modes["fifa-world-cup-2026"]).toBe("duplicates");
+  expect(after.library["fifa-world-cup-2026"]["FWC 3"]).toBe(2);
+  await btn(pilot, "Close assistant").click();
+
+  // Euroleague Extras appear by their printed codes (S250), never as 486, and
+  // the album counts its base and Extra stickers separately.
+  const euroleague = "Panini Euroleague 2026-2027";
+  await btn(pilot, "Change album").click();
+  await btn(pilot, "Add album").click();
+  await btn(pilot, "Follow " + euroleague).click();
+  await btn(pilot, euroleague).click();
+  await expect(
+    pilot.getByText(/^0 \/ 468 \+ 0\/40 Extra/).first(),
+  ).toBeVisible();
+  await btn(pilot, "Collection assistant").click();
+  const followed = await snapshot();
+  await field(pilot, "Message").fill("Duplicates S250 x2, 233-234");
+  await btn(pilot, "Send").click();
+  const card = pilot.getByRole("listitem", { name: /^S250,.* 0 to 2 / });
+  await expect(card).toBeVisible();
+  await expect(pilot.getByText(/\b486\b/)).toHaveCount(0);
+  for (const width of [390, 1280]) {
+    await pilot.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(() => pilot.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(width + 1);
+    await card.scrollIntoViewIfNeeded();
+    await pilot.screenshot({
+      path: `test-results/collector-agent-euroleague-en-${width}.png`,
+      animations: "disabled",
+    });
+  }
+  await btn(pilot, "Cancel").click();
+  expect(await snapshot()).toEqual(followed);
+  await btn(pilot, "Close assistant").click();
+  // The rest of the scenario reads the World Cup album.
+  await btn(pilot, "Change album").click();
+  await pilot
+    .getByRole("menu", { name: "Change album" })
+    .getByRole("menuitem", { name: "Panini FIFA World Cup 2026" })
+    .click();
+  await expect(
+    pilot.getByText("Panini FIFA World Cup 2026").first(),
+  ).toBeVisible();
+}
+
 // Desktop shows the collector search inline on Trades; only phones have a
 // "Find collectors" button. Results load on mount, so reload for fresh ones.
 // Opens Trades with fresh results and returns the aliases the server sent.
@@ -180,9 +342,10 @@ async function openHistory(page: Page) {
 }
 
 async function expectNoOverflow(page: Page, width: number) {
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(width + 1);
+  // Right after a resize the old layout can still be measured for a frame.
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBeLessThanOrEqual(width + 1);
 }
 
 test("four collectors: match, reserve, trade to completion, rate, chat and block", async ({
@@ -209,7 +372,9 @@ test("four collectors: match, reserve, trade to completion, rate, chat and block
 
   await quickAdd(alpha.page, "FWC 3", 2); // one spare FWC 3, FWC 4 missing
   await quickAdd(beta.page, "FWC 4", 2); // one spare FWC 4, FWC 3 missing
-  await simpleEntry(gamma.page, "Duplicates", "FWC 3");
+  if (process.env.EXPO_PUBLIC_COLLECTOR_AGENT === "1")
+    await assistantEntry(gamma.page, delta.page);
+  else await simpleEntry(gamma.page, "Duplicates", "FWC 3");
   await simpleEntry(delta.page, "Missing", "FWC 3, FWC 4");
 
   // Simple modes show only what was declared: no completion percentage and
