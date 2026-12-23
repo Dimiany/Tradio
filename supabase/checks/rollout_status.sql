@@ -77,7 +77,7 @@ select 'collector agent read grants', exists (
     and has_function_privilege('authenticated',p.oid,'execute')
     and has_column_privilege('collector_agent_reader','private.sticker_codes','printed_code','select')
     and not has_schema_privilege('collector_agent_reader','public','create')
-    and not exists(select from pg_auth_members where roleid='collector_agent_reader'::regrole)
+    and not exists(select from pg_auth_members where roleid='collector_agent_reader'::regrole and (inherit_option or set_option))
     and not has_any_column_privilege('collector_agent_reader','private.sticker_codes','insert,update')
     and not has_any_column_privilege('collector_agent_reader','private.inventory','select,insert,update')
 )

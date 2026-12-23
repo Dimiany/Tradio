@@ -342,9 +342,10 @@ async function openHistory(page: Page) {
 }
 
 async function expectNoOverflow(page: Page, width: number) {
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(width + 1);
+  // Right after a resize the old layout can still be measured for a frame.
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBeLessThanOrEqual(width + 1);
 }
 
 test("four collectors: match, reserve, trade to completion, rate, chat and block", async ({
