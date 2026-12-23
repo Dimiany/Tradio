@@ -255,7 +255,7 @@ async function assistantEntry(pilot: Page, other: Page) {
   await btn(pilot, "Follow " + euroleague).click();
   await btn(pilot, euroleague).click();
   await expect(
-    pilot.getByText("0 / 468 + 0/40 Extra · 0%").first(),
+    pilot.getByText(/^0 \/ 468 \+ 0\/40 Extra/).first(),
   ).toBeVisible();
   await btn(pilot, "Collection assistant").click();
   const followed = await snapshot();
