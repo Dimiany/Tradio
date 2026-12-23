@@ -97,7 +97,7 @@ State on 23 December 2026:
 | ------------------------------ | ---------------------- | ---------------------- |
 | Migration `20261223121000`     | Applied                | Applied                |
 | Function `collector-agent`     | Response version 10    | Response version 10    |
-| `bulk`, `undo` and `help`      | Awaits approval        | Awaits approval        |
+| `bulk`, `undo` and `help`      | Deployed               | Deployed               |
 | `COLLECTOR_AGENT_OWNER_ID`     | Synthetic test account | Owner's account        |
 | Budget Worker and its settings | Not configured         | Configured             |
 | App flag                       | Local test build only  | Off; on in the preview |
