@@ -51,7 +51,7 @@ import { readLocalInventory } from "./inventory";
 import { type Library, summarize } from "./domain";
 import { Avatar, AvatarPicker } from "./Avatar";
 import { LegalDialog } from "./Legal";
-import { hasGreek } from "./aliasRules";
+import { hasRefusedCharacter } from "./aliasRules";
 import { passwordChecks, passwordOk } from "./password";
 import { AreaPicker } from "./AreaPicker";
 import { areaName } from "./areas";
@@ -1110,8 +1110,8 @@ export function Onboarding({
   const at = order[Math.min(step, last)] ?? "joined";
   const steps = last;
   const name = alias.trim();
-  const greek = hasGreek(name);
-  const valid = name.length >= 2 && name.length <= 30 && !greek;
+  const refused = hasRefusedCharacter(name);
+  const valid = name.length >= 2 && name.length <= 30 && !refused;
   // Each step saves at once, so a taken or refused name shows on its own step.
   const save = (patch: Partial<CloudProfile>, next: number) =>
     run(async () => {
@@ -1199,9 +1199,9 @@ export function Onboarding({
               onChangeText={(alias) => setDraft({ ...state, alias })}
               onSubmitEditing={() => valid && !busy && save({}, step + 1)}
             />
-            {greek && (
+            {refused && (
               <Text accessibilityRole="alert" style={s.error}>
-                {t.greekName}
+                {t.nameCharacters}
               </Text>
             )}
           </>
@@ -1425,8 +1425,9 @@ export function ProfilePanel({
       .catch(() => {});
   }, [owner]);
   // Names saved before the rule (23 Dec 2026) stay until they are changed.
-  const greek = hasGreek(alias) && alias.trim() !== profile.alias;
-  const valid = alias.trim().length >= 2 && !greek;
+  const refused =
+    hasRefusedCharacter(alias.trim()) && alias.trim() !== profile.alias;
+  const valid = alias.trim().length >= 2 && !refused;
   return (
     <>
       <View style={[s.card, s.row, { flexWrap: "nowrap", gap: 16 }]}>
@@ -1491,7 +1492,7 @@ export function ProfilePanel({
         />
         {!valid && (
           <Text accessibilityRole="alert" style={s.error}>
-            {greek ? t.greekName : t.shortName}
+            {refused ? t.nameCharacters : t.shortName}
           </Text>
         )}
         {error && status}

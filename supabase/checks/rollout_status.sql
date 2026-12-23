@@ -43,7 +43,8 @@ with migrations(version,description) as (values
   ('20261222153000','sticker_watch'),
   ('20261222180000','admin_stock'),
   ('20261222210000','admin_collectors'),
-  ('20261223120000','alias_latin')
+  ('20261223120000','alias_latin'),
+  ('20261223130000','alias_characters')
 ), expected_roles(role_name) as (values
   ('activity_recorder'),
   ('album_follower'),
@@ -69,10 +70,10 @@ select version || ' ' || description as check_name,
   exists(select from supabase_migrations.schema_migrations h where h.version=m.version) as ok
 from migrations m
 union all
-select 'alias trigger refuses Greek letters',
+select 'alias trigger refuses spaces and other scripts',
   exists(select from pg_proc p join pg_namespace n on n.oid=p.pronamespace
     where n.nspname='private' and p.proname='check_alias'
-      and p.prosrc like '%Greek letters%')
+      and p.prosrc like '%refused character%')
 union all
 select 'admin collector grants', exists (
   select from routines p where p.oid=to_regprocedure('public.admin_collectors(uuid,text,text,integer)')

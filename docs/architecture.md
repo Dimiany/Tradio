@@ -49,14 +49,14 @@ Routes (`Navigation.tsx`): tabs `home`, `albums`, `search`, `trades`, `chat`; pa
   | `owner_access`        | Owner-checked profile reads, profile saves and inventory snapshots (20261221000100). Older invoker signatures remain for installed clients. |
   | `sticker_matcher`     | opt-in matching, match blocks                                                                                                               |
   | `sticker_trader`      | trades, collector search and cards, reports, ratings, expiry                                                                                |
-  | `sticker_watcher` | watch RPCs, spare queue, visibility, pruning and alerts |
+  | `sticker_watcher`     | watch RPCs, spare queue, visibility, pruning and alerts                                                                                     |
   | `sticker_messenger`   | chat, friends, blocks, message reports, notifications, purges                                                                               |
   | `collection_writer`   | `commit_collection`                                                                                                                         |
   | `album_follower`      | `album_follows`                                                                                                                             |
   | `album_spares_reader` | `album_spares` (anon)                                                                                                                       |
   | `request_agent`       | support requests and attached files (`private.support_files`), contact form, request handling in the cockpit                                |
   | `activity_recorder`   | daily activity rows (30-day retention)                                                                                                      |
-  | `cockpit_reader`      | `admin_metrics`, `admin_totals`, `admin_stock`, `admin_collectors` (owner rows in `private.admin_roles`)                                                                       |
+  | `cockpit_reader`      | `admin_metrics`, `admin_totals`, `admin_stock`, `admin_collectors` (owner rows in `private.admin_roles`)                                    |
 
   Functions that must touch `auth.users` stay owned by the migration role: `register_collector`, `sync_verification`, `erase_collector`, `delete_account`, the deletion guard and `check_alias`. `private.apply_inventory` predates the role pattern.
 
@@ -67,7 +67,7 @@ Routes (`Navigation.tsx`): tabs `home`, `albums`, `search`, `trades`, `chat`; pa
   - `purge-notifications`, 03:45 UTC;
   - `activity-daily`, 00:20 UTC.
 - **Migrations by area.** The folder is the authoritative list.
-  - Accounts and profiles: `000100`, `000500`, `000800` (deletion by anonymisation), `001000` (alias policy, `PT422`), `001400` (no age limit).
+  - Accounts and profiles: `000100`, `000500`, `000800` (deletion by anonymisation), `001000` (alias policy, `PT422`; characters since `20261223130000`), `001400` (no age limit).
   - Areas: `001300`, `…550000_greek_cities`, `…570000_european_areas`.
   - Inventory and modes: `000200`, `…19180000_simple_collection_modes`, `…19210000_album_follows` (+ grants fix).
   - Matching, trades, trust: `000300`, `000400`, `000500`, `001100`, `001200` (definer fixes, `request_uid`), `…500000_trust_tiers`.
