@@ -6,7 +6,7 @@ import {
   type Sticker,
 } from "./domain";
 import { stickerStatus } from "./collectorAgentEdit";
-import type { Entry, Proposal, Stickers } from "./collectorAgentParse";
+import type { Bulk, Entry, Proposal, Stickers } from "./collectorAgentParse";
 import { findStickers } from "./stickerSearch";
 
 /** The most stickers offered as buttons when a name fits several. */
@@ -105,6 +105,69 @@ export function resolveNames(
         };
   }
   return { proposal: next, options: [] };
+}
+
+/**
+ * One change for the whole album or a team, or why there is none. Extra
+ * variants are filled in only when the team or section consists of them.
+ */
+export function bulkProposal(
+  album: Album,
+  collection: Collection,
+  { action, team, entries, invalid, names }: Bulk,
+):
+  | { proposal: Proposal }
+  | { unknown: string[] }
+  | { none: "onlySpares" | "onlyMissing" | "nothing" } {
+  const mode = collectionMode(collection.modes, album.id);
+  const except = new Set(entries.map(({ code }) => code));
+  // An exception that is not understood must not end up in the change.
+  const unknown = [...invalid];
+  for (const name of names) {
+    const found = searchNames(album, name);
+    if (!found.length) unknown.push(name);
+    for (const { code } of found) except.add(code);
+  }
+  const inTeam = team
+    ? new Set(searchNames(album, team).map(({ code }) => code))
+    : undefined;
+  if (inTeam && !inTeam.size) unknown.push(team);
+  if (unknown.length) return { unknown };
+  if (action === "complete" && mode === "duplicates")
+    return { none: "onlySpares" };
+  if (action !== "complete" && mode === "missing")
+    return { none: "onlyMissing" };
+
+  let scope = album.codes.filter((code) => !inTeam || inTeam.has(code));
+  if (action === "complete") {
+    const base = new Set(album.baseCodes);
+    const plain = scope.filter((code) => base.has(code));
+    if (plain.length) scope = plain;
+  }
+  const stock = collection.library[album.id] ?? {};
+  const needed = new Set(collection.missing[album.id] ?? []);
+  const amount = (code: string) => {
+    const copies = stock[code] ?? 0;
+    if (action === "complete")
+      return Number(mode === "missing" ? needed.has(code) : !copies);
+    // A duplicates-only list never gives away the copy in the album.
+    return action === "clear" && mode === "full" ? copies : copies - 1;
+  };
+  const changed = scope
+    .filter((code) => !except.has(code) && amount(code) > 0)
+    .map((code) => entryOf(album, code, amount(code)));
+  return changed.length
+    ? {
+        proposal: {
+          result: "proposal",
+          kind: action === "complete" ? "add" : "remove",
+          album: album.id,
+          entries: changed,
+          invalid: [],
+          names: [],
+        },
+      }
+    : { none: "nothing" };
 }
 
 /** Every sticker a question is about; `hidden` counts the ones left out. */

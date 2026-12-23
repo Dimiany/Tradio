@@ -12,12 +12,20 @@ export const screens = [
   "settings",
   "support",
 ] as const;
+export const bulkActions = ["complete", "clear", "clear_spares"] as const;
 /** `codes` is a list for the parser; `names` are looked up by the app. */
 type Stickers = { codes: string; names: string[] };
 export type Intent =
   | ({ result: "lookup" } & Stickers)
   | ({ result: "collectors" } & Stickers)
   | ({ result: "proposal"; kind: ProposalKind } & Stickers)
+  | ({
+      result: "bulk";
+      action: (typeof bulkActions)[number];
+      team: string;
+    } & Stickers)
+  | { result: "undo" }
+  | { result: "help" }
   | { result: "list"; status: "missing" | "spares"; team: string }
   | { result: "progress" }
   | { result: "trades" }
@@ -51,7 +59,10 @@ const tool = (name: string, description: string, properties: object = {}) => ({
       type: "object",
       properties,
       required: Object.keys(properties).filter(
-        (key) => !["codes", "names", "team"].includes(key),
+        (key) =>
+          !["codes", "names", "team", "except_codes", "except_names"].includes(
+            key,
+          ),
       ),
     },
   },
@@ -94,6 +105,31 @@ const tools = [
       ...stickers,
     },
   ),
+  tool(
+    "change_all",
+    'Show a change to the whole album, or to one whole team or section, for the user to confirm. Always use it instead of propose_change for "all", a whole team, "everything", "the whole album" or "the rest", without asking for codes. complete: record every sticker still missing as owned, for example "fill in my album", "add them all", "I have everything". clear: empty the album. clear_spares: take away all spares and keep one copy of each. "I have all except 45" is complete with except_codes ["45"].',
+    {
+      action: { type: "string", enum: bulkActions },
+      team: {
+        type: "string",
+        description: "Team or section, only if the user limits it to one.",
+      },
+      except_codes: {
+        ...stickers.codes,
+        description:
+          'Codes the user excludes, such as "12". A range is "12-16".',
+      },
+      except_names: {
+        ...stickers.names,
+        description: "Players, coaches or teams the user excludes by name.",
+      },
+    },
+  ),
+  tool("undo_last", "Take back the last change the user saved in this chat."),
+  tool(
+    "show_help",
+    "Show what you can do. Use it when the user asks what you can do or how you can help.",
+  ),
   tool("open_screen", "Take the user to a screen of the app.", {
     screen: { type: "string", enum: screens },
   }),
@@ -102,7 +138,7 @@ const tools = [
   }),
 ];
 
-const guide = `How Tradio works: the user follows albums and records stickers by tapping them in Albums or by telling you. An album can be tracked in full, or as a list of only spares or only missing stickers. To swap, the user opens a collector in Trades and sends a proposal; the other side accepts or declines; they agree on a meeting in Chat and swap in person; each confirms the handover in Trades and can then rate the other. The swap area (a city or country) is set in Profile. Language and account are in Settings.`;
+const guide = `How Tradio works: the user follows albums and records stickers by tapping them in Albums or by telling you. An album can be tracked in full, or as a list of only spares or only missing stickers. To swap, the user opens a collector in Trades and sends a proposal; the other side accepts or declines; they agree on a meeting in Chat and swap in person; each confirms the handover in Trades and can then rate the other. The swap area (a city or country) is set in Profile. Language and account are in Settings. You can: record stickers the user got or gave away, by number, range or name; fill in or empty the whole album or one team; undo the last change; look up stickers; list missing stickers and spares; show progress; find collectors to swap with; show open trades; open screens; switch album.`;
 
 /**
  * The model picks what the app should do or answers in words. The app reads
@@ -126,11 +162,13 @@ export function modelRequest(
     model,
     max_tokens: 900,
     temperature: 0.2,
+    // Thinking made answers several times slower and could use up the tokens.
+    chat_template_kwargs: { enable_thinking: false },
     tools,
     messages: [
       {
         role: "system",
-        content: `You are the assistant inside Tradio, an app where sticker collectors track albums and swap spares. Reply in ${locale === "el" ? "Greek" : "English"}, warmly and naturally, in one to three short sentences of plain text without Markdown. ${facts} ${guide} Act with the tools instead of explaining: use one whenever the user asks about stickers, progress, collectors or trades, wants to go somewhere, or says what they got, gave, have spare or need. Call several tools when the message asks for several things. If it is about another album, call choose_album together with the other tool. Earlier turns tell you what words such as "it" or "those" mean. When the user corrects a change that is not saved yet, propose the whole corrected change again. If you cannot tell which stickers they mean, ask one short question. Never state facts about specific stickers, players or collectors yourself, and never say that something was saved, sent or changed. You cannot send messages or proposals; the user does that with the buttons shown. For topics unrelated to collecting or Tradio, say briefly what you can help with.`,
+        content: `You are the assistant inside Tradio, an app where sticker collectors track albums and swap spares. Reply in ${locale === "el" ? "Greek" : "English"}, warmly and naturally, in one to three short sentences of plain text without Markdown. ${facts} ${guide} Act with the tools instead of explaining: use one whenever the user asks about stickers, progress, collectors or trades, wants to go somewhere, or says what they got, gave, have spare or need. Every change is shown to the user for confirmation first, so propose it at once instead of asking whether to go ahead. Users often write Greek without accents or in Latin letters, such as "symplirose ta ola" for "συμπλήρωσέ τα όλα" and "pira" for "πήρα". In Greek call stickers "αυτοκόλλητα". Call several tools when the message asks for several things. If it is about another album, call choose_album together with the other tool. Earlier turns tell you what words such as "it" or "those" mean. When the user corrects a change that is not saved yet, propose the whole corrected change again. If you cannot tell which stickers they mean, ask one short question. Never state facts about specific stickers, players or collectors yourself, and never say that something was saved, sent or changed. You cannot send messages or proposals; the user does that with the buttons shown. For topics unrelated to collecting or Tradio, say briefly what you can help with.`,
       },
       ...history.map(({ role, text }) => ({ role, content: text })),
       { role: "user", content: message },
@@ -153,18 +191,53 @@ function readStickers(input: Record<string, unknown>): Stickers | null {
   return codes && names ? { codes: codes.join(", "), names } : null;
 }
 
-function readIntent(call: unknown): Intent | null {
-  if (!record(call) || !record(call.function)) return null;
-  const { name, arguments: raw } = call.function;
-  let input: unknown;
+/** The model sometimes joins two calls of a tool as `{…}{…}`. */
+function readInputs(raw: unknown): unknown[] {
+  if (typeof raw !== "string") return [raw ?? {}];
   try {
-    input = typeof raw === "string" ? JSON.parse(raw || "{}") : (raw ?? {});
+    return [JSON.parse(raw || "{}")];
   } catch {
-    return null;
+    try {
+      return JSON.parse(`[${raw.replace(/\}\s*\{/g, "},{")}]`);
+    } catch {
+      return [null];
+    }
   }
-  if (!record(input)) return null;
+}
+
+function readCall(call: unknown): (Intent | null)[] {
+  if (!record(call) || !record(call.function)) return [null];
+  const { name, arguments: raw } = call.function;
+  return readInputs(raw).map((input) =>
+    record(input)
+      ? // Or it asks for the whole album through the tool for single stickers.
+        readIntent(
+          name === "propose_change" && "action" in input ? "change_all" : name,
+          input,
+        )
+      : null,
+  );
+}
+
+function readIntent(
+  name: unknown,
+  input: Record<string, unknown>,
+): Intent | null {
   if (name === "show_progress") return { result: "progress" };
   if (name === "show_trades") return { result: "trades" };
+  if (name === "undo_last") return { result: "undo" };
+  if (name === "show_help") return { result: "help" };
+  if (name === "change_all") {
+    const action = bulkActions.find((known) => known === input.action);
+    const team = input.team ?? "";
+    const except = readStickers({
+      codes: input.except_codes,
+      names: input.except_names,
+    });
+    return action && except && typeof team === "string" && team.length <= 60
+      ? { result: "bulk", action, team: team.trim(), ...except }
+      : null;
+  }
   if (name === "choose_album")
     return typeof input.album === "string"
       ? { result: "album", album: input.album }
@@ -202,7 +275,7 @@ export function modelAnswer(data: unknown): Answer | null {
   const message = record(choice) && record(choice.message) && choice.message;
   if (!message) return null;
   if (Array.isArray(message.tool_calls) && message.tool_calls.length) {
-    const intents = message.tool_calls.map(readIntent);
+    const intents = message.tool_calls.flatMap(readCall);
     return intents.length <= 5 &&
       intents.every((intent): intent is Intent => intent !== null)
       ? intents

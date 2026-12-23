@@ -17,6 +17,7 @@ import {
   undoAlbumChange,
 } from "./collectorAgentEdit";
 import {
+  bulkProposal,
   entryOf,
   listStickers,
   lookupCodes,
@@ -121,11 +122,14 @@ export const starters = (lang: Language): Suggestion[] => {
 
 const yes =
   /^(ναι|nai|yes|yep|ok|οκ|ενταξει|σωστα|επιβεβαιωση|αποθηκευσε( το| τα)?|βαλ( )?τα|confirm|save( it)?)$/;
+const help =
+  /^(βοηθεια|τι (αλλο )?(μπορεις|ξερεις) να κανεις|help|what can you do)$/;
+const takeItBack = /^(αναιρεση|αναιρεσε( το| τα)?|undo( that| it)?)$/;
 const no = /^(οχι|oxi|ακυρωση|ακυρο|no|nope|cancel)$/;
 const plainWord = (text: string) =>
   text
     .normalize("NFD")
-    .replace(/\p{M}|[.!,'’]/gu, "")
+    .replace(/\p{M}|[.!,;?'’]/gu, "")
     .trim()
     .toLowerCase();
 
@@ -161,12 +165,19 @@ export function useCollectorAgent(context: AgentContext) {
   const pending = () =>
     log.current.find((item) => (item.proposal || item.pick) && !item.closed);
 
-  const summary = ({ kind, entries }: Proposal) =>
-    `${collectorAgentCopy[now.current.lang][kind]}: ${entries
-      .map(({ printed, quantity }) =>
-        quantity > 1 ? `${printed} ×${quantity}` : printed,
-      )
-      .join(", ")}`;
+  const summary = ({ kind, entries }: Proposal) => {
+    const t = collectorAgentCopy[now.current.lang];
+    // A whole album would fill the conversation with numbers.
+    const list =
+      entries.length > 20
+        ? t.codes(entries.length)
+        : entries
+            .map(({ printed, quantity }) =>
+              quantity > 1 ? `${printed} ×${quantity}` : printed,
+            )
+            .join(", ");
+    return `${t[kind]}: ${list}`;
+  };
 
   /** Says what was not found, and why when the checklist has no names. */
   function notFound(album: Album, asked: { names: string[] }, list: string[]) {
@@ -233,10 +244,71 @@ export function useCollectorAgent(context: AgentContext) {
           .map((row) => row.printed)
           .join(", ")}`,
         rows: rows.slice(0, 30),
+        suggestions:
+          proposal.kind === "add" &&
+          proposal.names.length === 1 &&
+          !proposal.entries.length
+            ? [
+                {
+                  label: t.ask.allOf(name),
+                  steps: [
+                    {
+                      result: "bulk",
+                      action: "complete",
+                      album: album.id,
+                      team: name,
+                      entries: [],
+                      invalid: [],
+                      names: [],
+                    },
+                  ],
+                },
+              ]
+            : undefined,
       });
       next = { ...proposal, names: proposal.names.slice(1) };
       if (!next.names.length && !next.entries.length) return false;
     }
+  }
+
+  /** Shows a change to a whole album or team; true while it waits. */
+  function bulk(
+    step: Extract<Step, { result: "bulk" }>,
+    album: Album,
+    rest: Step[],
+  ) {
+    const { lang, collection } = now.current;
+    const t = collectorAgentCopy[lang];
+    const { action, team } = step;
+    const found = bulkProposal(album, collection, step);
+    if ("unknown" in found) {
+      push({ text: notFound(album, step, found.unknown) });
+      return false;
+    }
+    if ("none" in found) {
+      push({
+        text:
+          found.none !== "nothing"
+            ? t.list[found.none]
+            : action === "complete"
+              ? t.list.missing(0, team)
+              : action === "clear"
+                ? t.bulk.empty(team)
+                : t.list.spares(0, team),
+      });
+      return false;
+    }
+    const { proposal } = found;
+    const text = t.bulk[action](proposal.entries.length, team);
+    push({
+      text,
+      memory: `${text} (shown to the user, not saved yet)`,
+      proposal,
+      rest,
+      // "Complete my album" can also mean finding the stickers.
+      suggestions: action === "complete" ? [starters(lang)[2]!] : undefined,
+    });
+    return true;
   }
 
   function lookup(step: Extract<Step, { result: "lookup" }>, album: Album) {
@@ -485,7 +557,12 @@ export function useCollectorAgent(context: AgentContext) {
       try {
         if (step.result === "proposal") {
           if (propose(step, steps.slice(index + 1))) return;
-        } else if (step.result === "lookup") lookup(step, album);
+        } else if (step.result === "bulk") {
+          if (bulk(step, album, steps.slice(index + 1))) return;
+        } else if (step.result === "help")
+          push({ text: t.help, suggestions: starters(now.current.lang) });
+        else if (step.result === "undo") await undoLast();
+        else if (step.result === "lookup") lookup(step, album);
         else if (step.result === "list") list(step, album);
         else if (step.result === "progress") progress(album);
         else if (step.result === "collectors") await collectors(step, album);
@@ -713,24 +790,31 @@ export function useCollectorAgent(context: AgentContext) {
     });
   }
 
-  function undo(change: Undo) {
-    void work("saving", async () => {
-      const t = collectorAgentCopy[now.current.lang];
-      let applied = false;
-      const saved = await now.current
-        .commit((latest) => {
-          const next = undoAlbumChange(
-            change.album,
-            latest,
-            change.before,
-            change.after,
-          );
-          applied = !!next;
-          return next ?? latest;
-        })
-        .catch(() => false);
-      push({ text: !applied ? t.cannotUndo : saved ? t.undone : t.failed });
-    });
+  async function takeBack(change: Undo) {
+    const t = collectorAgentCopy[now.current.lang];
+    let applied = false;
+    const saved = await now.current
+      .commit((latest) => {
+        const next = undoAlbumChange(
+          change.album,
+          latest,
+          change.before,
+          change.after,
+        );
+        applied = !!next;
+        return next ?? latest;
+      })
+      .catch(() => false);
+    push({ text: !applied ? t.cannotUndo : saved ? t.undone : t.failed });
+  }
+
+  /** "Undo that" in words: the last change saved in this conversation. */
+  async function undoLast() {
+    const last = log.current
+      .flatMap(({ suggestions }) => suggestions ?? [])
+      .findLast(({ undo }) => undo)?.undo;
+    if (last) return takeBack(last);
+    push({ text: collectorAgentCopy[now.current.lang].nothingToUndo });
   }
 
   function suggest(suggestion: Suggestion) {
@@ -738,7 +822,10 @@ export function useCollectorAgent(context: AgentContext) {
     const { steps, say } = suggestion;
     if (say) return ask(say, true);
     push({ mine: true, text: suggestion.label });
-    if (suggestion.undo) return undo(suggestion.undo);
+    if (suggestion.undo) {
+      const { undo } = suggestion;
+      return void work("saving", () => takeBack(undo));
+    }
     if (steps)
       void work("asking", async () => {
         dismiss();
@@ -767,7 +854,18 @@ export function useCollectorAgent(context: AgentContext) {
       decline(open.id);
       return true;
     }
-    ask(text);
+    const local = help.test(word)
+      ? ("help" as const)
+      : takeItBack.test(word)
+        ? ("undo" as const)
+        : undefined;
+    if (local) {
+      push({ mine: true, text });
+      void work("asking", async () => {
+        dismiss();
+        await run([{ result: local }]);
+      });
+    } else ask(text);
     return true;
   }
 

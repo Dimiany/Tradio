@@ -11,7 +11,6 @@ import { extraRarity, paper, printShadow, radius, theme } from "./styles";
 import { Button, Icon } from "./ui";
 
 // A long list folds, so the buttons stay close to the first lines.
-const folded = 6;
 const quiet = { bg: paper.bright, fg: paper.ink, border: paper.dash };
 const small = { color: paper.muted, fontSize: 13, lineHeight: 18 };
 
@@ -52,6 +51,8 @@ export function CollectorAgentProposal({
   const { width } = useWindowDimensions();
   const [all, setAll] = useState(false);
   const { entries, invalid, kind } = proposal;
+  // For a whole album the question above matters more than its first lines.
+  const folded = entries.length > 50 ? 2 : 6;
   const shown =
     all || entries.length <= folded + 1 ? entries : entries.slice(0, folded);
   const narrow = width < 360;

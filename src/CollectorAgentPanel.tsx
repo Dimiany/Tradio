@@ -136,7 +136,12 @@ export function CollectorAgent(props: Props) {
       draft={draft}
       setDraft={setDraft}
       phone={phone}
-      close={() => setOpen(false)}
+      minimize={() => setOpen(false)}
+      close={() => {
+        agent.reset();
+        setDraft("");
+        setOpen(false);
+      }}
     />
   );
   if (open && phone)
@@ -233,12 +238,16 @@ function Conversation({
   draft,
   setDraft,
   phone,
+  minimize,
   close,
 }: Props & {
   agent: ReturnType<typeof useCollectorAgent>;
   draft: string;
   setDraft: (text: string) => void;
   phone: boolean;
+  /** Hides the window and keeps the conversation. */
+  minimize: () => void;
+  /** Hides the window and ends the conversation. */
   close: () => void;
 }) {
   const t = collectorAgentCopy[lang];
@@ -285,7 +294,7 @@ function Conversation({
         }}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <Avatar size={42} />
+          {width >= 360 && <Avatar size={42} />}
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text
               accessibilityRole="header"
@@ -297,15 +306,18 @@ function Conversation({
               <Text style={[s.muted, { fontSize: 13 }]}>{t.tagline}</Text>
             )}
           </View>
-          {items.length > 0 && (
-            <IconButton
-              icon="refresh"
-              label={t.reset}
-              action={agent.reset}
-              disabled={!!working}
-            />
-          )}
-          <IconButton icon="close" label={t.close} action={close} />
+          <View style={{ flexDirection: "row" }}>
+            {items.length > 0 && (
+              <IconButton
+                icon="refresh"
+                label={t.reset}
+                action={agent.reset}
+                disabled={!!working}
+              />
+            )}
+            <IconButton icon="minus" label={t.minimize} action={minimize} />
+            <IconButton icon="close" label={t.close} action={close} />
+          </View>
         </View>
         {album && albums.length > 1 && (
           <Select
@@ -352,7 +364,7 @@ function Conversation({
               label={t.chooseAlbum}
               action={() => {
                 navigate("home");
-                close();
+                minimize();
               }}
               colors={orange}
             />

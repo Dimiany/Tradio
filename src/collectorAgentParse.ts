@@ -11,6 +11,12 @@ export type Stickers = {
 };
 export type ProposalKind = "add" | "remove" | "duplicates" | "missing";
 export type Proposal = Stickers & { result: "proposal"; kind: ProposalKind };
+/** A whole album or team; the stickers are the ones to leave alone. */
+export type Bulk = Stickers & {
+  result: "bulk";
+  action: "complete" | "clear" | "clear_spares";
+  team: string;
+};
 export type Screen = Extract<
   Tab,
   | "home"
@@ -25,6 +31,9 @@ export type Screen = Extract<
 /** One thing the app does for the collector, from the model or a suggestion. */
 export type Step =
   | Proposal
+  | Bulk
+  | { result: "undo" }
+  | { result: "help" }
   | (Stickers & { result: "lookup" })
   | (Stickers & { result: "collectors" })
   | { result: "list"; status: "missing" | "spares"; team: string }
@@ -66,7 +75,7 @@ function parseStickers(
 ): Stickers {
   if (
     !Array.isArray(data.entries) ||
-    data.entries.length > 100 ||
+    data.entries.length > 1000 ||
     !isTexts(data.invalid) ||
     !isTexts(data.names)
   )
@@ -106,6 +115,8 @@ function parseStep(data: unknown, album: Album): Step {
   switch (data.result) {
     case "progress":
     case "trades":
+    case "undo":
+    case "help":
       return { result: data.result };
     case "open":
       if (!isScreen(data.screen)) break;
@@ -120,6 +131,20 @@ function parseStep(data: unknown, album: Album): Step {
       )
         break;
       return { result: "list", status: data.status, team: data.team };
+    case "bulk":
+      if (
+        (data.action !== "complete" &&
+          data.action !== "clear" &&
+          data.action !== "clear_spares") ||
+        typeof data.team !== "string"
+      )
+        break;
+      return {
+        result: "bulk",
+        action: data.action,
+        team: data.team,
+        ...parseStickers(data, album, true),
+      };
     case "lookup":
     case "collectors":
       return { result: data.result, ...parseStickers(data, album, true) };

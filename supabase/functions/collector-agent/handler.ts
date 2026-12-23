@@ -257,21 +257,21 @@ export function createCollectorAgent(
       const extra = album.codes.flatMap(({ printed }) =>
         printed ? [printed] : [],
       );
-      const result = await askModel(
-        actor.id,
-        modelRequest(
-          locale,
-          message,
-          (payload.history as Turn[] | undefined) ?? [],
-          {
-            title: album[locale],
-            base: album.codes.length - extra.length,
-            extra,
-          },
-          albums.map((item) => ({ id: item.id, title: item[locale] })),
-          (payload.counts as Counts | undefined) ?? null,
-        ),
+      const prompt = modelRequest(
+        locale,
+        message,
+        (payload.history as Turn[] | undefined) ?? [],
+        {
+          title: album[locale],
+          base: album.codes.length - extra.length,
+          extra,
+        },
+        albums.map((item) => ({ id: item.id, title: item[locale] })),
+        (payload.counts as Counts | undefined) ?? null,
       );
+      let result = await askModel(actor.id, prompt);
+      // The same words usually get a usable answer the second time.
+      if (result === "unclear") result = await askModel(actor.id, prompt);
       if (result === "quota") return problem("quota", 429);
       if (result === "unclear") return problem("unclear", 422);
       if (!result) return problem("unavailable", 503);

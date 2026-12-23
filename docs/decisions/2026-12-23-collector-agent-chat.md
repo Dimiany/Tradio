@@ -8,10 +8,12 @@
 - The window carries no processing notice (owner); the privacy notice describes what is sent.
 - The model, `@cf/google/gemma-4-26b-a4b-it`, only recognises what the collector wants or writes a short reply. The app answers questions about stickers from the collection and lists collectors from the existing matching RPC, so the model cannot invent them.
 - Changes are saved only after Confirm or "yes" to the sheet on screen. The assistant never sends messages or trade proposals.
+- It can change a whole album or team at once: mark everything missing as owned, empty it, or drop all spares, with exceptions. Like any change, this waits for one confirmation and can be undone. Extra variants are not filled in unless the section consists of them.
+- Minimise hides the window and keeps the conversation; close ends it. Escape minimises.
 - Suggestion buttons and bare numbers are answered by the app alone, so they are immediate and keep working when the free quota is used up.
 - Limits: 60 model calls per collector and 200 in total a day, 2,000 a month.
 
-**Model choice.** On 23 December five free models answered five synthetic requests in Greek and English. Gemma 4 and GLM 4.7 Flash chose the right tool each time; Gemma's Greek was clearly better. gpt-oss-120b rejected one tool exchange and wrote long Markdown. Two others had been retired. This is a small sample, and Gemma took 3 to 12 seconds.
+**Model choice.** On 23 December five free models answered five synthetic requests in Greek and English. Gemma 4 and GLM 4.7 Flash chose the right tool each time; Gemma's Greek was clearly better. gpt-oss-120b rejected one tool exchange and wrote long Markdown. Two others had been retired. This is a small sample, and Gemma took 3 to 12 seconds. With thinking switched off later that day, 22 phrases asked twice took 0.4 to 6.3 seconds, most about one, and each got a usable answer.
 
 **Trade-offs.** The message, up to ten earlier turns, collection totals and the assistant's answers about the collector's stickers go to Workers AI; the privacy notice says so. Other collectors' names do not. Cloudflare can retire a model at short notice; the assistant then reports itself unavailable and declarations keep working.
 

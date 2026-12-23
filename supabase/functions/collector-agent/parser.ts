@@ -77,7 +77,7 @@ export function parseEntries(
         end = Number(range[4]);
       if (
         end < start ||
-        end - start >= 100 ||
+        end - start >= 1000 ||
         (range[3] && range[3] !== range[1])
       ) {
         invalid.add(raw);
@@ -89,7 +89,7 @@ export function parseEntries(
       const row = exact.get(candidate) ?? normalized.get(alias(candidate));
       const old = row && entries.get(row.code);
       const total = kind === "missing" ? 1 : (old?.quantity ?? 0) + quantity;
-      if (!row || total > 99 || (!old && entries.size >= 100)) {
+      if (!row || total > 99 || (!old && entries.size >= 1000)) {
         invalid.add(candidate);
         continue;
       }

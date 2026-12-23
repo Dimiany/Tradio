@@ -20,6 +20,7 @@ const paths = {
   profile: "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0",
   share: "M12 15V2M7 7l5-5 5 5M4 13v8h16v-8",
   plus: "M12 5v14M5 12h14",
+  minus: "M5 12h14",
   entry: "M4 6h11M4 12h7M4 18h7M17 12v8m-4-4h8",
   refresh: "M4 12a8 8 0 0 1 14-5.3M20 4v5h-5M20 12a8 8 0 0 1-14 5.3M4 20v-5h5",
   arrow: "M4 12h16m-6-6 6 6-6 6",

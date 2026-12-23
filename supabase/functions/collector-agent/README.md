@@ -26,16 +26,19 @@ also sends `history` (up to ten `{ role, text }` turns) and `counts` (`have`,
 `version: 10` and a `result`: `access`, `reply` (with `reply`, plain text) or
 `actions` (with `album` and `actions`, up to five steps in order).
 
-| Action       | Fields                                              | The app then                                     |
-| ------------ | --------------------------------------------------- | ------------------------------------------------ |
-| `proposal`   | `kind` (add, remove, duplicates, missing), stickers | Shows the change; saves only after confirmation  |
-| `lookup`     | Stickers                                            | Answers from the collection                      |
-| `collectors` | Stickers, empty for "who can I swap with"           | Fetches matches through the existing RPC         |
-| `list`       | `status` (missing, spares), `team`                  | Lists the codes by section                       |
-| `progress`   | None                                                | Shows totals                                     |
-| `trades`     | None                                                | Lists open trades                                |
-| `open`       | `screen`                                            | Navigates                                        |
-| `album`      | `album`, one the collector follows                  | Switches album and asks again if more was wanted |
+| Action       | Fields                                                                  | The app then                                                          |
+| ------------ | ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `proposal`   | `kind` (add, remove, duplicates, missing), stickers                     | Shows the change; saves only after confirmation                       |
+| `bulk`       | `action` (complete, clear, clear_spares), `team`, stickers to leave out | Shows one change for the album or team; saves only after confirmation |
+| `undo`       | None                                                                    | Takes back the last change saved in the chat                          |
+| `help`       | None                                                                    | Shows examples of what to ask                                         |
+| `lookup`     | Stickers                                                                | Answers from the collection                                           |
+| `collectors` | Stickers, empty for "who can I swap with"                               | Fetches matches through the existing RPC                              |
+| `list`       | `status` (missing, spares), `team`                                      | Lists the codes by section                                            |
+| `progress`   | None                                                                    | Shows totals                                                          |
+| `trades`     | None                                                                    | Lists open trades                                                     |
+| `open`       | `screen`                                                                | Navigates                                                             |
+| `album`      | `album`, one the collector follows                                      | Switches album and asks again if more was wanted                      |
 
 Stickers are `entries: [{ code, printed, quantity }]`, `invalid: string[]` and
 `names: string[]`. The function checks codes against the catalogue; the app looks
@@ -45,7 +48,8 @@ An explicit declaration ("Duplicates …", "Missing …") is parsed without a mo
 and the app answers its own suggestion buttons and bare numbers without calling
 this function. For anything else the model calls tools or writes a short reply.
 It never receives trades or other collectors' names. If one requested step is not
-usable the whole answer is refused (422), so nothing is skipped quietly.
+usable the model is asked once more, which counts as a second call, and then the
+whole answer is refused (422), so nothing is skipped quietly.
 
 A duplicates proposal sets spare quantities for the listed codes; add and remove
 move copies. Codes that are not in the album block confirmation until the
@@ -72,7 +76,8 @@ The app flag `EXPO_PUBLIC_COLLECTOR_AGENT=1` defaults to off.
 
 Conversation uses `@cf/google/gemma-4-26b-a4b-it` through the Workers AI
 OpenAI-compatible endpoint, without an AI Gateway, so no gateway logs payloads.
-Replies follow the page language. The app renders them as plain text.
+Thinking is off: it made answers several times slower and could use up the
+tokens before an answer. Replies follow the page language. The app renders them as plain text.
 
 The optional Worker in `workers/collector-agent-budget` reserves calls before
 inference. It allows up to 60 calls per user per UTC day, 200 total per UTC day
@@ -88,13 +93,14 @@ and [Durable Objects pricing](https://developers.cloudflare.com/durable-objects/
 
 State on 23 December 2026:
 
-| Step                           | Staging                | Production                             |
-| ------------------------------ | ---------------------- | -------------------------------------- |
-| Migration `20261223121000`     | Applied                | Applied                                |
-| Function `collector-agent`     | Response version 8     | Response version 9; 10 awaits approval |
-| `COLLECTOR_AGENT_OWNER_ID`     | Synthetic test account | Owner's account                        |
-| Budget Worker and its settings | Not configured         | Configured                             |
-| App flag                       | Local test build only  | Off; on in the preview                 |
+| Step                           | Staging                | Production             |
+| ------------------------------ | ---------------------- | ---------------------- |
+| Migration `20261223121000`     | Applied                | Applied                |
+| Function `collector-agent`     | Response version 10    | Response version 10    |
+| `bulk`, `undo` and `help`      | Awaits approval        | Awaits approval        |
+| `COLLECTOR_AGENT_OWNER_ID`     | Synthetic test account | Owner's account        |
+| Budget Worker and its settings | Not configured         | Configured             |
+| App flag                       | Local test build only  | Off; on in the preview |
 
 The older, manually
 deployed `Collector-agent` (capital C, revision 10) is still active in

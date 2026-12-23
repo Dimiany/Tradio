@@ -17,6 +17,7 @@ import {
   undoAlbumChange,
 } from "../src/collectorAgentEdit";
 import {
+  bulkProposal,
   compactCodes,
   entryOf,
   listStickers,
@@ -123,7 +124,7 @@ test("assistant requires its pilot account; untrusted text and model replies can
         return new Response(null, { status: quota });
       }
       const { messages, tools } = JSON.parse(String(options?.body));
-      assert.equal(tools.length, 8);
+      assert.equal(tools.length, 11);
       assert.match(messages[0].content, /Reply in Greek/);
       assert.match(messages[0].content, /6 base stickers and 3 Extra/);
       assert.match(messages[0].content, /misses 4/);
@@ -204,6 +205,54 @@ test("assistant requires its pilot account; untrusted text and model replies can
     status: "missing",
     team: "Olympiacos",
   });
+  answer = {
+    tool_calls: [
+      {
+        function: {
+          name: "propose_change",
+          arguments:
+            '{"kind":"add","codes":["12"]}{"kind":"remove","codes":["13"]}',
+        },
+      },
+      {
+        function: {
+          name: "propose_change",
+          arguments: '{"action":"complete","kind":"add"}',
+        },
+      },
+    ],
+  };
+  assert.deepEqual(
+    (await (await send(modelInput)).json()).actions.map(
+      (step: { kind?: string; action?: string }) => step.kind ?? step.action,
+    ),
+    ["add", "remove", "complete"],
+  );
+  const whole = await tools(
+    [
+      "change_all",
+      {
+        action: "complete",
+        except_codes: ["12-13"],
+        except_names: ["Σλούκας"],
+      },
+    ],
+    ["undo_last", {}],
+    ["show_help", {}],
+    ["propose_change", { kind: "add", codes: ["1-468"] }],
+  );
+  assert.equal(whole.actions[0].action, "complete");
+  assert.equal(whole.actions[0].team, "");
+  assert.deepEqual(whole.actions[0].names, ["Σλούκας"]);
+  assert.deepEqual(
+    whole.actions[0].entries.map((e: { code: string }) => e.code),
+    ["012", "013"],
+  );
+  assert.deepEqual(whole.actions.slice(1, 3), [
+    { result: "undo" },
+    { result: "help" },
+  ]);
+  assert.equal(whole.actions[3].entries.length, 5);
   // A question around the codes is not a declaration: the model reads it.
   answer = { tool_calls: [{ function: { name: "show_progress" } }] };
   assert.deepEqual(
@@ -216,6 +265,8 @@ test("assistant requires its pilot account; untrusted text and model replies can
     ["propose_change", { kind: "wipe", codes: ["12"] }],
     ["propose_change", { kind: "add", codes: [] }],
     ["check_stickers", { codes: "12" }],
+    ["change_all", { action: "wipe" }],
+    ["change_all", { action: "clear", except_codes: "12" }],
     ["open_screen", { screen: "admin" }],
     ["choose_album", { album: "someone-elses-album" }],
     ["list_stickers", { status: "all" }],
@@ -457,6 +508,90 @@ test("removing, listing and undoing follow the album's mode", () => {
   assert.deepEqual(listStickers(album, full, "spares", "").codes, ["045"]);
   assert.equal(listStickers(album, listed, "missing", "").tracked, false);
   assert.equal(listStickers(album, full, "missing", "Qwertyuiop").known, false);
+});
+
+test("a whole album or team changes at once and unknown exceptions stop it", () => {
+  const album = shelf.find(({ id }) => id === "euroleague-2026-27")!;
+  const id = album.id;
+  const ask = (
+    collection: Collection,
+    action: "complete" | "clear" | "clear_spares",
+    more: { team?: string; codes?: string[]; names?: string[] } = {},
+  ) =>
+    bulkProposal(album, collection, {
+      result: "bulk",
+      action,
+      album: id,
+      team: more.team ?? "",
+      entries: (more.codes ?? []).map((code) => entryOf(album, code)),
+      invalid: [],
+      names: more.names ?? [],
+    });
+  const save = (
+    collection: Collection,
+    ...rest: [Parameters<typeof ask>[1], Parameters<typeof ask>[2]?]
+  ) => {
+    const found = ask(collection, ...rest);
+    assert.ok("proposal" in found);
+    return applyCollectorProposal(album, collection, found.proposal)!;
+  };
+  const full: Collection = {
+    library: { [id]: { "045": 3, "046": 1 }, other: { "1": 1 } },
+    modes: {},
+    missing: {},
+  };
+  const done = save(full, "complete");
+  // Copies already there stay, and Extra variants are not filled in.
+  assert.equal(done.library[id]!["045"], 3);
+  assert.deepEqual(
+    Object.keys(done.library[id]!).sort(),
+    [...album.baseCodes].sort(),
+  );
+  assert.deepEqual(ask(done, "complete"), { none: "nothing" });
+  const most = save(full, "complete", { codes: ["012", "013"] });
+  assert.equal(
+    Object.keys(most.library[id]!).length,
+    album.baseCodes.length - 2,
+  );
+  assert.equal(most.library[id]!["012"], undefined);
+  const team = ask(full, "complete", { team: "Ολυμπιακός" });
+  assert.ok("proposal" in team);
+  assert.ok(team.proposal.entries.length > 5);
+  for (const { code } of team.proposal.entries)
+    assert.match(
+      JSON.stringify([
+        album.sticker(code),
+        album.sections.find(({ codes }) => codes.includes(code))?.en,
+      ]),
+      /olympiacos/i,
+    );
+
+  assert.deepEqual(save(full, "clear").library, {
+    [id]: {},
+    other: { "1": 1 },
+  });
+  assert.deepEqual(save(full, "clear_spares").library[id], {
+    "045": 1,
+    "046": 1,
+  });
+  const listed = { ...full, modes: { [id]: "duplicates" as const } };
+  assert.deepEqual(spareQuantities(save(listed, "clear").library[id]!), {});
+  assert.deepEqual(ask(listed, "complete"), { none: "onlySpares" });
+  const needs = {
+    library: {},
+    modes: { [id]: "missing" as const },
+    missing: { [id]: ["012", "013"] },
+  };
+  assert.deepEqual(save(needs, "complete", { codes: ["013"] }).missing[id], [
+    "013",
+  ]);
+  assert.deepEqual(ask(needs, "clear"), { none: "onlyMissing" });
+  assert.deepEqual(ask(full, "clear", { names: ["Qwertyuiop"] }), {
+    unknown: ["Qwertyuiop"],
+  });
+  assert.deepEqual(ask(full, "clear", { team: "Qwertyuiop" }), {
+    unknown: ["Qwertyuiop"],
+  });
 });
 
 test("budget caps individual, shared daily and shared monthly model use", async (t) => {

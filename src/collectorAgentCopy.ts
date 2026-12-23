@@ -3,7 +3,8 @@ export const collectorAgentCopy = {
     title: "AI Collector Assistant",
     tagline: "Your collection, one message away",
     open: "Open AI Collector Assistant",
-    close: "Close the assistant",
+    minimize: "Minimise and keep the conversation",
+    close: "Close and end the conversation",
     reset: "New conversation",
     album: "Album",
     message: "Message",
@@ -24,6 +25,7 @@ export const collectorAgentCopy = {
       gotThose: "I got them",
       gotAnother: "I got another one",
       gaveIt: "I gave one away",
+      allOf: (name: string) => `All of “${name}”`,
       undo: "Undo",
       retry: "Try again",
     },
@@ -79,6 +81,18 @@ export const collectorAgentCopy = {
       onlyMissing:
         "This album is a missing-only list, so I cannot tell which spares you have.",
     },
+    bulk: {
+      complete: (n: number, team: string) =>
+        `I will mark ${n === 1 ? "the 1 sticker" : `all ${n} stickers`} you are missing${team ? ` for “${team}”` : ""} as yours. Shall I save it?`,
+      clear: (n: number, team: string) =>
+        `I will remove every copy of ${n === 1 ? "1 sticker" : `${n} stickers`}${team ? ` for “${team}”` : ""} from your collection. Are you sure?`,
+      clear_spares: (n: number, team: string) =>
+        `I will remove all your spares${team ? ` for “${team}”` : ""}, from ${n === 1 ? "1 sticker" : `${n} stickers`}. Shall I save it?`,
+      empty: (team: string) =>
+        `You have no stickers here${team ? ` for “${team}”` : ""} to remove.`,
+    },
+    help: "Here is what you can ask me:\n• “I got 12, 45 and 60-70” or “I gave away 33”\n• “Fill in the whole album” or “I have all except 45”\n• “I got all of Olympiacos”, “I gave away all my spares”, “empty the album”\n• “Undo that”\n• “What am I missing?”, “who has 45?”, “who can I swap with?”\n• “Take me to settings” or “switch album”\nI save nothing until you confirm.",
+    nothingToUndo: "I have saved no change in this conversation to undo.",
     openAlbum: "Open the album",
     progress: (have: number, total: number, percent: number) =>
       `You have ${have} of ${total} stickers (${percent}%).`,
@@ -159,7 +173,8 @@ export const collectorAgentCopy = {
       "I have reached my free limit for now. The buttons below still work.",
     unavailable:
       "I could not answer that just now. Try again, or use the buttons below.",
-    unclear: "I did not quite get that. Can you say it another way?",
+    unclear:
+      "I did not get that. Try “I got 12 and 45”, “fill in the whole album”, “I gave away all my spares” or “what am I missing from Olympiacos?”.",
     failed: "It was not saved. Check your album before trying again.",
     loadFailed: "I could not load that. Try again in a moment.",
   },
@@ -167,7 +182,8 @@ export const collectorAgentCopy = {
     title: "AI Collector Assistant",
     tagline: "Η συλλογή σου με ένα μήνυμα",
     open: "Άνοιγμα AI Collector Assistant",
-    close: "Κλείσιμο βοηθού",
+    minimize: "Ελαχιστοποίηση, η συνομιλία μένει",
+    close: "Κλείσιμο και τέλος συνομιλίας",
     reset: "Νέα συνομιλία",
     album: "Άλμπουμ",
     message: "Μήνυμα",
@@ -188,6 +204,7 @@ export const collectorAgentCopy = {
       gotThose: "Τα πήρα",
       gotAnother: "Πήρα άλλο ένα",
       gaveIt: "Έδωσα ένα",
+      allOf: (name: string) => `Όλα για «${name}»`,
       undo: "Αναίρεση",
       retry: "Ξαναδοκίμασε",
     },
@@ -241,6 +258,19 @@ export const collectorAgentCopy = {
       onlyMissing:
         "Σε αυτό το άλμπουμ κρατάς λίστα μόνο με όσα λείπουν, οπότε δεν ξέρω τα διπλά σου.",
     },
+    bulk: {
+      complete: (n: number, team: string) =>
+        `Θα σημειώσω ότι έχεις ${n === 1 ? "και το 1 αυτοκόλλητο που σου λείπει" : `και τα ${n} αυτοκόλλητα που σου λείπουν`}${team ? ` για «${team}»` : ""}. Να το αποθηκεύσω;`,
+      clear: (n: number, team: string) =>
+        `Θα αφαιρέσω από τη συλλογή σου όλα τα αντίτυπα από ${n === 1 ? "1 αυτοκόλλητο" : `${n} αυτοκόλλητα`}${team ? ` για «${team}»` : ""}. Σίγουρα;`,
+      clear_spares: (n: number, team: string) =>
+        `Θα αφαιρέσω όλα τα διπλά σου${team ? ` για «${team}»` : ""}, από ${n === 1 ? "1 αυτοκόλλητο" : `${n} αυτοκόλλητα`}. Να το αποθηκεύσω;`,
+      empty: (team: string) =>
+        `Δεν έχεις εδώ αυτοκόλλητα${team ? ` για «${team}»` : ""} για να αφαιρέσω.`,
+    },
+    help: "Μπορείς να μου πεις:\n• «Πήρα τα 12, 45 και 60-70» ή «έδωσα το 33»\n• «Συμπλήρωσε όλο το άλμπουμ» ή «τα έχω όλα εκτός από το 45»\n• «Πήρα όλο τον Ολυμπιακό», «έδωσα όλα τα διπλά μου», «άδειασε το άλμπουμ»\n• «Αναίρεσέ το»\n• «Τι μου λείπει;», «ποιος έχει το 45;», «με ποιον ανταλλάσσω;»\n• «Πήγαινέ με στις ρυθμίσεις» ή «άλλαξε άλμπουμ»\nΔεν αποθηκεύω τίποτα χωρίς την επιβεβαίωσή σου.",
+    nothingToUndo:
+      "Δεν έχω αποθηκεύσει κάποια αλλαγή σε αυτή τη συνομιλία για να την αναιρέσω.",
     openAlbum: "Άνοιγμα άλμπουμ",
     progress: (have: number, total: number, percent: number) =>
       `Έχεις ${have} από τα ${total} αυτοκόλλητα (${percent}%).`,
@@ -324,7 +354,8 @@ export const collectorAgentCopy = {
       "Έφτασα το δωρεάν όριό μου για την ώρα. Τα κουμπιά από κάτω δουλεύουν κανονικά.",
     unavailable:
       "Δεν μπόρεσα να απαντήσω τώρα. Ξαναδοκίμασε ή πάτα ένα από τα κουμπιά.",
-    unclear: "Δεν το κατάλαβα καλά. Μου το λες αλλιώς;",
+    unclear:
+      "Δεν το κατάλαβα. Δοκίμασε «πήρα το 12 και το 45», «συμπλήρωσε όλο το άλμπουμ», «έδωσα όλα τα διπλά μου» ή «τι μου λείπει από τον Ολυμπιακό;».",
     failed: "Δεν αποθηκεύτηκε. Έλεγξε το άλμπουμ πριν δοκιμάσεις ξανά.",
     loadFailed: "Δεν μπόρεσα να το φορτώσω. Δοκίμασε ξανά σε λίγο.",
   },

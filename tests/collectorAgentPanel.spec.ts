@@ -379,6 +379,8 @@ test("a conversation follows names and several requests, and hides collectors fr
         ],
       },
       { tools: [["find_collectors", {}]] },
+      // An unusable answer is asked for once more before giving up.
+      { tools: [["delete_everything", {}]] },
       { tools: [["delete_everything", {}]] },
       { content: "Καλή συνέχεια!" },
       { tools: [["open_screen", { screen: "settings" }]] },
@@ -425,7 +427,7 @@ test("a conversation follows names and several requests, and hides collectors fr
   await say("ευχαριστώ");
   await expect(page.getByText("Καλή συνέχεια!")).toBeVisible();
   // Answers to the sheets came from the app; no name reached the model.
-  expect(prompts).toHaveLength(6);
+  expect(prompts).toHaveLength(7);
   expect(prompts.join()).not.toContain("SecretName");
   expect(prompts[1]).toContain("Τι πήρες σήμερα;");
   for (const prompt of prompts) {
@@ -443,6 +445,91 @@ test("a conversation follows names and several requests, and hides collectors fr
   await launcher(page).click();
   await expect(page.getByText("Καλή συνέχεια!")).toBeVisible();
 });
+
+test("the whole album is completed after one confirmation and undone in words", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 844 });
+  const { writes, prompts } = await open(
+    page,
+    "el",
+    { "045": 2 },
+    [
+      { tools: [["change_all", { action: "complete" }]] },
+      // A team in the tool for single stickers offers the whole team.
+      { tools: [["propose_change", { kind: "add", names: ["Ολυμπιακός"] }]] },
+    ],
+    "full",
+  );
+  await launcher(page).click();
+  const message = page.getByLabel("Μήνυμα", { exact: true });
+  const say = async (text: string) => {
+    await message.fill(text);
+    await message.press("Enter");
+  };
+  await say("συμπλήρωσέ τα όλα");
+  // The question and its answer are on screen together.
+  await expect(page.getByText(/και τα 467 αυτοκόλλητα/)).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(button(page, "Επιβεβαίωση")).toBeInViewport({ ratio: 1 });
+  await page.screenshot({
+    path: "test-results/collector-agent-complete.png",
+    animations: "disabled",
+  });
+  expect(writes).toHaveLength(0);
+  await say("ναι");
+  await expect(page.getByText(/Έχεις πλέον 468 από 468/)).toBeVisible();
+  expect(writes).toHaveLength(1);
+  await say("αναίρεσέ το");
+  await expect(page.getByText(/το έφερα όπως ήταν/)).toBeVisible();
+  expect(writes).toHaveLength(2);
+  await say("τι μπορείς να κάνεις;");
+  await expect(page.getByText(/Μπορείς να μου πεις/)).toBeVisible();
+  await page.screenshot({
+    path: "test-results/collector-agent-help.png",
+    animations: "disabled",
+  });
+  expect(prompts).toHaveLength(1);
+  await say("πήρα όλο τον Ολυμπιακό");
+  await button(page, "Όλα για «Ολυμπιακός»").click();
+  await expect(
+    page.getByText(/που σου λείπουν για «Ολυμπιακός»/),
+  ).toBeVisible();
+  await expect(button(page, "Επιβεβαίωση")).toBeVisible();
+  expect(writes).toHaveLength(2);
+});
+
+for (const width of [320, 1280])
+  test(`minimising keeps the conversation and closing ends it at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, "el", { "045": 2 }, [], "full");
+    await launcher(page).click();
+    await button(page, "Τα διπλά μου").click();
+    const answer = page.getByText(/Έχεις διπλά σε 1 αυτοκόλλητο/);
+    await expect(answer).toBeVisible();
+    await page.getByLabel("Μήνυμα", { exact: true }).fill("πρόχειρο");
+    const minimize = button(page, /^Ελαχιστοποίηση/);
+    await expect(minimize).toBeInViewport({ ratio: 1 });
+    await page.screenshot({
+      path: `test-results/collector-agent-minimize-${width}.png`,
+      animations: "disabled",
+    });
+    await minimize.click();
+    await expect(answer).toHaveCount(0);
+    await expect(launcher(page)).toBeFocused();
+    await launcher(page).click();
+    await expect(answer).toBeVisible();
+    await expect(page.getByLabel("Μήνυμα", { exact: true })).toHaveValue(
+      "πρόχειρο",
+    );
+    await button(page, /^Κλείσιμο και τέλος/).click();
+    await launcher(page).click();
+    await expect(answer).toHaveCount(0);
+    await expect(page.getByLabel("Μήνυμα", { exact: true })).toHaveValue("");
+  });
 
 test("a failed access check is tried again on the next screen", async ({
   page,
