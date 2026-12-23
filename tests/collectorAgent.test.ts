@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { createCollectorAgent } from "../supabase/functions/collector-agent/handler.ts";
 import {
@@ -7,7 +8,9 @@ import {
   parseEntries,
   type Code,
 } from "../supabase/functions/collector-agent/parser.ts";
-import { CollectorAgentBudget } from "../workers/collector-agent-budget/index";
+import budgetWorker, {
+  CollectorAgentBudget,
+} from "../workers/collector-agent-budget/index";
 import { applyCollectorProposal } from "../src/collectorAgentEdit";
 import { parseCollectorAgent } from "../src/collectorAgentParse";
 import { spareQuantities } from "../src/domain";
@@ -71,6 +74,7 @@ test("assistant requires its pilot account; untrusted text and model replies can
       cloudflareToken: "fixture",
       budgetUrl: "https://budget.example.invalid",
       budgetToken: "fixture",
+      subjectKey: "fixture",
     },
     async (url, options) => {
       const target = new URL(String(url));
@@ -92,8 +96,18 @@ test("assistant requires its pilot account; untrusted text and model replies can
           album: input.p_album ? { ...album, codes } : null,
         });
       }
-      if (target.host === "budget.example.invalid")
+      if (target.host === "budget.example.invalid") {
+        const { subject } = JSON.parse(String(options?.body));
+        assert.match(subject, /^[\da-f]{64}$/);
+        // Keyed: a plain hash of the account id would be linkable.
+        assert.notEqual(
+          subject,
+          createHash("sha256")
+            .update("tradio-agent-budget:synthetic-pilot")
+            .digest("hex"),
+        );
         return new Response(null, { status: quota });
+      }
       assert.equal(
         new Headers(options?.headers).get("cf-aig-gateway-id"),
         "tradio-agent",
@@ -248,4 +262,32 @@ test("budget caps individual, shared daily and shared monthly model use", async 
   assert.equal(await reserve(0), 429);
   t.mock.timers.setTime(Date.UTC(2027, 0, 1, 10));
   assert.equal(await reserve(0), 204);
+});
+
+test("budget Worker forwards only requests with its exact token", async () => {
+  let forwarded = 0;
+  const env = {
+    COLLECTOR_AGENT_BUDGET_TOKEN: "fixture-token",
+    BUDGET: {
+      getByName: () => ({
+        fetch: async () => {
+          forwarded++;
+          return new Response(null, { status: 204 });
+        },
+      }),
+    },
+  };
+  const call = (authorization?: string) =>
+    budgetWorker.fetch(
+      new Request("https://budget.example.invalid", {
+        method: "POST",
+        headers: authorization ? { Authorization: authorization } : {},
+      }),
+      env,
+    );
+  for (const wrong of [undefined, "Bearer fixture", "Bearer fixture-token2"])
+    assert.equal((await call(wrong)).status, 403);
+  assert.equal(forwarded, 0);
+  assert.equal((await call("Bearer fixture-token")).status, 204);
+  assert.equal(forwarded, 1);
 });

@@ -159,6 +159,7 @@ async function assistantEntry(pilot: Page, other: Page) {
           cloudflareToken: "",
           budgetUrl: "",
           budgetToken: "",
+          subjectKey: "",
         });
       }
       const upstream = new Request(request.url(), {
@@ -244,6 +245,38 @@ async function assistantEntry(pilot: Page, other: Page) {
   expect(after.revision).toBe(before.revision + 1);
   expect(after.modes["fifa-world-cup-2026"]).toBe("duplicates");
   expect(after.library["fifa-world-cup-2026"]["FWC 3"]).toBe(2);
+  await btn(pilot, "Close assistant").click();
+
+  // Euroleague Extras appear by their printed codes (S250), never as 486, and
+  // the album counts its base and Extra stickers separately.
+  const euroleague = "Panini Euroleague 2026-2027";
+  await btn(pilot, "Change album").click();
+  await btn(pilot, "Add album").click();
+  await btn(pilot, "Follow " + euroleague).click();
+  await btn(pilot, euroleague).click();
+  await expect(
+    pilot.getByText("0 / 468 + 0/40 Extra · 0%").first(),
+  ).toBeVisible();
+  await btn(pilot, "Collection assistant").click();
+  const followed = await snapshot();
+  await field(pilot, "Message").fill("Duplicates S250 x2, 233-234");
+  await btn(pilot, "Send").click();
+  const card = pilot.getByText("S250 · 0 → 2", { exact: false });
+  await expect(card).toBeVisible();
+  await expect(pilot.getByText(/\b486\b/)).toHaveCount(0);
+  for (const width of [390, 1280]) {
+    await pilot.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(() => pilot.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(width + 1);
+    await card.scrollIntoViewIfNeeded();
+    await pilot.screenshot({
+      path: `test-results/collector-agent-euroleague-en-${width}.png`,
+      animations: "disabled",
+    });
+  }
+  await btn(pilot, "Cancel").click();
+  expect(await snapshot()).toEqual(followed);
   await btn(pilot, "Close assistant").click();
 }
 

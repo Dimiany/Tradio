@@ -17,6 +17,22 @@ type Env = {
 };
 
 const response = (status: number) => new Response(null, { status });
+const encoder = new TextEncoder();
+
+// Compare digests, so neither the length nor the content of the token leaks
+// through response timing.
+async function authorized(header: string | null, token: string) {
+  const [given, expected] = await Promise.all(
+    [header ?? "", "Bearer " + token].map((value) =>
+      crypto.subtle.digest("SHA-256", encoder.encode(value)),
+    ),
+  );
+  const a = new Uint8Array(given!);
+  const b = new Uint8Array(expected!);
+  let difference = 0;
+  for (let i = 0; i < a.length; i++) difference |= a[i]! ^ b[i]!;
+  return difference === 0;
+}
 const subjectFormat = /^[\da-f]{64}$/;
 
 export default {
@@ -24,8 +40,10 @@ export default {
     if (request.method !== "POST") return response(405);
     if (
       !env.COLLECTOR_AGENT_BUDGET_TOKEN ||
-      request.headers.get("Authorization") !==
-        "Bearer " + env.COLLECTOR_AGENT_BUDGET_TOKEN
+      !(await authorized(
+        request.headers.get("Authorization"),
+        env.COLLECTOR_AGENT_BUDGET_TOKEN,
+      ))
     )
       return response(403);
     return env.BUDGET.getByName("global").fetch(request);

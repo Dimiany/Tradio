@@ -10,5 +10,6 @@ Deno.serve(
     cloudflareToken: env("CF_API_TOKEN"),
     budgetUrl: env("COLLECTOR_AGENT_BUDGET_URL"),
     budgetToken: env("COLLECTOR_AGENT_BUDGET_TOKEN"),
+    subjectKey: env("COLLECTOR_AGENT_SUBJECT_KEY"),
   }),
 );

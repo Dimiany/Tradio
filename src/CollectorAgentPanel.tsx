@@ -28,20 +28,34 @@ type Props = {
 };
 const orange = { bg: theme.orange, fg: theme.onBrand };
 
+// One access check per account and page load: the panel mounts again on every
+// album change, and each check costs an Auth and an RPC call on the server.
+// A failed check is forgotten so the next mount can try again.
+const access = new Map<string, Promise<boolean>>();
+function checkAccess(owner: string, lang: Language) {
+  let known = access.get(owner);
+  if (!known) {
+    known = collectAgent(owner, lang).then(
+      (result) => result.result === "access",
+      () => {
+        access.delete(owner);
+        return false;
+      },
+    );
+    access.set(owner, known);
+  }
+  return known;
+}
+
 export function CollectorAgentPanel(props: Props) {
   const { owner, lang } = props;
   const [allowed, setAllowed] = useState(false);
   const [open, setOpen] = useState(false);
   useEffect(() => {
     let active = true;
-    void collectAgent(owner, lang).then(
-      (result) => {
-        if (active) setAllowed(result.result === "access");
-      },
-      () => {
-        if (active) setAllowed(false);
-      },
-    );
+    void checkAccess(owner, lang).then((allowed) => {
+      if (active) setAllowed(allowed);
+    });
     return () => {
       active = false;
     };

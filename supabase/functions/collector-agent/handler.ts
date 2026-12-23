@@ -9,6 +9,7 @@ type Settings = {
   cloudflareToken: string;
   budgetUrl: string;
   budgetToken: string;
+  subjectKey: string;
 };
 type Album = { id: string; en: string; el: string };
 const headers = {
@@ -66,6 +67,7 @@ export function createCollectorAgent(
     if (
       !settings.budgetUrl ||
       !settings.budgetToken ||
+      !settings.subjectKey ||
       !settings.cloudflareAccount ||
       !settings.cloudflareToken
     )
@@ -78,8 +80,18 @@ export function createCollectorAgent(
       });
       if (new TextEncoder().encode(input).byteLength > 4000)
         return { reply: unavailable };
-      const digest = await crypto.subtle.digest(
-        "SHA-256",
+      // Keyed with a secret only this function holds, so the budget Worker
+      // and anyone who knows account ids cannot link a counter to a user.
+      const key = await crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode(settings.subjectKey),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"],
+      );
+      const digest = await crypto.subtle.sign(
+        "HMAC",
+        key,
         new TextEncoder().encode("tradio-agent-budget:" + owner),
       );
       const subject = Array.from(new Uint8Array(digest), (byte) =>
