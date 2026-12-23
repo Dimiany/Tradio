@@ -278,6 +278,15 @@ async function assistantEntry(pilot: Page, other: Page) {
   await btn(pilot, "Cancel").click();
   expect(await snapshot()).toEqual(followed);
   await btn(pilot, "Close assistant").click();
+  // The rest of the scenario reads the World Cup album.
+  await btn(pilot, "Change album").click();
+  await pilot
+    .getByRole("menu", { name: "Change album" })
+    .getByRole("menuitem", { name: "Panini FIFA World Cup 2026" })
+    .click();
+  await expect(
+    pilot.getByText("Panini FIFA World Cup 2026").first(),
+  ).toBeVisible();
 }
 
 // Desktop shows the collector search inline on Trades; only phones have a
