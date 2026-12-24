@@ -35,7 +35,7 @@ async function emailCode(recipient: string) {
           const message = await fetch(
             "http://127.0.0.1:54324/api/v1/message/" + m.ID,
           ).then((r) => r.json());
-          code = message.HTML.match(/\b[0-9]{8}\b/)?.[0] ?? "";
+          code = message.HTML.match(/>\s*([0-9]{6})\s*</)?.[1] ?? "";
           return !!code;
         }
         return false;

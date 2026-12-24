@@ -98,6 +98,20 @@ for (const lang of ["el", "en"] as const) {
     await check(t.login, 400, "email_not_confirmed", t.errors.unconfirmed);
     status = 200;
     await button(t.resend).click();
+    await expect(page.getByText(t.codeResent)).toBeVisible();
+    await expect(
+      page.getByRole("button", {
+        name: new RegExp(t.codeResendIn.replace("{s}", "[0-9]+")),
+      }),
+    ).toBeDisabled();
+    for (const value of ["12345", "1234567", "123456789", "12345x"]) {
+      await field(t.code).fill(value);
+      await expect(button(t.verify)).toBeDisabled();
+    }
+    await field(t.code).fill("012 345");
+    await expect(field(t.code)).toHaveValue("012345");
+    await expect(page.getByText(t.codeResent)).toHaveCount(0);
+    await check(t.verify, 403, "otp_expired", t.errors.code);
     await field(t.code).fill("12345678");
     await check(t.verify, 403, "otp_expired", t.errors.code);
     await field(t.code).fill("12345677");

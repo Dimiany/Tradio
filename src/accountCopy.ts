@@ -38,12 +38,15 @@ export const accountCopy = {
     mismatch: "The passwords do not match.",
     verify: "Verify email",
     code: "Email code",
-    sent: "Enter the code from your email within 10 minutes.",
+    sent: "Enter the code from the latest email within 10 minutes.",
     resend: "Send a new code",
+    codeResendIn: "New code in {s}s",
+    codeResent:
+      "New code requested. Check your inbox and spam folder. If you already verified your email, go back and sign in.",
     errors: {
       credentials: "Incorrect email or password.",
       unconfirmed: "Your email hasn’t been verified yet.",
-      code: "The code is incorrect or has expired.",
+      code: "This code is invalid, expired or already used. If you already verified your email, go back and sign in.",
       weakPassword:
         "Use at least 8 characters, including a letter, a digit and a symbol.",
       email: "Enter a valid email address.",
@@ -183,12 +186,15 @@ export const accountCopy = {
     mismatch: "Οι κωδικοί δεν ταιριάζουν.",
     verify: "Επαλήθευση email",
     code: "Κωδικός email",
-    sent: "Γράψε τον κωδικό που έλαβες στο email σου μέσα σε 10 λεπτά.",
+    sent: "Γράψε τον κωδικό από το πιο πρόσφατο email μέσα σε 10 λεπτά.",
     resend: "Νέος κωδικός",
+    codeResendIn: "Νέος κωδικός σε {s}″",
+    codeResent:
+      "Ζήτησες νέο κωδικό. Έλεγξε τα εισερχόμενα και τα ανεπιθύμητα. Αν επιβεβαίωσες ήδη το email σου, πάτησε «Πίσω» και συνδέσου.",
     errors: {
       credentials: "Λάθος email ή κωδικός πρόσβασης.",
       unconfirmed: "Δεν έχεις επιβεβαιώσει ακόμα το email σου.",
-      code: "Ο κωδικός είναι λάθος ή έχει λήξει.",
+      code: "Ο κωδικός είναι λάθος, έληξε ή έχει ήδη χρησιμοποιηθεί. Αν επιβεβαίωσες το email σου, πάτησε «Πίσω» και συνδέσου.",
       weakPassword:
         "Βάλε τουλάχιστον 8 χαρακτήρες με λατινικό γράμμα, ψηφίο και σύμβολο.",
       email: "Γράψε μια έγκυρη διεύθυνση email.",

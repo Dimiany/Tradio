@@ -100,7 +100,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
                   "&amp;",
                   "&",
                 ) ?? "")
-              : (message.HTML.match(/\b[0-9]{8}\b/)?.[0] ?? "");
+              : (message.HTML.match(/>\s*([0-9]{6})\s*</)?.[1] ?? "");
             return !!code;
           }
           return false;
@@ -366,7 +366,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
         const message = await (
           await request.get("http://127.0.0.1:54324/api/v1/message/" + m.ID)
         ).json();
-        expect(message.HTML).not.toMatch(/\b[0-9]{8}\b/);
+        expect(message.HTML).not.toMatch(/>\s*(?:[0-9]{6}|[0-9]{8})\s*</);
         resetLink =
           message.HTML.match(/href="([^"]*#reset\/[^"]+)"/)?.[1] ?? "";
         return !!resetLink;

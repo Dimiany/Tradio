@@ -34,7 +34,7 @@ Expo copies `public/_headers` into the export. Auth and RPC calls use HTTPS and 
 
 Authentication → URL Configuration on the production project:
 
-- Site URL: `https://tradio.gr`. Email verification uses eight-digit codes.
+- Site URL: `https://tradio.gr`. For the [six-digit signup rollout](../supabase/README.md#sign-up-code-rollout), update Auth only after the compatible client is live.
 - Redirect URLs: `https://tradio.gr/**`. Keep `http://localhost:8081/**` only on the staging project.
 
 ## 4. Email from the domain

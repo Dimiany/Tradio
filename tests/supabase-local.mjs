@@ -42,13 +42,12 @@ async function signup(c) {
     const message = await fetch(
       "http://127.0.0.1:54324/api/v1/message/" + letter.ID,
     ).then((r) => r.json());
-    const token = message.HTML.match(/\b[0-9]{8}\b/)?.[0];
+    const token = message.HTML.match(/>\s*([0-9]{6})\s*</)?.[1];
     if (!token)
       console.log({
         hasHtml: !!message.HTML,
         hasLink: message.HTML.includes("href="),
         hasTemplate: message.HTML.includes("within 10 minutes"),
-        shortCode: /\b[0-9]{6}\b/.test(message.HTML),
       });
     assert.ok(token, "Expected verification code template");
     assert.ifError(

@@ -28,8 +28,8 @@ import { TermsCheck, Field } from "./AccountParts";
 
 type Mode = "login" | "signup" | "verify" | "send" | "sent";
 
-/** Seconds before another reset email may be asked for. */
-const resetWait = 60;
+/** Seconds before another email may be asked for. */
+const resendWait = 60;
 
 /**
  * Live password guidance: the rules Auth enforces (see password.ts), each
@@ -125,7 +125,7 @@ export function Access({
   const [reveal, setReveal] = useState(false);
   const [googleFailed, setGoogleFailed] = useState(oauthFailed);
   const embeddedGoogle = useEmbeddedGoogle();
-  // Counts down after a reset email, so the button cannot flood an inbox.
+  const [resent, setResent] = useState(false);
   const [wait, setWait] = useState(0);
   useEffect(() => {
     if (!wait) return;
@@ -145,9 +145,10 @@ export function Access({
     (secret && !password) ||
     (mode === "signup" &&
       (!terms || !passwordOk(password) || repeat !== password)) ||
-    (verify && !/^\d{8}$/.test(code));
+    (verify && !/^(?:\d{6}|\d{8})$/.test(code));
   function switchTo(next: Mode) {
     setMode(next);
+    setResent(false);
     setErrorKey(null);
     setGoogleFailed(false);
     setPassword("");
@@ -169,9 +170,9 @@ export function Access({
       ? window.location.origin + window.location.pathname
       : undefined;
   async function resend() {
-    if (!hasAccounts || busy) return;
+    if (!hasAccounts || busy || wait > 0) return;
     setBusy(true);
-    setCode("");
+    setResent(false);
     setErrorKey(null);
     try {
       const { error } = await resendAccess(
@@ -181,7 +182,9 @@ export function Access({
       );
       if (error && !quietLimit(error)) throw error;
       if (mode === "login") switchTo("verify");
-      if (sent) setWait(resetWait);
+      setCode("");
+      setResent(true);
+      setWait(resendWait);
     } catch (error) {
       setErrorKey(parseAuthError(error));
     } finally {
@@ -202,10 +205,13 @@ export function Access({
         returnTo,
       );
       if (result.error && !quietLimit(result.error)) throw result.error;
-      if (mode === "signup") switchTo("verify");
+      if (mode === "signup") {
+        switchTo("verify");
+        setWait(resendWait);
+      }
       if (mode === "send") {
         switchTo("sent");
-        setWait(resetWait);
+        setWait(resendWait);
       }
     } catch (error) {
       setErrorKey(parseAuthError(error));
@@ -490,16 +496,22 @@ export function Access({
             accessibilityLabel={t.code}
             placeholder={t.code}
             keyboardType="number-pad"
+            autoComplete="one-time-code"
             value={code}
             editable={!busy}
             onChangeText={(value) => {
               setErrorKey(null);
-              setCode(value);
+              setResent(false);
+              setCode(value.replace(/\s/g, ""));
             }}
-            maxLength={8}
             style={s.field}
           />
         </>
+      )}
+      {verify && resent && !emailLinks && !errorKey && (
+        <Text accessibilityLiveRegion="polite" style={s.muted}>
+          {t.codeResent}
+        </Text>
       )}
       {errorKey && (
         <Text accessibilityRole="alert" style={s.error}>
@@ -530,11 +542,12 @@ export function Access({
           <Button
             disabled={busy || wait > 0}
             label={
-              sent
-                ? wait
-                  ? t.resendIn.replace("{s}", String(wait))
-                  : t.resendLink
-                : emailLinks
+              wait
+                ? (sent || emailLinks ? t.resendIn : t.codeResendIn).replace(
+                    "{s}",
+                    String(wait),
+                  )
+                : sent || emailLinks
                   ? t.resendLink
                   : t.resend
             }
