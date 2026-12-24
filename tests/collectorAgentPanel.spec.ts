@@ -236,9 +236,23 @@ for (const lang of ["el", "en"] as const)
         path: `test-results/collector-agent-welcome-${lang}-${width}.png`,
         animations: "disabled",
       });
-      await page
-        .getByLabel(en ? "Message" : "Μήνυμα", { exact: true })
-        .fill((en ? "Duplicates" : "Διπλά") + " S250 x2, SR236, 12, 14, 233");
+      const message = page.getByLabel(en ? "Message" : "Μήνυμα", {
+        exact: true,
+      });
+      await message.fill(
+        (en ? "Duplicates" : "Διπλά") + " S250 x2, SR236, 12, 14, 233",
+      );
+      // Violet glass, never orange: the field's ring and the send button.
+      await expect(message).toHaveCSS("outline-color", "rgb(196, 150, 255)");
+      await expect(message).toHaveCSS("outline-style", "solid");
+      await expect(button(page, en ? "Send" : "Αποστολή")).toHaveCSS(
+        "background-color",
+        "rgb(113, 40, 217)",
+      );
+      await page.screenshot({
+        path: `test-results/collector-agent-draft-${lang}-${width}.png`,
+        animations: "disabled",
+      });
       await button(page, en ? "Send" : "Αποστολή").click();
 
       const lines = page.getByRole("listitem");

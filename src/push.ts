@@ -2,15 +2,21 @@ import { accounts, rpc, deleteAccount } from "./accounts";
 import type { Language } from "./copy";
 import { parsePushResult } from "./notificationParse";
 
-// The VAPID public key is public by design. Builds against production Supabase
-// use the production key unless the build variable overrides it.
-const productionKey =
-  "BF3AG74F2piEoASkLt-EY9gRSmkOI63_PfYsudFAwMeUF_IMN3ubKv8ayC5orS2pcIizWCJzP6phISbsIyUsRh8";
+// VAPID public keys are public by design. Builds against a hosted Supabase
+// project use its key unless the build variable overrides it.
+const projectKeys = {
+  // Production
+  zztwmvjrddrvnxcpnvba:
+    "BF3AG74F2piEoASkLt-EY9gRSmkOI63_PfYsudFAwMeUF_IMN3ubKv8ayC5orS2pcIizWCJzP6phISbsIyUsRh8",
+  // Staging
+  bdbvleiixcpfplpuyepx:
+    "BP-IlTSEGloC-sb-1jGa4AZeeYnjqb1k6v_KJwKbuJ8_tkg69a6-QuizUq1nGcs_YPzRgTk9v9F9jeVS4CQSrBA",
+};
 const publicKey =
   process.env.EXPO_PUBLIC_VAPID_PUBLIC_KEY ||
-  (process.env.EXPO_PUBLIC_SUPABASE_URL?.includes("zztwmvjrddrvnxcpnvba")
-    ? productionKey
-    : undefined);
+  Object.entries(projectKeys).find(([project]) =>
+    process.env.EXPO_PUBLIC_SUPABASE_URL?.includes(project),
+  )?.[1];
 const cacheName = "tradio-push";
 const enabled = () =>
   typeof window !== "undefined" &&

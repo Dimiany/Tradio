@@ -286,7 +286,7 @@ test("opening Search by touch never focuses the field before a tap", async ({
       page.getByRole("heading", { name: "Βρες αυτοκόλλητα" }),
     ).toBeVisible();
     await expect(field).toBeVisible();
-    const albumLabel = page.getByText("Επίλεξε Άλμπουμ:", { exact: true });
+    const albumLabel = page.getByText("Επίλεξε άλμπουμ:", { exact: true });
     const albums = page.getByRole("tablist", { name: "Άλμπουμ", exact: true });
     await expect(albumLabel).toBeVisible();
     await expect(albums).toBeVisible();

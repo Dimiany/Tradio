@@ -47,8 +47,7 @@ const el: typeof en = {
   invalidFile: "Διάλεξε έγκυρο JPG, PNG ή PDF έως 5 MiB.",
   attached: "Με συνημμένο",
   contact: "Επικοινωνία",
-  contactIntro:
-    "Θα χαρούμε να έρθετε σε επικοινωνία μαζί μας! Θα απαντήσουμε το συντομότερο.",
+  contactIntro: "Γράψε μας και θα σου απαντήσουμε το συντομότερο.",
   emailHint: "π.χ. onoma@example.com",
   subjectHint: "π.χ. Ερώτηση για το άλμπουμ μου",
   messageHint: "Γράψε μας το μήνυμά σου…",

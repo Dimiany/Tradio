@@ -76,11 +76,13 @@ import {
  * Public builds show the welcome page until the visitor signs in.
  */
 const guestMode = process.env.EXPO_PUBLIC_GUEST_MODE === "1";
-// On in builds against production, unless the variable says otherwise. The
-// server decides who may use it: today only the owner's account.
+// On in builds against production and staging, unless the variable says otherwise. The
+// server decides who may use it: today only one pilot account per project.
 const collectorAgentEnabled = process.env.EXPO_PUBLIC_COLLECTOR_AGENT
   ? process.env.EXPO_PUBLIC_COLLECTOR_AGENT === "1"
-  : !!process.env.EXPO_PUBLIC_SUPABASE_URL?.includes("zztwmvjrddrvnxcpnvba");
+  : /zztwmvjrddrvnxcpnvba|bdbvleiixcpfplpuyepx/.test(
+      process.env.EXPO_PUBLIC_SUPABASE_URL ?? "",
+    );
 export default function App() {
   const owner = useAccount();
   return (
@@ -354,6 +356,7 @@ function Dashboard({ owner }: { owner?: string }) {
     owner && cloud?.alias ? (
       <View style={[s.row, { gap: 10, flexWrap: "nowrap" }]}>
         <NotificationBell
+          owner={owner}
           lang={lang}
           data={notes.data}
           markRead={() => void notes.markRead()}
@@ -973,6 +976,7 @@ function Dashboard({ owner }: { owner?: string }) {
             owner={owner}
             lang={lang}
             setLanguage={setLanguage}
+            go={(next) => navigate(next)}
             deleted={() => {
               setFarewell(true);
               go("home");

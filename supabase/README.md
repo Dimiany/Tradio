@@ -24,7 +24,7 @@ Do not use `--read-only` to look at `private.*`: row-level security hides the ro
 Change only what you mean to: put a minimal `supabase/config.jsonc` with just those properties in a scratch directory, run `config diff`, then `config push --remote=<ref> --workdir <dir> --yes`. Never push the local configuration to a hosted project. Secrets go in as `env(NAME)` read from files under `$HOME`: `.tradio-google-oauth-secret`, `.tradio-resend-api-key`.
 
 - Required: email confirmation, 8+ characters with `letters_digits`, eight-digit codes valid for ten minutes.
-- Site URL `https://tradio.gr`, redirects `https://tradio.gr/**`; `http://localhost:8081` only on staging.
+- Production Site URL `https://tradio.gr`, redirects `https://tradio.gr/**`; `http://localhost:8081` only on staging.
 - Google needs its own OAuth client per project with redirect URI `https://<ref>.supabase.co/auth/v1/callback`, and a consent screen that links to the privacy page and terms.
 
 ## Disposable local development
@@ -37,13 +37,9 @@ Not available on the owner's machine (no Docker); CI runs this stack in [account
 4. Set an alias, language and optional swap area. Save, sign out and sign back in to verify. To recover access select **Forgot password?**, open the emailed link (any device) and set a new password there; every session then ends and you sign in again.
 5. For an empty signed-in inventory choose **Copy guest collection** only if it belongs to you. Confirm the upload. If the device has an older collection for this account, you may upload that instead. The app never merges these sources automatically or deletes the originals.
 
-## Hosted staging with default email links
+## Hosted staging
 
-Use the staging URL and publishable client key from the dashboard in the ignored `.env.local` file. Set `EXPO_PUBLIC_AUTH_EMAIL_MODE=link` and restart Expo. Keep the local Docker configuration separate. Never push the entire local Auth configuration to staging.
-
-Set the staging Site URL to `http://localhost:8081`. Run `npm run web` on port 8081 and open [Profile](http://localhost:8081/#profile). Create a separate collector account with a Supabase team member email and a unique password that meets the rules (8+ characters with a letter, a digit and a symbol). The [default sender](https://supabase.com/docs/guides/auth/auth-smtp) restricts recipients and delivery volume. Configure custom SMTP before inviting external testers.
-
-Open confirmation and recovery links in the same browser profile on the same computer. The web client stores a PKCE verifier in local storage to complete the redirect. Continue in the tab that opens. In link mode, use the website for registration and recovery. Confirmed users can sign in on mobile.
+Follow the [Worker cutover and Auth settings](../docs/hosting.md#3-supabase-auth). For local development against hosted staging use its URL and publishable key in ignored `.env.local`, set `EXPO_PUBLIC_AUTH_EMAIL_MODE=code`, then restart Expo on port 8081. Keep localhost in staging redirects and the stable staging Worker as Site URL after cutover. Never push local Auth configuration to staging.
 
 ## Backups
 
