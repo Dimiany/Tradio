@@ -1,11 +1,11 @@
 const en = {
   addFile: "Add attachment",
   removeFile: "Remove attachment",
-  formats: "JPG, PNG or PDF up to 5 MiB. Hide personal information first.",
-  invalidFile: "Choose a valid JPG, PNG or PDF up to 5 MiB.",
+  formats: "JPG, PNG or PDF up to 5 MB, without personal information.",
+  invalidFile: "Choose a valid JPG, PNG or PDF up to 5 MB.",
   attached: "Attachment included",
   contact: "Contact",
-  contactIntro: "We’d love to hear from you! We’ll reply as soon as we can.",
+  contactIntro: "Write to us and we will reply as soon as we can.",
   emailHint: "e.g. name@example.com",
   subjectHint: "e.g. A question about my album",
   messageHint: "Write your message here…",
@@ -37,14 +37,15 @@ const en = {
   limit: "Too many messages. Please try again in an hour.",
   long: "Please shorten your text to fit the limit.",
   session: "Your session has changed. Reload the page and try again.",
-  failed: "We couldn’t confirm delivery. Check your connection.",
+  failed:
+    "Your message may not have been sent. Check your connection and try again.",
   loadFailed: "We couldn’t load your requests.",
 };
 const el: typeof en = {
   addFile: "Προσθήκη συνημμένου",
   removeFile: "Αφαίρεση συνημμένου",
-  formats: "JPG, PNG ή PDF έως 5 MiB. Κρύψε πρώτα τα προσωπικά στοιχεία.",
-  invalidFile: "Διάλεξε έγκυρο JPG, PNG ή PDF έως 5 MiB.",
+  formats: "JPG, PNG ή PDF έως 5 MB, χωρίς προσωπικά στοιχεία.",
+  invalidFile: "Διάλεξε έγκυρο JPG, PNG ή PDF έως 5 MB.",
   attached: "Με συνημμένο",
   contact: "Επικοινωνία",
   contactIntro: "Γράψε μας και θα σου απαντήσουμε το συντομότερο.",
@@ -59,7 +60,7 @@ const el: typeof en = {
   body: "Μήνυμα",
   name: "Όνομα άλμπουμ",
   count: "Αριθμός αυτοκόλλητων",
-  notes: "Σημειώσεις (υποχρεωτικό πεδίο)",
+  notes: "Σημειώσεις (υποχρεωτικό)",
   send: "Αποστολή μηνύματος",
   suggest: "Ζήτησε άλμπουμ",
   sending: "Αποστολή…",
@@ -78,8 +79,9 @@ const el: typeof en = {
   invalidCount: "Γράψε έναν ακέραιο από 1 έως 100.000.",
   limit: "Έχουν σταλεί πολλά μηνύματα. Δοκίμασε ξανά σε μία ώρα.",
   long: "Μείωσε το κείμενο ώστε να μην ξεπερνά το όριο.",
-  session: "Η συνεδρία σου άλλαξε. Φόρτωσε ξανά τη σελίδα και δοκίμασε πάλι.",
-  failed: "Δεν επιβεβαιώθηκε η αποστολή. Έλεγξε τη σύνδεσή σου.",
+  session: "Η σύνδεσή σου άλλαξε. Φόρτωσε ξανά τη σελίδα και δοκίμασε πάλι.",
+  failed:
+    "Το μήνυμα ίσως δεν στάλθηκε. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.",
   loadFailed: "Δεν ήταν δυνατή η φόρτωση των αιτημάτων σου.",
 };
 export const requestCopy = { en, el };

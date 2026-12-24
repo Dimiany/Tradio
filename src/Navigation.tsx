@@ -178,9 +178,9 @@ export function Navigation({
       return (
         <Pressable
           key={name}
-          accessibilityRole="tab"
+          accessibilityRole="button"
           accessibilityState={{ selected: active }}
-          aria-selected={active}
+          aria-current={active ? "page" : undefined}
           accessibilityLabel={label}
           onPress={() => go(name)}
           style={({ pressed }) => [
@@ -206,6 +206,7 @@ export function Navigation({
       <Pressable
         key={name}
         accessibilityRole="button"
+        aria-current={active ? "page" : undefined}
         accessibilityState={{ selected: active }}
         accessibilityLabel={count ? `${label}, ${count} ${t.unread}` : label}
         onPress={() => go(name)}

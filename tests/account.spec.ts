@@ -205,13 +205,11 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await expect(secondAlbum).toBeChecked();
   await btn("Next").click();
   await btn("Next").click();
-  await expect(page.getByText("Can we notify you?")).toBeVisible();
+  await expect(page.getByText("Turn on notifications")).toBeVisible();
   await expect(btn("Enable notifications")).toBeEnabled();
   // Not now: Settings later checks that nothing asked for permission yet.
   await btn("Not now").click();
-  await expect(
-    page.getByText("Welcome to the biggest and most modern swap community!"),
-  ).toBeVisible();
+  await expect(page.getByText("Welcome to Tradio!")).toBeVisible();
   await btn("Let's go!").click();
   await expect(btn("Account menu")).toBeVisible();
   await btn("Home").click();

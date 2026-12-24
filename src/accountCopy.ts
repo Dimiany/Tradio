@@ -80,23 +80,23 @@ export const accountCopy = {
     country: "Country",
     city: "City",
     preferNot: "Prefer not to say",
-    anyCity: "Another city / not now",
+    anyCity: "Another city",
     stepOf: "Step {n} of {total}",
     next: "Next",
     back: "Back",
     finish: "Accept and finish",
     go: "Let's go!",
-    nameTitle: "What should other members call you?",
+    nameTitle: "Choose a username",
     areaTitle: "Where are you based?",
-    areaHint: "Your area helps you arrange the handover with other collectors.",
+    areaHint: "It helps you find collectors near you.",
     areaChosen:
       "Collectors everywhere can find you. They will see your area: {area}.",
     areaPrivacy:
-      "Choosing an area means you agree to save it. Change or remove it any time in your profile. No GPS is used.",
+      "By choosing an area you agree that we save it. You can change or remove it in your profile.",
     termsTitle: "One last thing: Our terms",
-    joinedTitle: "Welcome to the biggest and most modern swap community!",
+    joinedTitle: "Welcome to Tradio!",
     joinedText:
-      "Start by adding the stickers you have. We will show you who has the ones you are missing.",
+      "Add the stickers you have and we will show you who has the ones you are missing.",
     consent: "Save this area for local matching",
     conflict: "That name is taken. Please choose another.",
     session:
@@ -114,7 +114,7 @@ export const accountCopy = {
     shortName: "Use at least two characters.",
     welcome: "Welcome!",
     welcomeText:
-      "Choose the username other collectors will see. You can change it later in your profile.",
+      "This is how other collectors will see you. You can change it in your profile.",
     terms: "I accept the terms of use and have read the privacy notice.",
     termsSentence: "I accept the {terms} and have read the {privacy}.",
     termsLink: "terms of use",
@@ -230,36 +230,34 @@ export const accountCopy = {
     none: "Χωρίς περιοχή",
     country: "Χώρα",
     city: "Πόλη",
-    preferNot: "Δεν θέλω να το πω",
-    anyCity: "Άλλη πόλη / όχι τώρα",
+    preferNot: "Προτιμώ να μην απαντήσω",
+    anyCity: "Άλλη πόλη",
     stepOf: "Βήμα {n} από {total}",
     next: "Επόμενο",
     back: "Πίσω",
     finish: "Αποδοχή και ολοκλήρωση",
     go: "Πάμε!",
-    nameTitle: "Πώς θέλεις να σε λένε τα υπόλοιπα μέλη;",
+    nameTitle: "Διάλεξε όνομα χρήστη",
     areaTitle: "Πού βρίσκεσαι;",
-    areaHint:
-      "Η περιοχή σου βοηθά στη συνεννόηση για την παράδοση των αυτοκόλλητων.",
+    areaHint: "Βοηθά να βρεις συλλέκτες κοντά σου.",
     areaChosen:
       "Σε βρίσκουν συλλέκτες από παντού. Θα βλέπουν την περιοχή σου: {area}.",
     areaPrivacy:
-      "Επιλέγοντας περιοχή συμφωνείς να αποθηκευτεί. Μπορείς να την αλλάξεις ή να τη σβήσεις όποτε θες από το προφίλ σου. Δεν χρησιμοποιούμε GPS.",
+      "Επιλέγοντας περιοχή, συμφωνείς να την αποθηκεύσουμε. Μπορείς να την αλλάξεις ή να τη σβήσεις από το προφίλ σου.",
     termsTitle: "Κάτι τελευταίο: Οι όροι μας",
-    joinedTitle:
-      "Καλώς ήρθες στο μεγαλύτερο και πιο σύγχρονο community ανταλλαγών!",
+    joinedTitle: "Καλώς ήρθες στο Tradio!",
     joinedText:
-      "Ξεκίνα καταγράφοντας τα αυτοκόλλητα που έχεις. Θα σου δείξουμε ποιος έχει αυτά που σου λείπουν.",
+      "Πρόσθεσε τα αυτοκόλλητα που έχεις και θα σου δείξουμε ποιος έχει όσα σου λείπουν.",
     consent: "Αποθήκευση περιοχής για τοπικές ανταλλαγές",
     conflict: "Το όνομα χρησιμοποιείται. Διάλεξε άλλο.",
     session:
-      "Το προφίλ και η συλλογή συγχρονίζονται με τον λογαριασμό σου. Η σύνδεση διατηρείται σε αυτή τη συσκευή μέχρι να αποσυνδεθείς.",
+      "Το προφίλ και η συλλογή σου συγχρονίζονται με τον λογαριασμό σου. Μένεις σε σύνδεση σε αυτή τη συσκευή μέχρι να αποσυνδεθείς.",
     scope: "Η συλλογή σου συγχρονίζεται σε όλες τις συσκευές σου.",
     idle: "Έχεις συνδεθεί",
     import: "Αντιγραφή συλλογής επισκέπτη",
     confirm: "Επιβεβαίωση αντιγραφής",
     importInfo:
-      "Αντέγραψε τη συλλογή μόνο αν είναι δική σου. Το πρωτότυπο παραμένει ορατό στους επισκέπτες.",
+      "Αντέγραψε τη συλλογή μόνο αν είναι δική σου. Το πρωτότυπο μένει στη συσκευή.",
     empty: "Δεν υπάρχει συλλογή επισκέπτη.",
     copied: "Η συλλογή αντιγράφηκε.",
     signOut: "Αποσύνδεση",
@@ -267,7 +265,7 @@ export const accountCopy = {
     shortName: "Χρησιμοποίησε τουλάχιστον δύο χαρακτήρες.",
     welcome: "Καλώς ήρθες!",
     welcomeText:
-      "Διάλεξε το όνομα που θα βλέπουν οι άλλοι συλλέκτες. Μπορείς να το αλλάξεις αργότερα στο προφίλ σου.",
+      "Με αυτό θα σε βλέπουν οι άλλοι συλλέκτες. Μπορείς να το αλλάξεις από το προφίλ σου.",
     terms: "Αποδέχομαι τους όρους χρήσης και διάβασα την πολιτική απορρήτου.",
     termsSentence: "Αποδέχομαι τους {terms} και διάβασα την {privacy}.",
     termsLink: "όρους χρήσης",
@@ -299,6 +297,6 @@ export const accountCopy = {
     guestSettings:
       "Ως επισκέπτης, η συλλογή και οι ρυθμίσεις σου μένουν μόνο σε αυτή τη συσκευή.",
     collection: "Συλλογή",
-    retry: "Νέα προσπάθεια",
+    retry: "Δοκίμασε ξανά",
   },
 };

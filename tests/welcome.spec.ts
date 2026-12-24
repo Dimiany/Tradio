@@ -375,7 +375,7 @@ test("the spares retry button is a 44px target", async ({ page }) => {
 
 for (const [lang, absent, entry, chat] of [
   ["en", "Collectors who fit", "Easy entry", "Direct messaging"],
-  ["el", "Συλλέκτες που ταιριάζουν", "Εύκολη καταχώρηση", "Άμεση επικοινωνία"],
+  ["el", "Συλλέκτες που ταιριάζουν", "Εύκολη καταχώριση", "Άμεση επικοινωνία"],
 ] as const) {
   for (const width of [320, 360, 390, 1280]) {
     test(`welcome features have unnumbered titles (${lang}, ${width}px)`, async ({

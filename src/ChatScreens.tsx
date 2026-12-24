@@ -41,7 +41,7 @@ function when(iso: string, lang: Language) {
   return new Intl.DateTimeFormat(
     locale(lang),
     today
-      ? { hour: "2-digit", minute: "2-digit" }
+      ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }
       : { day: "numeric", month: "short" },
   ).format(date);
 }

@@ -1,16 +1,18 @@
 export const labels = {
   en: {
     intro:
-      "Join matching for this album to share your alias, approximate distance and possible sticker swaps with eligible collectors.",
-    profile: "Save an alias and a swap area in Profile to enable matching.",
+      "Turn on matching to be paired with other collectors. They will see your username, approximate distance and possible swaps.",
+    profile:
+      "Add a username and a swap area to your profile to turn on matching.",
     settings: "Matching for this album",
     bands: ["Same area", "Within 5 km", "Within 15 km", "Within 30 km"],
-    distance: "Distances are approximate and based on swap areas.",
+    distance: "Distances are approximate.",
     local: "Match in my area",
     wider: "Match within 15 km",
     disable: "Turn off matching",
-    confirm: "Confirm current stock",
-    expired: "Confirm your stock to rejoin matching.",
+    confirm: "My collection is up to date",
+    expired:
+      "Confirm that your collection is up to date to appear in matches again.",
     refresh: "Refresh matches",
     loading: "Loading matches…",
     failed: "Matching could not be updated. Try again.",
@@ -27,18 +29,17 @@ export const labels = {
   },
   el: {
     intro:
-      "Ενεργοποίησε τις ανταλλαγές για αυτό το άλμπουμ, ώστε άλλοι συλλέκτες να βλέπουν το όνομα χρήστη σου, την απόσταση κατά προσέγγιση και τις πιθανές ανταλλαγές.",
+      "Ενεργοποίησέ τες για να ταιριάζεις με άλλους συλλέκτες. Θα βλέπουν το όνομα χρήστη σου, την απόσταση κατά προσέγγιση και τις πιθανές ανταλλαγές.",
     profile: "Συμπλήρωσε όνομα χρήστη και περιοχή ανταλλαγών στο προφίλ σου.",
     settings: "Ανταλλαγές για αυτό το άλμπουμ",
     bands: ["Ίδια περιοχή", "Έως 5 χλμ.", "Έως 15 χλμ.", "Έως 30 χλμ."],
-    distance:
-      "Οι αποστάσεις είναι κατά προσέγγιση και βασίζονται στις περιοχές ανταλλαγών.",
+    distance: "Οι αποστάσεις είναι κατά προσέγγιση.",
     local: "Ανταλλαγές στην περιοχή μου",
     wider: "Ανταλλαγές έως 15 χλμ.",
     disable: "Απενεργοποίηση ανταλλαγών",
-    confirm: "Επιβεβαίωση συλλογής",
+    confirm: "Η συλλογή μου είναι ενημερωμένη",
     expired:
-      "Επιβεβαίωσε τη συλλογή σου για να εμφανίζεσαι ξανά στις προτάσεις.",
+      "Επιβεβαίωσε ότι η συλλογή σου είναι ενημερωμένη για να εμφανίζεσαι ξανά στις προτάσεις.",
     refresh: "Ανανέωση προτάσεων",
     loading: "Φόρτωση προτάσεων…",
     failed: "Η ενημέρωση απέτυχε. Δοκίμασε ξανά.",
