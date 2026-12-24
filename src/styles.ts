@@ -159,7 +159,7 @@ const searchSize = 60;
 // Signed-out welcome page (violet glass, Codex, 19 Dec 2026). Text tokens
 // keep at least 4.5:1 on their surface: text, soft and muted on bg and on the
 // glass panels; chipInk and chipInkOn on chip; cardInk on card. Decorative
-// glows, gradients and shadows stay next to their component in Welcome.tsx.
+// glows, gradients and shadows stay in WelcomeStyles.ts or next to their component.
 export const welcome = {
   bg: "#100f20",
   text: "#fff6e8",

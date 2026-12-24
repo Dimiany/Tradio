@@ -43,15 +43,10 @@ import { legalCopy, type LegalDoc } from "./legalCopy";
 import { Overview, Selector } from "./Overview";
 import { AlbumSwitcher } from "./AlbumSwitcher";
 import { BackButton, Badge, Button, Icon, LoadingMark } from "./ui";
-import {
-  Access,
-  Onboarding,
-  type OnboardingDraft,
-  ProfilePanel,
-  SettingsPanel,
-  ResetPassword,
-  Farewell,
-} from "./AccountPanel";
+import { Access, ResetPassword } from "./Access";
+import { Onboarding, type OnboardingDraft } from "./Onboarding";
+import { ProfilePanel } from "./ProfilePanel";
+import { SettingsPanel, Farewell } from "./SettingsPanel";
 import { resetToken } from "./resetLink";
 import { leaveAccount } from "./push";
 import { accountCopy } from "./accountCopy";
