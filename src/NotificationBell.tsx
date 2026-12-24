@@ -10,9 +10,10 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Avatar } from "./Avatar";
-import { BackButton, Icon } from "./ui";
+import { PushSwitch, usePush } from "./PushSwitch";
+import { CloseButton, Icon } from "./ui";
 import { styles as s, motion, theme } from "./styles";
-import type { Language } from "./copy";
+import { copy, type Language } from "./copy";
 import {
   notificationTarget,
   type Notification,
@@ -21,17 +22,20 @@ import {
 import { ago, notificationCopy } from "./notificationCopy";
 
 export function NotificationBell({
+  owner,
   lang,
   data,
   markRead,
   open: openTarget,
 }: {
+  owner: string;
   lang: Language;
   data?: Notifications;
   markRead: () => void;
   open: (tab: "trades" | "chat", param: string) => void;
 }) {
   const t = notificationCopy[lang];
+  const push = usePush(owner);
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState({ top: 64, right: 12 });
   const button = useRef<React.ComponentRef<typeof View>>(null);
@@ -87,7 +91,12 @@ export function NotificationBell({
           pressed && { transform: [{ scale: 0.94 }] },
         ]}
       >
-        <Icon name="bell" size={19} color="white" />
+        {/* Struck through while this device could get notifications but does not. */}
+        <Icon
+          name={push.on === false ? "bellOff" : "bell"}
+          size={19}
+          color="white"
+        />
         {unread > 0 && (
           <View
             style={{
@@ -137,15 +146,13 @@ export function NotificationBell({
             ]}
           >
             <ScrollView style={{ flexGrow: 0 }}>
-              <BackButton lang={lang} action={close} />
               <View
                 style={[
                   s.row,
                   {
                     justifyContent: "space-between",
-                    paddingHorizontal: 12,
-                    paddingVertical: 6,
-                    flexWrap: "wrap",
+                    paddingLeft: 12,
+                    flexWrap: "nowrap",
                   },
                 ]}
               >
@@ -155,14 +162,25 @@ export function NotificationBell({
                 >
                   {t.title}
                 </Text>
-                {unread > 0 && (
+                <CloseButton label={copy[lang].close} action={close} />
+              </View>
+              {push.support !== "none" && (
+                <View
+                  style={{
+                    paddingHorizontal: 12,
+                    borderTopWidth: 1,
+                    borderTopColor: theme.line,
+                  }}
+                >
+                  <PushSwitch owner={owner} lang={lang} />
+                </View>
+              )}
+              <View style={{ height: 1, backgroundColor: theme.line }} />
+              {unread > 0 && (
+                <View style={{ alignItems: "flex-end", paddingHorizontal: 12 }}>
                   <Pressable
                     accessibilityRole="button"
-                    style={{
-                      minHeight: 44,
-                      justifyContent: "center",
-                      flexShrink: 1,
-                    }}
+                    style={{ minHeight: 44, justifyContent: "center" }}
                     onPress={markRead}
                     hitSlop={8}
                   >
@@ -177,9 +195,8 @@ export function NotificationBell({
                       {t.markRead}
                     </Text>
                   </Pressable>
-                )}
-              </View>
-              <View style={{ height: 1, backgroundColor: theme.line }} />
+                </View>
+              )}
               {!data?.items.length ? (
                 <View style={{ padding: 20, gap: 6, alignItems: "center" }}>
                   <Icon name="bell" size={28} color={theme.faint} />

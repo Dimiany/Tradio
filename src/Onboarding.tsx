@@ -365,7 +365,6 @@ export function Onboarding({
             <Button
               active
               wide
-              trailing="arrow"
               label={t.go}
               action={() => {
                 done({ ...current, termsAccepted: true });

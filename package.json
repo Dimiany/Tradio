@@ -4,10 +4,11 @@
   "description": "An independent mobile and web project for collectors. Track how many copies you own, find nearby collectors who need your spares and arrange exchanges at public venues.",
   "main": "index.ts",
   "scripts": {
-    "postbuild:web": "node scripts/seo.mjs && node scripts/pwa.mjs",
+    "prebuild:web": "node scripts/web-target.mjs",
+    "postbuild:web": "node scripts/web-target.mjs --headers && node scripts/seo.mjs && node scripts/pwa.mjs",
     "start": "expo start",
     "web": "expo start --web",
-    "test": "tsx --test tests/push.test.ts tests/domain.test.ts tests/publicStats.test.ts tests/collectorAgent.test.ts",
+    "test": "node --test tests/web-target.test.mjs && tsx --test tests/push.test.ts tests/domain.test.ts tests/publicStats.test.ts tests/collectorAgent.test.ts",
     "catalogue": "tsx scripts/catalogue.ts",
     "icons": "node scripts/mark-svg.mjs && node scripts/icons.mjs",
     "test:db": "tsx --test tests/policies.test.ts tests/trades.test.ts tests/chat.test.ts tests/trust.test.ts tests/activity.test.ts tests/admin.test.ts tests/requests.test.ts",

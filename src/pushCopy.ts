@@ -1,12 +1,11 @@
 export const pushCopy = {
   el: {
-    title: "Ειδοποιήσεις ανταλλαγών",
+    title: "Ειδοποιήσεις",
+    device: "Ειδοποιήσεις σε αυτή τη συσκευή",
     on: "Ενεργοποίηση ειδοποιήσεων",
-    off: "Απενεργοποίηση ειδοποιήσεων",
-    ios: "Πρόσθεσε το Tradio στην οθόνη αφετηρίας και άνοιξέ το από εκεί για να ενεργοποιήσεις τις ειδοποιήσεις.",
-    failed:
-      "Η αλλαγή απέτυχε. Έλεγξε την άδεια ειδοποιήσεων και τη σύνδεσή σου.",
-    hint: "Λάβε ειδοποιήσεις σε αυτή τη συσκευή ακόμη και όταν το Tradio είναι κλειστό.",
+    ios: "Πάτα Κοινή χρήση και «Προσθήκη στην οθόνη αφετηρίας». Μετά άνοιξε το Tradio από το εικονίδιό του και ενεργοποίησέ τες εδώ.",
+    failed: "Η ρύθμιση δεν άλλαξε. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.",
+    hint: "Για προτάσεις, εξελίξεις στις ανταλλαγές σου και αυτοκόλλητα που παρακολουθείς.",
     stepTitle: "Να σε ειδοποιούμε;",
     stepText:
       "Ναι, ούτε εμείς συμπαθούμε τα email 😅 Γι’ αυτό σε ειδοποιούμε εδώ, μόλις σου προτείνουν ανταλλαγή ή βρεθεί αυτοκόλλητο που ψάχνεις.",
@@ -14,11 +13,10 @@ export const pushCopy = {
       "Στο iPhone οι ειδοποιήσεις θέλουν το Tradio στην οθόνη αφετηρίας: πάτα Κοινή χρήση και μετά «Προσθήκη στην οθόνη αφετηρίας». Άνοιξέ το από εκεί και ενεργοποίησέ τες στις Ρυθμίσεις.",
     enabled: "Οι ειδοποιήσεις ενεργοποιήθηκαν! 🎉",
     denied:
-      "Ο browser μπλόκαρε τις ειδοποιήσεις. Επίτρεψέ τες από τις ρυθμίσεις του browser και μετά από τις Ρυθμίσεις του Tradio.",
+      "Οι ειδοποιήσεις είναι αποκλεισμένες. Επίτρεψέ τες για το Tradio στις ρυθμίσεις του browser ή της συσκευής σου.",
     notNow: "Όχι τώρα",
     install: "Εγκατάσταση εφαρμογής",
-    installHint:
-      "Βάλε το Tradio στην αρχική οθόνη σου και άνοιγέ το σαν εφαρμογή.",
+    installHint: "Άνοιγε το Tradio από την αρχική οθόνη, σαν εφαρμογή.",
     events: {
       proposed: "Έχεις νέα πρόταση ανταλλαγής.",
       accepted: "Η πρότασή σου έγινε δεκτή.",
@@ -31,13 +29,12 @@ export const pushCopy = {
     },
   },
   en: {
-    title: "Trade notifications",
+    title: "Notifications",
+    device: "Notifications on this device",
     on: "Enable notifications",
-    off: "Disable notifications",
-    ios: "Add Tradio to your Home Screen and open it from there to enable notifications.",
-    failed:
-      "Could not change notifications. Check your permission and connection.",
-    hint: "Get notifications on this device even when Tradio is closed.",
+    ios: "Tap Share, then “Add to Home Screen”. Open Tradio from its icon and turn them on here.",
+    failed: "The setting did not change. Check your connection and try again.",
+    hint: "For proposals, updates to your trades and stickers you watch.",
     stepTitle: "Can we notify you?",
     stepText:
       "Yes, we don’t like emails either 😅 So we let you know right here when someone proposes a trade or a sticker you need turns up.",
@@ -45,10 +42,10 @@ export const pushCopy = {
       "On iPhone, notifications need Tradio on your Home Screen: tap Share, then “Add to Home Screen”. Open it from there and turn them on in Settings.",
     enabled: "Notifications are on! 🎉",
     denied:
-      "Your browser blocked notifications. Allow them in the browser settings, then turn them on in Tradio’s Settings.",
+      "Notifications are blocked. Allow them for Tradio in your browser or device settings.",
     notNow: "Not now",
     install: "Install app",
-    installHint: "Add Tradio to your home screen and open it like an app.",
+    installHint: "Open Tradio from your home screen, like an app.",
     events: {
       proposed: "You have a new trade proposal.",
       accepted: "Your proposal was accepted.",

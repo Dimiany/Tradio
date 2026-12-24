@@ -26,7 +26,7 @@ Change only what you mean to: put a minimal `supabase/config.jsonc` with just th
 Hosted baseline before the [link rollout](#sign-up-link-rollout):
 
 - Required: email confirmation, 8+ characters with `letters_digits`, eight-digit codes valid for ten minutes.
-- Site URL `https://tradio.gr`, redirects `https://tradio.gr/**`; `http://localhost:8081` only on staging.
+- Production Site URL `https://tradio.gr`, redirects `https://tradio.gr/**`; `http://localhost:8081` only on staging.
 - Google needs its own OAuth client per project with redirect URI `https://<ref>.supabase.co/auth/v1/callback`, and a consent screen that links to the privacy page and terms.
 
 ### Sign-up link rollout

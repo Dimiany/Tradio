@@ -101,9 +101,8 @@ export const copy = {
     welcomeIntro:
       "Complete your sticker albums by trading spares with collectors near you.",
     welcomeAlbums:
-      "Log what you have, what you're missing and your spares. The more we know, the bigger the community grows, and the easier trades become!",
-    welcomeChat:
-      "Agree on your swaps by chat and arrange the exchange with other members!",
+      "Log what you have, what you're missing and your spares. The more of us do, the easier it is to find a trade.",
+    welcomeChat: "Agree by chat on what to swap, where and when.",
     welcomeAccount: "Sign in or create a free account to start.",
     haveAccount: "Already a member?",
     signInShort: "Sign in",
@@ -223,7 +222,7 @@ export const copy = {
     see: "Δες ανταλλαγές",
     device: "Σε αυτή τη συσκευή",
     local: "Τοπικό προφίλ",
-    alias: "Ψευδώνυμο",
+    alias: "Όνομα χρήστη",
     language: "Γλώσσα",
     apply: "Αποθήκευση προφίλ",
     updated: "Το προφίλ αποθηκεύτηκε",
@@ -288,9 +287,8 @@ export const copy = {
     welcomeIntro:
       "Συμπλήρωσε τα άλμπουμ σου ανταλλάσσοντας διπλά με συλλέκτες κοντά σου.",
     welcomeAlbums:
-      "Κατάγραψε όσα έχεις, όσα σου λείπουν και τα διπλά σου. Έτσι, θα μεγαλώσει η πληροφορία και η κοινότητα θα μεγαλώσει. Οι ανταλλαγές θα γίνονται πιο εύκολα!",
-    welcomeChat:
-      "Συμφώνησε τις ανταλλαγές σου με μηνύματα και συνεννοήσου με τα υπόλοιπα μέλη για την ανταλλαγή τους!",
+      "Κατάγραψε όσα έχεις, όσα σου λείπουν και τα διπλά σου. Όσο περισσότεροι τα καταχωρούμε, τόσο πιο εύκολα βρίσκεις ανταλλαγή.",
+    welcomeChat: "Συμφώνησε με μηνύματα τι θα ανταλλάξετε, πού και πότε.",
     welcomeAccount: "Συνδέσου ή φτιάξε δωρεάν λογαριασμό για να ξεκινήσεις.",
     haveAccount: "Έχεις ήδη λογαριασμό;",
     signInShort: "Σύνδεση",
@@ -326,11 +324,11 @@ export const copy = {
     phonePack:
       "Γράψε τους αριθμούς μία φορά: τα νέα και τα διπλά ξεχωρίζουν μόνα τους.",
     navLabel: "Ενότητες σελίδας",
-    navAbout: "Ποιοί είμαστε",
+    navAbout: "Ποιοι είμαστε",
     loading: "Φόρτωση…",
     navSpares: "Διαθέσιμα διπλά",
     navContact: "Επικοινωνία",
-    aboutTitle: "Ποιοί είμαστε",
+    aboutTitle: "Ποιοι είμαστε",
     aboutMore: "Δες περισσότερα",
     aboutLess: "Λιγότερα",
     aboutBody: [
@@ -355,7 +353,7 @@ export const copy = {
     clearSearch: "Καθαρισμός αναζήτησης",
     sparesTruncated: "και {n} ακόμη. Περιόρισε την αναζήτηση.",
     sparesNoneYet: "Κανένα δημόσιο διπλό ακόμη",
-    sparesAlbums: "Επίλεξε Άλμπουμ",
+    sparesAlbums: "Επίλεξε άλμπουμ",
     sparesLoading: "Φόρτωση διπλών…",
     sparesEmpty: (album: string) => `Δεν υπάρχουν ακόμη διπλά για το ${album}`,
     sparesError: "Δεν ήταν δυνατή η φόρτωση των διπλών.",
