@@ -2,18 +2,20 @@ export const accountCopy = {
   en: {
     checkInbox: "Check your email",
     sentTo: "We sent a confirmation link to",
-    linkSent: "Select “Confirm email” in the message within 10 minutes.",
-    spamHint:
-      "Missing the email? Check your spam folder. Already verified? Sign in.",
-    linkResent: "Request received. Open the latest link within 10 minutes.",
-    editEmail: "Change email",
+    linkSent:
+      "Open the message and select “Confirm email”. The link works for 24 hours.",
+    spamHint: "Can’t find it? Check your spam folder.",
     checking: "Confirming your email…",
     confirmed: "Email confirmed. Sign in to continue.",
+    confirmedOther:
+      "Email confirmed. Another account is open in this browser. To use the new one, sign in with it.",
+    switchAccount: "Sign in with the new account",
+    emailTypo: "Did you mean {mail}?",
+    fixEmail: "Correct it",
     expired:
-      "This link has expired or was already used. Try signing in. You can request a new link if needed.",
+      "This link has expired or was already used. If you have confirmed your email, sign in. Otherwise create your account again with the same email.",
     browserOnly:
       "Use the web app to register or reset your password, then sign in here.",
-    resendLink: "Send a new link",
     previous:
       "An older device-only collection exists for this account. Upload it or copy your guest collection into the empty account. Both originals stay on this device.",
     upload: "Upload previous account collection",
@@ -47,7 +49,8 @@ export const accountCopy = {
     mismatch: "The passwords do not match.",
     errors: {
       credentials: "Incorrect email or password.",
-      unconfirmed: "Your email hasn’t been verified yet.",
+      unconfirmed:
+        "You haven’t confirmed your email yet. Open the link we sent you.",
       code: "This link has expired or was already used.",
       weakPassword:
         "Use at least 8 characters, including a letter, a digit and a symbol.",
@@ -60,8 +63,7 @@ export const accountCopy = {
     reset: "Forgot password?",
     sendLink: "Send reset link",
     resetSent:
-      "If this email belongs to a Tradio account, we have sent it a link to reset your password. The link works once, within 10 minutes. Check your spam folder too.",
-    resendIn: "Send a new link in {s}s",
+      "If this email belongs to a Tradio account, we have sent it a link to reset your password. The link works once, within 24 hours. Check your spam folder too.",
     resetTitle: "Choose a new password",
     resetText: "Set a new password for your Tradio account.",
     resetSave: "Save new password",
@@ -149,19 +151,20 @@ export const accountCopy = {
   el: {
     checkInbox: "Έλεγξε το email σου",
     sentTo: "Στείλαμε σύνδεσμο επιβεβαίωσης στο",
-    linkSent: "Πάτησε «Επιβεβαίωση email» στο μήνυμα μέσα σε 10 λεπτά.",
-    spamHint:
-      "Δεν το βλέπεις; Έλεγξε τα ανεπιθύμητα. Αν έχεις ήδη επιβεβαιώσει το email σου, συνδέσου.",
-    linkResent:
-      "Λάβαμε το αίτημά σου. Άνοιξε τον πιο πρόσφατο σύνδεσμο μέσα σε 10 λεπτά.",
-    editEmail: "Αλλαγή email",
+    linkSent:
+      "Άνοιξε το μήνυμα και πάτησε «Επιβεβαίωση email». Ο σύνδεσμος ισχύει για 24 ώρες.",
+    spamHint: "Δεν το βλέπεις; Έλεγξε τα ανεπιθύμητα.",
     checking: "Επιβεβαιώνουμε το email σου…",
     confirmed: "Το email σου επιβεβαιώθηκε. Συνδέσου για να συνεχίσεις.",
+    confirmedOther:
+      "Το email σου επιβεβαιώθηκε. Σε αυτόν τον browser είναι ανοιχτός άλλος λογαριασμός. Για να μπεις στον νέο, συνδέσου με αυτόν.",
+    switchAccount: "Σύνδεση με τον νέο λογαριασμό",
+    emailTypo: "Μήπως εννοείς {mail};",
+    fixEmail: "Διόρθωση",
     expired:
-      "Ο σύνδεσμος έληξε ή έχει χρησιμοποιηθεί. Δοκίμασε να συνδεθείς. Αν χρειάζεται, θα μπορείς να ζητήσεις νέο σύνδεσμο.",
+      "Ο σύνδεσμος έληξε ή έχει ήδη χρησιμοποιηθεί. Αν έχεις επιβεβαιώσει το email σου, συνδέσου. Αλλιώς κάνε ξανά εγγραφή με το ίδιο email.",
     browserOnly:
       "Κάνε εγγραφή ή ανάκτηση κωδικού στην ιστοσελίδα και μετά συνδέσου εδώ.",
-    resendLink: "Νέος σύνδεσμος",
     previous:
       "Βρέθηκε προηγούμενη τοπική συλλογή του λογαριασμού. Ανέβασέ την ή αντίγραψε τη συλλογή επισκέπτη. Τα πρωτότυπα μένουν στη συσκευή.",
     upload: "Μεταφόρτωση προηγούμενης συλλογής",
@@ -198,7 +201,8 @@ export const accountCopy = {
     mismatch: "Οι κωδικοί δεν ταιριάζουν.",
     errors: {
       credentials: "Λάθος email ή κωδικός πρόσβασης.",
-      unconfirmed: "Δεν έχεις επιβεβαιώσει ακόμα το email σου.",
+      unconfirmed:
+        "Δεν έχεις επιβεβαιώσει ακόμα το email σου. Άνοιξε τον σύνδεσμο που σου στείλαμε.",
       code: "Ο σύνδεσμος έληξε ή έχει χρησιμοποιηθεί.",
       weakPassword:
         "Βάλε τουλάχιστον 8 χαρακτήρες με λατινικό γράμμα, ψηφίο και σύμβολο.",
@@ -210,8 +214,7 @@ export const accountCopy = {
     reset: "Ξέχασες τον κωδικό;",
     sendLink: "Αποστολή συνδέσμου",
     resetSent:
-      "Αν αυτό το email ανήκει σε λογαριασμό Tradio, του στείλαμε σύνδεσμο για να ορίσεις νέο κωδικό. Ο σύνδεσμος ισχύει μία φορά, για 10 λεπτά. Κοίταξε και στα ανεπιθύμητα.",
-    resendIn: "Νέος σύνδεσμος σε {s}″",
+      "Αν αυτό το email ανήκει σε λογαριασμό Tradio, του στείλαμε σύνδεσμο για να ορίσεις νέο κωδικό. Ο σύνδεσμος ισχύει μία φορά, για 24 ώρες. Κοίταξε και στα ανεπιθύμητα.",
     resetTitle: "Όρισε νέο κωδικό",
     resetText: "Όρισε νέο κωδικό πρόσβασης για τον λογαριασμό σου στο Tradio.",
     resetSave: "Αποθήκευση νέου κωδικού",

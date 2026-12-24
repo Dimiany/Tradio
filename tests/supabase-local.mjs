@@ -48,7 +48,7 @@ async function signup(c, language) {
       console.log({
         hasHtml: !!message.HTML,
         hasLink: message.HTML.includes("href="),
-        hasTemplate: message.HTML.includes("within 10 minutes"),
+        hasTemplate: message.HTML.includes("within 24 hours"),
       });
     assert.ok(token, "Expected confirmation link");
     // The email follows the language of the page, subject included.

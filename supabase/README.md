@@ -25,13 +25,13 @@ Change only what you mean to: put a minimal `supabase/config.jsonc` with just th
 
 Hosted baseline before the [link rollout](#sign-up-link-rollout):
 
-- Required: email confirmation, 8+ characters with `letters_digits`, eight-digit codes valid for ten minutes.
+- Required: email confirmation, 8+ characters with `letters_digits`, email links valid for 24 hours (`otp_expiry` 86400, shared by sign-up and reset).
 - Production Site URL `https://tradio.gr`, redirects `https://tradio.gr/**`; `http://localhost:8081` only on staging.
 - Google needs its own OAuth client per project with redirect URI `https://<ref>.supabase.co/auth/v1/callback`, and a consent screen that links to the privacy page and terms.
 
 ### Sign-up link rollout
 
-With owner approval test staging first. Deploy the link client and update Auth's Confirm signup template to [confirm.html](templates/confirm.html) together in a coordinated window. Hosted Auth kept sending the old template for a few minutes after the push on staging (24 December 2026), so check a real email before you call it done. The subject is a template too: push it from [config.jsonc](config.jsonc) with the file. Older clients cannot handle #confirm links. Keep confirmations enabled, expiry at 600 seconds and resend interval at 60 seconds. Leave OTP length unchanged. The reset email ([recovery.html](templates/recovery.html) and its subject) follows the page that asked for it: it compares RedirectTo with the Site URL, so keep the Site URL without a trailing slash. The client no longer reads EXPO_PUBLIC_AUTH_EMAIL_MODE. Check the stable and preview redirects. Sign up, request a second email, open its button, then sign out and back in. Repeat on another device (manual sign-in) and check password recovery before production. To roll back, restore [code.html](templates/code.html) and the previous client together.
+With owner approval test staging first. Deploy the link client and update Auth's Confirm signup template to [confirm.html](templates/confirm.html) together in a coordinated window. Hosted Auth kept sending the old template for a few minutes after the push on staging (24 December 2026), so check a real email before you call it done. The subject is a template too: push it from [config.jsonc](config.jsonc) with the file. Older clients cannot handle #confirm links. Keep confirmations enabled, expiry at 86400 seconds and resend interval at 60 seconds. Leave OTP length unchanged. The reset email ([recovery.html](templates/recovery.html) and its subject) follows the page that asked for it: it compares RedirectTo with the Site URL, so keep the Site URL without a trailing slash. The client no longer reads EXPO_PUBLIC_AUTH_EMAIL_MODE. Check the stable and preview redirects. Sign up, open the button in the email, then sign out and back in. Repeat on another device (manual sign-in) and check password recovery before production. To roll back, restore [code.html](templates/code.html) and the previous client together.
 
 ## Disposable local development
 

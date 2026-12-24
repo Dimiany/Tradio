@@ -45,7 +45,7 @@ Authentication → URL Configuration on the production project:
 On **staging only** (`bdbvleiixcpfplpuyepx`), replace <account> with the actual workers.dev subdomain:
 
 - Site URL `https://tradio-staging.<account>.workers.dev`. Allow `https://tradio-staging.<account>.workers.dev/**`, `http://localhost:8081/**` and the exact trusted preview origins with `/**`. For trusted branches matching the observed naming convention, [Supabase patterns](https://supabase.com/docs/guides/auth/redirect-urls) also support `https://*-tradio-staging.<account>.workers.dev/**`. Check the actual branch hostname first. Never allow all workers.dev.
-- Verify email confirmation, eight-digit OTP, 600 seconds, minimum eight characters with letters and digits, SMTP and templates below. Recovery uses RedirectTo, so check that the reset link opens the initiating origin. Leave Google off for previews. Optional stable staging Google needs a separate OAuth client and `https://bdbvleiixcpfplpuyepx.supabase.co/auth/v1/callback` before enabling the build flag.
+- Verify email confirmation, email link expiry 86400 seconds, minimum eight characters with letters and digits, SMTP and templates below. Recovery uses RedirectTo, so check that the reset link opens the initiating origin. Leave Google off for previews. Optional stable staging Google needs a separate OAuth client and `https://bdbvleiixcpfplpuyepx.supabase.co/auth/v1/callback` before enabling the build flag.
 
 ## 4. Email from the domain
 

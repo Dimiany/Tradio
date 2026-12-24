@@ -415,6 +415,11 @@ function Dashboard({ owner }: { owner?: string }) {
               token={resetToken(param)}
               signedIn={!!owner}
               go={go}
+              switchAccount={() => {
+                // Signing out remounts the app, which then reads the address.
+                window.history.replaceState(null, "", "#login");
+                signOut();
+              }}
             />
           ) : (
             <ResetPassword

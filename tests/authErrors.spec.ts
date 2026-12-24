@@ -92,26 +92,8 @@ for (const lang of ["el", "en"] as const) {
     await capture("limit", t.login);
     await check(t.login, 0, "", t.errors.offline);
     await check(t.login, 400, "email_not_confirmed", t.errors.unconfirmed);
-    await check(
-      t.resendLink,
-      429,
-      "over_email_send_rate_limit",
-      t.errors.rateLimit,
-    );
-    expect(endpoint).toBe("/auth/v1/resend");
-    await check(t.login, 400, "email_not_confirmed", t.errors.unconfirmed);
-    status = 200;
-    await button(t.resendLink).click();
-    await expect(page.getByText(t.linkResent)).toBeVisible();
-    await expect(
-      page.getByRole("button", {
-        name: new RegExp(t.resendIn.replace("{s}", "[0-9]+")),
-      }),
-    ).toBeDisabled();
-    await expect(page.getByText(t.checkInbox)).toBeVisible();
-    await button(t.editEmail).click();
-    await expect(field(t.email)).toBeEditable();
-    await page.getByRole("tab", { name: t.login }).click();
+    // Emails cost quota: nothing on the page sends the link again.
+    expect(endpoint).toBe("/auth/v1/token");
     await field(t.password).fill(password);
     await check(t.login, 400, "unknown", t.failure);
     await button(t.reset).click();
@@ -124,11 +106,6 @@ for (const lang of ["el", "en"] as const) {
     await expect(page.getByText(t.resetSent)).toBeVisible();
     await expect(alert).toHaveCount(0);
     expect(endpoint).toBe("/auth/v1/recover");
-    // The resend button waits a minute before another email.
-    const again = page.getByRole("button", {
-      name: new RegExp(t.resendIn.replace("{s}", "\\d+").replace("(", "\\(")),
-    });
-    await expect(again).toBeDisabled();
     await expect(field(t.email)).not.toBeEditable();
     await button(lang === "el" ? "Πίσω" : "Back").click();
     await button(t.reset).click();
@@ -294,13 +271,15 @@ async function mockSignup(context: BrowserContext, lang: "el" | "en") {
   });
   return calls;
 }
+const sessionKey = () =>
+  `sb-${new URL(process.env.EXPO_PUBLIC_SUPABASE_URL!).hostname.split(".")[0]}-auth-token`;
 const storedOwner = () => {
   const key = Object.keys(localStorage).find((k) => k.endsWith("-auth-token"));
   return key ? JSON.parse(localStorage.getItem(key)!).user.id : null;
 };
 
 for (const lang of ["el", "en"] as const) {
-  test(`one tap on a resent link opens profile setup in ${lang}`, async ({
+  test(`one tap opens profile setup hours later in ${lang}`, async ({
     page,
     context,
   }) => {
@@ -325,11 +304,9 @@ for (const lang of ["el", "en"] as const) {
       path: `test-results/signup-waiting-${lang}.png`,
       animations: "disabled",
     });
-    // Nine minutes later a new email; its link is opened after five more.
-    await context.clock.fastForward("09:00");
-    await page.getByRole("button", { name: t.resendLink }).click();
-    await expect(page.getByText(t.linkResent)).toBeVisible();
-    await context.clock.fastForward("05:00");
+    // One way forward, and no button that sends another email.
+    await expect(page.getByRole("button", { name: t.login })).toHaveCount(1);
+    await context.clock.fastForward("23:00:00");
     const tab = await context.newPage();
     await tab.goto(root + "#confirm/" + link);
     await expect(
@@ -341,26 +318,78 @@ for (const lang of ["el", "en"] as const) {
   });
 }
 
-test("a confirmation link never replaces a signed-in account", async ({
+// A stored session that has to be renewed loads after the page opens and
+// remounts the app; the result must survive that.
+for (const expired of [false, true])
+  test(`a confirmation link keeps another account signed in (expired: ${expired})`, async ({
+    page,
+    context,
+  }) => {
+    const t = accountCopy.en;
+    const calls = await mockSignup(context, "en");
+    const other = "20000000-0000-4000-8000-000000000002";
+    const session = fakeSession(other);
+    await context.route("**/auth/v1/token?grant_type=refresh_token", (route) =>
+      route.fulfill({
+        headers: { "access-control-allow-origin": "*" },
+        json: session,
+      }),
+    );
+    await page.addInitScript(
+      ([key, session, id]) => {
+        if (sessionStorage.getItem("seeded")) return;
+        sessionStorage.setItem("seeded", "1");
+        localStorage.setItem(key!, session!);
+        localStorage.setItem("tradio-pending-signup", id + ":" + Date.now());
+      },
+      [
+        sessionKey(),
+        JSON.stringify(
+          expired ? { ...session, expires_at: 1_700_000_000 } : session,
+        ),
+        newcomer,
+      ],
+    );
+    await page.goto("/en/#confirm/" + link);
+    const notice = page.getByText(t.confirmedOther);
+    await expect(notice).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(notice).toBeVisible();
+    expect(await page.evaluate(storedOwner)).toBe(other);
+    expect(calls.filter((name) => name === "verify")).toHaveLength(1);
+    await page.getByRole("button", { name: t.switchAccount }).click();
+    await expect(page.locator("#access-password")).toBeVisible();
+    await expect(page).toHaveURL(/#login$/);
+    expect(await page.evaluate(storedOwner)).toBe(null);
+  });
+
+test("a misspelt email provider is caught before sign-up", async ({
   page,
   context,
 }) => {
-  await mockSignup(context, "en");
-  const other = "20000000-0000-4000-8000-000000000002";
-  await page.addInitScript(
-    ([key, session, id]) => {
-      localStorage.setItem(key!, session!);
-      localStorage.setItem("tradio-pending-signup", id + ":" + Date.now());
-    },
-    [
-      `sb-${new URL(process.env.EXPO_PUBLIC_SUPABASE_URL!).hostname.split(".")[0]}-auth-token`,
-      JSON.stringify(fakeSession(other)),
-      newcomer,
-    ],
-  );
-  await page.goto("/en/#confirm/" + link);
-  await expect(page.getByText(accountCopy.en.confirmed)).toBeVisible();
-  expect(await page.evaluate(storedOwner)).toBe(other);
+  const t = accountCopy.el;
+  const calls = await mockSignup(context, "el");
+  await page.goto("/#signup");
+  const email = page.getByLabel(t.email, { exact: true }).first();
+  const submit = page
+    .getByRole("button", { name: t.signup, exact: true })
+    .last();
+  await email.fill("onoma@gmial.com");
+  await page.locator("#access-password").fill("Sample123!");
+  await page.locator("#access-repeat").fill("Sample123!");
+  await page.getByRole("checkbox").first().click();
+  await expect(
+    page.getByText(t.emailTypo.replace("{mail}", "onoma@gmail.com")),
+  ).toBeVisible();
+  await expect(submit).toBeDisabled();
+  await page.getByRole("button", { name: t.fixEmail }).click();
+  await expect(email).toHaveValue("onoma@gmail.com");
+  await expect(submit).toBeEnabled();
+  await email.fill("onoma@gmail .com");
+  await page.locator("#access-password").focus();
+  await expect(page.getByText(t.errors.email)).toBeVisible();
+  await expect(submit).toBeDisabled();
+  expect(calls).not.toContain("signup");
 });
 
 for (const [name, hash] of [

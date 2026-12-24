@@ -1,6 +1,7 @@
 import { parseAuthError } from "./authErrorParse";
 import { resetFailure } from "./resetLink";
-import { useState, useEffect, useRef } from "react";
+import { suggestEmail } from "./emailTypo";
+import { useState, useEffect } from "react";
 import { View, Text, Platform, Pressable, TextInput } from "react-native";
 import { Icon, Button } from "./ui";
 import { styles as s, theme, motion } from "./styles";
@@ -10,7 +11,6 @@ import {
   oauthFailed,
   hasAccounts,
   misconfigured,
-  resendAccess,
   submitAccess,
   signInWithGoogleToken,
   signInWithGoogle,
@@ -27,9 +27,6 @@ import { GoogleIdentity, GoogleButton } from "./GoogleSignIn";
 import { TermsCheck, Field } from "./AccountParts";
 
 type Mode = "login" | "signup" | "verify" | "send" | "sent";
-
-/** Seconds before another email may be asked for. */
-const resendWait = 60;
 
 /**
  * Live password guidance: the rules Auth enforces (see password.ts), each
@@ -117,6 +114,8 @@ export function Access({
   }, [request]);
   useEffect(() => waiting?.(mode === "verify"), [mode, waiting]);
   const [email, setEmail] = useState("");
+  // The address is judged once the person leaves the field, not while typing.
+  const [emailLeft, leaveEmail] = useState(false);
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
   const [terms, acceptTermsBox] = useState(false);
@@ -128,23 +127,6 @@ export function Access({
   const [reveal, setReveal] = useState(false);
   const [googleFailed, setGoogleFailed] = useState(oauthFailed);
   const embeddedGoogle = useEmbeddedGoogle();
-  const [resent, setResent] = useState(false);
-  const [wait, setWait] = useState(0);
-  const [waitEnd, setWaitEnd] = useState(0);
-  // Follows the clock: a tab left for the mail app does not tick.
-  useEffect(() => {
-    if (!waitEnd) return;
-    const timer = setInterval(() => {
-      const left = Math.ceil((waitEnd - Date.now()) / 1000);
-      setWait(Math.min(resendWait, Math.max(0, left)));
-      if (left <= 0) clearInterval(timer);
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [waitEnd]);
-  function startWait() {
-    setWait(resendWait);
-    setWaitEnd(Date.now() + resendWait * 1000);
-  }
 
   if (!hasAccounts)
     return <Text style={s.muted}>{misconfigured ? t.invalid : t.offline}</Text>;
@@ -152,15 +134,18 @@ export function Access({
   const verify = mode === "verify";
   const sent = mode === "sent";
   const secret = mode === "login" || mode === "signup";
+  const badEmail = !/^[^\s@]+@[^\s@]+\.[^\s@.]+$/.test(mail);
+  const suggestion = suggestEmail(mail);
   const disabled =
     busy ||
-    !/^\S+@\S+\.\S+$/.test(mail) ||
+    badEmail ||
+    // A misspelt provider would send the link to nobody.
+    (mode !== "login" && !!suggestion) ||
     (secret && !password) ||
     (mode === "signup" &&
       (!terms || !passwordOk(password) || repeat !== password));
   function switchTo(next: Mode) {
     setMode(next);
-    setResent(false);
     setErrorKey(null);
     setGoogleFailed(false);
     setPassword("");
@@ -170,37 +155,15 @@ export function Access({
   }
   // The reset answer never says whether an account exists: Auth answers an
   // unknown address like a known one, and a rate limit (which only a known
-  // address can hit) reads as sent too. The wait above covers the rest.
+  // address can hit) reads as sent too.
   const quietLimit = (error: unknown) =>
-    (mode === "send" || mode === "sent") &&
-    parseAuthError(error) === "rateLimit";
+    mode === "send" && parseAuthError(error) === "rateLimit";
   // Email links return to the landing page they were requested from (/ or /en/),
   // so its default language survives the round trip.
   const returnTo =
     Platform.OS === "web" && typeof window !== "undefined"
       ? window.location.origin + window.location.pathname
       : undefined;
-  async function resend() {
-    if (!hasAccounts || busy || wait > 0) return;
-    setBusy(true);
-    setResent(false);
-    setErrorKey(null);
-    try {
-      const { error } = await resendAccess(
-        mode === "login" ? "verify" : mode,
-        mail,
-        returnTo,
-      );
-      if (error && !quietLimit(error)) throw error;
-      if (mode === "login") switchTo("verify");
-      setResent(true);
-      startWait();
-    } catch (error) {
-      setErrorKey(parseAuthError(error));
-    } finally {
-      setBusy(false);
-    }
-  }
   async function submit() {
     if (!hasAccounts || disabled || verify || sent) return;
     setBusy(true);
@@ -208,14 +171,8 @@ export function Access({
     try {
       const result = await submitAccess(mode, mail, password, lang, returnTo);
       if (result.error && !quietLimit(result.error)) throw result.error;
-      if (mode === "signup") {
-        switchTo("verify");
-        startWait();
-      }
-      if (mode === "send") {
-        switchTo("sent");
-        startWait();
-      }
+      if (mode === "signup") switchTo("verify");
+      if (mode === "send") switchTo("sent");
     } catch (error) {
       setErrorKey(parseAuthError(error));
     } finally {
@@ -377,11 +334,33 @@ export function Access({
             value={email}
             onChangeText={(value) => {
               setErrorKey(null);
+              leaveEmail(false);
               setEmail(value);
             }}
-            onSubmitEditing={() => void submit()}
+            onBlur={() => leaveEmail(true)}
+            onSubmitEditing={() => {
+              leaveEmail(true);
+              void submit();
+            }}
             style={[s.field, plain && { minHeight: 52 }]}
           />
+          {emailLeft && !!mail && (suggestion || badEmail) && (
+            <View style={[s.row, { rowGap: 0 }]}>
+              <Text accessibilityLiveRegion="polite" style={s.error}>
+                {suggestion
+                  ? t.emailTypo.replace("{mail}", () => suggestion)
+                  : t.errors.email}
+              </Text>
+              {!!suggestion && (
+                <Button
+                  link
+                  disabled={busy}
+                  label={t.fixEmail}
+                  action={() => setEmail(suggestion)}
+                />
+              )}
+            </View>
+          )}
         </View>
       )}
       {secret && (
@@ -493,7 +472,7 @@ export function Access({
             {t.sentTo} <Text style={s.strong}>{mail}</Text>
           </Text>
           <Text accessibilityLiveRegion="polite" style={s.strong}>
-            {resent ? t.linkResent : t.linkSent}
+            {t.linkSent}
           </Text>
           <Text style={s.muted}>{t.spamHint}</Text>
         </View>
@@ -520,25 +499,6 @@ export function Access({
         />
       )}
       <View style={[s.row, plain && { justifyContent: "center" }]}>
-        {(verify ||
-          sent ||
-          (tabs && mode === "login" && errorKey === "unconfirmed")) && (
-          <Button
-            disabled={busy || wait > 0}
-            label={
-              wait ? t.resendIn.replace("{s}", String(wait)) : t.resendLink
-            }
-            action={resend}
-          />
-        )}
-        {verify && (
-          <Button
-            link
-            disabled={busy}
-            label={t.editEmail}
-            action={() => switchTo("signup")}
-          />
-        )}
         {mode === "login" ? (
           tabs ? (
             <Button
@@ -552,7 +512,6 @@ export function Access({
           )
         ) : mode === "signup" ? null : (
           <Button
-            link={verify}
             disabled={busy}
             label={verify ? t.login : copy[lang].back}
             action={() => switchTo("login")}
@@ -562,6 +521,15 @@ export function Access({
     </View>
   );
 }
+
+// The app remounts whenever the session changes: when a stored one loads after
+// the page opens, and when a reset signs out. What a link already did is kept
+// here, so the new screen shows that result and not "expired".
+let finishedReset: string | null = null;
+let confirmation: {
+  token: string;
+  result?: ReturnType<typeof confirmSignup>;
+} | null = null;
 
 /**
  * Where the password reset email link lands. Shows the form while the link
@@ -579,10 +547,18 @@ export function ResetPassword({
 }) {
   const t = accountCopy[lang];
   const [reset] = useState(() =>
-    token && hasAccounts ? passwordReset(token) : null,
+    token && hasAccounts
+      ? passwordReset(token, () => {
+          finishedReset = token;
+        })
+      : null,
   );
   const [state, setState] = useState<"form" | "done" | "expired">(
-    reset ? "form" : "expired",
+    finishedReset && (!token || token === finishedReset)
+      ? "done"
+      : reset
+        ? "form"
+        : "expired",
   );
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
@@ -686,24 +662,28 @@ export function ConfirmSignup({
   token,
   go,
   signedIn,
+  switchAccount,
 }: {
   lang: Language;
   token: string | null;
   go: (tab: "home" | "login") => void;
   signedIn: boolean;
+  /** Signs out of the open account and shows the sign-in form. */
+  switchAccount: () => void;
 }) {
   const t = accountCopy[lang];
   const [state, setState] = useState<
     "checking" | "confirmed" | "expired" | "failure" | "offline" | "rateLimit"
-  >(token ? "checking" : "expired");
-  const request = useRef<ReturnType<typeof confirmSignup> | null>(null);
+  >(token || confirmation ? "checking" : "expired");
   useEffect(() => {
     if (Platform.OS !== "web") return;
     window.history.replaceState(null, "", "#confirm");
-    if (!token || state !== "checking") return;
+    if (token && confirmation?.token !== token) confirmation = { token };
+    const link = confirmation;
+    if (!link || state !== "checking") return;
     let active = true;
-    request.current ??= confirmSignup(token);
-    request.current
+    link.result ??= confirmSignup(link.token);
+    link.result
       .then((result) => {
         if (!active) return;
         if (result === "home") go("home");
@@ -711,8 +691,8 @@ export function ConfirmSignup({
       })
       .catch((error) => {
         if (!active) return;
-        request.current = null;
         const key = parseAuthError(error);
+        if (key !== "code") link.result = undefined; // "Try again" asks anew
         setState(
           key === "code"
             ? "expired"
@@ -733,7 +713,9 @@ export function ConfirmSignup({
         {state === "checking"
           ? t.checking
           : state === "confirmed"
-            ? t.confirmed
+            ? signedIn
+              ? t.confirmedOther
+              : t.confirmed
             : state === "expired"
               ? t.expired
               : state === "failure"
@@ -743,9 +725,12 @@ export function ConfirmSignup({
       {retry && (
         <Button active label={t.retry} action={() => setState("checking")} />
       )}
+      {state === "confirmed" && signedIn && (
+        <Button active label={t.switchAccount} action={switchAccount} />
+      )}
       {state !== "checking" && (
         <Button
-          active={!retry}
+          active={!retry && !(state === "confirmed" && signedIn)}
           label={signedIn ? copy[lang].back : t.login}
           action={() => go(signedIn ? "home" : "login")}
         />

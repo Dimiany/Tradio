@@ -188,30 +188,6 @@ export function errorCode(e: unknown) {
 }
 
 export const hasAccounts = !!accounts;
-export async function resendAccess(
-  mode: string,
-  mail: string,
-  returnTo?: string,
-) {
-  const auth = accounts!.auth;
-  if (mode !== "verify")
-    return auth.resetPasswordForEmail(mail, { redirectTo: returnTo });
-  const result = await auth.resend({
-    type: "signup",
-    email: mail,
-    options: { emailRedirectTo: returnTo },
-  });
-  // The new link lives ten more minutes, so automatic sign-in must too.
-  if (web && !result.error) {
-    try {
-      const id = localStorage.getItem(pendingSignup)?.split(":")[0];
-      if (id) localStorage.setItem(pendingSignup, id + ":" + Date.now());
-    } catch {
-      /* Confirmation still works with a manual sign-in. */
-    }
-  }
-  return result;
-}
 /**
  * Password reset from an email link (#reset/<token>). Returns a function that
  * sets the new password. The token is spent only when it is first called, not
@@ -219,9 +195,10 @@ export async function resendAccess(
  * runs in a client of its own that stores nothing, so the app's session is
  * untouched until the reset succeeds. A failed password change (same as the
  * old one, say) keeps the verified session, so the person can try again.
- * Success signs the account out everywhere, this device included.
+ * Success calls `done`, then signs the account out everywhere, this device
+ * included.
  */
-export function passwordReset(tokenHash: string) {
+export function passwordReset(tokenHash: string, done: () => void) {
   if (!url || !accounts) throw Error("Missing configuration");
   const client = createClient(url, key!, {
     auth: {
@@ -247,6 +224,7 @@ export function passwordReset(tokenHash: string) {
     }
     const { error } = await client.auth.updateUser({ password });
     if (error) throw error;
+    done();
     await client.auth.signOut({ scope: "global" });
     await accounts?.auth.signOut({ scope: "local" });
   };
@@ -254,6 +232,8 @@ export function passwordReset(tokenHash: string) {
 // A forwarded link may confirm an email but must never silently sign this
 // browser into another collector's account. Only resume a matching signup.
 const pendingSignup = "tradio-pending-signup";
+/** How long an email link works: auth.email.otp_expiry on the server. */
+const linkLife = 24 * 3600 * 1000;
 export async function submitAccess(
   mode: "login" | "signup" | "send",
   mail: string,
@@ -311,7 +291,7 @@ export async function confirmSignup(token: string) {
     if (id === data.user.id) {
       localStorage.removeItem(pendingSignup);
       const age = Date.now() - Number(started);
-      resume = age >= 0 && age <= 600000;
+      resume = age >= 0 && age <= linkLife;
     }
   } catch {
     /* Other devices sign in normally. */
