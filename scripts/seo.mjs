@@ -20,6 +20,13 @@ const template = readFileSync("dist/index.html", "utf8");
 if (!template.includes("<title>Tradio</title>"))
   throw Error("Unexpected Expo title");
 const home = "https://tradio.gr/";
+// Versioned icon URLs: the purple pack replaced the orange one at the same
+// paths, and search engines kept serving the cached orange favicon. Bump
+// the version whenever the mark changes. Sizes are multiples of 48, as
+// Google's favicon guidance requires.
+const iconLinks = `<link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
+    <link rel="icon" type="image/png" sizes="192x192" href="/tradio-192.png?v=3">
+    <link rel="apple-touch-icon" href="/tradio-192.png?v=3">`;
 const { pages } = load("../src/homeMetadata.ts", import.meta.url);
 
 const { legalCopy } = load("../src/legalCopy.ts", import.meta.url);
@@ -615,6 +622,7 @@ function metadata(lang, path, titleText, descriptionText, image) {
     <meta name="description" content="${description}">
     <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
     <meta name="theme-color" content="#17102b">
+    ${iconLinks}
     <link rel="canonical" href="${url}">
     ${alternates.map((a) => `<link ${a}>`).join("\n    ")}
     <meta property="og:type" content="website">
@@ -803,6 +811,7 @@ writeFileSync(
 <title>Η σελίδα δεν βρέθηκε | Tradio</title>
 <meta name="robots" content="noindex,follow">
 <meta name="theme-color" content="#17102b">
+${iconLinks}
 ${styles}</head>
 <body><header><a href="/">Tradio</a></header>
 <main><h1>Η σελίδα δεν βρέθηκε</h1>
