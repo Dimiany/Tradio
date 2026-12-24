@@ -254,6 +254,7 @@ async function mockSignup(context: BrowserContext, lang: "el" | "en") {
     signup: session.user,
     resend: {},
     verify: session,
+    token: session,
     user: session.user,
     collector_profile: {
       alias: null,
@@ -349,3 +350,28 @@ test("a confirmation link never replaces a signed-in account", async ({
   await expect(page.getByText(accountCopy.en.confirmed)).toBeVisible();
   expect(await page.evaluate(storedOwner)).toBe(other);
 });
+
+for (const [name, hash] of [
+  ["a confirmation link", "#confirm/" + link],
+  ["a spent reset link", "#reset"],
+] as const) {
+  test(`signing in after ${name} opens the app, not the link again`, async ({
+    page,
+    context,
+  }) => {
+    const t = accountCopy.en;
+    await mockSignup(context, "en");
+    await page.goto("/en/" + hash);
+    await page
+      .getByRole("button", { name: hash === "#reset" ? t.toLogin : t.login })
+      .click();
+    await page
+      .getByLabel(t.email, { exact: true })
+      .fill("collector@example.invalid");
+    await page.locator("#access-password").fill("Sample123!");
+    await page.getByRole("button", { name: t.login, exact: true }).click();
+    await expect(
+      page.getByLabel(t.username, { exact: true }).first(),
+    ).toBeVisible();
+  });
+}
