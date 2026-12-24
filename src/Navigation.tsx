@@ -20,6 +20,7 @@ const routes = [
   "login",
   "signup",
   "reset",
+  "confirm",
   "profile",
   "settings",
   "support",

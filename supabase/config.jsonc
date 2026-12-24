@@ -10,9 +10,9 @@
   "minimum_password_length":8,"password_requirements":"lower_upper_letters_digits",
   "rate_limit":{"email_sent":20},
   "email":{
-   "enabled":true,"enable_confirmations":true,"max_frequency":"1s","otp_expiry":600,"otp_length":6,
+   "enabled":true,"enable_confirmations":true,"max_frequency":"1s","otp_expiry":600,"otp_length":8,
    "template":{
-    "confirmation":{"subject":"Confirm your email / Επιβεβαίωση email","content_path":"./supabase/templates/code.html"},
+    "confirmation":{"subject":"Confirm your email / Επιβεβαίωση email","content_path":"./supabase/templates/confirm.html"},
     "recovery":{"subject":"Reset your password / Νέος κωδικός","content_path":"./supabase/templates/recovery.html"}
    }
   }

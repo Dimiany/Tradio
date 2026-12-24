@@ -34,7 +34,7 @@ Expo copies `public/_headers` into the export. Auth and RPC calls use HTTPS and 
 
 Authentication → URL Configuration on the production project:
 
-- Site URL: `https://tradio.gr`. For the [six-digit signup rollout](../supabase/README.md#sign-up-code-rollout), update Auth only after the compatible client is live.
+- Site URL: `https://tradio.gr`. Follow the [confirmation link rollout](../supabase/README.md#sign-up-link-rollout) when replacing codes. After the rollout omit EXPO_PUBLIC_AUTH_EMAIL_MODE from both Workers and local development. Earlier code settings apply only to old clients.
 - Redirect URLs: `https://tradio.gr/**`. Keep `http://localhost:8081/**` only on the staging project.
 
 ## 4. Email from the domain
@@ -42,7 +42,7 @@ Authentication → URL Configuration on the production project:
 Live since 17 December 2026 on staging and production:
 
 - Account emails go through Resend SMTP (`smtp.resend.com:465`, user `resend`, EU region) as `Tradio <no-reply@tradio.gr>`. Resend's DNS records sit on `send`, `rsend` and `resend._domainkey`. The API key is pushed to Auth as `env(...)` from a file outside the repository; it never goes into Git or chat.
-- Templates are pushed with `config push`: `supabase/templates/code.html` (sign-up code) and `supabase/templates/recovery.html` (reset link to `#reset/<token>`, see the [decision](decisions/2026-12-23-password-reset-link.md)).
+- Templates are pushed with `config push`: `supabase/templates/confirm.html` (sign-up link) and `supabase/templates/recovery.html` (reset link to `#reset/<token>`, see the [decision](decisions/2026-12-23-password-reset-link.md)).
 - The `info@tradio.gr` mailbox is hosted at Papaki (root MX and SPF).
 - Still to do: a DMARC record, starting with monitoring only (`_dmarc.tradio.gr TXT "v=DMARC1; p=none; rua=mailto:<mailbox>"`), later BIMI.
 
@@ -50,7 +50,7 @@ Live since 17 December 2026 on staging and production:
 
 - `https://tradio.gr` loads, `https://www.tradio.gr` redirects, and `http://` upgrades to HTTPS.
 - The browser console shows no CSP violations when you sign in, open Trades and Chat, and wait for a Realtime update.
-- Sign-up and recovery emails come from `no-reply@tradio.gr`; the sign-up code and the reset link work on the site.
+- Sign-up and recovery emails come from `no-reply@tradio.gr`; the sign-up link and the reset link work on the site.
 - The terms still say the app is unofficial and not affiliated with any league, club or publisher.
 
 ## 6. Emergency service worker removal

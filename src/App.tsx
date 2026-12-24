@@ -43,7 +43,7 @@ import { legalCopy, type LegalDoc } from "./legalCopy";
 import { Overview, Selector } from "./Overview";
 import { AlbumSwitcher } from "./AlbumSwitcher";
 import { BackButton, Badge, Button, Icon, LoadingMark } from "./ui";
-import { Access, ResetPassword } from "./Access";
+import { Access, ResetPassword, ConfirmSignup } from "./Access";
 import { Onboarding, type OnboardingDraft } from "./Onboarding";
 import { ProfilePanel } from "./ProfilePanel";
 import { SettingsPanel, Farewell } from "./SettingsPanel";
@@ -397,7 +397,7 @@ function Dashboard({ owner }: { owner?: string }) {
     bare: !owner && !guestMode,
   });
   // The reset email link works signed in or out; success signs out.
-  if (tab === "reset")
+  if (tab === "reset" || tab === "confirm")
     return (
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -405,11 +405,21 @@ function Dashboard({ owner }: { owner?: string }) {
       >
         {bar}
         <View style={[s.body, { maxWidth: 560 }]}>
-          <ResetPassword
-            lang={lang}
-            token={resetToken(param)}
-            signIn={() => go("login")}
-          />
+          {tab === "confirm" ? (
+            <ConfirmSignup
+              key={param}
+              lang={lang}
+              token={resetToken(param)}
+              signedIn={!!owner}
+              go={go}
+            />
+          ) : (
+            <ResetPassword
+              lang={lang}
+              token={resetToken(param)}
+              signIn={() => go("login")}
+            />
+          )}
         </View>
       </ScrollView>
     );
@@ -566,6 +576,7 @@ function Dashboard({ owner }: { owner?: string }) {
     login: t.account,
     signup: t.account,
     reset: accountCopy[lang].resetTitle,
+    confirm: accountCopy[lang].checkInbox,
     support: requestCopy[lang].support,
     contact: owner ? requestCopy[lang].support : requestCopy[lang].contact,
     terms: legalCopy[lang].terms.title,

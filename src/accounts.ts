@@ -9,7 +9,6 @@ import { identityOrigins } from "./googleIdentity";
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-export const emailLinks = process.env.EXPO_PUBLIC_AUTH_EMAIL_MODE === "link";
 const web = Platform.OS === "web" && typeof window !== "undefined";
 /** Google sign-in: web only, switched on per build with EXPO_PUBLIC_AUTH_GOOGLE=1. */
 export const googleSignIn = web && process.env.EXPO_PUBLIC_AUTH_GOOGLE === "1";
@@ -25,10 +24,7 @@ export const googleClientId =
   identityOrigins.includes(window.location.origin)
     ? clientId
     : "";
-const linkBrowser = emailLinks && web;
-// Email links and Google both return to the web app with a one-time code that
-// the client exchanges for a session (PKCE).
-const pkceBrowser = linkBrowser || googleSignIn;
+const pkceBrowser = googleSignIn;
 /**
  * True when the browser came back from a cancelled or failed Google sign-in.
  * The error parameters are removed from the address before the client starts,
@@ -44,13 +40,6 @@ function takeOAuthError() {
 // Sessions persist so collectors stay signed in across reloads and restarts:
 // localStorage on the web, AsyncStorage on phones. Signing out clears them.
 // Trade-off recorded in docs/decisions/2026-12-16-persistent-sessions.md.
-if (linkBrowser && new URLSearchParams(window.location.search).has("code")) {
-  window.history.replaceState(
-    null,
-    "",
-    window.location.pathname + window.location.search + "#profile",
-  );
-}
 const valid =
   (url && /^https:\/\/[a-z\d.-]+(?::\d+)?\/?$/i.test(url)) ||
   (url && /^http:\/\/(127\.0\.0\.1|localhost|10\.0\.2\.2):\d+$/.test(url));
@@ -248,32 +237,83 @@ export function passwordReset(tokenHash: string) {
     await accounts?.auth.signOut({ scope: "local" });
   };
 }
-export function submitAccess(
-  mode: string,
+// A forwarded link may confirm an email but must never silently sign this
+// browser into another collector's account. Only resume a matching signup.
+const pendingSignup = "tradio-pending-signup";
+export async function submitAccess(
+  mode: "login" | "signup" | "send",
   mail: string,
   password: string,
-  code: string,
   lang: Language,
   returnTo?: string,
 ) {
   const auth = accounts!.auth;
-  return mode === "login"
-    ? auth.signInWithPassword({ email: mail, password })
-    : mode === "signup"
-      ? auth.signUp({
-          email: mail,
-          password,
-          // Recorded by the server as acceptance of this terms version.
-          options: {
-            data: { language: lang, terms: termsVersion },
-            emailRedirectTo: returnTo,
-          },
-        })
-      : mode === "send"
-        ? auth.resetPasswordForEmail(mail, {
-            redirectTo: returnTo,
-          })
-        : auth.verifyOtp({ email: mail, token: code, type: "signup" });
+  if (mode === "login")
+    return auth.signInWithPassword({ email: mail, password });
+  if (mode === "send")
+    return auth.resetPasswordForEmail(mail, { redirectTo: returnTo });
+  const result = await auth.signUp({
+    email: mail,
+    password,
+    options: {
+      data: { language: lang, terms: termsVersion },
+      emailRedirectTo: returnTo,
+    },
+  });
+  if (web && result.data.user && !result.data.session) {
+    try {
+      localStorage.setItem(
+        pendingSignup,
+        result.data.user.id + ":" + Date.now(),
+      );
+    } catch {
+      /* Confirmation still works with a manual sign-in. */
+    }
+  }
+  return result;
+}
+
+export async function confirmSignup(token: string) {
+  if (!accounts || !url || !web) throw Error("Missing configuration");
+  const isolated = createClient(url, key!, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      storageKey: "tradio-confirm",
+    },
+  });
+  const { data, error } = await isolated.auth.verifyOtp({
+    token_hash: token,
+    type: "signup",
+  });
+  if (error) throw error;
+  if (!data.session || !data.user) throw Error("Missing session");
+  let resume = false;
+  try {
+    const [id, started] = (localStorage.getItem(pendingSignup) ?? "").split(
+      ":",
+    );
+    if (id === data.user.id) {
+      localStorage.removeItem(pendingSignup);
+      const age = Date.now() - Number(started);
+      resume = age >= 0 && age <= 600000;
+    }
+  } catch {
+    /* Other devices sign in normally. */
+  }
+  if (
+    resume &&
+    window.location.hash === "#confirm" &&
+    !(await accounts.auth.getSession()).data.session
+  ) {
+    // The session change remounts Dashboard with a fresh route.
+    window.history.replaceState(null, "", "#home");
+    const installed = await accounts.auth.setSession(data.session);
+    if (!installed.error) return "home";
+  }
+  await isolated.auth.signOut({ scope: "local" }).catch(() => undefined);
+  return "confirmed";
 }
 export function authPassword(input: { password: string }) {
   return accounts!.auth.updateUser(input);

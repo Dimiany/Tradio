@@ -23,15 +23,15 @@ Do not use `--read-only` to look at `private.*`: row-level security hides the ro
 
 Change only what you mean to: put a minimal `supabase/config.jsonc` with just those properties in a scratch directory, run `config diff`, then `config push --remote=<ref> --workdir <dir> --yes`. Never push the local configuration to a hosted project. Secrets go in as `env(NAME)` read from files under `$HOME`: `.tradio-google-oauth-secret`, `.tradio-resend-api-key`.
 
-Hosted baseline before the [six-digit rollout](#sign-up-code-rollout):
+Hosted baseline before the [link rollout](#sign-up-link-rollout):
 
 - Required: email confirmation, 8+ characters with `letters_digits`, eight-digit codes valid for ten minutes.
 - Site URL `https://tradio.gr`, redirects `https://tradio.gr/**`; `http://localhost:8081` only on staging.
 - Google needs its own OAuth client per project with redirect URI `https://<ref>.supabase.co/auth/v1/callback`, and a consent screen that links to the privacy page and terms.
 
-### Sign-up code rollout
+### Sign-up link rollout
 
-First deploy a client accepting both six and eight digits. With owner approval, on staging first, update only the confirmation template from [code.html](templates/code.html) and set email OTP length to 6. Keep confirmations enabled, expiry at 600 seconds and resend interval at 60 seconds. Check a fresh sign-up, resend, sign-in and password reset before repeating in production. Old clients that require eight digits need a refresh. Roll back by restoring length 8 before rolling back the client. The disposable local Site URL also enables a confirmation link for the legacy link-mode test.
+With owner approval test staging first. Deploy the link client and update Auth's Confirm signup template to [confirm.html](templates/confirm.html) together in a coordinated window. Older clients cannot handle #confirm links. Keep confirmations enabled, expiry at 600 seconds and resend interval at 60 seconds. Leave recovery and OTP length unchanged. The client no longer reads EXPO_PUBLIC_AUTH_EMAIL_MODE. Check the stable and preview redirects. Sign up, request a second email, open its button, then sign out and back in. Repeat on another device (manual sign-in) and check password recovery before production. To roll back, restore [code.html](templates/code.html) and the previous client together.
 
 ## Disposable local development
 
@@ -39,17 +39,13 @@ Not available on the owner's machine (no Docker); CI runs this stack in [account
 
 1. Install Docker and [Supabase CLI](https://supabase.com/docs/guides/local-development) 3.6.0. Run `supabase start` from the repository root. It applies the migrations to a fresh local stack. Avoid running two stacks on the same ports.
 2. Copy `.env.example` to the ignored `.env.local`. Set the URL to `http://127.0.0.1:54321` on the local web client or `http://10.0.2.2:54321` on the Android emulator. Copy only the publishable value from local CLI status. Never paste status output into chat, logs or source control. The local stack must not be exposed publicly.
-3. Restart Expo with `npm run web`. Open `#signup`, enter a test email and a password of at least 8 characters with upper and lower case letters, a digit and a symbol (the local stack also requires both cases), then accept the terms. Use the six-digit code in the local Mailpit inbox at `http://127.0.0.1:54324`. Messages stay in that disposable stack. If Mailpit shows a link instead of a code, restart its Auth container after the template gateway is healthy. See [local templates](https://supabase.com/docs/guides/local-development/customizing-email-templates).
+3. Restart Expo with `npm run web`. Open `#signup`, enter a test email and a password of at least 8 characters with upper and lower case letters, a digit and a symbol (the local stack also requires both cases), then accept the terms. Open the confirmation button in the local Mailpit inbox at `http://127.0.0.1:54324`. Messages stay in that disposable stack. If Mailpit shows the default Supabase URL instead of #confirm/, restart its Auth container after the template gateway is healthy. See [local templates](https://supabase.com/docs/guides/local-development/customizing-email-templates).
 4. Set an alias, language and optional swap area. Save, sign out and sign back in to verify. To recover access select **Forgot password?**, open the emailed link (any device) and set a new password there; every session then ends and you sign in again.
 5. For an empty signed-in inventory choose **Copy guest collection** only if it belongs to you. Confirm the upload. If the device has an older collection for this account, you may upload that instead. The app never merges these sources automatically or deletes the originals.
 
-## Hosted staging with default email links
+## Hosted staging
 
-Use the staging URL and publishable client key from the dashboard in the ignored `.env.local` file. Set `EXPO_PUBLIC_AUTH_EMAIL_MODE=link` and restart Expo. Keep the local Docker configuration separate. Never push the entire local Auth configuration to staging.
-
-Set the staging Site URL to `http://localhost:8081`. Run `npm run web` on port 8081 and open [Profile](http://localhost:8081/#profile). Create a separate collector account with a Supabase team member email and a unique password that meets the rules (8+ characters with a letter, a digit and a symbol). The [default sender](https://supabase.com/docs/guides/auth/auth-smtp) restricts recipients and delivery volume. Configure custom SMTP before inviting external testers.
-
-Open confirmation and recovery links in the same browser profile on the same computer. The web client stores a PKCE verifier in local storage to complete the redirect. Continue in the tab that opens. In link mode, use the website for registration and recovery. Confirmed users can sign in on mobile.
+Follow the [Worker cutover and Auth settings](../docs/hosting.md#3-supabase-auth). For local development against hosted staging use its URL and publishable key in ignored `.env.local`, set `EXPO_PUBLIC_AUTH_EMAIL_MODE=code`, then restart Expo on port 8081. Keep localhost in staging redirects and the stable staging Worker as Site URL after cutover. Never push local Auth configuration to staging.
 
 ## Backups
 

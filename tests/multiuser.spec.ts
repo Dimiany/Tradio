@@ -18,7 +18,7 @@ const btn = (page: Page, name: string) =>
 const field = (page: Page, name: string) =>
   page.getByLabel(name, { exact: true }).first();
 
-async function emailCode(recipient: string) {
+async function confirmationLink(recipient: string) {
   let code = "";
   await expect
     .poll(
@@ -35,7 +35,7 @@ async function emailCode(recipient: string) {
           const message = await fetch(
             "http://127.0.0.1:54324/api/v1/message/" + m.ID,
           ).then((r) => r.json());
-          code = message.HTML.match(/>\s*([0-9]{6})\s*</)?.[1] ?? "";
+          code = message.HTML.match(/href="([^"]*#confirm\/[^"]+)"/)?.[1] ?? "";
           return !!code;
         }
         return false;
@@ -65,8 +65,10 @@ async function signUp(browser: Browser, name: string): Promise<Collector> {
     .getByRole("checkbox", { name: /I accept the terms of use/ })
     .click();
   await btn(page, "Create account").click();
-  await field(page, "Email code").fill(await emailCode(email));
-  await btn(page, "Verify email").click();
+  const link = new URL(await confirmationLink(email));
+  if (link.origin !== new URL(page.url()).origin)
+    throw Error("Expected local confirmation");
+  await page.goto(link.href);
   // Wizard: username, albums (FIFA World Cup 2026 preselected), area and
   // notifications skipped.
   await field(page, "Username").fill(name);
@@ -360,10 +362,6 @@ test("four collectors: match, reserve, trade to completion, rate, chat and block
   test.skip(
     process.env.LOCAL_ACCOUNTS_TEST !== "1",
     "Requires a disposable Supabase stack",
-  );
-  test.skip(
-    process.env.EXPO_PUBLIC_AUTH_EMAIL_MODE === "link",
-    "Signs up with email codes; the link-mode run covers the account test",
   );
   test.setTimeout(300000);
   if (process.env.EXPO_PUBLIC_SUPABASE_URL !== "http://127.0.0.1:54321")

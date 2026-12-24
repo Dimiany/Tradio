@@ -1,7 +1,15 @@
 export const accountCopy = {
   en: {
-    linkSent:
-      "Check your email and open the link in this browser on this device.",
+    checkInbox: "Check your email",
+    linkSent: "Select “Confirm email” in our message within 10 minutes.",
+    spamHint:
+      "Missing the email? Check your spam folder. Already verified? Sign in.",
+    linkResent: "Request received. Open the latest link within 10 minutes.",
+    editEmail: "Change email",
+    checking: "Confirming your email…",
+    confirmed: "Email confirmed. Sign in to continue.",
+    expired:
+      "This link has expired or was already used. Try signing in. You can request a new link if needed.",
     browserOnly:
       "Use the web app to register or reset your password, then sign in here.",
     resendLink: "Send a new link",
@@ -36,17 +44,10 @@ export const accountCopy = {
     tipDigit: "A number",
     tipSymbol: "A symbol (!@#…)",
     mismatch: "The passwords do not match.",
-    verify: "Verify email",
-    code: "Email code",
-    sent: "Enter the code from the latest email within 10 minutes.",
-    resend: "Send a new code",
-    codeResendIn: "New code in {s}s",
-    codeResent:
-      "New code requested. Check your inbox and spam folder. If you already verified your email, go back and sign in.",
     errors: {
       credentials: "Incorrect email or password.",
       unconfirmed: "Your email hasn’t been verified yet.",
-      code: "This code is invalid, expired or already used. If you already verified your email, go back and sign in.",
+      code: "This link has expired or was already used.",
       weakPassword:
         "Use at least 8 characters, including a letter, a digit and a symbol.",
       email: "Enter a valid email address.",
@@ -145,8 +146,17 @@ export const accountCopy = {
     retry: "Retry",
   },
   el: {
-    linkSent:
-      "Άνοιξε τον σύνδεσμο του email στο ίδιο πρόγραμμα περιήγησης και στην ίδια συσκευή.",
+    checkInbox: "Έλεγξε το email σου",
+    linkSent: "Πάτησε «Επιβεβαίωση email» στο μήνυμά μας μέσα σε 10 λεπτά.",
+    spamHint:
+      "Δεν το βλέπεις; Έλεγξε τα ανεπιθύμητα. Αν έχεις ήδη επιβεβαιώσει το email σου, συνδέσου.",
+    linkResent:
+      "Λάβαμε το αίτημά σου. Άνοιξε τον πιο πρόσφατο σύνδεσμο μέσα σε 10 λεπτά.",
+    editEmail: "Αλλαγή email",
+    checking: "Επιβεβαιώνουμε το email σου…",
+    confirmed: "Το email σου επιβεβαιώθηκε. Συνδέσου για να συνεχίσεις.",
+    expired:
+      "Ο σύνδεσμος έληξε ή έχει χρησιμοποιηθεί. Δοκίμασε να συνδεθείς. Αν χρειάζεται, θα μπορείς να ζητήσεις νέο σύνδεσμο.",
     browserOnly:
       "Κάνε εγγραφή ή ανάκτηση κωδικού στην ιστοσελίδα και μετά συνδέσου εδώ.",
     resendLink: "Νέος σύνδεσμος",
@@ -184,17 +194,10 @@ export const accountCopy = {
     tipDigit: "Έναν αριθμό",
     tipSymbol: "Ένα σύμβολο (!@#…)",
     mismatch: "Οι κωδικοί δεν ταιριάζουν.",
-    verify: "Επαλήθευση email",
-    code: "Κωδικός email",
-    sent: "Γράψε τον κωδικό από το πιο πρόσφατο email μέσα σε 10 λεπτά.",
-    resend: "Νέος κωδικός",
-    codeResendIn: "Νέος κωδικός σε {s}″",
-    codeResent:
-      "Ζήτησες νέο κωδικό. Έλεγξε τα εισερχόμενα και τα ανεπιθύμητα. Αν επιβεβαίωσες ήδη το email σου, πάτησε «Πίσω» και συνδέσου.",
     errors: {
       credentials: "Λάθος email ή κωδικός πρόσβασης.",
       unconfirmed: "Δεν έχεις επιβεβαιώσει ακόμα το email σου.",
-      code: "Ο κωδικός είναι λάθος, έληξε ή έχει ήδη χρησιμοποιηθεί. Αν επιβεβαίωσες το email σου, πάτησε «Πίσω» και συνδέσου.",
+      code: "Ο σύνδεσμος έληξε ή έχει χρησιμοποιηθεί.",
       weakPassword:
         "Βάλε τουλάχιστον 8 χαρακτήρες με λατινικό γράμμα, ψηφίο και σύμβολο.",
       email: "Γράψε μια έγκυρη διεύθυνση email.",

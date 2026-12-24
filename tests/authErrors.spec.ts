@@ -3,7 +3,7 @@ import { accountCopy } from "../src/accountCopy";
 
 test.skip(
   process.env.LOCAL_ACCOUNTS_TEST !== "1",
-  "Requires the account build with email codes",
+  "Requires the account build with email links",
 );
 test.use({ locale: "el-GR", viewport: { width: 320, height: 800 } });
 for (const lang of ["el", "en"] as const) {
@@ -89,7 +89,7 @@ for (const lang of ["el", "en"] as const) {
     await check(t.login, 0, "", t.errors.offline);
     await check(t.login, 400, "email_not_confirmed", t.errors.unconfirmed);
     await check(
-      t.resend,
+      t.resendLink,
       429,
       "over_email_send_rate_limit",
       t.errors.rateLimit,
@@ -97,32 +97,17 @@ for (const lang of ["el", "en"] as const) {
     expect(endpoint).toBe("/auth/v1/resend");
     await check(t.login, 400, "email_not_confirmed", t.errors.unconfirmed);
     status = 200;
-    await button(t.resend).click();
-    await expect(page.getByText(t.codeResent)).toBeVisible();
+    await button(t.resendLink).click();
+    await expect(page.getByText(t.linkResent)).toBeVisible();
     await expect(
       page.getByRole("button", {
-        name: new RegExp(t.codeResendIn.replace("{s}", "[0-9]+")),
+        name: new RegExp(t.resendIn.replace("{s}", "[0-9]+")),
       }),
     ).toBeDisabled();
-    for (const value of ["12345", "1234567", "123456789", "12345x"]) {
-      await field(t.code).fill(value);
-      await expect(button(t.verify)).toBeDisabled();
-    }
-    await field(t.code).fill("012 345");
-    await expect(field(t.code)).toHaveValue("012345");
-    await expect(page.getByText(t.codeResent)).toHaveCount(0);
-    await check(t.verify, 403, "otp_expired", t.errors.code);
-    await field(t.code).fill("12345678");
-    await check(t.verify, 403, "otp_expired", t.errors.code);
-    await field(t.code).fill("12345677");
-    await expect(alert).toHaveCount(0);
-    await page
-      .getByRole("button", {
-        name: lang === "el" ? "Πίσω" : "Back",
-        exact: true,
-      })
-      .last()
-      .click();
+    await expect(page.getByText(t.checkInbox)).toBeVisible();
+    await button(t.editEmail).click();
+    await expect(field(t.email)).toBeEditable();
+    await page.getByRole("tab", { name: t.login }).click();
     await field(t.password).fill(password);
     await check(t.login, 400, "unknown", t.failure);
     await button(t.reset).click();
@@ -179,3 +164,58 @@ test("signup errors remain private", async ({ page }) => {
   await page.getByRole("tab", { name: t.login }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
+
+for (const status of [200, 403, 429]) {
+  test("confirm link from another browser " + status, async ({ page }) => {
+    const t = accountCopy.en;
+    let calls = 0;
+    await page.route("**/auth/v1/**", (route) => {
+      const req = route.request();
+      if (req.method() === "OPTIONS")
+        return route.fulfill({
+          status: 204,
+          headers: {
+            "access-control-allow-origin": "*",
+            "access-control-allow-headers": "*",
+            "access-control-allow-methods": "POST, OPTIONS",
+          },
+        });
+      if (!req.url().endsWith("/verify")) return route.fulfill({ status: 204 });
+      calls++;
+      expect(req.postDataJSON().type).toBe("signup");
+      return route.fulfill({
+        status,
+        headers: { "access-control-allow-origin": "*" },
+        json:
+          status === 200
+            ? {
+                user: { id: "other" },
+                access_token: "test-only",
+                refresh_token: "sample",
+                expires_in: 3600,
+              }
+            : {
+                error_code:
+                  status === 403 ? "otp_expired" : "over_request_rate_limit",
+              },
+      });
+    });
+    await page.goto("/en/#confirm/test-only-placeholder");
+    await expect(
+      page.getByText(
+        status === 200
+          ? t.confirmed
+          : status === 403
+            ? t.expired
+            : t.errors.rateLimit,
+      ),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/#confirm$/);
+    expect(calls).toBe(1);
+    expect(
+      await page.evaluate(() =>
+        Object.keys(localStorage).some((k) => k.endsWith("-auth-token")),
+      ),
+    ).toBe(false);
+  });
+}
