@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 import {
   albumTitle,
   collectionMode,
@@ -22,6 +23,7 @@ import {
   listStickers,
   lookupCodes,
   maxPicks,
+  namedAlbum,
   pickSticker,
   playersUnnamed,
   resolveNames,
@@ -62,6 +64,10 @@ export type Suggestion = {
   steps?: Step[];
   undo?: Undo;
   say?: string;
+  /** Talk about this album from here on, then do the rest. */
+  album?: string;
+  /** Ask which album to talk about. */
+  chooseAlbum?: boolean;
 };
 export type Row = {
   code: string;
@@ -120,11 +126,28 @@ export const starters = (lang: Language): Suggestion[] => {
   ];
 };
 
+/** One button for each album the collector follows. */
+export const albumChoices = (
+  albums: readonly Album[],
+  lang: Language,
+  request: Pick<Suggestion, "say" | "steps"> = {},
+): Suggestion[] =>
+  albums.map((album) => ({
+    ...request,
+    label: albumTitle(album, lang),
+    album: album.id,
+  }));
+
+/** An unattended conversation ends after this long (owner, 24 Dec 2026). */
+const idle = 30 * 60_000;
+
 const yes =
   /^(ναι|nai|yes|yep|ok|οκ|ενταξει|σωστα|επιβεβαιωση|αποθηκευσε( το| τα)?|βαλ( )?τα|confirm|save( it)?)$/;
 const help =
   /^(βοηθεια|τι (αλλο )?(μπορεις|ξερεις) να κανεις|help|what can you do)$/;
 const takeItBack = /^(αναιρεση|αναιρεσε( το| τα)?|undo( that| it)?)$/;
+const otherAlbum =
+  /^((αλλαξε|αλλαγη|αλλο|διαλεξε|επιλογη) αλμπουμ|(change|switch|another|choose)( the| an)? album)$/;
 const no = /^(οχι|oxi|ακυρωση|ακυρο|no|nope|cancel)$/;
 const plainWord = (text: string) =>
   text
@@ -143,6 +166,16 @@ export function useCollectorAgent(context: AgentContext) {
   const now = useRef(context);
   now.current = context;
   const log = useRef<Item[]>([]);
+  // The album this conversation is about; empty until it is known.
+  const chosen = useRef<string>(undefined);
+  const touched = useRef(Date.now());
+  const about = () => {
+    const { album, albums } = now.current;
+    return (
+      albums.find(({ id }) => id === chosen.current) ??
+      (albums.length > 1 ? undefined : album)
+    );
+  };
   useEffect(() => {
     live.current = true;
     return () => {
@@ -152,10 +185,49 @@ export function useCollectorAgent(context: AgentContext) {
 
   const write = (next: Item[]) => {
     log.current = next;
+    touched.current = Date.now();
     if (live.current) setItems(next);
   };
   const push = (item: Omit<Item, "id">) =>
     write([...log.current, { ...item, id: ++count.current }]);
+  const reset = () => {
+    if (lock.current) return;
+    chosen.current = undefined;
+    write([]);
+  };
+  /** Starts afresh when the collector comes back after a long pause. */
+  const expire = () => {
+    if (
+      (log.current.length || chosen.current) &&
+      Date.now() - touched.current >= idle
+    )
+      reset();
+  };
+  useEffect(() => {
+    // Browsers slow timers in a hidden tab, so coming back checks as well.
+    const timer = setInterval(expire, 30_000);
+    const state = AppState.addEventListener("change", (next) => {
+      if (next === "active") expire();
+    });
+    return () => {
+      clearInterval(timer);
+      state.remove();
+    };
+  }, []);
+  // Another album opened on the page: the conversation follows and says so.
+  const onScreen = context.album?.id;
+  useEffect(() => {
+    if (!onScreen || !chosen.current || onScreen === chosen.current) return;
+    const next = now.current.albums.find(({ id }) => id === onScreen);
+    if (!next) return;
+    chosen.current = onScreen;
+    progress(
+      next,
+      collectorAgentCopy[now.current.lang].switched(
+        albumTitle(next, now.current.lang),
+      ),
+    );
+  }, [onScreen]);
   const close = (id: number, change: Partial<Item> = {}) =>
     write(
       log.current.map((item) =>
@@ -410,7 +482,26 @@ export function useCollectorAgent(context: AgentContext) {
         mode === "full"
           ? { percent, note: t.totals(base.missing, spareCopies) }
           : undefined,
-      suggestions: starters(lang).slice(0, 3),
+      suggestions: [
+        ...starters(lang).slice(0, 3),
+        ...(now.current.albums.length > 1
+          ? [{ label: t.ask.otherAlbum, chooseAlbum: true }]
+          : []),
+      ],
+    });
+  }
+
+  function talkAbout(album: Album) {
+    chosen.current = album.id;
+    if (now.current.album?.id !== album.id) now.current.chooseAlbum(album);
+  }
+
+  /** Asks for the album and keeps the request until it is known. */
+  function askAlbum(request?: Pick<Suggestion, "say" | "steps">) {
+    const { albums, lang } = now.current;
+    push({
+      text: collectorAgentCopy[lang].whichAlbum,
+      suggestions: albumChoices(albums, lang, request),
     });
   }
 
@@ -548,29 +639,28 @@ export function useCollectorAgent(context: AgentContext) {
   }
 
   /** Does the steps in order; a change on screen holds back the ones after. */
-  async function run(steps: Step[]) {
+  async function run(steps: Step[], bound?: Album) {
     const t = collectorAgentCopy[now.current.lang];
     for (const [index, step] of steps.entries()) {
       const album =
-        ("album" in step && findAlbum(step.album)) || now.current.album;
-      if (!album) return;
+        ("album" in step && findAlbum(step.album)) || bound || about();
       try {
-        if (step.result === "proposal") {
-          if (propose(step, steps.slice(index + 1))) return;
-        } else if (step.result === "bulk") {
-          if (bulk(step, album, steps.slice(index + 1))) return;
-        } else if (step.result === "help")
+        if (step.result === "help")
           push({ text: t.help, suggestions: starters(now.current.lang) });
         else if (step.result === "undo") await undoLast();
-        else if (step.result === "lookup") lookup(step, album);
-        else if (step.result === "list") list(step, album);
-        else if (step.result === "progress") progress(album);
-        else if (step.result === "collectors") await collectors(step, album);
         else if (step.result === "trades") await trades();
         else if (step.result === "open") {
           push({ text: t.opened(t.screens[step.screen]) });
           now.current.navigate(step.screen);
-        }
+        } else if (!album) return askAlbum({ steps: steps.slice(index) });
+        else if (step.result === "proposal") {
+          if (propose(step, steps.slice(index + 1))) return;
+        } else if (step.result === "bulk") {
+          if (bulk(step, album, steps.slice(index + 1))) return;
+        } else if (step.result === "lookup") lookup(step, album);
+        else if (step.result === "list") list(step, album);
+        else if (step.result === "progress") progress(album);
+        else if (step.result === "collectors") await collectors(step, album);
       } catch {
         push({
           failed: true,
@@ -627,11 +717,10 @@ export function useCollectorAgent(context: AgentContext) {
         ({ id }) => id === change.album && id !== album.id,
       );
     if (!target || again) {
-      if (other.length) return run(other);
+      if (other.length) return run(other, album);
       return progress(album);
     }
-    now.current.chooseAlbum(target);
-    now.current = { ...now.current, album: target };
+    talkAbout(target);
     if (!other.length)
       return progress(target, t.switched(albumTitle(target, lang)));
     // The codes were read against the album before; read them again here.
@@ -668,45 +757,75 @@ export function useCollectorAgent(context: AgentContext) {
   }
 
   function ask(message: string, repeat = false) {
-    const { album, lang } = now.current;
-    if (!album) return;
+    const { albums, lang } = now.current;
     void work("asking", async () => {
+      // What waits for an album, when the last answer asked for one.
+      const waiting = log.current
+        .at(-1)
+        ?.suggestions?.find((suggestion) => suggestion.album);
       dismiss();
       if (!repeat) push({ mine: true, text: message });
-      // A bare list of numbers is a question the album can answer at once.
-      const bare = message.replace(/[?;\s]+$/, "");
-      const typed =
-        /^[A-Z\d\s,;/-]+$/i.test(bare) && /\d/.test(bare)
-          ? parseCodes(album, bare)
-          : undefined;
-      if (typed?.codes.length && !typed.invalid.length)
-        return run([
-          {
-            result: "lookup",
-            album: album.id,
-            entries: [...new Set(typed.codes)].map((code) =>
-              entryOf(album, code),
-            ),
-            invalid: [],
-            names: [],
-          },
-        ]);
-      try {
-        await askModel(message, album);
-      } catch (error) {
-        const t = collectorAgentCopy[lang];
-        const code = error instanceof Error ? error.message : "";
-        const known = code === "quota" || code === "unclear";
-        push({
-          failed: true,
-          text: t[known ? code : "unavailable"],
-          suggestions: [
-            ...(known ? [] : [{ label: t.ask.retry, say: message }]),
-            ...starters(lang),
-          ],
-        });
+      let album = about();
+      if (!album || waiting) {
+        const named = namedAlbum(albums, message);
+        if (named) {
+          talkAbout(named.album);
+          album = named.album;
+          if (named.only) return begin(album, waiting);
+        }
       }
+      if (!album) return askAlbum({ say: message });
+      chosen.current = album.id;
+      await answer(message, album);
     });
+  }
+
+  /** The album is known: do what waited for it, or show where it stands. */
+  async function begin(
+    album: Album,
+    request?: Pick<Suggestion, "say" | "steps">,
+  ) {
+    const { lang } = now.current;
+    if (request?.steps) return run(request.steps, album);
+    if (request?.say) return answer(request.say, album);
+    progress(album, collectorAgentCopy[lang].switched(albumTitle(album, lang)));
+  }
+
+  async function answer(message: string, album: Album) {
+    const { lang } = now.current;
+    // A bare list of numbers is a question the album can answer at once.
+    const bare = message.replace(/[?;\s]+$/, "");
+    const typed =
+      /^[A-Z\d\s,;/-]+$/i.test(bare) && /\d/.test(bare)
+        ? parseCodes(album, bare)
+        : undefined;
+    if (typed?.codes.length && !typed.invalid.length)
+      return run([
+        {
+          result: "lookup",
+          album: album.id,
+          entries: [...new Set(typed.codes)].map((code) =>
+            entryOf(album, code),
+          ),
+          invalid: [],
+          names: [],
+        },
+      ]);
+    try {
+      await askModel(message, album);
+    } catch (error) {
+      const t = collectorAgentCopy[lang];
+      const code = error instanceof Error ? error.message : "";
+      const known = code === "quota" || code === "unclear";
+      push({
+        failed: true,
+        text: t[known ? code : "unavailable"],
+        suggestions: [
+          ...(known ? [] : [{ label: t.ask.retry, say: message }]),
+          ...starters(lang),
+        ],
+      });
+    }
   }
 
   function confirm(id: number) {
@@ -820,8 +939,20 @@ export function useCollectorAgent(context: AgentContext) {
   function suggest(suggestion: Suggestion) {
     if (lock.current) return;
     const { steps, say } = suggestion;
-    if (say) return ask(say, true);
+    const target = now.current.albums.find(({ id }) => id === suggestion.album);
+    if (say && !target) return ask(say, true);
     push({ mine: true, text: suggestion.label });
+    if (target) {
+      talkAbout(target);
+      return void work("asking", async () => {
+        dismiss();
+        await begin(target, suggestion);
+      });
+    }
+    if (suggestion.chooseAlbum) {
+      dismiss();
+      return askAlbum();
+    }
     if (suggestion.undo) {
       const { undo } = suggestion;
       return void work("saving", () => takeBack(undo));
@@ -835,7 +966,7 @@ export function useCollectorAgent(context: AgentContext) {
 
   function send(raw: string) {
     const text = raw.trim();
-    if (!text || lock.current || !now.current.album) return false;
+    if (!text || lock.current) return false;
     const open = pending();
     const word = plainWord(text);
     // "Yes" or "no" answers the sheet on screen and needs no model.
@@ -859,7 +990,11 @@ export function useCollectorAgent(context: AgentContext) {
       : takeItBack.test(word)
         ? ("undo" as const)
         : undefined;
-    if (local) {
+    if (otherAlbum.test(word) && now.current.albums.length > 1) {
+      push({ mine: true, text });
+      dismiss();
+      askAlbum();
+    } else if (local) {
       push({ mine: true, text });
       void work("asking", async () => {
         dismiss();
@@ -878,8 +1013,13 @@ export function useCollectorAgent(context: AgentContext) {
     decline,
     skipInvalid,
     pick,
-    reset: () => {
-      if (!lock.current) write([]);
+    reset,
+    expire,
+    /** Typing counts as using the conversation. */
+    touch: () => {
+      touched.current = Date.now();
     },
+    /** The album the conversation is about, once it is known. */
+    album: about(),
   };
 }

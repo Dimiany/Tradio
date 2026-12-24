@@ -32,11 +32,11 @@ import {
 } from "./domain";
 import { labels } from "./matchingCopy";
 import { slotStyle } from "./paper";
-import { Select } from "./Select";
 import { paper, radius, styles as s, theme } from "./styles";
 import { tradeCopy } from "./tradeCopy";
-import { Button, CtaGradient, Icon, type Glyph } from "./ui";
+import { Button, CtaGradient, Icon, Mark, type Glyph } from "./ui";
 import {
+  albumChoices,
   starters,
   useCollectorAgent,
   type AgentContext,
@@ -184,7 +184,10 @@ export function CollectorAgent(props: Props) {
       ref={launcher}
       accessibilityRole="button"
       accessibilityLabel={t.open}
-      onPress={() => setOpen(true)}
+      onPress={() => {
+        agent.expire();
+        setOpen(true);
+      }}
       style={({ pressed }) => [
         {
           position: "absolute",
@@ -215,7 +218,7 @@ export function CollectorAgent(props: Props) {
           gap: 10,
         }}
       >
-        <Icon name="spark" size={28} color={theme.onCta} />
+        <Mark size={phone ? 46 : 42} />
         {!phone && (
           <Text style={{ color: theme.onCta, fontSize: 16, fontWeight: "800" }}>
             {t.title}
@@ -231,7 +234,6 @@ function Conversation({
   alias,
   album,
   albums,
-  chooseAlbum,
   collection,
   navigate,
   agent,
@@ -294,7 +296,7 @@ function Conversation({
         }}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          {width >= 360 && <Avatar size={42} />}
+          {width >= 360 && <Mark size={42} />}
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text
               accessibilityRole="header"
@@ -302,8 +304,14 @@ function Conversation({
             >
               {t.title}
             </Text>
-            {width >= 360 && (
-              <Text style={[s.muted, { fontSize: 13 }]}>{t.tagline}</Text>
+            {albums.length > 1 && agent.album ? (
+              <Text style={[s.muted, { fontSize: 13 }]}>
+                {albumTitle(agent.album, lang)}
+              </Text>
+            ) : (
+              width >= 360 && (
+                <Text style={[s.muted, { fontSize: 13 }]}>{t.tagline}</Text>
+              )
             )}
           </View>
           <View style={{ flexDirection: "row" }}>
@@ -319,21 +327,6 @@ function Conversation({
             <IconButton icon="close" label={t.close} action={close} />
           </View>
         </View>
-        {album && albums.length > 1 && (
-          <Select
-            label={t.album}
-            value={album.id}
-            options={albums.map((item) => ({
-              value: item.id,
-              label: albumTitle(item, lang),
-            }))}
-            disabled={!!working}
-            onChange={(id) => {
-              const next = albums.find((item) => item.id === id);
-              if (next) chooseAlbum(next);
-            }}
-          />
-        )}
       </View>
       <ScrollView
         ref={scroll}
@@ -345,7 +338,13 @@ function Conversation({
         keyboardShouldPersistTaps="handled"
       >
         <View role="log" accessibilityLiveRegion="polite" style={{ gap: 12 }}>
-          <Bubble label={t.bot}>{album ? t.welcome(alias) : t.noAlbum}</Bubble>
+          <Bubble label={t.bot}>
+            {!album
+              ? t.noAlbum
+              : albums.length > 1
+                ? `${t.welcome(alias)}\n\n${t.whichAlbum}`
+                : t.welcome(alias)}
+          </Bubble>
           {items.map((item) => (
             <Message
               key={item.id}
@@ -370,7 +369,7 @@ function Conversation({
             />
           </View>
         ) : !items.length ? (
-          chips(starters(lang))
+          chips(albums.length > 1 ? albumChoices(albums, lang) : starters(lang))
         ) : (
           !working && last?.suggestions && chips(last.suggestions)
         )}
@@ -392,7 +391,10 @@ function Conversation({
             ref={input}
             accessibilityLabel={t.message}
             value={draft}
-            onChangeText={setDraft}
+            onChangeText={(text) => {
+              agent.touch();
+              setDraft(text);
+            }}
             maxLength={1000}
             multiline
             numberOfLines={1}
@@ -878,25 +880,6 @@ function IconButton({
     >
       <Icon name={icon} color={theme.ink} size={20} />
     </Pressable>
-  );
-}
-
-function Avatar({ size }: { size: number }) {
-  return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      <CtaGradient />
-      <View style={{ zIndex: 1 }}>
-        <Icon name="spark" size={size * 0.56} color={theme.onCta} />
-      </View>
-    </View>
   );
 }
 

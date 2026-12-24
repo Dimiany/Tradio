@@ -18,6 +18,44 @@ export const entryOf = (album: Album, code: string, quantity = 1): Entry => ({
   quantity,
 });
 
+const words = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .match(/[\p{L}\p{N}]+/gu) ?? [];
+
+/**
+ * The one album a message names, by a word of its title and, between two
+ * seasons, the year. `only` is true when the message says nothing else.
+ */
+export function namedAlbum(albums: readonly Album[], text: string) {
+  const said = words(text);
+  const titles = albums.map((album) => {
+    const title = new Set(words(`${album.en} ${album.el}`));
+    return { album, title };
+  });
+  // "25-26" can be a range of stickers, so it is a season only on its own.
+  const only = said.every(
+    (word) =>
+      /^\d{2}$/.test(word) || titles.some(({ title }) => title.has(word)),
+  );
+  const scored = titles.map(({ album, title }) => {
+    const hits = said.filter(
+      (word) => title.has(word) || (only && title.has("20" + word)),
+    );
+    return {
+      album,
+      score: hits.some((word) => /^\p{L}{3,}$/u.test(word)) ? hits.length : 0,
+    };
+  });
+  const best = Math.max(0, ...scored.map(({ score }) => score));
+  const found = scored.filter(({ score }) => score === best);
+  return best && found.length === 1
+    ? { album: found[0]!.album, only }
+    : undefined;
+}
+
 const shared = new WeakMap<Album, Set<string>>();
 /** Names several stickers carry, such as "Player" or "Club Logo". */
 function sharedNames(album: Album) {

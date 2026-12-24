@@ -259,6 +259,11 @@ async function assistantEntry(pilot: Page, other: Page) {
     pilot.getByText(/^0 \/ 468 \+ 0\/40 Extra/).first(),
   ).toBeVisible();
   await btn(pilot, "Open AI Collector Assistant").click();
+  // With two albums the assistant asks which one first.
+  await pilot
+    .getByRole("dialog")
+    .getByRole("button", { name: euroleague, exact: true })
+    .click();
   const followed = await snapshot();
   await field(pilot, "Message").fill("Duplicates S250 x2, 233-234");
   await btn(pilot, "Send").click();

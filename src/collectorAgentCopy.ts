@@ -6,7 +6,7 @@ export const collectorAgentCopy = {
     minimize: "Minimise and keep the conversation",
     close: "Close and end the conversation",
     reset: "New conversation",
-    album: "Album",
+    whichAlbum: "Which album can I help you with?",
     message: "Message",
     hint: "Ask or tell me something…",
     welcome: (alias?: string) =>
@@ -19,6 +19,7 @@ export const collectorAgentCopy = {
       collectors: "Who can I swap with?",
       trades: "My open trades",
       progress: "How far am I?",
+      otherAlbum: "Another album",
       whoHas: "Who has it?",
       whoHasThose: "Who has them?",
       gotIt: "I got it",
@@ -185,7 +186,7 @@ export const collectorAgentCopy = {
     minimize: "Ελαχιστοποίηση, η συνομιλία μένει",
     close: "Κλείσιμο και τέλος συνομιλίας",
     reset: "Νέα συνομιλία",
-    album: "Άλμπουμ",
+    whichAlbum: "Με ποιο άλμπουμ να σε βοηθήσω;",
     message: "Μήνυμα",
     hint: "Ρώτα ή πες μου κάτι…",
     welcome: (alias?: string) =>
@@ -198,6 +199,7 @@ export const collectorAgentCopy = {
       collectors: "Με ποιον ανταλλάσσω;",
       trades: "Οι ανταλλαγές μου",
       progress: "Πού βρίσκομαι;",
+      otherAlbum: "Άλλο άλμπουμ",
       whoHas: "Ποιος το έχει;",
       whoHasThose: "Ποιος τα έχει;",
       gotIt: "Το πήρα",

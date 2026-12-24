@@ -21,6 +21,7 @@ import {
   compactCodes,
   entryOf,
   listStickers,
+  namedAlbum,
   playersUnnamed,
   resolveNames,
   stickerLabel,
@@ -676,4 +677,25 @@ test("budget Worker forwards only requests with its exact token", async () => {
   assert.equal(forwarded, 0);
   assert.equal((await call("Bearer fixture-token")).status, 204);
   assert.equal(forwarded, 1);
+});
+
+test("a message names one album by its title, and by the year between seasons", () => {
+  const named = (text: string, albums = shelf) => {
+    const found = namedAlbum(albums, text);
+    return found && [found.album.id, found.only];
+  };
+  assert.deepEqual(named("World Cup"), ["fifa-world-cup-2026", true]);
+  assert.deepEqual(named("παγκοσμιο κυπελλο"), ["fifa-world-cup-2026", true]);
+  assert.deepEqual(named("πήρα το 12 στο world cup"), [
+    "fifa-world-cup-2026",
+    false,
+  ]);
+  assert.deepEqual(named("Euroleague 25-26"), ["euroleague-2025-26", true]);
+  assert.deepEqual(named("euroleague 2025-2026"), ["euroleague-2025-26", true]);
+  // Two seasons fit, a range is not a season, and numbers alone name nothing.
+  assert.equal(named("euroleague"), undefined);
+  assert.equal(named("πήρα 25-26 στη euroleague"), undefined);
+  assert.equal(named("25-26"), undefined);
+  assert.equal(named("panini"), undefined);
+  assert.equal(named("γεια"), undefined);
 });

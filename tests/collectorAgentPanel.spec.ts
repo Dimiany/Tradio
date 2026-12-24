@@ -12,6 +12,7 @@ test.skip(
 
 const owner = "10000000-0000-4000-8000-000000000001";
 const album = catalogue.find(({ id }) => id === "euroleague-2026-27")!;
+const worldCup = catalogue.find(({ id }) => id === "fifa-world-cup-2026")!;
 const cors = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "*",
@@ -25,6 +26,7 @@ async function open(
   spares = {},
   replies: Reply[] = [],
   mode?: "full",
+  follows = [album],
 ) {
   const user = {
     id: owner,
@@ -52,7 +54,19 @@ async function open(
       !mode && Object.keys(spares).length ? { [album.id]: "duplicates" } : {},
     missing: {},
   };
-  const names = { id: album.id, en: album.en, el: album.el };
+  const names = ({ id, en, el }: typeof album) => ({ id, en, el });
+  const asked = (id?: string) => {
+    const found = follows.find((item) => item.id === id);
+    return found
+      ? {
+          ...names(found),
+          codes: found.codes.map((code) => ({
+            code,
+            printed: extraVariant(found, code)?.displayCode ?? null,
+          })),
+        }
+      : null;
+  };
   const agent = createCollectorAgent(
     {
       supabaseUrl: "https://local.example.invalid",
@@ -92,16 +106,8 @@ async function open(
       return String(url).endsWith("/auth/v1/user")
         ? Response.json(user)
         : Response.json({
-            albums: [names],
-            album: JSON.parse(String(options?.body)).p_album
-              ? {
-                  ...names,
-                  codes: album.codes.map((code) => ({
-                    code,
-                    printed: extraVariant(album, code)?.displayCode ?? null,
-                  })),
-                }
-              : null,
+            albums: follows.map(names),
+            album: asked(JSON.parse(String(options?.body)).p_album),
           });
     },
   );
@@ -119,7 +125,11 @@ async function open(
       emailVerified: true,
     }),
     inventory_snapshot: () => ({ owner, revision, ...collection }),
-    album_follows: () => ({ owner, revision: 1, ids: [album.id] }),
+    album_follows: () => ({
+      owner,
+      revision: 1,
+      ids: follows.map(({ id }) => id),
+    }),
     collector_matches: () => ({
       canEnable: true,
       maxBand: 1,
@@ -530,6 +540,91 @@ for (const width of [320, 1280])
     await expect(answer).toHaveCount(0);
     await expect(page.getByLabel("Μήνυμα", { exact: true })).toHaveValue("");
   });
+
+test("one album needs no question", async ({ page }) => {
+  await open(page, "el", { "045": 2 }, [], "full");
+  await launcher(page).click();
+  await expect(page.getByText(/Με ποιο άλμπουμ/)).toHaveCount(0);
+  await expect(button(page, "Τι μου λείπει;")).toBeVisible();
+});
+
+for (const width of [320, 1280])
+  test(`with two albums the assistant asks which one at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const { writes, prompts } = await open(
+      page,
+      "el",
+      { "045": 2 },
+      [{ tools: [["propose_change", { kind: "add", codes: ["FWC 3"] }]] }],
+      "full",
+      [album, worldCup],
+    );
+    await launcher(page).click();
+    const chat = page.getByRole("dialog");
+    const choice = (name: string) =>
+      chat.getByRole("button", { name, exact: true });
+    await expect(chat.getByText(/Με ποιο άλμπουμ/)).toBeVisible();
+    await expect(chat.getByRole("combobox")).toHaveCount(0);
+    await expect(choice(album.el)).toBeInViewport({ ratio: 1 });
+    await expect(choice(worldCup.el)).toBeInViewport({ ratio: 1 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await page.screenshot({
+      path: `test-results/collector-agent-albums-${width}.png`,
+      animations: "disabled",
+    });
+    // A request made before the choice waits for it.
+    const message = page.getByLabel("Μήνυμα", { exact: true });
+    await message.fill("πήρα το FWC 3");
+    await message.press("Enter");
+    await expect(chat.getByText(/Με ποιο άλμπουμ/)).toHaveCount(2);
+    expect(prompts).toHaveLength(0);
+    await choice(worldCup.el).click();
+    await expect(
+      page.getByRole("listitem", { name: /^FWC 3, .*από 0 σε 1/ }),
+    ).toBeVisible();
+    expect(prompts).toHaveLength(1);
+    await page.screenshot({
+      path: `test-results/collector-agent-album-chosen-${width}.png`,
+      animations: "disabled",
+    });
+    await choice("Ακύρωση").click();
+    // Changing album in words, answered in words.
+    await message.fill("άλλαξε άλμπουμ");
+    await message.press("Enter");
+    await expect(chat.getByText(/Με ποιο άλμπουμ/)).toHaveCount(3);
+    await message.fill("euroleague");
+    await message.press("Enter");
+    await expect(chat.getByText(/Έχεις 1 από τα 468/)).toBeVisible();
+    await expect(choice("Άλλο άλμπουμ")).toBeVisible();
+    expect(prompts).toHaveLength(1);
+    expect(writes).toHaveLength(0);
+  });
+
+test("a conversation left for half an hour starts afresh", async ({ page }) => {
+  await page.clock.install();
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await open(page, "el", { "045": 2 }, [], "full", [album, worldCup]);
+  await launcher(page).click();
+  const chat = page.getByRole("dialog");
+  await chat.getByRole("button", { name: album.el, exact: true }).click();
+  const answer = chat.getByText(/Έχεις 1 από τα 468/);
+  await expect(answer).toBeVisible();
+  await page.clock.fastForward("20:00");
+  await expect(answer).toBeVisible();
+  // Typing keeps it alive, and an unsent draft outlives the conversation.
+  const message = page.getByLabel("Μήνυμα", { exact: true });
+  await message.fill("πρόχειρο");
+  await page.clock.fastForward("20:00");
+  await expect(answer).toBeVisible();
+  await page.clock.fastForward("11:00");
+  await expect(answer).toHaveCount(0);
+  await expect(chat.getByText(/Με ποιο άλμπουμ/)).toHaveCount(1);
+  await expect(message).toHaveValue("πρόχειρο");
+});
 
 test("a failed access check is tried again on the next screen", async ({
   page,
