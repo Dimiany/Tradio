@@ -423,17 +423,26 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
     });
   });
   await menu("Settings");
-  await expect(btn("Enable notifications")).toBeEnabled();
+  const push = page.getByRole("switch", {
+    name: "Notifications on this device",
+  });
+  await expect(push).toBeEnabled();
+  await expect(push).not.toBeChecked();
   expect(
     await page.evaluate(() => sessionStorage.getItem("prompted")),
   ).toBeNull();
-  await btn("Enable notifications").click();
-  await expect(btn("Disable notifications")).toBeVisible();
+  await push.click();
+  await expect(push).toBeChecked();
+  // The bell shows the same setting.
+  await btn("Notifications").click();
+  await expect(push.last()).toBeChecked();
+  await btn("Close").click();
   expect(await page.evaluate(() => sessionStorage.getItem("prompted"))).toBe(
     "yes",
   );
 
   const next = randomUUID() + "Aa1!";
+  await btn("Password").click();
   await field("New password").fill(next);
   await expect(btn("Change password")).toBeDisabled();
   await field("Confirm password").fill(next);
@@ -518,10 +527,12 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
         await expect(page.getByText(t.updated, { exact: true })).toBeVisible();
 
         await route("settings");
+        await btn(a.password).click();
         await field(a.newPassword).fill("Example8!");
         await field(a.repeat).fill("Example9!");
         await expect(page.getByText(a.mismatch)).toBeVisible();
         await screen(btn(a.change));
+        await btn(a.deleteTitle).click();
         await screen(btn(a.deleteButton));
 
         await route("trades");

@@ -356,6 +356,7 @@ function Dashboard({ owner }: { owner?: string }) {
     owner && cloud?.alias ? (
       <View style={[s.row, { gap: 10, flexWrap: "nowrap" }]}>
         <NotificationBell
+          owner={owner}
           lang={lang}
           data={notes.data}
           markRead={() => void notes.markRead()}
@@ -975,6 +976,7 @@ function Dashboard({ owner }: { owner?: string }) {
             owner={owner}
             lang={lang}
             setLanguage={setLanguage}
+            go={(next) => navigate(next)}
             deleted={() => {
               setFarewell(true);
               go("home");

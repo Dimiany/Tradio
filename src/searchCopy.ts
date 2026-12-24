@@ -50,7 +50,7 @@ const el: SearchStrings = {
   placeholder: "Κωδικός, παίκτης ή ομάδα",
   clear: "Καθαρισμός αναζήτησης",
   album: "Άλμπουμ",
-  chooseAlbum: "Επίλεξε Άλμπουμ:",
+  chooseAlbum: "Επίλεξε άλμπουμ:",
   filters: "Εμφάνιση",
   all: "Όλα",
   missing: "Λείπουν",

@@ -7,7 +7,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { Avatar } from "./Avatar";
-import { BackButton, Icon, type Glyph } from "./ui";
+import { CloseButton, Icon, type Glyph } from "./ui";
 import { styles as s, theme } from "./styles";
 import type { Language, Strings } from "./copy";
 import { requestCopy } from "./requestCopy";
@@ -115,8 +115,12 @@ export function UserMenu({
               },
             ]}
           >
-            <BackButton lang={lang} action={close} />
-            <View style={[s.row, { padding: 12, flexWrap: "nowrap" }]}>
+            <View
+              style={[
+                s.row,
+                { paddingLeft: 12, paddingVertical: 8, flexWrap: "nowrap" },
+              ]}
+            >
               <Avatar id={avatar} name={alias} size={44} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={s.strong} numberOfLines={1}>
@@ -128,6 +132,7 @@ export function UserMenu({
                   </Text>
                 )}
               </View>
+              <CloseButton label={t.close} action={close} />
             </View>
             <View style={{ height: 1, backgroundColor: theme.line }} />
             {items.map((item) => (
@@ -149,8 +154,11 @@ export function UserMenu({
                   s.row,
                   {
                     padding: 12,
+                    minHeight: 48,
                     borderRadius: 10,
                     flexWrap: "nowrap",
+                    // Leaving is set apart from the places to go.
+                    marginTop: item.danger ? 8 : 0,
                     backgroundColor:
                       pressed || hovered ? theme.brandSoft : "transparent",
                   },

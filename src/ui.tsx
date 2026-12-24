@@ -34,7 +34,7 @@ const paths = {
   chat: "M4 5h16v11H9l-5 4z",
   spark: "M11 3q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8ZM19 2v4m-2-2h4M19 17v4m-2-2h4",
   settings:
-    "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm0-6v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M5.6 18.4l2.1-2.1m8.6-8.6 2.1-2.1",
+    "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM10.2 3h3.6l.5 2.6 1.9 1.1 2.5-.9 1.8 3.1-2 1.7v2.8l2 1.7-1.8 3.1-2.5-.9-1.9 1.1-.5 2.6h-3.6l-.5-2.6-1.9-1.1-2.5.9-1.8-3.1 2-1.7v-2.8l-2-1.7 1.8-3.1 2.5.9 1.9-1.1Z",
   logout: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11",
   key: "M15 3a6 6 0 1 1-5.2 9L3 18.8V21h3v-2h2v-2h2l1.2-1.2A6 6 0 0 1 15 3Z",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
@@ -46,7 +46,10 @@ const paths = {
     "M10 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM2 20a5 5 0 0 1 10 0M18 8v6m-3-3h6",
   close: "M6 6l12 12M18 6 6 18",
   bell: "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zm4 4a2 2 0 0 0 4 0",
+  bellOff:
+    "M8.5 6.2A6 6 0 0 1 18 11v4M6 9.5V16l-2 2h14M10 20a2 2 0 0 0 4 0M4 4l16 16",
   down: "m6 9 6 6 6-6",
+  up: "m6 15 6-6 6 6",
   eye: "M2 12q4-7 10-7t10 7q-4 7-10 7T2 12Zm7 0a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
   info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13h.01M12 11v5",
   search: "M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm4.5 10.5L20 20",
@@ -177,6 +180,33 @@ export function BackButton({
   );
 }
 
+/** Dismisses a panel that hangs over the page. */
+export function CloseButton({
+  label,
+  action,
+}: {
+  label: string;
+  action: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={action}
+      style={({ pressed }) => ({
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: pressed ? theme.brandSoft : "transparent",
+      })}
+    >
+      <Icon name="close" color={theme.muted} size={20} />
+    </Pressable>
+  );
+}
+
 /** Gradient fill clipped to the button's own radius. */
 export function CtaGradient({
   radius = 999,
@@ -238,7 +268,7 @@ if (
 ) {
   const style = document.createElement("style");
   style.id = "tradio-focus";
-  style.textContent = `[role="button"]:focus-visible,[role="tab"]:focus-visible,[role="link"]:focus-visible,[role="checkbox"]:focus-visible,[role="radio"]:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #c2560f !important;outline-offset:2px !important;box-shadow:0 0 0 4px #ffffff !important}
+  style.textContent = `[role="button"]:focus-visible,[role="tab"]:focus-visible,[role="link"]:focus-visible,[role="checkbox"]:focus-visible,[role="radio"]:focus-visible,[role="switch"]:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #c2560f !important;outline-offset:2px !important;box-shadow:0 0 0 4px #ffffff !important}
 /* Access has its own password visibility button. */
 #access-password::-ms-reveal,#access-repeat::-ms-reveal{display:none}
 /* The assistant's own ring: light violet for the dark glass, deep violet inside it for the white sheets. */
