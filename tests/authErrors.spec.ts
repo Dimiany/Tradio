@@ -315,6 +315,14 @@ for (const lang of ["el", "en"] as const) {
     expect(await tab.evaluate(storedOwner)).toBe(newcomer);
     expect(tab.url()).not.toContain(link);
     expect(calls.filter((name) => name === "verify")).toHaveLength(1);
+    // The server refuses these until the wizard ends; asking early left
+    // "could not load" in Messages on the first visit.
+    for (const early of [
+      "chat_conversations",
+      "my_friends",
+      "my_notifications",
+    ])
+      expect(calls).not.toContain(early);
   });
 }
 

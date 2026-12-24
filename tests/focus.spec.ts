@@ -58,7 +58,7 @@ test("the violet CTA and a white button show a focus ring on Tab", async ({
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/");
-  const white = page.getByRole("button", { name: "Καταχώρηση" }).first();
+  const white = page.getByRole("button", { name: "Καταχώριση" }).first();
   await white.focus();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");

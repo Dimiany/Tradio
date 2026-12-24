@@ -423,10 +423,10 @@ test("simple duplicates-only and missing-only lists", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page
-    .getByRole("button", { name: "Καταχώρηση διπλών ή ελλείψεων", exact: true })
+    .getByRole("button", { name: "Καταχώριση διπλών ή ελλείψεων", exact: true })
     .first()
     .click();
-  await expect(page.getByText("Καταχώρηση διπλών - ελλείψεων")).toBeVisible();
+  await expect(page.getByText("Καταχώριση διπλών και ελλείψεων")).toBeVisible();
   await page.getByLabel("Κωδικοί διπλών").fill("MEX 2 x2, MEX 3");
   await expect(page.getByTestId("saved-code")).toHaveCount(0);
   await page.getByRole("button", { name: "Προσθήκη" }).click();
@@ -437,7 +437,7 @@ test("simple duplicates-only and missing-only lists", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByTestId("current-album")).not.toContainText("%");
   await page
-    .getByRole("button", { name: "Καταχώρηση διπλών ή ελλείψεων" })
+    .getByRole("button", { name: "Καταχώριση διπλών ή ελλείψεων" })
     .first()
     .click();
   await page.getByRole("tab", { name: "Ελλείψεις" }).click();
@@ -576,7 +576,7 @@ test("home swipes between followed albums without opening the album", async ({
   await at(3);
   await expect(hero).toContainText("2025");
   await expect(page.getByText("Share missing & duplicates")).toHaveCount(0);
-  await page.getByRole("tab", { name: "Search", exact: true }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Enter duplicates or missing stickers" }),
   ).toBeVisible();

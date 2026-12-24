@@ -32,7 +32,7 @@ const en = {
   tip: "Tap a sticker to add it. Tap again when you get a spare.",
   extraTitle: "Extra Stickers · 40 variants",
   extraInfo:
-    "Each of the 20 Toon Stars (233-252) also has a Rare S233-S252 and a Super-Rare SR233-SR252 variant. They are not needed to complete the 468, and you may stick one in place of the regular Toon Star. Rare averages 1 in 50 packets, Super-Rare 1 in 150; a packet with an Extra holds 5 regular stickers plus 1 Extra.",
+    "Each Toon Star (233-252) has a Rare (S233-S252) and a Super-Rare (SR233-SR252) variant. They are not needed to complete the 468, but you may stick one in place of the regular sticker. On average, Rare 1 in 50 packets, Super-Rare 1 in 150.",
   rare: "Rare",
   superRare: "Super-Rare",
   odds: (n: number) => `1 in ${n} packets`,
@@ -43,10 +43,10 @@ const el: AlbumStrings = {
   search: "Βρες ή πρόσθεσε",
   clear: "Καθαρισμός",
   clearSearch: "Καθαρισμός αναζήτησης",
-  bulk: "Για λίστες και εύρη αριθμών επίλεξε «Καταχώρηση».",
+  bulk: "Για λίστες και εύρη αριθμών επίλεξε «Καταχώριση».",
   empty: {
     all: "Δεν βρέθηκαν αυτοκόλλητα",
-    owned: "Δεν βρέθηκαν συλλεγμένα αυτοκόλλητα",
+    owned: "Δεν βρέθηκαν αυτοκόλλητα που έχεις",
     missing: "Δεν βρέθηκαν αυτοκόλλητα που λείπουν",
     duplicates: "Δεν βρέθηκαν διπλά",
   },
@@ -72,7 +72,7 @@ const el: AlbumStrings = {
   tip: "Πάτα ένα αυτοκόλλητο για να το προσθέσεις. Ξαναπάτα όταν έχεις διπλό.",
   extraTitle: "Extra αυτοκόλλητα · 40 παραλλαγές",
   extraInfo:
-    "Καθένας από τους 20 Toon Stars (233-252) έχει και παραλλαγή Rare S233-S252 και Super-Rare SR233-SR252. Δεν χρειάζονται για να ολοκληρωθούν τα 468 και μπορείς να κολλήσεις μία αντί για το κανονικό Toon Star. Το Rare βγαίνει κατά μέσο όρο 1 στα 50 πακετάκια, το Super-Rare 1 στα 150· το πακετάκι με Extra έχει 5 κανονικά αυτοκόλλητα και 1 Extra.",
+    "Κάθε Toon Star (233-252) έχει παραλλαγή Rare (S233-S252) και Super-Rare (SR233-SR252). Δεν χρειάζονται για να ολοκληρωθούν τα 468, αλλά μπορείς να κολλήσεις μία στη θέση του κανονικού. Κατά μέσο όρο, 1 Rare στα 50 πακετάκια και 1 Super-Rare στα 150.",
   rare: "Rare",
   superRare: "Super-Rare",
   odds: (n) => `1 στα ${n} πακετάκια`,

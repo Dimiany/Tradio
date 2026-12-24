@@ -61,7 +61,7 @@ test("legacy stock, filters, guest trades prompt, no guest name and local langua
 test("the Search tab is reachable on a narrow phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/en/");
-  const search = page.getByRole("tab", { name: "Search", exact: true });
+  const search = page.getByRole("button", { name: "Search", exact: true });
   await expect(search).toBeVisible();
   const bounds = (await search.boundingBox())!;
   expect(bounds.height).toBeGreaterThanOrEqual(44);
@@ -88,7 +88,7 @@ test("the Search tab is reachable on a narrow phone", async ({ page }) => {
   await expect(search).toHaveCSS("outline-style", "solid");
   await search.click();
   await expect(page).toHaveURL(/#search$/);
-  await expect(search).toHaveAttribute("aria-selected", "true");
+  await expect(search).toHaveAttribute("aria-current", "page");
   await expect(disc).not.toHaveCSS("border-top-color", ring);
   await expect(disc).toHaveCSS("border-top-width", "2px");
   await expect(page.getByLabel("Search stickers")).toHaveCSS(
@@ -279,7 +279,7 @@ test("opening Search by touch never focuses the field before a tap", async ({
       }),
     );
     await page.goto("/");
-    const tab = page.getByRole("tab", { name: "Αναζήτηση", exact: true });
+    const tab = page.getByRole("button", { name: "Αναζήτηση", exact: true });
     await tab.tap();
     const field = page.getByLabel("Αναζήτηση αυτοκόλλητων");
     await expect(

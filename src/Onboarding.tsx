@@ -151,6 +151,9 @@ export function Onboarding({
           <View style={{ gap: 10 }}>
             <View
               accessibilityRole="progressbar"
+              accessibilityLabel={t.stepOf
+                .replace("{n}", String(step + 1))
+                .replace("{total}", String(steps))}
               accessibilityValue={{ min: 1, max: steps, now: step + 1 }}
               style={{ flexDirection: "row", gap: 6 }}
             >

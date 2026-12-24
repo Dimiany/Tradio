@@ -205,13 +205,11 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await expect(secondAlbum).toBeChecked();
   await btn("Next").click();
   await btn("Next").click();
-  await expect(page.getByText("Can we notify you?")).toBeVisible();
+  await expect(page.getByText("Turn on notifications")).toBeVisible();
   await expect(btn("Enable notifications")).toBeEnabled();
   // Not now: Settings later checks that nothing asked for permission yet.
   await btn("Not now").click();
-  await expect(
-    page.getByText("Welcome to the biggest and most modern swap community!"),
-  ).toBeVisible();
+  await expect(page.getByText("Welcome to Tradio!")).toBeVisible();
   await btn("Let's go!").click();
   await expect(btn("Account menu")).toBeVisible();
   await btn("Home").click();
@@ -259,7 +257,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await btn("Match in my area").click();
   await expect(btn("Turn off matching")).toBeVisible();
   await expect(
-    page.getByText("No reciprocal trades for this album yet."),
+    page.getByText("No two-way trades for this album yet."),
   ).toBeVisible();
   await expect(page.getByText("Demo", { exact: true })).toHaveCount(0);
   await btn("My Albums").click();
@@ -319,7 +317,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await btn("Trades").click();
   await expect(
     page.getByText(
-      "Save an alias and a swap area in Profile to enable matching.",
+      "Add a username and a swap area to your profile to turn on matching.",
     ),
   ).toBeVisible();
   await btn("My Albums").click();
@@ -709,7 +707,7 @@ test("public contact preserves a rate-limited message and sends only the three f
     .first()
     .click();
   await expect(page).toHaveURL(/#contact$/);
-  await expect(page.getByText(/We’ll reply as soon as we can/)).toBeVisible();
+  await expect(page.getByText(/we will reply as soon as we can/)).toBeVisible();
   await expect(page.getByPlaceholder("e.g. name@example.com")).toBeVisible();
   await expect(
     page.getByPlaceholder("e.g. A question about my album"),

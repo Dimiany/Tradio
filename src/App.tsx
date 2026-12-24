@@ -108,8 +108,11 @@ function Dashboard({ owner }: { owner?: string }) {
   // Terms and privacy open over the current screen from the footer.
   const [reading, read] = useState<LegalDoc | null>(null);
   const [email, setEmail] = useState("");
-  const chat = useChat(owner);
-  const notes = useNotifications(owner, chat.inbox);
+  // The server answers these only to a member with a username and accepted
+  // terms. Asking during sign-up left "could not load" on the first visit.
+  const member = cloud?.alias && cloud.termsAccepted ? owner : undefined;
+  const chat = useChat(member);
+  const notes = useNotifications(member, chat.inbox);
   const [prefs, setPrefs] = useState<Preferences>({
     pages: {},
     alias: "",

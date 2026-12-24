@@ -75,7 +75,12 @@ export function UserMenu({
         onPress={show}
         style={({ pressed }) => [
           s.row,
-          { gap: 6, flexWrap: "nowrap", opacity: pressed ? 0.7 : 1 },
+          {
+            gap: 6,
+            minHeight: 44,
+            flexWrap: "nowrap",
+            opacity: pressed ? 0.7 : 1,
+          },
         ]}
       >
         <Avatar id={avatar} name={alias} size={36} />
@@ -135,47 +140,49 @@ export function UserMenu({
               <CloseButton label={t.close} action={close} />
             </View>
             <View style={{ height: 1, backgroundColor: theme.line }} />
-            {items.map((item) => (
-              <Pressable
-                key={item.label}
-                accessibilityRole="menuitem"
-                accessibilityLabel={item.label}
-                onPress={() => {
-                  close();
-                  item.action();
-                }}
-                style={({
-                  pressed,
-                  hovered,
-                }: {
-                  pressed: boolean;
-                  hovered?: boolean;
-                }) => [
-                  s.row,
-                  {
-                    padding: 12,
-                    minHeight: 48,
-                    borderRadius: 10,
-                    flexWrap: "nowrap",
-                    // Leaving is set apart from the places to go.
-                    marginTop: item.danger ? 8 : 0,
-                    backgroundColor:
-                      pressed || hovered ? theme.brandSoft : "transparent",
-                  },
-                ]}
-              >
-                <Icon
-                  name={item.icon}
-                  size={20}
-                  color={item.danger ? theme.danger : theme.brand}
-                />
-                <Text
-                  style={[s.strong, item.danger && { color: theme.danger }]}
+            <View accessibilityRole="menu" style={{ gap: 2 }}>
+              {items.map((item) => (
+                <Pressable
+                  key={item.label}
+                  accessibilityRole="menuitem"
+                  accessibilityLabel={item.label}
+                  onPress={() => {
+                    close();
+                    item.action();
+                  }}
+                  style={({
+                    pressed,
+                    hovered,
+                  }: {
+                    pressed: boolean;
+                    hovered?: boolean;
+                  }) => [
+                    s.row,
+                    {
+                      padding: 12,
+                      minHeight: 48,
+                      borderRadius: 10,
+                      flexWrap: "nowrap",
+                      // Leaving is set apart from the places to go.
+                      marginTop: item.danger ? 8 : 0,
+                      backgroundColor:
+                        pressed || hovered ? theme.brandSoft : "transparent",
+                    },
+                  ]}
                 >
-                  {item.label}
-                </Text>
-              </Pressable>
-            ))}
+                  <Icon
+                    name={item.icon}
+                    size={20}
+                    color={item.danger ? theme.danger : theme.brand}
+                  />
+                  <Text
+                    style={[s.strong, item.danger && { color: theme.danger }]}
+                  >
+                    {item.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
           </Pressable>
         </Pressable>
       </Modal>

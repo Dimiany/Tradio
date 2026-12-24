@@ -246,7 +246,7 @@ for (const width of [320, 360, 390]) {
 
 for (const [width, path, message] of [
   [360, "/en/", "No spares yet for Panini Euroleague 2025-2026"],
-  [1280, "/", "Δεν υπάρχουν ακόμη διπλά για το Panini Euroleague 2025-2026"],
+  [1280, "/", "Δεν υπάρχουν ακόμα διπλά για το Panini Euroleague 2025-2026"],
 ] as const) {
   test(`empty spares are plain text at ${width}px`, async ({ page }) => {
     test.skip(process.env.LOCAL_ACCOUNTS_TEST !== "1", "Requires accounts");
@@ -375,7 +375,7 @@ test("the spares retry button is a 44px target", async ({ page }) => {
 
 for (const [lang, absent, entry, chat] of [
   ["en", "Collectors who fit", "Easy entry", "Direct messaging"],
-  ["el", "Συλλέκτες που ταιριάζουν", "Εύκολη καταχώρηση", "Άμεση επικοινωνία"],
+  ["el", "Συλλέκτες που ταιριάζουν", "Εύκολη καταχώριση", "Άμεση επικοινωνία"],
 ] as const) {
   for (const width of [320, 360, 390, 1280]) {
     test(`welcome features have unnumbered titles (${lang}, ${width}px)`, async ({

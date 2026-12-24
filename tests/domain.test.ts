@@ -1526,3 +1526,12 @@ test("misspelt email providers get a suggestion, real ones do not", () => {
   ])
     assert.equal(suggestEmail(real), null, real);
 });
+
+test("texts keep one spelling and one wording for the same action", () => {
+  // Each was found side by side with the form the app uses now.
+  const retired =
+    /[Κκ]αταχώρησ|ακόμη|MiB|Δοκιμή ξανά|Νέα προσπάθεια|Ξαναδοκίμασε|διπλότυπ|συντονιστής|μεγαλύτερο.*community|biggest/;
+  for (const file of readdirSync("src").filter((f) => /copy\.ts$/i.test(f)))
+    for (const line of readFileSync("src/" + file, "utf8").split("\n"))
+      if (file !== "legalCopy.ts") assert.doesNotMatch(line, retired, file);
+});
