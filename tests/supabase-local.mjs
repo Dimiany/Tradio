@@ -77,6 +77,45 @@ async function signup(c, language) {
 assert.ok((await a.rpc("collector_profile")).error);
 await signup(a, "el");
 await signup(b, "en");
+// A reset email follows the page that asked for it, else the sign-up language,
+// else Greek (a Google account has no sign-up language).
+async function recovery(c, page, english) {
+  const { email } = (await c.auth.getUser()).data.user;
+  const seen = async () =>
+    (
+      await fetch("http://127.0.0.1:54324/api/v1/messages").then((r) =>
+        r.json(),
+      )
+    ).messages.filter((m) => m.To.some((x) => x.Address === email));
+  const before = new Set((await seen()).map((m) => m.ID));
+  await delay(1200); // local email.max_frequency is one second
+  const redirectTo = page && "http://127.0.0.1:4173" + page;
+  assert.ifError(
+    (await client().auth.resetPasswordForEmail(email, { redirectTo })).error,
+  );
+  for (let i = 0; i < 30; i++) {
+    const letter = (await seen()).find((m) => !before.has(m.ID));
+    if (!letter) {
+      await delay(400);
+      continue;
+    }
+    const { Subject, HTML } = await fetch(
+      "http://127.0.0.1:54324/api/v1/message/" + letter.ID,
+    ).then((r) => r.json());
+    assert.match(HTML, /#reset\/[\w-]+"/);
+    if (page) assert.ok(HTML.includes(`href="${redirectTo}#reset/`));
+    assert.equal(/[Α-Ωα-ω]/.test(Subject + HTML), !english);
+    assert.equal(Subject === "Reset your password", english);
+    return;
+  }
+  throw Error("No reset message in disposable local inbox");
+}
+await recovery(a, "/en/", true);
+await recovery(b, "/", false);
+await recovery(b, undefined, true);
+assert.ifError((await b.auth.updateUser({ data: { language: null } })).error);
+await recovery(b, undefined, false);
+assert.ifError((await b.auth.updateUser({ data: { language: "en" } })).error);
 const owner = (await a.auth.getUser()).data.user.id;
 const agent = (client, id) =>
   client.rpc("collector_agent_catalogue", {

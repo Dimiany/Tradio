@@ -10,7 +10,7 @@ The email is in the language of the page where the collector signed up, Greek wh
 
 ## Trade-offs
 
-- The token is spent when the page opens, unlike the [reset link](2026-12-23-password-reset-link.md). A mail scanner that runs JavaScript can spend it first. The email is then confirmed, and the page tells the collector to try signing in. A second button on the page would avoid this at the cost of one more tap.
+- The token is spent when the page opens, unlike the [reset link](2026-12-23-password-reset-link.md). A mail scanner that runs JavaScript can spend it first. The email is then confirmed, and the page tells the collector to try signing in. A second button on the page would avoid this but costs one more tap.
 - The browser stores the new account id and the time of the latest email (in the privacy page).
 - Old clients cannot open these links, so the client and the template change together.
 
