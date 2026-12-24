@@ -221,6 +221,15 @@ for (const lang of ["el", "en"] as const)
       });
       const spot = (await launcher(page).boundingBox())!;
       expect(Math.min(spot.width, spot.height)).toBeGreaterThanOrEqual(44);
+      expect(spot.width).toBe(spot.height);
+      if (width === 1280) {
+        await launcher(page).hover();
+        await expect(page.getByText("AI Collector Assistant")).toBeVisible();
+        await page.screenshot({
+          path: `test-results/collector-agent-hover-${lang}.png`,
+          animations: "disabled",
+        });
+      }
       await launcher(page).click();
       await expect(page.getByText("Workers AI")).toHaveCount(0);
       await page.screenshot({

@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
   useWindowDimensions,
+  type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ThreadViewport } from "./ChatScreens";
@@ -85,6 +86,7 @@ export function CollectorAgent(props: Props) {
   const [allowed, setAllowed] = useState(false);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
+  const [hint, setHint] = useState(false);
   const agent = useCollectorAgent(props);
   const { width, height } = useWindowDimensions();
   const phone = width < 780;
@@ -186,46 +188,87 @@ export function CollectorAgent(props: Props) {
       accessibilityLabel={t.open}
       onPress={() => {
         agent.expire();
+        setHint(false);
         setOpen(true);
       }}
+      onHoverIn={() => setHint(true)}
+      onHoverOut={() => setHint(false)}
       style={({ pressed }) => [
         {
           position: "absolute",
-          right: phone ? 14 : 24,
-          bottom: clearance + (phone ? 12 : 24),
+          right: phone ? 14 : 28,
+          bottom: clearance + (phone ? 12 : 28),
           zIndex: 20,
-          minWidth: 58,
-          height: 58,
-          paddingHorizontal: phone ? 0 : 20,
-          borderRadius: radius.pill,
-          flexDirection: "row",
+          width: 64,
+          height: 64,
+          borderRadius: 32,
           alignItems: "center",
           justifyContent: "center",
-          gap: 10,
-          backgroundColor: theme.ctaMid,
         },
         glow,
-        pressed && { transform: [{ scale: 0.95 }] },
+        pressed && { transform: [{ scale: 0.94 }] },
       ]}
     >
+      {/* The gradient shows as a thin ring around the dark face. */}
       <CtaGradient />
-      {/* Above the gradient, which fills the button absolutely. */}
       <View
         style={{
-          zIndex: 1,
-          flexDirection: "row",
+          width: 59,
+          height: 59,
+          borderRadius: 30,
           alignItems: "center",
-          gap: 10,
+          justifyContent: "center",
+          backgroundColor: theme.solid,
         }}
       >
-        <Mark size={phone ? 46 : 42} />
-        {!phone && (
-          <Text style={{ color: theme.onCta, fontSize: 16, fontWeight: "800" }}>
+        <Mark size={46} />
+      </View>
+      <Spark size={24} style={{ position: "absolute", top: -3, right: -3 }} />
+      {hint && !phone && (
+        <View
+          pointerEvents="none"
+          aria-hidden
+          style={{
+            position: "absolute",
+            right: 76,
+            paddingHorizontal: 14,
+            paddingVertical: 9,
+            borderRadius: radius.pill,
+            backgroundColor: theme.solid,
+            borderWidth: 1,
+            borderColor: theme.searchRing,
+          }}
+        >
+          <Text
+            numberOfLines={1}
+            style={{ color: theme.ink, fontSize: 14, fontWeight: "700" }}
+          >
             {t.title}
           </Text>
-        )}
-      </View>
+        </View>
+      )}
     </Pressable>
+  );
+}
+
+/** The assistant's spark, a small badge on the pack mark. */
+function Spark({ size, style }: { size: number; style: ViewStyle }) {
+  return (
+    <View
+      style={[
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: theme.ink,
+        },
+        style,
+      ]}
+    >
+      <Icon name="spark" size={size * 0.7} color={theme.ctaMid} />
+    </View>
   );
 }
 
@@ -296,7 +339,15 @@ function Conversation({
         }}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          {width >= 360 && <Mark size={42} />}
+          {width >= 360 && (
+            <View>
+              <Mark size={42} />
+              <Spark
+                size={18}
+                style={{ position: "absolute", top: -3, right: -3 }}
+              />
+            </View>
+          )}
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text
               accessibilityRole="header"

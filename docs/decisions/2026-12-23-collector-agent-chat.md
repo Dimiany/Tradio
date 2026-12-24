@@ -15,7 +15,7 @@
 
 **Added on 24 December (owner).**
 
-- The button and the window carry the Tradio pack mark.
+- The button is a circle at every width with the Tradio pack mark and the spark as a badge; its name appears on hover. The window header carries the same mark.
 - There is no album menu. With one followed album the assistant works on it; with more it asks which one, with a button for each. A request made before the answer waits for it. The window shows the album's name, and "another album", in words or as a button, asks again. Opening another album on the page moves the conversation there and says so.
 - A conversation ends after 30 minutes without use, so a collector who comes back the next day starts afresh. It is still not stored anywhere: saved changes live in the collection. An unsaved proposal and the undo button go with it; an unsent draft stays.
 
