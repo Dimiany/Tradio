@@ -751,7 +751,9 @@ test("public contact preserves a rate-limited message and sends only the three f
   // Choose Greek explicitly and verify that the contact route survives.
   await page.getByRole("button", { name: "Ελληνικά", exact: true }).click();
   await expect(page).toHaveURL(new URL("/#contact", page.url()).href);
-  await expect(page.getByText(/θα σου απαντήσουμε το συντομότερο/)).toBeVisible();
+  await expect(
+    page.getByText(/θα σου απαντήσουμε το συντομότερο/),
+  ).toBeVisible();
   await expect(page.getByPlaceholder("π.χ. onoma@example.com")).toBeVisible();
   await expect(
     page.getByPlaceholder("π.χ. Ερώτηση για το άλμπουμ μου"),
