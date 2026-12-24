@@ -81,7 +81,11 @@ import {
  * Public builds show the welcome page until the visitor signs in.
  */
 const guestMode = process.env.EXPO_PUBLIC_GUEST_MODE === "1";
-const collectorAgentEnabled = process.env.EXPO_PUBLIC_COLLECTOR_AGENT === "1";
+// On in builds against production, unless the variable says otherwise. The
+// server decides who may use it: today only the owner's account.
+const collectorAgentEnabled = process.env.EXPO_PUBLIC_COLLECTOR_AGENT
+  ? process.env.EXPO_PUBLIC_COLLECTOR_AGENT === "1"
+  : !!process.env.EXPO_PUBLIC_SUPABASE_URL?.includes("zztwmvjrddrvnxcpnvba");
 export default function App() {
   const owner = useAccount();
   return (

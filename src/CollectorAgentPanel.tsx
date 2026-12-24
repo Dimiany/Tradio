@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
+  AppState,
   Animated,
   Modal,
   Platform,
@@ -21,6 +22,7 @@ import {
   applyCollectorProposal,
   collectorProposalQuantity,
 } from "./collectorAgentEdit";
+import { nudgeDue, nudged } from "./collectorAgentNudge";
 import type { Proposal } from "./collectorAgentParse";
 import type { Language } from "./copy";
 import {
@@ -87,6 +89,7 @@ export function CollectorAgent(props: Props) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [hint, setHint] = useState(false);
+  const [nudge, setNudge] = useState<number>();
   const agent = useCollectorAgent(props);
   const { width, height } = useWindowDimensions();
   const phone = width < 780;
@@ -130,7 +133,35 @@ export function CollectorAgent(props: Props) {
     return () => document.removeEventListener("keydown", onKey, true);
   }, [open, phone]);
 
+  // Now and then it offers its help: once a day at most, after a while on the
+  // app, never over an open window or a conversation that waits.
+  const quiet = !allowed || open || hidden || agent.items.length > 0;
+  useEffect(() => {
+    if (open) void nudged();
+    if (quiet) return;
+    let hide: ReturnType<typeof setTimeout> | undefined;
+    let active = true;
+    const show = setTimeout(async () => {
+      if (AppState.currentState !== "active" || !(await nudgeDue()) || !active)
+        return;
+      void nudged();
+      setNudge(new Date().getDate() % t.nudges.length);
+      hide = setTimeout(() => setNudge(undefined), 12_000);
+    }, 25_000);
+    return () => {
+      active = false;
+      clearTimeout(show);
+      clearTimeout(hide);
+      setNudge(undefined);
+    };
+  }, [quiet, open]);
+
   if (!allowed) return null;
+  const start = () => {
+    agent.expire();
+    setHint(false);
+    setOpen(true);
+  };
   const chat = (
     <Conversation
       {...props}
@@ -181,16 +212,12 @@ export function CollectorAgent(props: Props) {
       </View>
     );
   if (hidden) return null;
-  return (
+  const button = (
     <Pressable
       ref={launcher}
       accessibilityRole="button"
       accessibilityLabel={t.open}
-      onPress={() => {
-        agent.expire();
-        setHint(false);
-        setOpen(true);
-      }}
+      onPress={start}
       onHoverIn={() => setHint(true)}
       onHoverOut={() => setHint(false)}
       style={({ pressed }) => [
@@ -224,7 +251,7 @@ export function CollectorAgent(props: Props) {
         <Mark size={46} />
       </View>
       <Spark size={24} style={{ position: "absolute", top: -3, right: -3 }} />
-      {hint && !phone && (
+      {hint && !phone && nudge === undefined && (
         <View
           pointerEvents="none"
           aria-hidden
@@ -248,6 +275,61 @@ export function CollectorAgent(props: Props) {
         </View>
       )}
     </Pressable>
+  );
+  return (
+    <>
+      {nudge !== undefined && (
+        <View
+          role="status"
+          style={[
+            {
+              position: "absolute",
+              right: phone ? 14 : 28,
+              bottom: clearance + (phone ? 88 : 104),
+              zIndex: 20,
+              maxWidth: 280,
+              flexDirection: "row",
+              alignItems: "center",
+              borderRadius: 18,
+              borderBottomRightRadius: 5,
+              backgroundColor: theme.solid,
+              borderWidth: 1,
+              borderColor: theme.searchRing,
+            },
+            glow,
+          ]}
+        >
+          <Pressable
+            accessibilityRole="button"
+            onPress={start}
+            style={{
+              flexShrink: 1,
+              minHeight: 48,
+              justifyContent: "center",
+              paddingLeft: 16,
+              paddingVertical: 10,
+            }}
+          >
+            <Text
+              style={{
+                color: theme.ink,
+                fontSize: 15,
+                lineHeight: 21,
+                fontWeight: "600",
+              }}
+            >
+              {t.nudges[nudge]}
+            </Text>
+          </Pressable>
+          <IconButton
+            icon="close"
+            label={t.dismiss}
+            action={() => setNudge(undefined)}
+          />
+        </View>
+      )}
+      {button}
+    </>
   );
 }
 

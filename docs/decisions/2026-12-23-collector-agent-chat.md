@@ -19,8 +19,11 @@
 - There is no album menu. With one followed album the assistant works on it; with more it asks which one, with a button for each. A request made before the answer waits for it. The window shows the album's name, and "another album", in words or as a button, asks again. Opening another album on the page moves the conversation there and says so.
 - A conversation ends after 30 minutes without use, so a collector who comes back the next day starts afresh. It is still not stored anywhere: saved changes live in the collection. An unsaved proposal and the undo button go with it; an unsent draft stays.
 
+- Once a day at most, after 25 seconds on the app, a small bubble beside the button offers help for 12 seconds. It stays away if the assistant was opened that day. The device keeps only the time of the last offer.
+- Released on tradio.gr for the owner's account only. Builds against production turn the flag on by default; `COLLECTOR_AGENT_OWNER_ID` on the server decides who sees the button. Every other signed-in visitor costs one refused access check per page load.
+
 **Model choice.** On 23 December five free models answered five synthetic requests in Greek and English. Gemma 4 and GLM 4.7 Flash chose the right tool each time; Gemma's Greek was clearly better. gpt-oss-120b rejected one tool exchange and wrote long Markdown. Two others had been retired. This is a small sample, and Gemma took 3 to 12 seconds. With thinking switched off later that day, 22 phrases asked twice took 0.4 to 6.3 seconds, most about one, and each got a usable answer.
 
 **Trade-offs.** The message, up to ten earlier turns, collection totals and the assistant's answers about the collector's stickers go to Workers AI; the privacy notice says so. Other collectors' names do not. Cloudflare can retire a model at short notice; the assistant then reports itself unavailable and declarations keep working.
 
-**Rollback.** Turn off the build flag, or clear `COLLECTOR_AGENT_OWNER_ID`.
+**Rollback.** Set `EXPO_PUBLIC_COLLECTOR_AGENT=0` in the build, or clear `COLLECTOR_AGENT_OWNER_ID`.

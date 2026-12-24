@@ -64,7 +64,7 @@ an unavailable catalogue or model.
 
 ## Settings and quotas
 
-The app flag `EXPO_PUBLIC_COLLECTOR_AGENT=1` defaults to off.
+The app flag `EXPO_PUBLIC_COLLECTOR_AGENT` (`1` or `0`) defaults to on in builds against production Supabase and off elsewhere.
 
 | Environment name                                                  | Purpose                                                                                      |
 | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |

@@ -635,6 +635,44 @@ test("a conversation left for half an hour starts afresh", async ({ page }) => {
   await expect(message).toHaveValue("πρόχειρο");
 });
 
+for (const width of [320, 1280])
+  test(`the assistant offers help once a day at ${width}`, async ({ page }) => {
+    await page.clock.install();
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, "el", { "045": 2 }, [], "full");
+    await expect(launcher(page)).toBeVisible();
+    const offer = page.getByRole("status").filter({
+      has: page.getByRole("button", { name: "Απόκρυψη μηνύματος" }),
+    });
+    await expect(offer).toHaveCount(0);
+    await page.clock.fastForward("00:26");
+    await expect(offer).toBeInViewport({ ratio: 1 });
+    await page.screenshot({
+      path: `test-results/collector-agent-nudge-${width}.png`,
+      animations: "disabled",
+    });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    // It leaves by itself and does not come back the same day.
+    await page.clock.fastForward("00:13");
+    await expect(offer).toHaveCount(0);
+    await page.reload();
+    await expect(launcher(page)).toBeVisible();
+    await page.clock.fastForward("00:30");
+    await expect(offer).toHaveCount(0);
+    // The next day a tap on it opens the chat.
+    await page.evaluate(() =>
+      localStorage.removeItem("tradio:assistant-nudge"),
+    );
+    await page.reload();
+    await expect(launcher(page)).toBeVisible();
+    await page.clock.fastForward("00:26");
+    await offer.getByRole("button").first().click();
+    await expect(page.getByLabel("Μήνυμα", { exact: true })).toBeVisible();
+    await expect(offer).toHaveCount(0);
+  });
+
 test("a failed access check is tried again on the next screen", async ({
   page,
 }) => {
