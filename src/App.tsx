@@ -159,7 +159,7 @@ function Dashboard({ owner }: { owner?: string }) {
     if (ready) return syncLanguageAddress(lang);
   }, [ready, lang]);
   const t = copy[lang];
-  const followed = prefs.followed ?? defaultFollowed(library ?? {});
+  const followed = prefs.followed ?? defaultFollowed(library ?? {}, !owner);
   const active = activeAlbum(followed, prefs.album);
   // Keep the linked album through search, card and proposal without changing the shelf.
   const linkedEdition = tab === "trades" ? param?.split(":")[2] : undefined;
@@ -173,9 +173,9 @@ function Dashboard({ owner }: { owner?: string }) {
       setPrefs((current) =>
         current.followed
           ? current
-          : { ...current, followed: defaultFollowed(library) },
+          : { ...current, followed: defaultFollowed(library, !owner) },
       );
-  }, [ready, library, prefs.followed]);
+  }, [ready, library, prefs.followed, owner]);
   const [shelfError, setShelfError] = useState(false);
   const shelfVersion = useRef(0);
   const savingShelf = useRef(0);

@@ -169,9 +169,8 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   const secondAlbum = page.getByRole("checkbox", {
     name: "Panini Euroleague 2025-2026",
   });
-  await expect(firstAlbum).toBeChecked();
-  await firstAlbum.click();
-  await expect(firstAlbum).not.toBeChecked();
+  // Nothing is chosen for a new collector.
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(0);
   await expect(btn("Next")).toBeDisabled();
   await firstAlbum.click();
   await secondAlbum.press("Space");
@@ -204,7 +203,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await field("Country").selectOption("cy");
   await field("City").selectOption("limassol");
   await expect(
-    page.getByText("Members near Limassol will find you."),
+    page.getByText(/They will see your area: Limassol/),
   ).toBeVisible();
   await btn("Back").click();
   await expect(firstAlbum).toBeChecked();
@@ -473,16 +472,17 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await expect(field("Username")).toHaveValue("");
   await field("Username").fill(links ? "IrisLinks" : "Iris");
   await btn("Next").click();
-  await expect(firstAlbum).toBeChecked();
-  await expect(secondAlbum).not.toBeChecked();
-  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(1);
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(0);
   await btn("Skip").click();
   await btn("Next").click();
   await btn("Not now").click();
   await btn("Let's go!").click();
   await btn("Home").click();
+  // Skipping leaves the shelf empty until an album is followed.
+  await expect(shelf).toHaveCount(0);
+  await btn("Add album").click();
+  await btn("Follow Panini FIFA World Cup 2026").click();
   await expect(shelf).toHaveCount(1);
-  await expect(btn("Unfollow Panini FIFA World Cup 2026")).toBeVisible();
   await btn("My Albums").click();
   for (let i = 0; i < 3; i++) {
     await quick(page, "FWC 2");

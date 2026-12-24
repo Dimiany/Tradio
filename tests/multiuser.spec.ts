@@ -67,13 +67,13 @@ async function signUp(browser: Browser, name: string): Promise<Collector> {
   await btn(page, "Create account").click();
   await field(page, "Email code").fill(await emailCode(email));
   await btn(page, "Verify email").click();
-  // Wizard: username, albums (FIFA World Cup 2026 preselected), area and
+  // Wizard: username, albums (none preselected), area and
   // notifications skipped.
   await field(page, "Username").fill(name);
   await btn(page, "Next").click();
-  await expect(
-    page.getByRole("checkbox", { name: "Panini FIFA World Cup 2026" }),
-  ).toBeChecked();
+  await page
+    .getByRole("checkbox", { name: "Panini FIFA World Cup 2026" })
+    .click();
   await btn(page, "Next").click();
   await btn(page, "Next").click();
   await btn(page, "Not now").click();

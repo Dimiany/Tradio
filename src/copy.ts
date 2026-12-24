@@ -25,7 +25,7 @@ export const copy = {
     removeAlbum: "Unfollow {title}? Your stickers will be saved.",
     requestAlbum: "Can't find your album?",
     hideAlbums: "Close list",
-    chooseAlbums: "Choose at least one album.",
+    chooseAlbums: "Choose the albums you collect. You can change them later.",
     trades: "Trades",
     profile: "Profile",
     overview: "My collection",
@@ -211,7 +211,8 @@ export const copy = {
     removeAlbum: "Να αφαιρεθεί το {title}; Τα αυτοκόλλητά σου θα διατηρηθούν.",
     requestAlbum: "Δεν βρίσκεις το άλμπουμ σου;",
     hideAlbums: "Κλείσιμο λίστας",
-    chooseAlbums: "Επίλεξε τουλάχιστον ένα άλμπουμ.",
+    chooseAlbums:
+      "Επίλεξε τα άλμπουμ που συλλέγεις. Μπορείς να τα αλλάξεις αργότερα.",
     trades: "Ανταλλαγές",
     profile: "Προφίλ",
     overview: "Η συλλογή μου",

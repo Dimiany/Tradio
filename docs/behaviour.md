@@ -15,6 +15,7 @@ What the server enforces today. Reasons are in [decisions/](decisions/); the SQL
 
 - Modes: full album, duplicates only, missing only. Codes not listed in a simple list are unknown, not owned.
 - One revision covers all albums of an account. `commit_inventory` writes absolute counts, `commit_collection` changes mode or lists. A stale write returns `PT409`: refetch and review before editing again. There is no offline queue.
+- A new account follows no album until the collector picks one.
 - Guest and signed-in collections never merge automatically.
 
 ## Matching and search

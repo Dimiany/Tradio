@@ -81,9 +81,9 @@ export const accountCopy = {
     go: "Let's go!",
     nameTitle: "What should other members call you?",
     areaTitle: "Where are you based?",
-    areaHint:
-      "Make it easier for other collectors to know where your spares are! 😊",
-    areaChosen: "Members near {area} will find you.",
+    areaHint: "Your area helps you arrange the handover with other collectors.",
+    areaChosen:
+      "Collectors everywhere can find you. They will see your area: {area}.",
     areaPrivacy:
       "Choosing an area means you agree to save it. Change or remove it any time in your profile. No GPS is used.",
     termsTitle: "One last thing: Our terms",
@@ -226,8 +226,9 @@ export const accountCopy = {
     nameTitle: "Πώς θέλεις να σε λένε τα υπόλοιπα μέλη;",
     areaTitle: "Πού βρίσκεσαι;",
     areaHint:
-      "Βοήθησε τους άλλους συλλέκτες να ξέρουν πού βρίσκονται τα διπλά σου! 😊",
-    areaChosen: "Θα σε βρίσκουν μέλη κοντά σε: {area}.",
+      "Η περιοχή σου βοηθά στη συνεννόηση για την παράδοση των αυτοκόλλητων.",
+    areaChosen:
+      "Σε βρίσκουν συλλέκτες από παντού. Θα βλέπουν την περιοχή σου: {area}.",
     areaPrivacy:
       "Επιλέγοντας περιοχή συμφωνείς να αποθηκευτεί. Μπορείς να την αλλάξεις ή να τη σβήσεις όποτε θες από το προφίλ σου. Δεν χρησιμοποιούμε GPS.",
     termsTitle: "Κάτι τελευταίο: Οι όροι μας",

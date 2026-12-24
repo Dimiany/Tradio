@@ -9,11 +9,15 @@ export function readFollowed(raw: unknown) {
   return ids.length || !raw.length ? ids : undefined;
 }
 
-export function defaultFollowed(library: Library) {
+/**
+ * The shelf before the collector has chosen one: the albums they own copies
+ * from. A new account starts empty; a guest gets one album to try.
+ */
+export function defaultFollowed(library: Library, guest: boolean) {
   const owned = shelf
     .filter((a) => Object.values(library[a.id] ?? {}).some((n) => n > 0))
     .map((a) => a.id);
-  return owned.length ? owned : [defaultAlbum.id];
+  return owned.length || !guest ? owned : [defaultAlbum.id];
 }
 
 export function activeAlbum(ids: string[], current: string) {
