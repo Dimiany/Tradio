@@ -29,7 +29,7 @@ In all six runs the history showed the attachment, the database held one request
 4. **Before accepting, show what I hand over and how many copies.** If copies are missing, "I no longer have it" opens a correction and a separate rejection. In an accepted trade, mutual cancellation and reporting stay available.
 5. **Measure weekly, as totals with their denominators:**
    - Proposals rejected for stock, out of proposals answered.
-   - Accepted trades with a missing copy or a no-show, out of all accepted trades. Record each cause separately and count each trade once. BUSINESS_PLAN.md sets the intervention threshold for this measure above 20%.
+   - Accepted trades with a missing copy or a no-show, out of all accepted trades. Record each cause separately and count each trade once. The [business plan](archive/BUSINESS_PLAN.md) sets the intervention threshold for this measure above 20%.
    - Searches with no result, so the few early collectors do not disappear.
 
 ## Contact and notifications in a later cycle

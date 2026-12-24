@@ -19,7 +19,7 @@ Since 19 December 2026 Codex owns the visual design of Tradio: graphics, screen 
 ## Workflow
 
 1. One task per branch and per worktree, from `origin/main`, with `npm ci`. Do not touch branches of Claude or Muse.
-2. Before the PR run the checks for a layout change in [AGENTS.md](../AGENTS.md#change-workflow) (format, typecheck, unit tests, guest web build, full Playwright suite). Update snapshot or text assertions only when the change is intended.
+2. Before the PR run `npm run check` ([workflow](../AGENTS.md#workflow)). Update snapshot or text assertions only when the change is intended.
 3. The PR description carries before/after screenshots at 390 and 1280 px in Greek and English, the Figma link, and the contrast checks for new colour pairs.
 4. Claude reviews visual PRs for accessibility and regressions; Codex may review Claude's screen PRs for visual fit. The owner merges.
 

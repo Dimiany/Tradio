@@ -1,27 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PGlite } from "@electric-sql/pglite";
+import { database } from "./database";
 import { migrations } from "./migrations";
 
-async function database(t: { after: (close: () => Promise<void>) => void }) {
-  const db = new PGlite();
-  t.after(() => db.close());
-  // Simulate only the auth schema and database roles in an ephemeral database.
-  await db.exec(`
- create publication supabase_realtime;
- create role authenticated;
- create role anon;
- create schema auth;
- create table auth.users(id uuid primary key, raw_user_meta_data jsonb, email_confirmed_at timestamptz, phone text, phone_confirmed_at timestamptz);
- create function auth.uid() returns uuid language sql stable as $$
- select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
- grant usage on schema auth to authenticated;`);
-  for (const sql of migrations()) await db.exec(sql);
-  return db;
-}
-
 test("request privacy, limits, attachment policies and cockpit decisions", async (t) => {
-  const db = await database(t);
+  const db = await database(t, migrations());
   const actor = "10000000-0000-4000-8000-000000000001",
     admin = "10000000-0000-4000-8000-000000000002",
     third = "10000000-0000-4000-8000-000000000003";
@@ -145,7 +128,7 @@ test("request privacy, limits, attachment policies and cockpit decisions", async
 });
 
 test("anonymous contact safety cap covers rotating addresses and releases expired slots", async (t) => {
-  const db = await database(t);
+  const db = await database(t, migrations());
   await db.exec(`insert into private.requests(kind,email,subject,body,created_at)
  select 'contact','guest'||n||'@example.invalid','Help','Message',now() from generate_series(1,199) n;
  insert into private.requests(kind,email,subject,body,created_at)
@@ -163,7 +146,7 @@ test("anonymous contact safety cap covers rotating addresses and releases expire
 });
 
 test("support file retries, access, size, signature and account erasure", async (t) => {
-  const db = await database(t);
+  const db = await database(t, migrations());
   const actor = "10000000-0000-4000-8000-000000000001",
     admin = "10000000-0000-4000-8000-000000000002",
     third = "10000000-0000-4000-8000-000000000003";

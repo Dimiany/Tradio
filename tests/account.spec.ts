@@ -284,7 +284,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await expect(page.getByText("1 / 980")).toBeVisible();
   const second = await browser.newPage({ locale: "en-US" });
   record("second", second);
-  await second.goto("http://127.0.0.1:4173/en/#profile");
+  await second.goto(new URL("/en/#profile", page.url()).href);
   await second.getByLabel("Email", { exact: true }).fill(email);
   await second.getByLabel("Password", { exact: true }).fill(password);
   // The form's button comes first; the spares section has its own link.
