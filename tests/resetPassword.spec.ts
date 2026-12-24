@@ -64,7 +64,9 @@ async function mockAuth(
         : fail(status, code);
     }
     if (path === "/logout") {
-      expect(new URL(request.url()).searchParams.get("scope")).toBe("global");
+      // Every session ends first; then this browser drops its own.
+      if (calls.filter((c) => c.endsWith("/logout")).length === 1)
+        expect(new URL(request.url()).searchParams.get("scope")).toBe("global");
       return route.fulfill({ status: 204, headers });
     }
     return route.fulfill({ status: 200, headers, json: {} });
@@ -102,6 +104,44 @@ test("the reset link sets a new password once and asks to sign in", async ({
   await expect(page).toHaveURL(/#reset$/);
   await page.getByRole("button", { name: t.toLogin }).click();
   await expect(page).toHaveURL(/#login$/);
+});
+
+test("a reset while signed in ends with the success message", async ({
+  page,
+}) => {
+  await mockAuth(page, { verify: [200], update: [[200]] });
+  const encode = (value: object) =>
+    Buffer.from(JSON.stringify(value)).toString("base64url");
+  const expires = Math.floor(Date.now() / 1000) + 10800;
+  const host = new URL(process.env.EXPO_PUBLIC_SUPABASE_URL!).hostname;
+  await page.addInitScript(
+    ([key, session]) => localStorage.setItem(key!, session!),
+    [
+      `sb-${host.split(".")[0]}-auth-token`,
+      JSON.stringify({
+        access_token: [
+          encode({ alg: "HS256", typ: "JWT" }),
+          encode({ sub: user.id, exp: expires, role: "authenticated" }),
+          "synthetic0",
+        ].join("."),
+        refresh_token: "synthetic",
+        token_type: "bearer",
+        expires_in: 10800,
+        expires_at: expires,
+        user,
+      }),
+    ],
+  );
+  await page.goto("/en/#reset/" + token);
+  await field(page, t.newPassword).fill("Sample123!");
+  await field(page, t.repeat).fill("Sample123!");
+  await page.getByRole("button", { name: t.resetSave }).click();
+  // Signing out remounts the app; the empty form must not come back.
+  await expect(page.getByText(t.resetDone)).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page.getByText(t.resetDone)).toBeVisible();
+  await expect(field(page, t.newPassword)).toHaveCount(0);
+  await expect(page).toHaveURL(/#reset$/);
 });
 
 test("a used or expired link says so", async ({ page }) => {

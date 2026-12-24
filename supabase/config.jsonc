@@ -10,7 +10,7 @@
   "minimum_password_length":8,"password_requirements":"lower_upper_letters_digits",
   "rate_limit":{"email_sent":20},
   "email":{
-   "enabled":true,"enable_confirmations":true,"max_frequency":"1s","otp_expiry":600,"otp_length":8,
+   "enabled":true,"enable_confirmations":true,"max_frequency":"1s","otp_expiry":86400,"otp_length":8,
    "template":{
     "confirmation":{"subject":"{{ if eq .Data.language \"en\" }}Confirm your email{{ else }}Επιβεβαίωσε το email σου{{ end }}","content_path":"./supabase/templates/confirm.html"},
     "recovery":{"subject":"{{ $en := or (eq .RedirectTo (print .SiteURL \"/en/\") \"http://localhost:8081/en/\") (and (eq .Data.language \"en\") (ne .RedirectTo (print .SiteURL \"/\")) (ne .RedirectTo \"http://localhost:8081/\")) }}{{ if $en }}Reset your password{{ else }}Όρισε νέο κωδικό{{ end }}","content_path":"./supabase/templates/recovery.html"}

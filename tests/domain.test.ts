@@ -1,4 +1,5 @@
 import "./guest";
+import { suggestEmail } from "../src/emailTypo";
 import { parseAuthError } from "../src/authErrorParse";
 import { quickMatches } from "../src/quickMatches";
 import { resetToken, resetFailure } from "../src/resetLink";
@@ -1497,4 +1498,31 @@ test("usernames refuse spaces, other scripts and other symbols", () => {
     assert.equal(hasRefusedCharacter(name), true, name);
   for (const name of ["", "nikos_7", "Ana-María", "DimitrisA", "D.A", "Zoë"])
     assert.equal(hasRefusedCharacter(name), false, name);
+});
+
+test("misspelt email providers get a suggestion, real ones do not", () => {
+  for (const [typed, meant] of [
+    ["a.b@gmial.com", "a.b@gmail.com"],
+    ["A@Gmail.con", "A@gmail.com"],
+    ["a@gmail.gr", "a@gmail.com"],
+    ["a@gmail", "a@gmail.com"],
+    ["a@hotmial.gr", "a@hotmail.gr"],
+    ["a@yahho.co.uk", "a@yahoo.co.uk"],
+    ["a@outlok.com.gr", "a@outlook.com.gr"],
+  ] as const)
+    assert.equal(suggestEmail(typed), meant);
+  for (const real of [
+    "a@gmail.com",
+    "a@GMAIL.com",
+    "a@ymail.com",
+    "a@mail.com",
+    "a@hotmail.gr",
+    "a@yahoo.gr",
+    "a@yahoo.co.uk",
+    "a@outlook.com.gr",
+    "a@otenet.gr",
+    "gmial.com",
+    "",
+  ])
+    assert.equal(suggestEmail(real), null, real);
 });

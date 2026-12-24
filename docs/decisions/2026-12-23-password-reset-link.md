@@ -2,6 +2,8 @@
 
 Decided by the owner on 23 December 2026. The hosted Auth changes below need owner approval before rollout.
 
+Changed on 24 December 2026: the link lives 24 hours, not 10 minutes, and the screen has no resend button.
+
 ## Decision
 
 "Forgot password?" sends a link, not a code. The form answers the same way for every address: "If this email belongs to a Tradio account, we have sent it a link…". The link opens `https://tradio.gr/#reset/<token>` (or `/en/#reset/…`, from the page the request came from), where the collector sets a new password. Success signs the account out on every device and says "Your password was reset successfully. Please sign in again." Sign-up keeps the eight-digit code.
