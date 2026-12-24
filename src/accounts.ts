@@ -188,15 +188,29 @@ export function errorCode(e: unknown) {
 }
 
 export const hasAccounts = !!accounts;
-export function resendAccess(mode: string, mail: string, returnTo?: string) {
+export async function resendAccess(
+  mode: string,
+  mail: string,
+  returnTo?: string,
+) {
   const auth = accounts!.auth;
-  return mode === "verify"
-    ? auth.resend({
-        type: "signup",
-        email: mail,
-        options: { emailRedirectTo: returnTo },
-      })
-    : auth.resetPasswordForEmail(mail, { redirectTo: returnTo });
+  if (mode !== "verify")
+    return auth.resetPasswordForEmail(mail, { redirectTo: returnTo });
+  const result = await auth.resend({
+    type: "signup",
+    email: mail,
+    options: { emailRedirectTo: returnTo },
+  });
+  // The new link lives ten more minutes, so automatic sign-in must too.
+  if (web && !result.error) {
+    try {
+      const id = localStorage.getItem(pendingSignup)?.split(":")[0];
+      if (id) localStorage.setItem(pendingSignup, id + ":" + Date.now());
+    } catch {
+      /* Confirmation still works with a manual sign-in. */
+    }
+  }
+  return result;
 }
 /**
  * Password reset from an email link (#reset/<token>). Returns a function that

@@ -12,7 +12,6 @@ Previews use the production Supabase project because the CSP and the staging Aut
 | ------------------------------------ | ---------------------------------------- | ------------------------------------------- |
 | EXPO_PUBLIC_SUPABASE_URL             | https://zztwmvjrddrvnxcpnvba.supabase.co | same as production                          |
 | EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Production publishable key               | same as production                          |
-| EXPO_PUBLIC_AUTH_EMAIL_MODE          | code                                     | code                                        |
 | EXPO_PUBLIC_AUTH_GOOGLE              | 1                                        | unset (Google cannot return to workers.dev) |
 | NODE_VERSION                         | 24                                       | 24                                          |
 

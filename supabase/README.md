@@ -45,7 +45,7 @@ Not available on the owner's machine (no Docker); CI runs this stack in [account
 
 ## Hosted staging
 
-Follow the [Worker cutover and Auth settings](../docs/hosting.md#3-supabase-auth). For local development against hosted staging use its URL and publishable key in ignored `.env.local`, set `EXPO_PUBLIC_AUTH_EMAIL_MODE=code`, then restart Expo on port 8081. Keep localhost in staging redirects and the stable staging Worker as Site URL after cutover. Never push local Auth configuration to staging.
+Follow the [Worker cutover and Auth settings](../docs/hosting.md#3-supabase-auth). For local development against hosted staging use its URL and publishable key in ignored `.env.local`, then restart Expo on port 8081. Keep localhost in staging redirects and the stable staging Worker as Site URL after cutover. Never push local Auth configuration to staging.
 
 ## Backups
 

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type BrowserContext } from "@playwright/test";
 import { accountCopy } from "../src/accountCopy";
 
 test.skip(
@@ -219,3 +219,133 @@ for (const status of [200, 403, 429]) {
     ).toBe(false);
   });
 }
+
+const newcomer = "10000000-0000-4000-8000-000000000001";
+const link = "test-only-placeholder";
+function fakeSession(id: string) {
+  const encode = (value: object) =>
+    Buffer.from(JSON.stringify(value)).toString("base64url");
+  const expires = Math.floor(Date.now() / 1000) + 10800;
+  return {
+    access_token: [
+      encode({ alg: "HS256", typ: "JWT" }),
+      encode({ sub: id, exp: expires, role: "authenticated" }),
+      "synthetic0", // must be valid base64url
+    ].join("."),
+    refresh_token: "synthetic",
+    token_type: "bearer",
+    expires_in: 10800,
+    expires_at: expires,
+    user: {
+      id,
+      aud: "authenticated",
+      role: "authenticated",
+      email: "collector@example.invalid",
+      app_metadata: {},
+      user_metadata: {},
+      created_at: "2026-01-01T00:00:00Z",
+    },
+  };
+}
+/** Auth and the RPCs of an account that has no username yet. */
+async function mockSignup(context: BrowserContext, lang: "el" | "en") {
+  const session = fakeSession(newcomer);
+  const answers: Record<string, unknown> = {
+    signup: session.user,
+    resend: {},
+    verify: session,
+    user: session.user,
+    collector_profile: {
+      alias: null,
+      language: lang,
+      area: null,
+      avatar: null,
+      termsAccepted: true,
+      emailVerified: true,
+    },
+    inventory_snapshot: {
+      owner: newcomer,
+      revision: 0,
+      library: {},
+      modes: {},
+      missing: {},
+    },
+    album_follows: { owner: newcomer, revision: 0, ids: [] },
+  };
+  const calls: string[] = [];
+  const headers = {
+    "access-control-allow-origin": "*",
+    "access-control-allow-headers": "*",
+    "access-control-allow-methods": "GET, POST, OPTIONS",
+  };
+  await context.route(process.env.EXPO_PUBLIC_SUPABASE_URL + "/**", (route) => {
+    if (route.request().method() === "OPTIONS")
+      return route.fulfill({ status: 204, headers });
+    const name = new URL(route.request().url()).pathname.split("/").pop()!;
+    calls.push(name);
+    return name in answers
+      ? route.fulfill({ headers, json: answers[name] })
+      : route.fulfill({ status: 404, headers, json: {} });
+  });
+  return calls;
+}
+const storedOwner = () => {
+  const key = Object.keys(localStorage).find((k) => k.endsWith("-auth-token"));
+  return key ? JSON.parse(localStorage.getItem(key)!).user.id : null;
+};
+
+for (const lang of ["el", "en"] as const) {
+  test(`one tap on a resent link opens profile setup in ${lang}`, async ({
+    page,
+    context,
+  }) => {
+    const t = accountCopy[lang];
+    const calls = await mockSignup(context, lang);
+    await context.clock.install();
+    const root = lang === "el" ? "/" : "/en/";
+    await page.goto(root + "#signup");
+    const field = (name: string) =>
+      page.getByLabel(name, { exact: true }).first();
+    await field(t.email).fill("collector@example.invalid");
+    await field(t.password).fill("Sample123!");
+    await field(t.repeat).fill("Sample123!");
+    await page.getByRole("checkbox").first().click();
+    await page.getByRole("button", { name: t.signup, exact: true }).click();
+    await expect(page.getByText(t.checkInbox)).toBeVisible();
+    // Nine minutes later a new email; its link is opened after five more.
+    await context.clock.fastForward("09:00");
+    await page.getByRole("button", { name: t.resendLink }).click();
+    await expect(page.getByText(t.linkResent)).toBeVisible();
+    await context.clock.fastForward("05:00");
+    const tab = await context.newPage();
+    await tab.goto(root + "#confirm/" + link);
+    await expect(
+      tab.getByLabel(t.username, { exact: true }).first(),
+    ).toBeVisible();
+    expect(await tab.evaluate(storedOwner)).toBe(newcomer);
+    expect(tab.url()).not.toContain(link);
+    expect(calls.filter((name) => name === "verify")).toHaveLength(1);
+  });
+}
+
+test("a confirmation link never replaces a signed-in account", async ({
+  page,
+  context,
+}) => {
+  await mockSignup(context, "en");
+  const other = "20000000-0000-4000-8000-000000000002";
+  await page.addInitScript(
+    ([key, session, id]) => {
+      localStorage.setItem(key!, session!);
+      localStorage.setItem("tradio-pending-signup", id + ":" + Date.now());
+    },
+    [
+      `sb-${new URL(process.env.EXPO_PUBLIC_SUPABASE_URL!).hostname.split(".")[0]}-auth-token`,
+      JSON.stringify(fakeSession(other)),
+      newcomer,
+    ],
+  );
+  await page.goto("/en/#confirm/" + link);
+  await expect(page.getByText(accountCopy.en.confirmed)).toBeVisible();
+  expect(await page.evaluate(storedOwner)).toBe(other);
+});

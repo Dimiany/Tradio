@@ -26,7 +26,7 @@ Implementation is assessed against [main at b1bc9f5](https://github.com/Dimiany/
 
 | ID    | Use case                                                                                                     | Status on main, 22 Dec 2026                            |
 | ----- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
-| UC-1  | Sign up with email + password (8-digit code) or Google on the web, pick a username, accept terms             | Shipped                                       |
+| UC-1  | Sign up with email + password (confirmation link) or Google on the web, pick a username, accept terms             | Shipped                                       |
 | UC-2 | Choose a full album, duplicates-only or missing-only list. Enter codes directly from Home or My Albums and search separately. | Implemented. Manual entry, no camera. [List semantics](docs/decisions/2026-12-19-simple-collection-modes.md) |
 | UC-3 | Paste codes, ranges and quantities. Check the preview, save and undo. Share missing stickers or duplicates as text. | Implemented in [list entry](src/SimpleListScreen.tsx), [pack entry](src/SearchScreen.tsx) and [sharing](src/ShareListButton.tsx). Cross-mode tests remain in M-05 |
 | UC-4 | Opt in to matching with an optional country or city. Rank mutual matches first and allow one-way offers. | Implemented. Unlisted codes in simple lists are unknown |

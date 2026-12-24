@@ -126,11 +126,21 @@ export function Access({
   const embeddedGoogle = useEmbeddedGoogle();
   const [resent, setResent] = useState(false);
   const [wait, setWait] = useState(0);
+  const [waitEnd, setWaitEnd] = useState(0);
+  // Follows the clock: a tab left for the mail app does not tick.
   useEffect(() => {
-    if (!wait) return;
-    const timer = setTimeout(() => setWait(wait - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [wait]);
+    if (!waitEnd) return;
+    const timer = setInterval(() => {
+      const left = Math.ceil((waitEnd - Date.now()) / 1000);
+      setWait(Math.min(resendWait, Math.max(0, left)));
+      if (left <= 0) clearInterval(timer);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [waitEnd]);
+  function startWait() {
+    setWait(resendWait);
+    setWaitEnd(Date.now() + resendWait * 1000);
+  }
 
   if (!hasAccounts)
     return <Text style={s.muted}>{misconfigured ? t.invalid : t.offline}</Text>;
@@ -180,7 +190,7 @@ export function Access({
       if (error && !quietLimit(error)) throw error;
       if (mode === "login") switchTo("verify");
       setResent(true);
-      setWait(resendWait);
+      startWait();
     } catch (error) {
       setErrorKey(parseAuthError(error));
     } finally {
@@ -196,11 +206,11 @@ export function Access({
       if (result.error && !quietLimit(result.error)) throw result.error;
       if (mode === "signup") {
         switchTo("verify");
-        setWait(resendWait);
+        startWait();
       }
       if (mode === "send") {
         switchTo("sent");
-        setWait(resendWait);
+        startWait();
       }
     } catch (error) {
       setErrorKey(parseAuthError(error));
