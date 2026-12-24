@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ if eq .Data.language "en" }}en{{ else }}el{{ end }}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -66,19 +66,8 @@
             </tr>
             <tr>
               <td style="padding: 28px 24px 8px">
-                <p style="margin: 0 0 6px; font-size: 15px; line-height: 22px">
-                  Welcome to Tradio! Confirm your email to start your collection. The link works once, within 10 minutes.
-                </p>
-                <p
-                  lang="el"
-                  style="
-                    margin: 0;
-                    font-size: 15px;
-                    line-height: 22px;
-                    color: #4a5670;
-                  "
-                >
-                  Καλώς ήρθες στο Tradio! Επιβεβαίωσε το email σου για να ξεκινήσεις τη συλλογή σου. Ο σύνδεσμος ισχύει μία φορά, για 10 λεπτά.
+                <p style="margin: 0; font-size: 15px; line-height: 22px">
+                  {{ if eq .Data.language "en" }}Welcome to Tradio! Confirm your email to start your collection. The link works once, within 10 minutes.{{ else }}Καλώς ήρθες στο Tradio! Επιβεβαίωσε το email σου για να ξεκινήσεις τη συλλογή σου. Ο σύνδεσμος ισχύει μία φορά, για 10 λεπτά.{{ end }}
                 </p>
               </td>
             </tr>
@@ -96,7 +85,7 @@
                     border-radius: 12px;
                     padding: 14px 26px;
                   "
-                  >{{ if eq .Data.language "el" }}Επιβεβαίωση email{{ else }}Confirm email{{ end }}</a
+                  >{{ if eq .Data.language "en" }}Confirm email{{ else }}Επιβεβαίωση email{{ end }}</a
                 >
               </td>
             </tr>
@@ -110,10 +99,7 @@
                   color: #6b768c;
                 "
               >
-                If you did not sign up, ignore this email.<br />
-                <span lang="el"
-                  >Αν δεν έκανες εγγραφή, αγνόησε αυτό το email.</span
-                ><br />
+                {{ if eq .Data.language "en" }}If you did not sign up, ignore this email.{{ else }}Αν δεν έκανες εγγραφή, αγνόησε αυτό το email.{{ end }}<br />
                 <a href="https://tradio.gr" style="color: #6b768c">tradio.gr</a>
               </td>
             </tr>

@@ -1,7 +1,8 @@
 export const accountCopy = {
   en: {
     checkInbox: "Check your email",
-    linkSent: "Select “Confirm email” in our message within 10 minutes.",
+    sentTo: "We sent a confirmation link to",
+    linkSent: "Select “Confirm email” in the message within 10 minutes.",
     spamHint:
       "Missing the email? Check your spam folder. Already verified? Sign in.",
     linkResent: "Request received. Open the latest link within 10 minutes.",
@@ -147,7 +148,8 @@ export const accountCopy = {
   },
   el: {
     checkInbox: "Έλεγξε το email σου",
-    linkSent: "Πάτησε «Επιβεβαίωση email» στο μήνυμά μας μέσα σε 10 λεπτά.",
+    sentTo: "Στείλαμε σύνδεσμο επιβεβαίωσης στο",
+    linkSent: "Πάτησε «Επιβεβαίωση email» στο μήνυμα μέσα σε 10 λεπτά.",
     spamHint:
       "Δεν το βλέπεις; Έλεγξε τα ανεπιθύμητα. Αν έχεις ήδη επιβεβαιώσει το email σου, συνδέσου.",
     linkResent:

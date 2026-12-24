@@ -97,12 +97,15 @@ export function Access({
   lang,
   plain = false,
   request,
+  waiting,
 }: {
   lang: Language;
   /** Borderless form with visible labels, for the welcome page. */
   plain?: boolean;
   /** Opens a tab from outside the form; `n` changes on every request. */
   request?: { mode: "login" | "signup"; n: number };
+  /** Hears when the form gives way to "check your email" and back. */
+  waiting?: (on: boolean) => void;
 }) {
   const t = accountCopy[lang];
   const [mode, setMode] = useState<Mode>(request?.mode ?? "login");
@@ -112,6 +115,7 @@ export function Access({
       setErrorKey(null);
     }
   }, [request]);
+  useEffect(() => waiting?.(mode === "verify"), [mode, waiting]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
@@ -259,7 +263,7 @@ export function Access({
     plain ? <Text style={[s.strong, { fontSize: 14 }]}>{text}</Text> : null;
   return (
     <View style={plain ? { gap: 14 } : s.card}>
-      {!plain && (
+      {!plain && !verify && (
         <>
           <Text style={s.section}>{t.account}</Text>
           <Text style={s.muted}>{t.scope}</Text>
@@ -358,30 +362,34 @@ export function Access({
           })}
         </View>
       )}
-      <View style={s.input}>
-        {label(t.email)}
-        <TextInput
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="email-address"
-          autoComplete="email"
-          editable={!busy && !verify && !sent}
-          accessibilityLabel={t.email}
-          placeholder={plain ? t.emailHint : t.email}
-          placeholderTextColor={theme.faint}
-          value={email}
-          onChangeText={(value) => {
-            setErrorKey(null);
-            setEmail(value);
-          }}
-          style={[s.field, plain && { minHeight: 52 }]}
-        />
-      </View>
+      {!verify && (
+        <View style={s.input}>
+          {label(t.email)}
+          <TextInput
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="email-address"
+            autoComplete="email"
+            editable={!busy && !verify && !sent}
+            accessibilityLabel={t.email}
+            placeholder={plain ? t.emailHint : t.email}
+            placeholderTextColor={theme.faint}
+            value={email}
+            onChangeText={(value) => {
+              setErrorKey(null);
+              setEmail(value);
+            }}
+            onSubmitEditing={() => void submit()}
+            style={[s.field, plain && { minHeight: 52 }]}
+          />
+        </View>
+      )}
       {secret && (
         <View style={s.input}>
           {label(t.password)}
           <View style={{ justifyContent: "center" }}>
             <TextInput
+              onSubmitEditing={() => void submit()}
               nativeID="access-password"
               accessibilityLabel={t.password}
               placeholder={
@@ -441,6 +449,7 @@ export function Access({
           <View style={s.input}>
             {label(t.repeat)}
             <TextInput
+              onSubmitEditing={() => void submit()}
               nativeID="access-repeat"
               accessibilityLabel={t.repeat}
               placeholder={plain ? t.repeatHint : t.repeat}
@@ -476,9 +485,14 @@ export function Access({
         </>
       )}
       {verify && (
-        <View style={s.input}>
-          <Text style={s.strong}>{t.checkInbox}</Text>
-          <Text accessibilityLiveRegion="polite" style={s.muted}>
+        <View style={{ gap: 12 }}>
+          <Text accessibilityRole="header" style={s.title}>
+            {t.checkInbox}
+          </Text>
+          <Text style={s.muted}>
+            {t.sentTo} <Text style={s.strong}>{mail}</Text>
+          </Text>
+          <Text accessibilityLiveRegion="polite" style={s.strong}>
             {resent ? t.linkResent : t.linkSent}
           </Text>
           <Text style={s.muted}>{t.spamHint}</Text>
@@ -538,6 +552,7 @@ export function Access({
           )
         ) : mode === "signup" ? null : (
           <Button
+            link={verify}
             disabled={busy}
             label={verify ? t.login : copy[lang].back}
             action={() => switchTo("login")}

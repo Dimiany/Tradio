@@ -18,12 +18,12 @@ const a = client(),
   b = client();
 // Auth requires lower and upper case letters and a digit.
 const password = randomUUID() + "Aa1";
-async function signup(c) {
+async function signup(c, language) {
   const email = randomUUID() + "@example.com";
   const result = await c.auth.signUp({
     email,
     password,
-    options: { data: { adult: true } },
+    options: { data: { adult: true, language } },
   });
   assert.ifError(result.error);
   assert.ok(!result.data.session);
@@ -51,6 +51,12 @@ async function signup(c) {
         hasTemplate: message.HTML.includes("within 10 minutes"),
       });
     assert.ok(token, "Expected confirmation link");
+    // The email follows the language of the page, subject included.
+    assert.equal(
+      /[Α-Ωα-ω]/.test(message.Subject + message.HTML),
+      language === "el",
+    );
+    assert.equal(message.Subject.includes("Confirm"), language === "en");
     if (!firstMessage) {
       firstMessage = letter.ID;
       await delay(1200); // local email.max_frequency is one second
@@ -69,8 +75,8 @@ async function signup(c) {
   throw Error("No message in disposable local inbox");
 }
 assert.ok((await a.rpc("collector_profile")).error);
-await signup(a);
-await signup(b);
+await signup(a, "el");
+await signup(b, "en");
 const owner = (await a.auth.getUser()).data.user.id;
 const agent = (client, id) =>
   client.rpc("collector_agent_catalogue", {

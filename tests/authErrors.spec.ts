@@ -1,5 +1,6 @@
 import { test, expect, type BrowserContext } from "@playwright/test";
 import { accountCopy } from "../src/accountCopy";
+import { copy } from "../src/copy";
 
 test.skip(
   process.env.LOCAL_ACCOUNTS_TEST !== "1",
@@ -57,7 +58,10 @@ for (const lang of ["el", "en"] as const) {
     }
     async function capture(name: string, action: string) {
       const target = button(action);
-      expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      // Polled: the button is scaled down for a moment while it is pressed.
+      await expect
+        .poll(async () => (await target.boundingBox())?.height)
+        .toBeGreaterThanOrEqual(44);
       await alert.evaluate((el) =>
         el.scrollIntoView({ block: "center", behavior: "instant" }),
       );
@@ -313,6 +317,14 @@ for (const lang of ["el", "en"] as const) {
     await page.getByRole("checkbox").first().click();
     await page.getByRole("button", { name: t.signup, exact: true }).click();
     await expect(page.getByText(t.checkInbox)).toBeVisible();
+    // Only the next step is left: no form and no invitation to sign up.
+    await expect(page.getByText("collector@example.invalid")).toBeVisible();
+    await expect(page.getByRole("textbox")).toHaveCount(0);
+    await expect(page.getByText(copy[lang].welcomeAccount)).toHaveCount(0);
+    await page.screenshot({
+      path: `test-results/signup-waiting-${lang}.png`,
+      animations: "disabled",
+    });
     // Nine minutes later a new email; its link is opened after five more.
     await context.clock.fastForward("09:00");
     await page.getByRole("button", { name: t.resendLink }).click();
@@ -375,3 +387,22 @@ for (const [name, hash] of [
     ).toBeVisible();
   });
 }
+
+test("Enter signs in once both fields are filled", async ({
+  page,
+  context,
+}) => {
+  const t = accountCopy.en;
+  const calls = await mockSignup(context, "en");
+  await page.goto("/en/#login");
+  const email = page.getByLabel(t.email, { exact: true });
+  await email.fill("collector@example.invalid");
+  await email.press("Enter");
+  await page.locator("#access-password").fill("Sample123!");
+  expect(calls).not.toContain("token");
+  await page.locator("#access-password").press("Enter");
+  await expect(
+    page.getByLabel(t.username, { exact: true }).first(),
+  ).toBeVisible();
+  expect(calls.filter((name) => name === "token")).toHaveLength(1);
+});

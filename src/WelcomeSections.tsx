@@ -58,6 +58,7 @@ export function FormPane({
 }) {
   // The documents open over the form, so nothing typed is lost.
   const [reading, read] = useState<LegalDoc | null>(null);
+  const [waiting, setWaiting] = useState(false);
   return (
     <Float
       still={still}
@@ -79,22 +80,24 @@ export function FormPane({
           },
         ]}
       >
-        <View style={{ gap: 6 }}>
-          <Text
-            style={{
-              color: cream,
-              fontSize: wide ? 26 : 22,
-              fontWeight: "700",
-              letterSpacing: -0.6,
-            }}
-          >
-            {t.welcomeTitle}
-          </Text>
-          <Text style={[s.muted, { fontSize: 14.5, lineHeight: 21 }]}>
-            {t.welcomeAccount}
-          </Text>
-        </View>
-        <Access lang={lang} plain request={request} />
+        {!waiting && (
+          <View style={{ gap: 6 }}>
+            <Text
+              style={{
+                color: cream,
+                fontSize: wide ? 26 : 22,
+                fontWeight: "700",
+                letterSpacing: -0.6,
+              }}
+            >
+              {t.welcomeTitle}
+            </Text>
+            <Text style={[s.muted, { fontSize: 14.5, lineHeight: 21 }]}>
+              {t.welcomeAccount}
+            </Text>
+          </View>
+        )}
+        <Access lang={lang} plain request={request} waiting={setWaiting} />
         <View style={{ gap: 6, marginTop: wide ? "auto" : undefined }}>
           <LegalLinks lang={lang} open={read} contact={contact} />
         </View>

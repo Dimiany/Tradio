@@ -12,7 +12,7 @@
   "email":{
    "enabled":true,"enable_confirmations":true,"max_frequency":"1s","otp_expiry":600,"otp_length":8,
    "template":{
-    "confirmation":{"subject":"Confirm your email / Επιβεβαίωση email","content_path":"./supabase/templates/confirm.html"},
+    "confirmation":{"subject":"{{ if eq .Data.language \"en\" }}Confirm your email{{ else }}Επιβεβαίωσε το email σου{{ end }}","content_path":"./supabase/templates/confirm.html"},
     "recovery":{"subject":"Reset your password / Νέος κωδικός","content_path":"./supabase/templates/recovery.html"}
    }
   }
