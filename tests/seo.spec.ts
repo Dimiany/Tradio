@@ -237,6 +237,34 @@ test("every referenced social image exists in dist", () => {
   expect(refs).toBeGreaterThan(0);
 });
 
+test("every page links the versioned purple favicon", () => {
+  // The purple pack replaced the orange one at the same paths; the version
+  // query is what makes search engines drop the cached orange favicon.
+  for (const f of html) {
+    const text = readFileSync(f, "utf8");
+    expect(text, f).toContain(
+      '<link rel="icon" href="/favicon.ico?v=3" sizes="48x48">',
+    );
+    expect(text, f).toContain(
+      '<link rel="icon" type="image/png" sizes="192x192" href="/tradio-192.png?v=3">',
+    );
+    expect(text, f).toContain(
+      '<link rel="apple-touch-icon" href="/tradio-192.png?v=3">',
+    );
+    expect(text, f).not.toContain('href="/favicon.ico"');
+    expect(text, f).not.toContain("?v=2");
+  }
+  const manifest = JSON.parse(
+    readFileSync("dist/manifest.webmanifest", "utf8"),
+  );
+  expect(manifest.icons.map((icon: { src: string }) => icon.src)).toEqual([
+    "/tradio-192.png?v=3",
+    "/tradio-maskable-192.png?v=3",
+    "/tradio-512.png?v=3",
+    "/tradio-maskable-512.png?v=3",
+  ]);
+});
+
 test("JSON-LD is valid and never contains a raw <", () => {
   let blocks = 0;
   for (const f of html) {

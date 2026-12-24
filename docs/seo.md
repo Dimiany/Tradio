@@ -25,6 +25,13 @@ independence disclaimer in the footer of every static page.
   `404.html` is purple and `noindex`, served via
   `assets.not_found_handling: "404-page"` in `wrangler.jsonc`.
 
+Favicon: every generated page links the purple pack with a version query
+(`/favicon.ico?v=3`, 48×48, plus the 192×192 PNG and apple-touch-icon).
+The version exists because the purple mark replaced the orange one at the
+same paths and Google kept serving the cached orange favicon; bump it in
+`scripts/seo.mjs`, `public/manifest.webmanifest` and `tests/seo.spec.ts`
+whenever the mark changes.
+
 File budget: the catalogue generates about 4,100 pages / 4,140 files.
 Cloudflare Workers static assets allow 20,000 files per version on the
 Free plan (25 MiB per file); the build guard in `scripts/seo.mjs` fails
