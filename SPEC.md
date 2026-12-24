@@ -1,6 +1,6 @@
 # Tradio | Product specification
 
-22 December 2026 · Owner: project owner · Sources: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), [BUSINESS_PLAN.md](BUSINESS_PLAN.md), [docs/decisions/](docs/decisions/) (decisions override the plans), [AGENTS.md](AGENTS.md) (engineering rules). Tasks live in [BACKLOG.md](BACKLOG.md).
+22 December 2026 · Owner: project owner · Sources: [archived plans](docs/archive/), [docs/decisions/](docs/decisions/) (decisions override the plans), [AGENTS.md](AGENTS.md) (engineering rules). Tasks live in [BACKLOG.md](BACKLOG.md).
 
 ## 1. Vision
 
@@ -74,7 +74,7 @@ Activation = at least 20 distinct owned codes and one spare. Every metric must b
 
 ## 5. Constraints in force (from decisions and owner)
 
-- Postgres is the authority: business tables in `private`, only `public` RPCs, RLS everywhere, each signed-in client RPC checks `p_owner` against the session (details in [AGENTS.md](AGENTS.md#database-rules)).
+- Postgres is the authority: business tables in `private`, only `public` RPCs, RLS everywhere, each signed-in client RPC checks `p_owner` against the session (details in [AGENTS.md](AGENTS.md#database)).
 - **Visitors and search engines see no collector, inventory or alias** (community decision). Public pages may show catalogue facts and anonymous spare counts. Public contact accepts messages.
 - No age gate. Area is a country or a city from a fixed list, with consent; no GPS.
 - Trades: several copies per code, unequal totals, 24 h proposals, 10-day accepted window, mutual cancel, report any time pauses auto-completion, 3 proposals/day, 10 pending.
@@ -90,12 +90,12 @@ Activation = at least 20 distinct owned codes and one spare. Every metric must b
 
 1. Acceptance test stated in the task and demonstrated (logs, run ids, screenshots).
 2. One branch per task from current `origin/main`; PR open with a summary of the diff.
-3. The checks for the kind of change pass (table in [AGENTS.md](AGENTS.md#change-workflow)): CI on the PR, or the same commands run locally when Actions has no minutes, plus the Cloudflare preview build.
+3. The checks for the kind of change pass (`npm run check`, see [AGENTS.md](AGENTS.md#workflow)) and CI is green on the ready PR, plus the Cloudflare preview build.
 4. New logic has tests: pure rules in `tests/domain.test.ts`, database behaviour in PGlite tests including a third account and anon, journeys in Playwright.
 5. Strings in English and Greek; no hardcoded user-facing text.
 6. If screens changed: screenshots at 390 px and 1280 px in Greek and English, with focus and contrast checked against the accessibility rules in AGENTS.md.
 7. If the database changed: additive migration, grants reviewed, rollback note, older-client compatibility, applied to staging and production by the owner **before** merge.
-8. Privacy notice, [docs/architecture.md](docs/architecture.md) and decisions updated when behaviour, structure or data processing changes.
+8. Privacy notice, [behaviour](docs/behaviour.md) and [architecture](docs/architecture.md) updated when a fact in them changes.
 9. Untested platforms stated (native, hosted Realtime, real email).
 
 A **milestone** is accepted only with passing checks and the owner's approval of the screenshots.
@@ -115,5 +115,5 @@ A **milestone** is accepted only with passing checks and the owner's approval of
 ## 8. Open questions (owner)
 
 - Legal review outcomes (controller, minors, DSA, retention, automatic ratings). External testers stay blocked until done.
-- Pilot catalogue verification for Euroleague 2026-27 remains open under [M-07](BACKLOG.md#must-pilot-cannot-run-without-it).
+- Pilot catalogue verification for Euroleague 2026-27 remains open under [M-07](BACKLOG.md#must-before-the-pilot).
 - Venues and swap-day slots: the `venues`/`slots` tables exist but meetings are arranged in chat. Revive slots only if handovers fail.

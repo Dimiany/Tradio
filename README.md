@@ -15,12 +15,13 @@ EXPO_PUBLIC_GUEST_MODE=1 npm run web
 
 Guest mode keeps the collection on the device and needs no backend. It also loads two synthetic demo albums. Public builds have no guest mode: signed-out visitors see the welcome page, public sticker search and sign-in. For accounts against a local or staging Supabase, see [supabase/README.md](supabase/README.md).
 
-Checks: `npm run typecheck`, `npm run format`, `npm test`, `npm run test:db`, then `EXPO_PUBLIC_GUEST_MODE=1 npm run build:web` followed by `npx playwright install chromium` and `npm run test:e2e`.
+Checks: `npx playwright install chromium` once, then `npm run check`. It runs what your diff needs, in parallel; `npm run check -- all` runs everything.
 
 ## Read next
 
 - [AGENTS.md](AGENTS.md): engineering rules for everyone who changes the code.
 - [docs/architecture.md](docs/architecture.md): how the code and the database are organised.
+- [docs/behaviour.md](docs/behaviour.md): product rules the server enforces.
 - [SPEC.md](SPEC.md): requirements and quality targets. [BACKLOG.md](BACKLOG.md): tasks.
 - [docs/decisions/](docs/decisions/): decisions in force.
 

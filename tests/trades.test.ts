@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
-import { fixtureMigrations } from "./migrations";
+import { database } from "./database";
 
 type Line = { code: string; units: number };
 type Trade = {
@@ -50,20 +50,7 @@ const user = (index: number) =>
 const [ana, bea, cal, dan, eve] = [user(1), user(2), user(3), user(4), user(5)];
 
 async function setup(t: { after: (close: () => Promise<void>) => void }) {
-  const db = new PGlite();
-  t.after(() => db.close());
-  // Simulate only the auth schema and database roles in an ephemeral database.
-  await db.exec(`
- create publication supabase_realtime;
- create role authenticated;
- create role anon;
- create schema auth;
- create table auth.users(id uuid primary key, raw_user_meta_data jsonb,
-   email_confirmed_at timestamptz, phone text, phone_confirmed_at timestamptz);
- create function auth.uid() returns uuid language sql stable as $$
- select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
- grant usage on schema auth to authenticated;`);
-  for (const sql of fixtureMigrations()) await db.exec(sql);
+  const db = await database(t);
 
   const run = (sql: string) => db.exec(sql);
   const query = async <T>(sql: string, args: unknown[] = []) =>

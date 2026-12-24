@@ -16,6 +16,8 @@ Previews use the production Supabase project because the CSP and the staging Aut
 | EXPO_PUBLIC_AUTH_GOOGLE              | 1                                        | unset (Google cannot return to workers.dev) |
 | NODE_VERSION                         | 24                                       | 24                                          |
 
+`EXPO_PUBLIC_VAPID_PUBLIC_KEY` and `EXPO_PUBLIC_COLLECTOR_AGENT` are optional overrides: builds against production Supabase default to the key in `src/push.ts` and to the assistant being on.
+
 All client variables are public. Keep guest mode off and secrets out of builds. With owner approval, [apply migrations](../supabase/README.md#applying-migrations-to-a-hosted-project) to staging, verify, then apply to production before merging dependent code.
 
 Expo copies `public/_headers` into the export. Auth and RPC calls use HTTPS and inventory and chat subscriptions use WSS on the two listed hosts. Google sign-in either navigates via Supabase and returns to the current origin at / for the PKCE exchange, or, after cookie consent, uses the embedded Google Identity button; the CSP allows `accounts.google.com/gsi` for that button only. The Cloudflare Web Analytics beacon is allowed as well (`static.cloudflareinsights.com`, `cloudflareinsights.com`). Keep local Supabase permissions confined to local tests.

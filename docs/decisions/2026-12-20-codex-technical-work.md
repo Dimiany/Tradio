@@ -8,7 +8,7 @@
 
 - Every task names one agent. Each agent works only on its own branches and worktrees.
 - The other agent reviews the pull request before the owner merges: Claude reviews Codex's technical PRs for grants and definer order, tests and release order; Codex may review Claude's screen PRs for visual fit.
-- All of [AGENTS.md](../AGENTS.md) applies to Codex's technical work unchanged, including the release order (staging, verify, production, then the client) and owner approval for every hosted change.
+- All of [AGENTS.md](../../AGENTS.md) applies to Codex's technical work unchanged, including the release order (staging, verify, production, then the client) and owner approval for every hosted change.
 - A screen that needs new behaviour and a new design still ships as two PRs.
 
 **Trade-offs.** Two agents can now deliver technical work in parallel. The cost is review time and the risk of overlapping edits; one agent per task and a review on every PR keep that in check. PGlite cannot catch hosted grant-order mistakes, so the check scripts in `supabase/checks/` stay mandatory for new roles.

@@ -1,27 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fixtureMigrations } from "./migrations";
-import { PGlite } from "@electric-sql/pglite";
+import { database } from "./database";
 
 const user = (index: number) =>
   "20000000-0000-4000-8000-" + String(index).padStart(12, "0");
 const [ana, bea, cal] = [user(1), user(2), user(3)];
 
 async function setup(t: { after: (close: () => Promise<void>) => void }) {
-  const db = new PGlite();
-  t.after(() => db.close());
-  // Simulate only the auth schema and database roles in an ephemeral database.
-  await db.exec(`
- create publication supabase_realtime;
- create role authenticated;
- create role anon;
- create schema auth;
- create table auth.users(id uuid primary key, raw_user_meta_data jsonb,
-   email_confirmed_at timestamptz, phone text, phone_confirmed_at timestamptz);
- create function auth.uid() returns uuid language sql stable as $$
- select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
- grant usage on schema auth to authenticated;`);
-  for (const sql of fixtureMigrations()) await db.exec(sql);
+  const db = await database(t);
   const run = (sql: string) => db.exec(sql);
   const query = async <T>(sql: string, args: unknown[] = []) =>
     (await db.query<{ data: T }>(sql, args)).rows[0]?.data as T;

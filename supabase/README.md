@@ -1,82 +1,35 @@
-# Account setup
+# Supabase operations
 
-## Scope
+What the database does is in [docs/behaviour.md](../docs/behaviour.md) and [docs/architecture.md](../docs/architecture.md#database-supabase). Every hosted change needs the owner's approval.
 
-Guest mode exists only in builds with `EXPO_PUBLIC_GUEST_MODE=1`. With an account backend configured, the `#signup` and `#login` pages support password sign-up, email confirmation, sign-in, recovery and local-session sign-out. There is no age limit and no age declaration (decision of 17 December 2026, migration `001400_no_age_limit`). Profiles record `created_at`, shown as the join date on collector cards. Use test identities while safety and legal reviews are pending.
+| Project | Ref |
+| --- | --- |
+| Production (Frankfurt) | `zztwmvjrddrvnxcpnvba` |
+| Staging (the CLI link) | `bdbvleiixcpfplpuyepx` |
 
-The server keeps email in Auth. The profile and snapshot RPCs check the expected owner against the session. See [definer roles](../docs/architecture.md) for installed-client compatibility. Aliases are unique ignoring case. Saving an area (a country or a city from the fixed list) requires explicit consent, and saving **No area** deletes that location. Consent history retains the decision and time without the former area. Discovery starts off for every album. There is no GPS collection.
+## Applying migrations to a hosted project
 
-Sessions persist on the device (localStorage on the web, AsyncStorage on phones), so collectors stay signed in across reloads and restarts. **Sign out** removes the stored session. See [the decision record](../docs/decisions/2026-12-16-persistent-sessions.md). On account changes the app discards editing state, drafts, undo and activity. Guest and legacy inventory data remain unencrypted on the device. Encrypted native persistence and shared-device cleanup are future work.
+Do all steps on staging, then on production, then merge the client that needs the migration.
 
-## Google sign-in
+1. **Backup.** Confirm that the last [daily backup](#backups) succeeded.
+2. **Review.** Compare `npx supabase migration list` for the target with `migrations/`. If they disagree, stop and reconcile with `migration repair`; never replay a file because its log entry is missing.
+3. **Apply.** `npx supabase db push --remote=<ref>`. Production also needs `-p` with the password in `$HOME/.tradio-production-db-password`; never print it. Stop on failure.
+4. **Verify.** `npx supabase db query --remote=<ref> -f supabase/checks/rollout_status.sql`, plus the check file for the roles you changed. Every row must be true.
+5. **Smoke test** the changed flow with test accounts on a build that points at this project.
 
-The web app shows **Continue with Google** when it is built with `EXPO_PUBLIC_AUTH_GOOGLE=1`. Native apps do not offer it yet. The button starts a PKCE authorization and returns to the site root, so the return address (`https://tradio.gr/`) must match the allowed redirects. A cancelled or failed return shows a message and removes the error parameters from the address.
+Do not use `--read-only` to look at `private.*`: row-level security hides the rows and the result looks empty. Use plain `select` statements without it.
 
-- Google sends no terms acceptance, so a new Google account opens the first-sign-in wizard with the terms step. Search, trades and chat stay closed until the terms are accepted and a username is chosen.
-- Enable the provider in Auth with the OAuth client ID and secret. The secret stays outside Git: pass it as `env(...)` in the configuration used for `config push`. Each project needs its own OAuth client, with the redirect URI `https://<project ref>.supabase.co/auth/v1/callback`.
-- In Google Cloud, the consent screen links to `https://tradio.gr/#privacy` and `https://tradio.gr/#terms`, and lists `tradio.gr` and the Supabase project domain as authorized domains.
-- Supabase Auth stores what Google returns: email, Google account ID, name and picture link. The app does not show the name or the picture.
+## Auth settings
 
-## Inventory sync
+Change only what you mean to: put a minimal `supabase/config.jsonc` with just those properties in a scratch directory, run `config diff`, then `config push --remote=<ref> --workdir <dir> --yes`. Never push the local configuration to a hosted project. Secrets go in as `env(NAME)` read from files under `$HOME`: `.tradio-google-oauth-secret`, `.tradio-resend-api-key`.
 
-- Apply the migrations in order. Historical migrations retain demo catalogue keys for compatibility. Migration `20261217520000_retire_demo_albums` marks both editions retired and blocks writes, matching and trades. Guest fixtures remain local.
-- Before applying that migration, the owner runs `npx supabase db query --remote=<project-ref> --read-only -f supabase/checks/retire_demo_albums.sql` separately on staging and production. Stop if either row has any nonzero count. Investigate with the owner without deleting user data. Holds are reserved inventory and traders include both participants. The migration rechecks under write locks. Apply as one transaction on staging first, verify live operations and demo rejection, then obtain production approval before merging the client.
-- For an approved rollback, in one transaction drop the `reject_demo` trigger on each of `private.inventory`, `private.trades`, `private.trade_items`, `private.match_settings` and `private.incoming_claims`, drop `private.reject_demo_edition()` and policy `exclude_demo_codes` on `private.sticker_codes`, and restore status `demo` for `hoops-demo` and `special-demo`. This reopens writes from older clients. No key restoration or grant changes are needed.
-- `inventory_snapshot` reads only the caller's quantities. `commit_inventory` applies a bounded batch of absolute counts under a profile lock. The private function checks the session against the expected user and verifies the revision before changing any rows. Zero deletes an unreserved entry. A stale write returns HTTP 409. Refresh and review quantities before reapplying an edit.
-- The [Realtime publication](https://supabase.com/docs/guides/realtime/postgres-changes) exposes only owner-filtered version hints. Clients fetch the authenticated snapshot after changes, subscription, resume and every minute while active. Newer snapshots invalidate undo. A failed or uncertain save requires reconciliation. There is no offline queue.
-- One revision covers all albums in the account. This keeps import atomic and can cause a conflict if two devices edit different albums simultaneously. Measure snapshot traffic and conflict rates during the pilot before expanding to per-album versions.
-
-## Collector matching
-
-- Save an alias and swap area in Profile, then enable matching in Trades for the chosen edition. The default is the same area. Both collectors must explicitly choose the wider band to match beyond their own area. Changing or removing an area clears all enrollments.
-- Inventory edits and explicit stock confirmation keep an opted-in edition eligible for 30 days. Matches exclude blocked accounts, outgoing holds and incoming claims in either direction. A match response exposes an opaque discovery ID, alias, band and relevant codes. Opening details rechecks availability. Lists refresh when entering Trades or selecting **Refresh matches**. Automatic discovery refresh belongs to the later sync sprint.
-- The matching RPCs use a dedicated database role. Apply this migration before distributing the matching client. Older clients can continue using their existing inventory and profile RPCs. To roll back the feature, roll back the client and revoke authenticated execution on the three matching RPCs while retaining opt-ins and blocks for a forward fix.
-
-## Community and trades
-
-Product decisions of 16 December 2026 are recorded in [the decision record](../docs/decisions/2026-12-16-community-trades.md).
-
-- **Eligibility.** Search, cards and trade proposals require an alias and acceptance of the current terms (`accept_terms`). Sign-up records terms when the metadata carries `terms: <current version>`. The alias can no longer be cleared. `save_avatar` stores one of twelve preset avatars (`a01`–`a12`).
-- **Verification.** Auth owns email confirmation. A trigger copies the confirmation time to the profile. Cards show `verified` once the email is confirmed. There is no phone or SMS verification.
-- **Discovery.** `search_collectors` returns ten results per page with `hasMore`. It ranks by reciprocal count, then how many of the viewer's gaps the candidate fills, then rating, then distance band. One-sided candidates follow. `collector_card` shows alias, avatar, optional area, reputation, available spares and missing codes. Both are visible to signed-in eligible collectors only, never across a block, and share the 30 requests/minute limit. The older opt-in `collector_matches` remains for the current client.
-- **Proposals.** `propose_trade` takes 1–30 lines each way of `{code, units}`, with 1–99 copies per line and unequal totals allowed. The giver must hold enough spare copies beyond the retained one and existing holds. A slot is optional. Proposals reserve nothing and expire after 24 hours. Limits: three proposals per day and ten pending trades per collector (sent proposals plus accepted trades).
-- **Acceptance.** `accept_trade` rechecks blocks, limits and spares under ordered locks, reserves every line, claims missing codes and starts a ten-day window.
-- **Cancellation.** Before acceptance the proposer withdraws or the recipient rejects. After acceptance `cancel_trade` records a request, and holds are released only when both parties have asked. A block cancels open proposals only.
-- **Completion.** `confirm_trade` records each party's confirmation and the second settles the trade. Settlement moves copies, releases holds, clears claims and bumps both inventory revisions. After ten days `private.expire_trades()` completes accepted trades automatically with automatic five-star ratings, unless a report is open. Migration `000900_schedules` runs it every five minutes with pg_cron.
-- **Reports and ratings.** `report_trade` is available to either party at any time and pauses automatic completion. Moderators use `private.resolve_report(report, 'dismissed'|'completed'|'cancelled')` from SQL until an admin interface exists. `rate_trade` accepts 1–5 stars and up to four preset tags within 30 days of completion. Ratings stay hidden until both sides rate or seven days pass. One rating per rater per 30 days counts.
-- **Account deletion.** See [Account deletion](#account-deletion).
-- **Testing.** `npm run test:db` checks these rules sequentially in PGlite. Simultaneous requests and Realtime still need a local Supabase stack.
-
-## Chat and friends
-
-Product decisions are recorded in [the chat decision record](../docs/decisions/2026-12-16-chat.md). Migration `000600_chat` adds a `sticker_messenger` definer role.
-
-- **Access.** `send_message`, `chat_messages`, `chat_conversations` and `mark_chat_read` work between collectors who have a trade, past or present, or are friends. A block in either direction closes the chat. Collectors identify each other by the opaque discovery ID, never a user ID.
-- **Messages.** Text of 1–1,000 characters. A retry with the same `client_id` returns the stored message. Limits: 20 a minute and 300 a day (`PT429`). Trade events and trade reports are posted as system messages by triggers.
-- **Friends.** `request_friend` sends or accepts a request, `remove_friend` declines, withdraws or ends one, `my_friends` lists friends and requests, and `block_collector` blocks from any screen.
-- **Realtime.** `public.chat_versions` holds one counter per user, readable only by its owner. Clients subscribe to it and refetch.
-- **Moderation and retention.** `report_message` keeps a copy of the text. Moderators run `private.resolve_message_report(report, 'dismissed'|'hidden')`. `private.purge_messages()` deletes messages older than 90 days unless the pair has an open trade or report. Migration `000900_schedules` runs it daily at 03:15 UTC.
-- **Account deletion.** Open message reports also block deletion. Deletion removes every conversation of the deleted collector.
-
-## Account deletion
-
-Decision record: [account deletion](../docs/decisions/2026-12-16-account-deletion.md). Migration `000800_account_erasure`.
-
-- `delete_account(p_owner)` deletes the caller's Auth user. Deleting the user from the dashboard or the admin API has the same effect.
-- A trigger runs first. It refuses with `PT409` while a trade is proposed or accepted, or a trade or message report is open. Otherwise it erases the area, consent history, collection, claims, friends, blocks, conversations with all their messages, and the text of resolved reports about the collector.
-- Collectors without trades, ratings or reports are removed entirely. Otherwise the profile stays as an inactive, empty record (`deleted_at`, no alias, no avatar, new discovery ID). Partners see past trades with `alias: null`. Clients show **Deleted collector**.
-- Issued access tokens stay valid until they expire. Every RPC rejects the inactive or missing profile.
-- Rollback: drop the trigger and the function. Do not restore the old `auth.users` foreign key while anonymized profiles exist.
-
-## Usernames
-
-Migration `001000_alias_policy`. Collectors sign in with email only and choose a username at first sign-in, together with the current terms. A trigger rejects profanity and reserved names in Greek, Greeklish and English with `PT422`. Matching ignores case, accents, separators, repeated letters and common digit or symbol substitutions. Short words match only the whole name, to avoid rejecting innocent names. Moderators edit `private.blocked_aliases` from SQL. Existing aliases are checked only when they change. The list is a first filter: reports remain the backstop.
-
-## Catalogue
-
-Migration `000700_catalogue_427` reduces the basketball album to 427 codes. It stops without changing anything if a collector holds, trades or awaits one of codes 428–508. In that case, move that data first. Clients built for 508 stickers get `Invalid sticker` for those codes.
+- Required: email confirmation, 8+ characters with `letters_digits`, eight-digit codes valid for ten minutes.
+- Site URL `https://tradio.gr`, redirects `https://tradio.gr/**`; `http://localhost:8081` only on staging.
+- Google needs its own OAuth client per project with redirect URI `https://<ref>.supabase.co/auth/v1/callback`, and a consent screen that links to the privacy page and terms.
 
 ## Disposable local development
+
+Not available on the owner's machine (no Docker); CI runs this stack in [accounts.yml](../.github/workflows/accounts.yml).
 
 1. Install Docker and [Supabase CLI](https://supabase.com/docs/guides/local-development) 3.6.0. Run `supabase start` from the repository root. It applies the migrations to a fresh local stack. Avoid running two stacks on the same ports.
 2. Copy `.env.example` to the ignored `.env.local`. Set the URL to `http://127.0.0.1:54321` on the local web client or `http://10.0.2.2:54321` on the Android emulator. Copy only the publishable value from local CLI status. Never paste status output into chat, logs or source control. The local stack must not be exposed publicly.
@@ -91,26 +44,6 @@ Use the staging URL and publishable client key from the dashboard in the ignored
 Set the staging Site URL to `http://localhost:8081`. Run `npm run web` on port 8081 and open [Profile](http://localhost:8081/#profile). Create a separate collector account with a Supabase team member email and a unique password that meets the rules (8+ characters with a letter, a digit and a symbol). The [default sender](https://supabase.com/docs/guides/auth/auth-smtp) restricts recipients and delivery volume. Configure custom SMTP before inviting external testers.
 
 Open confirmation and recovery links in the same browser profile on the same computer. The web client stores a PKCE verifier in local storage to complete the redirect. Continue in the tab that opens. In link mode, use the website for registration and recovery. Confirmed users can sign in on mobile.
-
-## Applying migrations to a hosted project
-
-Get owner approval at each step. Apply to staging, run both checks and smoke-test, then repeat on production. Merge the dependent client only after production passes.
-
-1. **Backup.** Check that the project has a recent backup (Database → Backups). If it has none, take a `pg_dump` from a machine where the connection string stays outside this repository.
-2. **Check migration history.** Compare the target's CLI migration list with the files in `migrations/`. On a project with manual migrations, reconcile verified versions with `supabase migration repair` before using CLI history. Never replay a file based solely on a missing log entry. Check pg_cron availability and, before 000700, verify that hoops-demo codes 428–508 are unused.
-3. **Apply.** Run `npx supabase db push --remote=<project-ref>` for the approved target after reviewing the pending files. If applying manually, wrap each file in its own transaction and record its version and name in `supabase_migrations.schema_migrations` in the same transaction. Stop on failure.
-4. **Verify.** Run [rollout status](checks/rollout_status.sql) against the CLI history and [owner access](checks/owner_access.sql) against the installed roles and grants. Every row must be true.
-5. **Smoke test.** Use a build that points at this project and two test accounts. Sign in, set a username, propose and accept a trade, send a chat message in both directions, then delete a third, unused test account in Settings.
-
-On a new, empty project apply every migration from `000100` in the same way, then run the check.
-
-## Verification and release
-
-- `npm run test:db` runs the migration with PGlite and simulated Auth roles entirely in memory. It checks grants, inactive users, cross-user access, duplicate aliases, invalid location rollback and withdrawal.
-- [Account integration](../.github/workflows/accounts.yml) starts a separate Supabase stack on a disposable Linux runner. It exercises Supabase Auth, PostgREST and local email on loopback with two synthetic identities. The browser test requires `LOCAL_ACCOUNTS_TEST=1` and its own build against that stack. Guest CI uses a separate build.
-- Start with a dedicated empty project. Review migrations and plan a backfill before using an existing deployment. Expose only the public schema through the Data API. Require email confirmation and passwords of at least 8 characters with letters and digits (`password_requirements: letters_digits`, as on staging and production; the app also requires a symbol, see `src/password.ts`). For code mode, configure eight-digit codes with a ten-minute lifetime and include the token in both email templates. Review the sender, rate limits and allowed redirects before release.
-- Only a public project URL and publishable client key belong in Expo configuration. These values are visible in bundles. Database passwords, secret keys, service-role credentials and SMTP configuration belong outside the client. A client-side validation check cannot protect secrets inlined during a build.
-- To disable account access in a test release, remove the public configuration and rebuild. This leaves backend records intact. For a server shutdown, disable signups and revoke RPC access as well. Preserve data before any rollback and use reviewed forward migrations.
 
 ## Backups
 

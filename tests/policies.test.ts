@@ -2,30 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
-import { migrations, fixtures, fixtureMigrations } from "./migrations";
+import { database } from "./database";
+import { migrations, fixtures } from "./migrations";
 import { displayCode, reciprocal, shelf, type Stock } from "../src/domain";
 import type { MatchList } from "../src/matching";
 import { areaCodes, countries, countryOf } from "../src/areas";
-
-async function database(
-  t: { after: (close: () => Promise<void>) => void },
-  sqlList = fixtureMigrations(),
-) {
-  const db = new PGlite();
-  t.after(() => db.close());
-  // Simulate only the auth schema and database roles in an ephemeral database.
-  await db.exec(`
- create publication supabase_realtime;
- create role authenticated;
- create role anon;
- create schema auth;
- create table auth.users(id uuid primary key, raw_user_meta_data jsonb, email_confirmed_at timestamptz, phone text, phone_confirmed_at timestamptz);
- create function auth.uid() returns uuid language sql stable as $$
- select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
- grant usage on schema auth to authenticated;`);
-  for (const sql of sqlList) await db.exec(sql);
-  return db;
-}
 
 test("collectors can save a city or a country from migration 001300", async (t) => {
   const db = await database(t);
