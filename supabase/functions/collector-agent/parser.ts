@@ -1,5 +1,7 @@
 export type Locale = "el" | "en";
 export type Kind = "duplicates" | "missing";
+/** "add" and "remove" move copies; the other two set a list. */
+export type ProposalKind = Kind | "add" | "remove";
 export type Code = { code: string; printed: string | null };
 export type Entry = { code: string; printed: string; quantity: number };
 
@@ -23,15 +25,6 @@ export function declaration(message: string) {
       .slice(first.index + first[0].length)
       .replace(/^\s*[:=]?\s*/, ""),
   };
-}
-
-export function replyLocale(message: string, locale: Locale): Locale {
-  if (/\p{Script=Greek}/u.test(message)) return "el";
-  if (locale === "el" && declaration(message)) {
-    if (/\b(dipla|leipoun|lipoun|exo|echo|mou)\b/i.test(message)) return "el";
-    if (/\b(duplicates?|spares?|missing)\b/i.test(message)) return "en";
-  }
-  return locale;
 }
 
 const numeric = /^([A-Z]*)(\d{1,5})$/;
@@ -84,7 +77,7 @@ export function parseEntries(
         end = Number(range[4]);
       if (
         end < start ||
-        end - start >= 100 ||
+        end - start >= 1000 ||
         (range[3] && range[3] !== range[1])
       ) {
         invalid.add(raw);
@@ -96,7 +89,7 @@ export function parseEntries(
       const row = exact.get(candidate) ?? normalized.get(alias(candidate));
       const old = row && entries.get(row.code);
       const total = kind === "missing" ? 1 : (old?.quantity ?? 0) + quantity;
-      if (!row || total > 99 || (!old && entries.size >= 100)) {
+      if (!row || total > 99 || (!old && entries.size >= 1000)) {
         invalid.add(candidate);
         continue;
       }

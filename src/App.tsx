@@ -36,7 +36,7 @@ import { SearchScreen } from "./SearchScreen";
 import { SimpleListScreen } from "./SimpleListScreen";
 import { simpleCopy } from "./simpleCopy";
 import { CollectorMatches } from "./CollectorMatches";
-import { CollectorAgentPanel } from "./CollectorAgentPanel";
+import { CollectorAgent } from "./CollectorAgentPanel";
 import { TradesScreen } from "./TradeScreens";
 import { FooterNotice, LegalDialog, LegalLinks, LegalPage } from "./Legal";
 import { legalCopy, type LegalDoc } from "./legalCopy";
@@ -81,7 +81,11 @@ import {
  * Public builds show the welcome page until the visitor signs in.
  */
 const guestMode = process.env.EXPO_PUBLIC_GUEST_MODE === "1";
-const collectorAgentEnabled = process.env.EXPO_PUBLIC_COLLECTOR_AGENT === "1";
+// On in builds against production, unless the variable says otherwise. The
+// server decides who may use it: today only the owner's account.
+const collectorAgentEnabled = process.env.EXPO_PUBLIC_COLLECTOR_AGENT
+  ? process.env.EXPO_PUBLIC_COLLECTOR_AGENT === "1"
+  : !!process.env.EXPO_PUBLIC_SUPABASE_URL?.includes("zztwmvjrddrvnxcpnvba");
 export default function App() {
   const owner = useAccount();
   return (
@@ -580,26 +584,50 @@ function Dashboard({ owner }: { owner?: string }) {
       tab === "chat" ||
       tab === "profile" ||
       tab === "settings");
-  if (owner && tab === "chat" && param && param !== "requests") {
-    return (
-      <ThreadViewport>
-        {bar}
-        <ChatThread
-          key={param}
-          owner={owner}
-          lang={lang}
-          partner={param}
-          inbox={chat.inbox}
-          back={returnToPrevious}
-          changed={chat.refresh}
-        />
-        {bottom}
-      </ThreadViewport>
-    );
-  }
+  const inThread = !!owner && tab === "chat" && !!param && param !== "requests";
+  // One assistant for every screen, so moving around keeps the conversation.
+  const assistant = collectorAgentEnabled && owner && (
+    <CollectorAgent
+      key="assistant"
+      owner={owner}
+      lang={lang}
+      alias={cloud?.alias ?? undefined}
+      album={active}
+      albums={homeAlbums.filter(
+        (a) => a.status !== "coming-soon" && followed.includes(a.id),
+      )}
+      chooseAlbum={(a) => {
+        forget();
+        void update({ ...prefs, album: a.id });
+      }}
+      collection={{ library, modes, missing }}
+      // The conversation offers its own undo instead of the toast.
+      commit={(edit) => commitState(edit, false)}
+      navigate={navigate}
+      place={tab + "/" + (param ?? "")}
+      clearance={clearance}
+      // The message field of a chat sits where the button would be.
+      hidden={inThread || simpleOpen}
+    />
+  );
+  const thread = inThread && owner && param && (
+    <ThreadViewport>
+      {bar}
+      <ChatThread
+        key={param}
+        owner={owner}
+        lang={lang}
+        partner={param}
+        inbox={chat.inbox}
+        back={returnToPrevious}
+        changed={chat.refresh}
+      />
+      {bottom}
+    </ThreadViewport>
+  );
   const adding = tab === "albums" && param === "add";
   const add = () => navigate("albums", mode === "full" ? "add" : "entry");
-  return (
+  const screen = (
     <>
       {bar}
       {problem && (
@@ -706,16 +734,6 @@ function Dashboard({ owner }: { owner?: string }) {
                 </View>
               )}
             </View>
-            {collectorAgentEnabled && owner && (
-              <CollectorAgentPanel
-                key={owner}
-                owner={owner}
-                lang={lang}
-                albums={homeAlbums}
-                collection={{ library, modes, missing }}
-                commit={commitState}
-              />
-            )}
           </>
         )}
         {!active && (tab === "albums" || tab === "search") && (
@@ -800,18 +818,6 @@ function Dashboard({ owner }: { owner?: string }) {
         )}
         {active && tab === "albums" && !adding && !simpleOpen && (
           <>
-            {collectorAgentEnabled && owner && (
-              <CollectorAgentPanel
-                key={owner + ":" + album.id}
-                owner={owner}
-                lang={lang}
-                album={album}
-                albums={homeAlbums}
-                collection={{ library, modes, missing }}
-                commit={commitState}
-                openLists={props.openSimple}
-              />
-            )}
             <AlbumView
               key={filter}
               album={album}
@@ -1062,6 +1068,12 @@ function Dashboard({ owner }: { owner?: string }) {
         </View>
       )}
       {bottom}
+    </>
+  );
+  return (
+    <>
+      {thread || screen}
+      {assistant}
     </>
   );
 }

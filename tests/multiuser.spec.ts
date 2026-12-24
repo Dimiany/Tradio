@@ -187,7 +187,7 @@ async function assistantEntry(pilot: Page, other: Page) {
   await register(pilot);
   await register(other);
   await btn(pilot, "My Albums").click();
-  await btn(pilot, "Collection assistant").click();
+  await btn(pilot, "Open AI Collector Assistant").click();
   const snapshot = async () => {
     const response = await fetch(url + "/rest/v1/rpc/inventory_snapshot", {
       method: "POST",
@@ -205,7 +205,7 @@ async function assistantEntry(pilot: Page, other: Page) {
   );
   await btn(other, "My Albums").click();
   expect((await rejected).status()).toBe(403);
-  await expect(btn(other, "Collection assistant")).toHaveCount(0);
+  await expect(btn(other, "Open AI Collector Assistant")).toHaveCount(0);
 
   for (const language of ["en", "el"] as const) {
     const en = language === "en";
@@ -222,9 +222,10 @@ async function assistantEntry(pilot: Page, other: Page) {
       await expect
         .poll(() => pilot.evaluate(() => document.documentElement.scrollWidth))
         .toBeLessThanOrEqual(width + 1);
-      await pilot
-        .getByRole("listitem", { name: /^FWC 3,/ })
-        .scrollIntoViewIfNeeded();
+      // The window becomes a full screen on a phone, so wait for the new one.
+      await expect(
+        pilot.getByRole("listitem", { name: /^FWC 3,/ }),
+      ).toBeInViewport();
       await pilot.screenshot({
         path: `test-results/collector-agent-${language}-${width}.png`,
         animations: "disabled",
@@ -240,12 +241,12 @@ async function assistantEntry(pilot: Page, other: Page) {
   const committed = pilot.waitForResponse("**/rpc/commit_collection*");
   await btn(pilot, "Confirm").click();
   expect((await committed).ok()).toBeTruthy();
-  await expect(pilot.getByText("List saved.")).toBeVisible();
+  await expect(pilot.getByText("Saved!")).toBeVisible();
   const after = await snapshot();
   expect(after.revision).toBe(before.revision + 1);
   expect(after.modes["fifa-world-cup-2026"]).toBe("duplicates");
   expect(after.library["fifa-world-cup-2026"]["FWC 3"]).toBe(2);
-  await btn(pilot, "Close assistant").click();
+  await btn(pilot, "Close and end the conversation").click();
 
   // Euroleague Extras appear by their printed codes (S250), never as 486, and
   // the album counts its base and Extra stickers separately.
@@ -257,7 +258,12 @@ async function assistantEntry(pilot: Page, other: Page) {
   await expect(
     pilot.getByText(/^0 \/ 468 \+ 0\/40 Extra/).first(),
   ).toBeVisible();
-  await btn(pilot, "Collection assistant").click();
+  await btn(pilot, "Open AI Collector Assistant").click();
+  // With two albums the assistant asks which one first.
+  await pilot
+    .getByRole("dialog")
+    .getByRole("button", { name: euroleague, exact: true })
+    .click();
   const followed = await snapshot();
   await field(pilot, "Message").fill("Duplicates S250 x2, 233-234");
   await btn(pilot, "Send").click();
@@ -269,7 +275,7 @@ async function assistantEntry(pilot: Page, other: Page) {
     await expect
       .poll(() => pilot.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(width + 1);
-    await card.scrollIntoViewIfNeeded();
+    await expect(card).toBeInViewport();
     await pilot.screenshot({
       path: `test-results/collector-agent-euroleague-en-${width}.png`,
       animations: "disabled",
@@ -277,7 +283,7 @@ async function assistantEntry(pilot: Page, other: Page) {
   }
   await btn(pilot, "Cancel").click();
   expect(await snapshot()).toEqual(followed);
-  await btn(pilot, "Close assistant").click();
+  await btn(pilot, "Close and end the conversation").click();
   // The rest of the scenario reads the World Cup album.
   await btn(pilot, "Change album").click();
   await pilot

@@ -12,13 +12,22 @@ test.skip(
 
 const owner = "10000000-0000-4000-8000-000000000001";
 const album = catalogue.find(({ id }) => id === "euroleague-2026-27")!;
+const worldCup = catalogue.find(({ id }) => id === "fifa-world-cup-2026")!;
 const cors = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "*",
   "access-control-allow-methods": "GET, POST, OPTIONS",
 };
 
-async function open(page: Page, lang: "el" | "en", spares = {}) {
+type Reply = { content?: string; tools?: [string, object?][] };
+async function open(
+  page: Page,
+  lang: "el" | "en",
+  spares = {},
+  replies: Reply[] = [],
+  mode?: "full",
+  follows = [album],
+) {
   const user = {
     id: owner,
     aud: "authenticated",
@@ -37,39 +46,70 @@ async function open(page: Page, lang: "el" | "en", spares = {}) {
     "synthetic",
   ].join(".");
   const writes: unknown[] = [];
+  const prompts: string[] = [];
   let revision = 1;
   const collection = {
     library: { [album.id]: spares },
-    modes: Object.keys(spares).length ? { [album.id]: "duplicates" } : {},
+    modes:
+      !mode && Object.keys(spares).length ? { [album.id]: "duplicates" } : {},
     missing: {},
   };
-  const names = { id: album.id, en: album.en, el: album.el };
+  const names = ({ id, en, el }: typeof album) => ({ id, en, el });
+  const asked = (id?: string) => {
+    const found = follows.find((item) => item.id === id);
+    return found
+      ? {
+          ...names(found),
+          codes: found.codes.map((code) => ({
+            code,
+            printed: extraVariant(found, code)?.displayCode ?? null,
+          })),
+        }
+      : null;
+  };
   const agent = createCollectorAgent(
     {
       supabaseUrl: "https://local.example.invalid",
       publishableKey: "fixture",
       pilotOwner: owner,
-      cloudflareAccount: "",
-      cloudflareToken: "",
-      budgetUrl: "",
-      budgetToken: "",
-      subjectKey: "",
+      cloudflareAccount: "fixture",
+      cloudflareToken: "fixture",
+      budgetUrl: "https://budget.example.invalid",
+      budgetToken: "fixture",
+      subjectKey: "fixture",
     },
-    async (url, options) =>
-      String(url).endsWith("/auth/v1/user")
+    async (url, options) => {
+      if (String(url).startsWith("https://budget."))
+        return new Response(null, { status: 204 });
+      if (String(url).startsWith("https://api.cloudflare.com")) {
+        prompts.push(String(options?.body));
+        const next = replies.shift();
+        return next
+          ? Response.json({
+              choices: [
+                {
+                  message: next.tools
+                    ? {
+                        tool_calls: next.tools.map(([name, input]) => ({
+                          function: {
+                            name,
+                            arguments: JSON.stringify(input ?? {}),
+                          },
+                        })),
+                      }
+                    : { content: next.content },
+                },
+              ],
+            })
+          : new Response(null, { status: 429 });
+      }
+      return String(url).endsWith("/auth/v1/user")
         ? Response.json(user)
         : Response.json({
-            albums: [names],
-            album: JSON.parse(String(options?.body)).p_album
-              ? {
-                  ...names,
-                  codes: album.codes.map((code) => ({
-                    code,
-                    printed: extraVariant(album, code)?.displayCode ?? null,
-                  })),
-                }
-              : null,
-          }),
+            albums: follows.map(names),
+            album: asked(JSON.parse(String(options?.body)).p_album),
+          });
+    },
   );
   const write = (body: Record<string, unknown>) => {
     writes.push(body);
@@ -85,7 +125,27 @@ async function open(page: Page, lang: "el" | "en", spares = {}) {
       emailVerified: true,
     }),
     inventory_snapshot: () => ({ owner, revision, ...collection }),
-    album_follows: () => ({ owner, revision: 1, ids: [album.id] }),
+    album_follows: () => ({
+      owner,
+      revision: 1,
+      ids: follows.map(({ id }) => id),
+    }),
+    collector_matches: () => ({
+      canEnable: true,
+      maxBand: 1,
+      fresh: true,
+      matches: [
+        {
+          id: "20000000-0000-4000-8000-000000000002",
+          alias: "SecretName",
+          band: 1,
+          pairs: 2,
+          give: ["045", "046"],
+          receive: ["012", "013"],
+        },
+      ],
+    }),
+    my_trades: () => [],
     commit_collection: write,
     commit_inventory: write,
   };
@@ -134,24 +194,48 @@ async function open(page: Page, lang: "el" | "en", spares = {}) {
     ],
   );
   await page.goto(lang === "el" ? "/#albums" : "/en/#albums");
-  return { writes };
+  return { writes, prompts };
 }
 
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name, exact: typeof name === "string" }).first();
 
+const launcher = (page: Page) =>
+  page.getByRole("button", { name: /AI Collector Assistant/ });
+
 for (const lang of ["el", "en"] as const)
   for (const width of [320, 390, 1280])
-    test(`proposal sheet fits and confirms in ${lang} at ${width}`, async ({
+    test(`the floating button opens a chat that fits in ${lang} at ${width}`, async ({
       page,
     }) => {
       const en = lang === "en";
       await page.setViewportSize({ width, height: 844 });
-      const { writes } = await open(page, lang, { "012": 4, "014": 2 });
-      await button(
-        page,
-        en ? "Collection assistant" : "Βοηθός συλλογής",
-      ).click();
+      const { writes, prompts } = await open(page, lang, {
+        "012": 4,
+        "014": 2,
+      });
+      await expect(launcher(page)).toBeInViewport({ ratio: 1 });
+      await page.screenshot({
+        path: `test-results/collector-agent-button-${lang}-${width}.png`,
+        animations: "disabled",
+      });
+      const spot = (await launcher(page).boundingBox())!;
+      expect(Math.min(spot.width, spot.height)).toBeGreaterThanOrEqual(44);
+      expect(spot.width).toBe(spot.height);
+      if (width === 1280) {
+        await launcher(page).hover();
+        await expect(page.getByText("AI Collector Assistant")).toBeVisible();
+        await page.screenshot({
+          path: `test-results/collector-agent-hover-${lang}.png`,
+          animations: "disabled",
+        });
+      }
+      await launcher(page).click();
+      await expect(page.getByText("Workers AI")).toHaveCount(0);
+      await page.screenshot({
+        path: `test-results/collector-agent-welcome-${lang}-${width}.png`,
+        animations: "disabled",
+      });
       await page
         .getByLabel(en ? "Message" : "Μήνυμα", { exact: true })
         .fill((en ? "Duplicates" : "Διπλά") + " S250 x2, SR236, 12, 14, 233");
@@ -168,25 +252,10 @@ for (const lang of ["el", "en"] as const)
           en ? "Fewer than you have listed" : "Λιγότερα από όσα έχεις δηλώσει",
         ),
       ).toHaveCount(1);
-      await expect(
-        page.getByText(en ? "No change" : "Χωρίς αλλαγή"),
-      ).toHaveCount(1);
-
-      // The sheet scrolls itself into view, clear of the phone navigation.
       const confirm = button(page, en ? "Confirm" : "Επιβεβαίωση");
       await expect(confirm).toBeInViewport({ ratio: 1 });
       const box = (await confirm.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(44);
-      expect(
-        await page.evaluate(
-          ([x, y]) =>
-            document
-              .elementFromPoint(x!, y!)
-              ?.closest("[role=button],button")
-              ?.getAttribute("aria-label"),
-          [box.x + box.width / 2, box.y + box.height - 3],
-        ),
-      ).toBe(en ? "Confirm" : "Επιβεβαίωση");
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(width);
@@ -218,27 +287,32 @@ for (const lang of ["el", "en"] as const)
       expect(writes).toHaveLength(0);
       await confirm.click();
       await expect(
-        page.getByText(en ? "List saved." : "Η λίστα αποθηκεύτηκε."),
+        page.getByText(en ? "Saved!" : "Αποθηκεύτηκε!"),
       ).toBeVisible();
       expect(writes).toHaveLength(1);
+      // Undo is part of the conversation.
+      await button(page, en ? "Undo" : "Αναίρεση").click();
+      await expect(
+        page.getByText(en ? /put it back/ : /το έφερα όπως ήταν/),
+      ).toBeVisible();
+      expect(writes).toHaveLength(2);
+      expect(prompts).toHaveLength(0);
+      await page.keyboard.press("Escape");
+      await expect(launcher(page)).toBeFocused();
     });
 
-test("a long list folds and unknown codes block the write", async ({
+test("a long list folds and unknown codes wait for the collector", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const { writes } = await open(page, "en");
-  await button(page, "Collection assistant").click();
+  await launcher(page).click();
   const message = page.getByLabel("Message", { exact: true });
   await message.fill("Missing 12-40");
   await button(page, "Send").click();
   const lines = page.getByRole("listitem");
   await expect(lines).toHaveCount(6);
   await expect(button(page, "Confirm")).toBeInViewport({ ratio: 1 });
-  await page.screenshot({
-    path: "test-results/collector-agent-sheet-folded.png",
-    animations: "disabled",
-  });
   await button(page, "Show all 29").click();
   await expect(lines).toHaveCount(29);
   await button(page, "Show fewer").click();
@@ -252,7 +326,398 @@ test("a long list folds and unknown codes block the write", async ({
     path: "test-results/collector-agent-sheet-invalid.png",
     animations: "disabled",
   });
+  await button(page, "Continue without them").click();
+  await expect(button(page, "Confirm")).toBeVisible();
   await button(page, "Cancel").click();
   await expect(lines).toHaveCount(0);
   expect(writes).toHaveLength(0);
+});
+
+test("suggestions and bare numbers answer from the collection without the model", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 844 });
+  const { writes, prompts } = await open(
+    page,
+    "el",
+    { "045": 2, "046": 1 },
+    [],
+    "full",
+  );
+  await launcher(page).click();
+  const message = page.getByLabel("Μήνυμα", { exact: true });
+  await expect(message).toBeFocused();
+  await button(page, "Τι μου λείπει;").click();
+  await expect(page.getByText(/Σου λείπουν 466 αυτοκόλλητα/)).toBeVisible();
+  await page.screenshot({
+    path: "test-results/collector-agent-missing.png",
+    animations: "disabled",
+  });
+  await button(page, "Πού βρίσκομαι;").click();
+  await expect(page.getByText(/Έχεις 2 από τα 468/)).toBeVisible();
+  await message.fill("45;");
+  await message.press("Enter");
+  await expect(page.getByText(/μάλιστα 1 διπλό/)).toBeVisible();
+  await button(page, "Έδωσα ένα").click();
+  await expect(
+    page.getByRole("listitem", { name: /^045, .*από 2 σε 1 αντίτυπα/ }),
+  ).toBeVisible();
+  await message.fill("ναι");
+  await message.press("Enter");
+  await expect(page.getByText(/Αποθηκεύτηκε! Έχεις πλέον 2/)).toBeVisible();
+  expect(writes).toHaveLength(1);
+  expect(prompts).toHaveLength(0);
+  // Moving to another screen keeps the window and the conversation.
+  await page.evaluate(() => (location.hash = "#trades"));
+  await expect(page.getByText(/Αποθηκεύτηκε! Έχεις πλέον 2/)).toBeVisible();
+  // Outside the free quota the buttons go on working.
+  await message.fill("πες μου κάτι");
+  await message.press("Enter");
+  await expect(page.getByText(/δωρεάν όριό μου/)).toBeVisible();
+  await button(page, "Οι ανταλλαγές μου").click();
+  await expect(
+    page.getByText("Δεν έχεις ανοιχτές ανταλλαγές.", { exact: true }),
+  ).toBeVisible();
+});
+
+test("a conversation follows names and several requests, and hides collectors from the model", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { writes, prompts } = await open(
+    page,
+    "el",
+    { "045": 2, "046": 2 },
+    [
+      { content: "Γεια σου! Τι πήρες σήμερα;" },
+      { tools: [["check_stickers", { codes: ["12", "45"] }]] },
+      {
+        tools: [
+          ["propose_change", { kind: "add", codes: ["12"] }],
+          ["propose_change", { kind: "remove", codes: ["45"] }],
+        ],
+      },
+      { tools: [["find_collectors", {}]] },
+      // An unusable answer is asked for once more before giving up.
+      { tools: [["delete_everything", {}]] },
+      { tools: [["delete_everything", {}]] },
+      { content: "Καλή συνέχεια!" },
+      { tools: [["open_screen", { screen: "settings" }]] },
+    ],
+    "full",
+  );
+  await launcher(page).click();
+  const message = page.getByLabel("Μήνυμα", { exact: true });
+  const say = async (text: string) => {
+    await message.fill(text);
+    await message.press("Enter");
+    await expect(message).toHaveValue("");
+  };
+  await say("γεια");
+  await expect(page.getByText("Τι πήρες σήμερα;")).toBeVisible();
+  await say("έχω τα 12 και 45;");
+  await expect(page.getByText(/έχεις 1 και σου λείπουν 1/)).toBeVisible();
+  await say("πήρα το πρώτο και έδωσα το άλλο");
+  await expect(
+    page.getByRole("listitem", { name: /^012, .*από 0 σε 1 αντίτυπα/ }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: "test-results/collector-agent-chat-proposal.png",
+    animations: "disabled",
+  });
+  expect(writes).toHaveLength(0);
+  // The second change waits for the answer to the first.
+  await say("Ναι!");
+  await expect(
+    page.getByRole("listitem", { name: /^045, .*από 2 σε 1 αντίτυπα/ }),
+  ).toBeVisible();
+  expect(writes).toHaveLength(1);
+  await say("όχι");
+  await expect(page.getByText(/δεν άλλαξα τίποτα/)).toBeVisible();
+  expect(writes).toHaveLength(1);
+  await say("ποιος έχει αυτά που μου λείπουν;");
+  await expect(page.getByText("SecretName", { exact: true })).toBeVisible();
+  await page.screenshot({
+    path: "test-results/collector-agent-chat.png",
+    animations: "disabled",
+  });
+  await say("σβήσ' τα όλα");
+  await expect(page.getByText(/Δεν το κατάλαβα/)).toBeVisible();
+  await say("ευχαριστώ");
+  await expect(page.getByText("Καλή συνέχεια!")).toBeVisible();
+  // Answers to the sheets came from the app; no name reached the model.
+  expect(prompts).toHaveLength(7);
+  expect(prompts.join()).not.toContain("SecretName");
+  expect(prompts[1]).toContain("Τι πήρες σήμερα;");
+  for (const prompt of prompts) {
+    const roles = JSON.parse(prompt)
+      .messages.slice(1)
+      .map(({ role }: { role: string }) => role);
+    expect(roles).toEqual(
+      roles.map((_: string, i: number) => (i % 2 ? "assistant" : "user")),
+    );
+  }
+  // A phone closes the window on the screen it was asked for.
+  await say("πήγαινέ με στις ρυθμίσεις").catch(() => {});
+  await expect(page).toHaveURL(/#settings/);
+  await expect(launcher(page)).toBeVisible();
+  await launcher(page).click();
+  await expect(page.getByText("Καλή συνέχεια!")).toBeVisible();
+});
+
+test("the whole album is completed after one confirmation and undone in words", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 844 });
+  const { writes, prompts } = await open(
+    page,
+    "el",
+    { "045": 2 },
+    [
+      { tools: [["change_all", { action: "complete" }]] },
+      // A team in the tool for single stickers offers the whole team.
+      { tools: [["propose_change", { kind: "add", names: ["Ολυμπιακός"] }]] },
+    ],
+    "full",
+  );
+  await launcher(page).click();
+  const message = page.getByLabel("Μήνυμα", { exact: true });
+  const say = async (text: string) => {
+    await message.fill(text);
+    await message.press("Enter");
+  };
+  await say("συμπλήρωσέ τα όλα");
+  // The question and its answer are on screen together.
+  await expect(page.getByText(/και τα 467 αυτοκόλλητα/)).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(button(page, "Επιβεβαίωση")).toBeInViewport({ ratio: 1 });
+  await page.screenshot({
+    path: "test-results/collector-agent-complete.png",
+    animations: "disabled",
+  });
+  expect(writes).toHaveLength(0);
+  await say("ναι");
+  await expect(page.getByText(/Έχεις πλέον 468 από 468/)).toBeVisible();
+  expect(writes).toHaveLength(1);
+  await say("αναίρεσέ το");
+  await expect(page.getByText(/το έφερα όπως ήταν/)).toBeVisible();
+  expect(writes).toHaveLength(2);
+  await say("τι μπορείς να κάνεις;");
+  await expect(page.getByText(/Μπορείς να μου πεις/)).toBeVisible();
+  await page.screenshot({
+    path: "test-results/collector-agent-help.png",
+    animations: "disabled",
+  });
+  expect(prompts).toHaveLength(1);
+  await say("πήρα όλο τον Ολυμπιακό");
+  await button(page, "Όλα για «Ολυμπιακός»").click();
+  await expect(
+    page.getByText(/που σου λείπουν για «Ολυμπιακός»/),
+  ).toBeVisible();
+  await expect(button(page, "Επιβεβαίωση")).toBeVisible();
+  expect(writes).toHaveLength(2);
+});
+
+for (const width of [320, 1280])
+  test(`minimising keeps the conversation and closing ends it at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, "el", { "045": 2 }, [], "full");
+    await launcher(page).click();
+    await button(page, "Τα διπλά μου").click();
+    const answer = page.getByText(/Έχεις διπλά σε 1 αυτοκόλλητο/);
+    await expect(answer).toBeVisible();
+    await page.getByLabel("Μήνυμα", { exact: true }).fill("πρόχειρο");
+    const minimize = button(page, /^Ελαχιστοποίηση/);
+    await expect(minimize).toBeInViewport({ ratio: 1 });
+    await page.screenshot({
+      path: `test-results/collector-agent-minimize-${width}.png`,
+      animations: "disabled",
+    });
+    await minimize.click();
+    await expect(answer).toHaveCount(0);
+    await expect(launcher(page)).toBeFocused();
+    await launcher(page).click();
+    await expect(answer).toBeVisible();
+    await expect(page.getByLabel("Μήνυμα", { exact: true })).toHaveValue(
+      "πρόχειρο",
+    );
+    await button(page, /^Κλείσιμο και τέλος/).click();
+    await launcher(page).click();
+    await expect(answer).toHaveCount(0);
+    await expect(page.getByLabel("Μήνυμα", { exact: true })).toHaveValue("");
+  });
+
+test("one album needs no question", async ({ page }) => {
+  await open(page, "el", { "045": 2 }, [], "full");
+  await launcher(page).click();
+  await expect(page.getByText(/Με ποιο άλμπουμ/)).toHaveCount(0);
+  await expect(button(page, "Τι μου λείπει;")).toBeVisible();
+});
+
+for (const width of [320, 1280])
+  test(`with two albums the assistant asks which one at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const { writes, prompts } = await open(
+      page,
+      "el",
+      { "045": 2 },
+      [{ tools: [["propose_change", { kind: "add", codes: ["FWC 3"] }]] }],
+      "full",
+      [album, worldCup],
+    );
+    await launcher(page).click();
+    const chat = page.getByRole("dialog");
+    const choice = (name: string) =>
+      chat.getByRole("button", { name, exact: true });
+    await expect(chat.getByText(/Με ποιο άλμπουμ/)).toBeVisible();
+    await expect(chat.getByRole("combobox")).toHaveCount(0);
+    await expect(choice(album.el)).toBeInViewport({ ratio: 1 });
+    await expect(choice(worldCup.el)).toBeInViewport({ ratio: 1 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await page.screenshot({
+      path: `test-results/collector-agent-albums-${width}.png`,
+      animations: "disabled",
+    });
+    // A request made before the choice waits for it.
+    const message = page.getByLabel("Μήνυμα", { exact: true });
+    await message.fill("πήρα το FWC 3");
+    await message.press("Enter");
+    await expect(chat.getByText(/Με ποιο άλμπουμ/)).toHaveCount(2);
+    expect(prompts).toHaveLength(0);
+    await choice(worldCup.el).click();
+    await expect(
+      page.getByRole("listitem", { name: /^FWC 3, .*από 0 σε 1/ }),
+    ).toBeVisible();
+    expect(prompts).toHaveLength(1);
+    await page.screenshot({
+      path: `test-results/collector-agent-album-chosen-${width}.png`,
+      animations: "disabled",
+    });
+    await choice("Ακύρωση").click();
+    // Changing album in words, answered in words.
+    await message.fill("άλλαξε άλμπουμ");
+    await message.press("Enter");
+    await expect(chat.getByText(/Με ποιο άλμπουμ/)).toHaveCount(3);
+    await message.fill("euroleague");
+    await message.press("Enter");
+    await expect(chat.getByText(/Έχεις 1 από τα 468/)).toBeVisible();
+    await expect(choice("Άλλο άλμπουμ")).toBeVisible();
+    expect(prompts).toHaveLength(1);
+    expect(writes).toHaveLength(0);
+  });
+
+test("a conversation left for half an hour starts afresh", async ({ page }) => {
+  await page.clock.install();
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await open(page, "el", { "045": 2 }, [], "full", [album, worldCup]);
+  await launcher(page).click();
+  const chat = page.getByRole("dialog");
+  await chat.getByRole("button", { name: album.el, exact: true }).click();
+  const answer = chat.getByText(/Έχεις 1 από τα 468/);
+  await expect(answer).toBeVisible();
+  await page.clock.fastForward("20:00");
+  await expect(answer).toBeVisible();
+  // Typing keeps it alive, and an unsent draft outlives the conversation.
+  const message = page.getByLabel("Μήνυμα", { exact: true });
+  await message.fill("πρόχειρο");
+  await page.clock.fastForward("20:00");
+  await expect(answer).toBeVisible();
+  await page.clock.fastForward("11:00");
+  await expect(answer).toHaveCount(0);
+  await expect(chat.getByText(/Με ποιο άλμπουμ/)).toHaveCount(1);
+  await expect(message).toHaveValue("πρόχειρο");
+});
+
+for (const width of [320, 1280])
+  test(`the assistant offers help once a day at ${width}`, async ({ page }) => {
+    await page.clock.install();
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, "el", { "045": 2 }, [], "full");
+    await expect(launcher(page)).toBeVisible();
+    const offer = page.getByRole("status").filter({
+      has: page.getByRole("button", { name: "Απόκρυψη μηνύματος" }),
+    });
+    await expect(offer).toHaveCount(0);
+    await page.clock.fastForward("00:26");
+    await expect(offer).toBeInViewport({ ratio: 1 });
+    await page.screenshot({
+      path: `test-results/collector-agent-nudge-${width}.png`,
+      animations: "disabled",
+    });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    // It leaves by itself and does not come back the same day.
+    await page.clock.fastForward("00:13");
+    await expect(offer).toHaveCount(0);
+    await page.reload();
+    await expect(launcher(page)).toBeVisible();
+    await page.clock.fastForward("00:30");
+    await expect(offer).toHaveCount(0);
+    // The next day a tap on it opens the chat.
+    await page.evaluate(() =>
+      localStorage.removeItem("tradio:assistant-nudge"),
+    );
+    await page.reload();
+    await expect(launcher(page)).toBeVisible();
+    await page.clock.fastForward("00:26");
+    await offer.getByRole("button").first().click();
+    await expect(page.getByLabel("Μήνυμα", { exact: true })).toBeVisible();
+    await expect(offer).toHaveCount(0);
+  });
+
+test("a failed access check is tried again on the next screen", async ({
+  page,
+}) => {
+  await open(page, "en");
+  await expect(launcher(page)).toBeVisible();
+  let failures = 0;
+  await page.route("**/functions/v1/collector-agent", (route) => {
+    if (route.request().method() === "OPTIONS" || failures++)
+      return route.fallback();
+    return route.fulfill({ status: 503, headers: cors, json: {} });
+  });
+  const failed = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/collector-agent") && response.status() === 503,
+  );
+  await page.reload();
+  await failed;
+  await expect(page.getByText("My Albums").first()).toBeVisible();
+  await expect(launcher(page)).toHaveCount(0);
+  await page.evaluate(() => (location.hash = "#home"));
+  await expect(launcher(page)).toBeVisible();
+});
+
+test("an unclear name becomes a choice", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const star = album.sticker("233")!.name;
+  const { writes } = await open(
+    page,
+    "el",
+    { "045": 2 },
+    [{ tools: [["propose_change", { kind: "add", names: [star] }]] }],
+    "full",
+  );
+  await launcher(page).click();
+  const message = page.getByLabel("Μήνυμα", { exact: true });
+  await message.fill("πήρα τον " + star);
+  await message.press("Enter");
+  await expect(page.getByText(`Ποιο «${star}» εννοείς;`)).toBeVisible();
+  await page.screenshot({
+    path: "test-results/collector-agent-pick.png",
+    animations: "disabled",
+  });
+  await button(page, "233 " + star).click();
+  await expect(page.getByRole("listitem", { name: /^233, / })).toBeVisible();
+  await button(page, "Επιβεβαίωση").click();
+  await expect(page.getByText(/Αποθηκεύτηκε! Έχεις πλέον 2/)).toBeVisible();
+  expect(writes).toHaveLength(1);
 });

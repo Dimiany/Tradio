@@ -20,6 +20,7 @@ const paths = {
   profile: "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0",
   share: "M12 15V2M7 7l5-5 5 5M4 13v8h16v-8",
   plus: "M12 5v14M5 12h14",
+  minus: "M5 12h14",
   entry: "M4 6h11M4 12h7M4 18h7M17 12v8m-4-4h8",
   refresh: "M4 12a8 8 0 0 1 14-5.3M20 4v5h-5M20 12a8 8 0 0 1-14 5.3M4 20v-5h5",
   arrow: "M4 12h16m-6-6 6 6-6 6",
@@ -31,6 +32,7 @@ const paths = {
   right: "m9 6 6 6-6 6",
   left: "m15 6-6 6 6 6",
   chat: "M4 5h16v11H9l-5 4z",
+  spark: "M11 3q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8ZM19 2v4m-2-2h4M19 17v4m-2-2h4",
   settings:
     "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm0-6v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M5.6 18.4l2.1-2.1m8.6-8.6 2.1-2.1",
   logout: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11",

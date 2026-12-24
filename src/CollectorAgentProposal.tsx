@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { Platform, Text, View, useWindowDimensions } from "react-native";
+import { useState } from "react";
+import { Text, View, useWindowDimensions } from "react-native";
 import { extraVariant } from "./catalogue";
 import { collectorAgentCopy } from "./collectorAgentCopy";
-import type { Proposal } from "./collectorAgentParse";
+import { stickerLabel } from "./collectorAgentFind";
+import type { Entry, Proposal } from "./collectorAgentParse";
 import type { Language } from "./copy";
 import { albumTitle, type Album } from "./domain";
 import { Perforation, slotStyle } from "./paper";
@@ -10,7 +11,6 @@ import { extraRarity, paper, printShadow, radius, theme } from "./styles";
 import { Button, Icon } from "./ui";
 
 // A long list folds, so the buttons stay close to the first lines.
-const folded = 6;
 const quiet = { bg: paper.bright, fg: paper.ink, border: paper.dash };
 const small = { color: paper.muted, fontSize: 13, lineHeight: 18 };
 
@@ -23,10 +23,12 @@ export function CollectorAgentProposal({
   lang,
   proposal,
   current,
+  found,
   note,
   working,
   confirm,
   cancel,
+  skip,
   openLists,
 }: {
   album: Album;
@@ -34,33 +36,30 @@ export function CollectorAgentProposal({
   proposal: Proposal;
   /** Copies (or 1 for a listed missing sticker) the list holds now. */
   current: (code: string) => number;
+  /** The album keeps a missing-only list, where a new sticker leaves it. */
+  found: boolean;
   note?: string;
   working: boolean;
   /** Absent when the proposal cannot be saved; the sheet then says why. */
   confirm?: () => void;
   cancel: () => void;
+  /** Drops the codes that are not in the album. */
+  skip: () => void;
   openLists?: () => void;
 }) {
   const t = collectorAgentCopy[lang];
   const { width } = useWindowDimensions();
   const [all, setAll] = useState(false);
-  const sheet = useRef<React.ComponentRef<typeof View>>(null);
   const { entries, invalid, kind } = proposal;
+  // For a whole album the question above matters more than its first lines.
+  const folded = entries.length > 50 ? 2 : 6;
   const shown =
     all || entries.length <= folded + 1 ? entries : entries.slice(0, folded);
   const narrow = width < 360;
-  const columns = width >= 780 && entries.length > 1 ? 2 : 1;
-
-  // Bring the whole sheet, with its buttons, above the phone navigation.
-  useEffect(() => {
-    if (Platform.OS !== "web") return;
-    (sheet.current as unknown as HTMLElement | null)?.scrollIntoView({
-      block: "nearest",
-    });
-  }, []);
 
   return (
-    <View ref={sheet} style={{ paddingBottom: 24, marginBottom: -18 }}>
+    // The hard print shadow needs room inside the scrolling conversation.
+    <View style={{ paddingRight: 5, paddingBottom: 6 }}>
       <View
         style={{
           backgroundColor: paper.sheet,
@@ -85,22 +84,16 @@ export function CollectorAgentProposal({
             {entries.length > 0 && " · " + t.codes(entries.length)}
           </Text>
         </View>
-        <Perforation
-          count={width >= 780 ? 84 : 30}
-          style={{ marginHorizontal: 12 }}
-        />
+        <Perforation count={30} style={{ marginHorizontal: 12 }} />
         {entries.length > 0 && (
           <View
             role="list"
             style={{
-              flexDirection: "row",
-              flexWrap: "wrap",
               paddingHorizontal: narrow ? 12 : 16,
               paddingTop: 6,
-              columnGap: 32,
             }}
           >
-            {shown.map(({ code, printed, quantity }) => (
+            {shown.map(({ code, printed, quantity }: Entry) => (
               <Line
                 key={code}
                 album={album}
@@ -109,8 +102,14 @@ export function CollectorAgentProposal({
                 printed={printed}
                 kind={kind}
                 before={current(code)}
-                after={quantity}
-                half={columns === 2}
+                after={
+                  kind === "add" && !found
+                    ? current(code) + quantity
+                    : kind === "remove"
+                      ? Math.max(0, current(code) - quantity)
+                      : quantity
+                }
+                found={found}
                 narrow={narrow}
               />
             ))}
@@ -121,7 +120,6 @@ export function CollectorAgentProposal({
             style={{
               paddingHorizontal: 16,
               paddingTop: 10,
-              alignItems: width >= 780 ? "flex-start" : "stretch",
             }}
           >
             <Button
@@ -177,6 +175,14 @@ export function CollectorAgentProposal({
                 </Text>
               ))}
             </View>
+            {entries.length > 0 && (
+              <Button
+                label={t.skip}
+                action={skip}
+                colors={quiet}
+                disabled={working}
+              />
+            )}
           </View>
         )}
         <View style={{ padding: 16, paddingTop: 14, gap: 12 }}>
@@ -220,7 +226,7 @@ function Line({
   kind,
   before,
   after,
-  half,
+  found,
   narrow,
 }: {
   album: Album;
@@ -230,24 +236,29 @@ function Line({
   kind: Proposal["kind"];
   before: number;
   after: number;
-  half: boolean;
+  found: boolean;
   /** Tighter gaps leave room for the longest word of a name at 320 px. */
   narrow: boolean;
 }) {
   const t = collectorAgentCopy[lang];
-  const name = album.sticker(code)?.name;
+  const name = stickerLabel(album, code);
   const variant = extraVariant(album, code);
   const tone = variant && extraRarity[variant.rarity];
-  const spares = kind === "duplicates";
+  const spares =
+    kind === "duplicates" || kind === "remove" || (kind === "add" && !found);
   const same = before === after;
   // A proposal sets the count, so say it when that takes copies away.
   const remark = !spares
-    ? same
-      ? t.listed
-      : t.added
+    ? kind === "add"
+      ? before
+        ? t.found
+        : t.notListed
+      : same
+        ? t.listed
+        : t.added
     : same
       ? t.same
-      : after < before
+      : after < before && kind === "duplicates"
         ? t.lower
         : "";
   return (
@@ -256,7 +267,7 @@ function Line({
       accessibilityLabel={[
         printed,
         name,
-        spares && t.change(before, after),
+        spares && (kind === "duplicates" ? t.change : t.copies)(before, after),
         remark,
       ]
         .filter(Boolean)
@@ -269,8 +280,6 @@ function Line({
         paddingVertical: 7,
         borderBottomWidth: 1,
         borderBottomColor: paper.line,
-        // Two columns share the row minus their 32 px gap.
-        width: half ? ("calc(50% - 16px)" as unknown as "50%") : "100%",
       }}
     >
       <View
