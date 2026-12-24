@@ -193,7 +193,7 @@ export function CollectorAgentProposal({
                 label={t.confirm}
                 icon="check"
                 action={confirm}
-                colors={{ bg: theme.orange, fg: theme.onBrand }}
+                colors={{ bg: theme.ctaMid, fg: theme.onCta }}
                 disabled={working}
               />
             )}

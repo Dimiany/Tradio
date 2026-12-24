@@ -37,6 +37,7 @@ import { labels } from "./matchingCopy";
 import { slotStyle } from "./paper";
 import { paper, radius, styles as s, theme } from "./styles";
 import { tradeCopy } from "./tradeCopy";
+import { canvas, glass, glassAction } from "./WelcomeStyles";
 import { Button, CtaGradient, Icon, Mark, type Glyph } from "./ui";
 import {
   albumChoices,
@@ -55,7 +56,17 @@ type Props = AgentContext & {
   clearance: number;
   hidden: boolean;
 };
-const orange = { bg: theme.orange, fg: theme.onBrand };
+const violet = { bg: theme.ctaMid, fg: theme.onCta };
+// Glass for the many small surfaces: each blur costs a pass, so only the two
+// bars have one.
+const softGlass: ViewStyle = {
+  ...glass,
+  ...(Platform.OS === "web" && {
+    backdropFilter: "none",
+    WebkitBackdropFilter: "none",
+    boxShadow: "inset 0 1px 0 #ffffff2e, 0 4px 14px #09031826",
+  }),
+};
 const glow =
   Platform.OS === "web"
     ? { boxShadow: "0 0 0 1px #ffffff2e, 0 8px 28px #9e52ffa6" }
@@ -215,6 +226,7 @@ export function CollectorAgent(props: Props) {
   const button = (
     <Pressable
       ref={launcher}
+      nativeID="collector-agent-open"
       accessibilityRole="button"
       accessibilityLabel={t.open}
       onPress={start}
@@ -408,17 +420,19 @@ function Conversation({
     <Suggestions list={list} disabled={!!working} choose={agent.suggest} />
   );
   return (
-    <View style={{ flex: 1 }}>
+    <View nativeID="collector-agent" style={[{ flex: 1 }, canvas]}>
       <View
-        style={{
-          paddingTop: 12 + (phone ? insets.top : 0),
-          paddingBottom: 12,
-          paddingHorizontal: 14,
-          gap: 10,
-          backgroundColor: theme.solid,
-          borderBottomWidth: 1,
-          borderBottomColor: theme.line,
-        }}
+        style={[
+          glass,
+          {
+            paddingTop: 12 + (phone ? insets.top : 0),
+            paddingBottom: 12,
+            paddingHorizontal: 14,
+            gap: 10,
+            borderWidth: 0,
+            borderBottomWidth: 1,
+          },
+        ]}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           {width >= 360 && (
@@ -498,7 +512,7 @@ function Conversation({
                 navigate("home");
                 minimize();
               }}
-              colors={orange}
+              colors={violet}
             />
           </View>
         ) : !items.length ? (
@@ -509,16 +523,18 @@ function Conversation({
       </ScrollView>
       {album && (
         <View
-          style={{
-            flexDirection: "row",
-            alignItems: "flex-end",
-            gap: 8,
-            padding: 12,
-            paddingBottom: 12 + (phone ? insets.bottom : 0),
-            backgroundColor: theme.solid,
-            borderTopWidth: 1,
-            borderTopColor: theme.line,
-          }}
+          style={[
+            glass,
+            {
+              flexDirection: "row",
+              alignItems: "flex-end",
+              gap: 8,
+              padding: 12,
+              paddingBottom: 12 + (phone ? insets.bottom : 0),
+              borderWidth: 0,
+              borderTopWidth: 1,
+            },
+          ]}
         >
           <TextInput
             ref={input}
@@ -546,7 +562,9 @@ function Conversation({
             }}
             style={[
               s.field,
+              softGlass,
               {
+                backgroundColor: "rgba(18,11,36,.72)",
                 flex: 1,
                 minWidth: 0,
                 minHeight: 48,
@@ -562,32 +580,23 @@ function Conversation({
             accessibilityState={{ disabled: !!working || !draft.trim() }}
             disabled={!!working || !draft.trim()}
             onPress={send}
-            style={({ pressed }) => ({
-              width: 48,
-              height: 48,
-              borderRadius: 24,
-              alignItems: "center",
-              justifyContent: "center",
-              // One orange action at a time: Confirm takes over while it shows.
-              backgroundColor:
-                working || !draft.trim()
-                  ? theme.disabledBg
-                  : deciding
-                    ? theme.surfaceStrong
-                    : theme.orange,
-              opacity: pressed ? 0.6 : 1,
-            })}
+            style={({ pressed }) => [
+              // One violet action at a time: Confirm takes over while it shows.
+              working || !draft.trim() || deciding ? softGlass : glassAction,
+              {
+                width: 48,
+                height: 48,
+                borderRadius: 24,
+                alignItems: "center",
+                justifyContent: "center",
+                opacity: pressed ? 0.6 : 1,
+              },
+            ]}
           >
             <Icon
               name="send"
               size={22}
-              color={
-                working || !draft.trim()
-                  ? theme.disabledInk
-                  : deciding
-                    ? theme.ink
-                    : theme.onBrand
-              }
+              color={working || !draft.trim() ? theme.disabledInk : theme.ink}
             />
           </Pressable>
         </View>
@@ -706,7 +715,7 @@ function Message({
                 label={t.propose}
                 hint={`${t.propose}: ${match.alias}`}
                 action={() => navigate("trades", "proposal:" + match.id)}
-                colors={orange}
+                colors={violet}
               />
               <Button
                 label={t.write}
@@ -965,15 +974,17 @@ function Suggestions({
           accessibilityLabel={suggestion.label}
           disabled={disabled}
           onPress={() => choose(suggestion)}
-          style={({ pressed }) => ({
-            minHeight: 44,
-            justifyContent: "center",
-            paddingHorizontal: 16,
-            borderRadius: radius.pill,
-            borderWidth: 1,
-            borderColor: theme.searchRing,
-            backgroundColor: pressed ? theme.surfaceStrong : theme.surface,
-          })}
+          style={({ pressed }) => [
+            softGlass,
+            {
+              minHeight: 44,
+              justifyContent: "center",
+              paddingHorizontal: 16,
+              borderRadius: radius.pill,
+              borderColor: theme.searchRing,
+            },
+            pressed && { backgroundColor: theme.surfaceStrong },
+          ]}
         >
           <Text style={{ color: theme.ink, fontSize: 15, fontWeight: "700" }}>
             {suggestion.label}
@@ -1030,16 +1041,19 @@ function Bubble({
     <View
       accessibilityLabel={`${label}: ${children}`}
       role="group"
-      style={{
-        alignSelf: mine ? "flex-end" : "flex-start",
-        maxWidth: "88%",
-        paddingHorizontal: 14,
-        paddingVertical: 10,
-        borderRadius: 18,
-        borderBottomRightRadius: mine ? 5 : 18,
-        borderBottomLeftRadius: mine ? 18 : 5,
-        backgroundColor: mine ? theme.ctaMid : theme.surfaceStrong,
-      }}
+      style={[
+        softGlass,
+        {
+          alignSelf: mine ? "flex-end" : "flex-start",
+          maxWidth: "88%",
+          paddingHorizontal: 14,
+          paddingVertical: 10,
+          borderRadius: 18,
+          borderBottomRightRadius: mine ? 5 : 18,
+          borderBottomLeftRadius: mine ? 18 : 5,
+        },
+        mine && { backgroundColor: theme.ctaMid },
+      ]}
     >
       <Text style={{ color: theme.ink, fontSize: 16, lineHeight: 23 }}>
         {children}

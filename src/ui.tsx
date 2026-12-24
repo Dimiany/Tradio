@@ -203,6 +203,8 @@ export function CtaGradient({
         left: 0,
         right: 0,
         bottom: 0,
+        // Icons are unpositioned SVGs, so a gradient at 0 would paint over them.
+        zIndex: -1,
         borderRadius: radius,
         overflow: "hidden",
       }}
@@ -239,6 +241,8 @@ if (
   style.textContent = `[role="button"]:focus-visible,[role="tab"]:focus-visible,[role="link"]:focus-visible,[role="checkbox"]:focus-visible,[role="radio"]:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #c2560f !important;outline-offset:2px !important;box-shadow:0 0 0 4px #ffffff !important}
 /* Access has its own password visibility button. */
 #access-password::-ms-reveal,#access-repeat::-ms-reveal{display:none}
+/* The assistant's own ring: light violet for the dark glass, deep violet inside it for the white sheets. */
+#collector-agent :focus-visible,#collector-agent-open:focus-visible{outline:2px solid #c496ff !important;outline-offset:2px !important;box-shadow:0 0 0 2px #5819b9 !important}
 #sticker-search:focus-visible{outline:none !important;box-shadow:none !important}`;
   document.head.appendChild(style);
 }

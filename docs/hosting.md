@@ -22,7 +22,7 @@ The owner must complete this cutover. Until then old previews can still use prod
 4. Copy the publishable key from the matching Supabase project. Never use a secret or service role key. The build checks the key prefix only. [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) provides WORKERS_CI_BRANCH. A non-main build with production settings intentionally fails, including on the old tradio preview job.
 5. Configure staging Auth below. Verify the stable URL and a fresh branch URL from **Workers Builds: tradio-staging**. Check the response CSP, Auth and RPC requests and Realtime socket for staging only. Test signup, recovery and chat with disposable staging identities. Confirm production still uses only its own project. On failure disable staging builds and withdraw affected previews. Keep production previews off.
 
-`EXPO_PUBLIC_VAPID_PUBLIC_KEY` and `EXPO_PUBLIC_COLLECTOR_AGENT` are optional overrides: builds against production Supabase default to the key in `src/push.ts` and to the assistant being on.
+`EXPO_PUBLIC_VAPID_PUBLIC_KEY` and `EXPO_PUBLIC_COLLECTOR_AGENT` are optional overrides: builds against production or staging Supabase default to that project's key in `src/push.ts` and to the assistant being on.
 
 All client variables are public. Keep guest mode off and secrets out of builds. With owner approval, [apply migrations](../supabase/README.md#applying-migrations-to-a-hosted-project) to staging, verify, then apply to production before merging dependent code.
 
