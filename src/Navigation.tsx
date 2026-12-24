@@ -20,6 +20,7 @@ const routes = [
   "login",
   "signup",
   "reset",
+  "confirm",
   "profile",
   "settings",
   "support",
@@ -65,6 +66,9 @@ export function useNavigation() {
     const next = { tab, param };
     if (hash(next) === hash(route)) return;
     if (Platform.OS === "web") {
+      // An email link works once: signing in must return home, not to it.
+      if (route.tab === "reset" || route.tab === "confirm")
+        window.history.replaceState(null, "", "#home");
       // Only our own pushes have a known in-app predecessor. A pasted
       // deep link can have arbitrary external browser history behind it.
       window.history.pushState({ tradioBack: true }, "", hash(next));

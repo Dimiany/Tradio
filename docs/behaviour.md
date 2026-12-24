@@ -4,7 +4,7 @@ What the server enforces today. Reasons are in [decisions/](decisions/); the SQL
 
 ## Accounts
 
-- Email and password (8+ characters with a letter, a digit and a symbol; Auth checks letters and digits, the app adds the symbol) with an 8-digit code at sign-up and a [reset link](decisions/2026-12-23-password-reset-link.md). Google on the web, production only, through PKCE or the embedded button after cookie consent.
+- Email and password (8+ characters with a letter, a digit and a symbol; Auth checks letters and digits, the app adds the symbol) with a [one-time confirmation link](decisions/2026-12-24-signup-link.md) at sign-up and a [reset link](decisions/2026-12-23-password-reset-link.md). Google on the web, production only, through PKCE or the embedded button after cookie consent.
 - Sessions persist until **Sign out**. An account switch discards editing state, drafts and undo.
 - Search, trades and chat need a username and the current terms (`PT428`). Google accounts accept the terms in the first sign-in wizard. The username is chosen at first sign-in and cannot be cleared.
 - Usernames are unique ignoring case, with a [limited character set](decisions/2026-12-23-username-characters.md). A trigger refuses profanity and reserved names in Greek, Greeklish and English (`PT422`). Moderators edit `private.blocked_aliases`.
