@@ -65,13 +65,42 @@ async function mockAuth(
     }
     if (path === "/logout") {
       // Every session ends first; then this browser drops its own.
-      if (calls.filter((c) => c.endsWith("/logout")).length === 1)
+      if (
+        calls.some((c) => c.endsWith("/verify")) &&
+        calls.filter((c) => c.endsWith("/logout")).length === 1
+      )
         expect(new URL(request.url()).searchParams.get("scope")).toBe("global");
       return route.fulfill({ status: 204, headers });
     }
     return route.fulfill({ status: 200, headers, json: {} });
   });
   return calls;
+}
+
+/** Opens the page as someone already signed in, with a synthetic session. */
+async function storeSession(page: Page) {
+  const encode = (value: object) =>
+    Buffer.from(JSON.stringify(value)).toString("base64url");
+  const expires = Math.floor(Date.now() / 1000) + 10800;
+  const host = new URL(process.env.EXPO_PUBLIC_SUPABASE_URL!).hostname;
+  await page.addInitScript(
+    ([key, session]) => localStorage.setItem(key!, session!),
+    [
+      `sb-${host.split(".")[0]}-auth-token`,
+      JSON.stringify({
+        access_token: [
+          encode({ alg: "HS256", typ: "JWT" }),
+          encode({ sub: user.id, exp: expires, role: "authenticated" }),
+          "synthetic0",
+        ].join("."),
+        refresh_token: "synthetic",
+        token_type: "bearer",
+        expires_in: 10800,
+        expires_at: expires,
+        user,
+      }),
+    ],
+  );
 }
 
 const field = (page: Page, name: string) =>
@@ -110,28 +139,7 @@ test("a reset while signed in ends with the success message", async ({
   page,
 }) => {
   await mockAuth(page, { verify: [200], update: [[200]] });
-  const encode = (value: object) =>
-    Buffer.from(JSON.stringify(value)).toString("base64url");
-  const expires = Math.floor(Date.now() / 1000) + 10800;
-  const host = new URL(process.env.EXPO_PUBLIC_SUPABASE_URL!).hostname;
-  await page.addInitScript(
-    ([key, session]) => localStorage.setItem(key!, session!),
-    [
-      `sb-${host.split(".")[0]}-auth-token`,
-      JSON.stringify({
-        access_token: [
-          encode({ alg: "HS256", typ: "JWT" }),
-          encode({ sub: user.id, exp: expires, role: "authenticated" }),
-          "synthetic0",
-        ].join("."),
-        refresh_token: "synthetic",
-        token_type: "bearer",
-        expires_in: 10800,
-        expires_at: expires,
-        user,
-      }),
-    ],
-  );
+  await storeSession(page);
   await page.goto("/en/#reset/" + token);
   await field(page, t.newPassword).fill("Sample123!");
   await field(page, t.repeat).fill("Sample123!");
@@ -142,6 +150,54 @@ test("a reset while signed in ends with the success message", async ({
   await expect(page.getByText(t.resetDone)).toBeVisible();
   await expect(field(page, t.newPassword)).toHaveCount(0);
   await expect(page).toHaveURL(/#reset$/);
+});
+
+test("deleting the account confirms it on the welcome page", async ({
+  page,
+}) => {
+  await mockAuth(page, { verify: [200], update: [] });
+  const deleted: string[] = [];
+  await page.route("**/rest/v1/rpc/**", (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS")
+      return route.fulfill({ status: 204, headers });
+    if (request.url().endsWith("/delete_account")) {
+      deleted.push(request.postDataJSON().p_owner);
+      return route.fulfill({ status: 204, headers });
+    }
+    const answers: Record<string, object> = {
+      collector_profile: {
+        alias: "Collector",
+        language: "en",
+        area: null,
+        avatar: null,
+        termsAccepted: true,
+        emailVerified: true,
+      },
+      inventory_snapshot: {
+        owner: user.id,
+        revision: 0,
+        library: {},
+        wants: {},
+      },
+      album_follows: { owner: user.id, revision: 1, ids: [] },
+    };
+    const json = answers[request.url().split("/").pop()!];
+    return json
+      ? route.fulfill({ status: 200, headers, json })
+      : route.fulfill({ status: 500, headers, json: {} });
+  });
+  await storeSession(page);
+  await page.goto("/en/#settings");
+  await page.getByRole("button", { name: t.deleteTitle }).click();
+  await field(page, t.deleteConfirm).fill(t.deleteWord);
+  await page.getByRole("button", { name: t.deleteButton }).click();
+  // Deleting ends the session and remounts the app; the message must survive.
+  await expect(page.getByText(t.deleted, { exact: true })).toBeVisible();
+  expect(deleted).toEqual([user.id]);
+  await page.getByRole("button", { name: t.ok, exact: true }).click();
+  await expect(page.getByText(t.deleted, { exact: true })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/en\/(#home)?$/);
 });
 
 test("a used or expired link says so", async ({ page }) => {

@@ -85,18 +85,33 @@ const collectorAgentEnabled = process.env.EXPO_PUBLIC_COLLECTOR_AGENT
     );
 export default function App() {
   const owner = useAccount();
+  // Kept here because deleting an account ends the session and remounts Dashboard.
+  const [farewell, setFarewell] = useState(false);
   return (
     <SafeAreaProvider>
       <SafeAreaView edges={["top", "left", "right"]} style={s.root}>
         <CookieProvider>
-          <Dashboard key={owner ?? "guest"} owner={owner} />
+          <Dashboard
+            key={owner ?? "guest"}
+            owner={owner}
+            farewell={farewell}
+            setFarewell={setFarewell}
+          />
         </CookieProvider>
       </SafeAreaView>
     </SafeAreaProvider>
   );
 }
 
-function Dashboard({ owner }: { owner?: string }) {
+function Dashboard({
+  owner,
+  farewell,
+  setFarewell,
+}: {
+  owner?: string;
+  farewell: boolean;
+  setFarewell: (visible: boolean) => void;
+}) {
   const { width } = useWindowDimensions();
   const { tab, param, go, back } = useNavigation();
   const content = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -134,7 +149,6 @@ function Dashboard({ owner }: { owner?: string }) {
     forget,
   } = useInventory(owner);
   const [undone, setUndone] = useState(false);
-  const [farewell, setFarewell] = useState(false);
   // The "Change saved" toast lives three seconds after a tile or pack change
   // (owner, 23 Dec 2026), then the snapshot is dropped so a stale undo can
   // never fire later.
