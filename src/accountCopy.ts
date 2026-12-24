@@ -1,7 +1,16 @@
 export const accountCopy = {
   en: {
-    linkSent:
-      "Check your email and open the link in this browser on this device.",
+    checkInbox: "Check your email",
+    sentTo: "We sent a confirmation link to",
+    linkSent: "Select “Confirm email” in the message within 10 minutes.",
+    spamHint:
+      "Missing the email? Check your spam folder. Already verified? Sign in.",
+    linkResent: "Request received. Open the latest link within 10 minutes.",
+    editEmail: "Change email",
+    checking: "Confirming your email…",
+    confirmed: "Email confirmed. Sign in to continue.",
+    expired:
+      "This link has expired or was already used. Try signing in. You can request a new link if needed.",
     browserOnly:
       "Use the web app to register or reset your password, then sign in here.",
     resendLink: "Send a new link",
@@ -36,14 +45,10 @@ export const accountCopy = {
     tipDigit: "A number",
     tipSymbol: "A symbol (!@#…)",
     mismatch: "The passwords do not match.",
-    verify: "Verify email",
-    code: "Email code",
-    sent: "Enter the code from your email within 10 minutes.",
-    resend: "Send a new code",
     errors: {
       credentials: "Incorrect email or password.",
       unconfirmed: "Your email hasn’t been verified yet.",
-      code: "The code is incorrect or has expired.",
+      code: "This link has expired or was already used.",
       weakPassword:
         "Use at least 8 characters, including a letter, a digit and a symbol.",
       email: "Enter a valid email address.",
@@ -81,9 +86,9 @@ export const accountCopy = {
     go: "Let's go!",
     nameTitle: "What should other members call you?",
     areaTitle: "Where are you based?",
-    areaHint:
-      "Make it easier for other collectors to know where your spares are! 😊",
-    areaChosen: "Members near {area} will find you.",
+    areaHint: "Your area helps you arrange the handover with other collectors.",
+    areaChosen:
+      "Collectors everywhere can find you. They will see your area: {area}.",
     areaPrivacy:
       "Choosing an area means you agree to save it. Change or remove it any time in your profile. No GPS is used.",
     termsTitle: "One last thing: Our terms",
@@ -142,8 +147,18 @@ export const accountCopy = {
     retry: "Retry",
   },
   el: {
-    linkSent:
-      "Άνοιξε τον σύνδεσμο του email στο ίδιο πρόγραμμα περιήγησης και στην ίδια συσκευή.",
+    checkInbox: "Έλεγξε το email σου",
+    sentTo: "Στείλαμε σύνδεσμο επιβεβαίωσης στο",
+    linkSent: "Πάτησε «Επιβεβαίωση email» στο μήνυμα μέσα σε 10 λεπτά.",
+    spamHint:
+      "Δεν το βλέπεις; Έλεγξε τα ανεπιθύμητα. Αν έχεις ήδη επιβεβαιώσει το email σου, συνδέσου.",
+    linkResent:
+      "Λάβαμε το αίτημά σου. Άνοιξε τον πιο πρόσφατο σύνδεσμο μέσα σε 10 λεπτά.",
+    editEmail: "Αλλαγή email",
+    checking: "Επιβεβαιώνουμε το email σου…",
+    confirmed: "Το email σου επιβεβαιώθηκε. Συνδέσου για να συνεχίσεις.",
+    expired:
+      "Ο σύνδεσμος έληξε ή έχει χρησιμοποιηθεί. Δοκίμασε να συνδεθείς. Αν χρειάζεται, θα μπορείς να ζητήσεις νέο σύνδεσμο.",
     browserOnly:
       "Κάνε εγγραφή ή ανάκτηση κωδικού στην ιστοσελίδα και μετά συνδέσου εδώ.",
     resendLink: "Νέος σύνδεσμος",
@@ -181,14 +196,10 @@ export const accountCopy = {
     tipDigit: "Έναν αριθμό",
     tipSymbol: "Ένα σύμβολο (!@#…)",
     mismatch: "Οι κωδικοί δεν ταιριάζουν.",
-    verify: "Επαλήθευση email",
-    code: "Κωδικός email",
-    sent: "Γράψε τον κωδικό που έλαβες στο email σου μέσα σε 10 λεπτά.",
-    resend: "Νέος κωδικός",
     errors: {
       credentials: "Λάθος email ή κωδικός πρόσβασης.",
       unconfirmed: "Δεν έχεις επιβεβαιώσει ακόμα το email σου.",
-      code: "Ο κωδικός είναι λάθος ή έχει λήξει.",
+      code: "Ο σύνδεσμος έληξε ή έχει χρησιμοποιηθεί.",
       weakPassword:
         "Βάλε τουλάχιστον 8 χαρακτήρες με λατινικό γράμμα, ψηφίο και σύμβολο.",
       email: "Γράψε μια έγκυρη διεύθυνση email.",
@@ -226,8 +237,9 @@ export const accountCopy = {
     nameTitle: "Πώς θέλεις να σε λένε τα υπόλοιπα μέλη;",
     areaTitle: "Πού βρίσκεσαι;",
     areaHint:
-      "Βοήθησε τους άλλους συλλέκτες να ξέρουν πού βρίσκονται τα διπλά σου! 😊",
-    areaChosen: "Θα σε βρίσκουν μέλη κοντά σε: {area}.",
+      "Η περιοχή σου βοηθά στη συνεννόηση για την παράδοση των αυτοκόλλητων.",
+    areaChosen:
+      "Σε βρίσκουν συλλέκτες από παντού. Θα βλέπουν την περιοχή σου: {area}.",
     areaPrivacy:
       "Επιλέγοντας περιοχή συμφωνείς να αποθηκευτεί. Μπορείς να την αλλάξεις ή να τη σβήσεις όποτε θες από το προφίλ σου. Δεν χρησιμοποιούμε GPS.",
     termsTitle: "Κάτι τελευταίο: Οι όροι μας",

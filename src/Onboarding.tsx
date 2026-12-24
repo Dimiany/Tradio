@@ -2,7 +2,6 @@ import { pushCopy } from "./pushCopy";
 import { pushSupport, enablePush, leaveAccount } from "./push";
 import { AlbumPicker } from "./Overview";
 import { useInstallPrompt } from "./install";
-import { defaultAlbum } from "./catalogue";
 import { useState } from "react";
 import { View, Text } from "react-native";
 import { Button, Icon } from "./ui";
@@ -220,7 +219,7 @@ export function Onboarding({
               link
               disabled={busy}
               label={copy[lang].skipAlbums}
-              action={() => proceed([defaultAlbum.id])}
+              action={() => proceed([])}
             />
           </>
         )}

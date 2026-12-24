@@ -1,6 +1,6 @@
 import { parseAuthError } from "./authErrorParse";
 import { resetFailure } from "./resetLink";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { View, Text, Platform, Pressable, TextInput } from "react-native";
 import { Icon, Button } from "./ui";
 import { styles as s, theme, motion } from "./styles";
@@ -14,7 +14,7 @@ import {
   submitAccess,
   signInWithGoogleToken,
   signInWithGoogle,
-  emailLinks,
+  confirmSignup,
   googleSignIn,
   googleClientId,
   passwordReset,
@@ -28,8 +28,8 @@ import { TermsCheck, Field } from "./AccountParts";
 
 type Mode = "login" | "signup" | "verify" | "send" | "sent";
 
-/** Seconds before another reset email may be asked for. */
-const resetWait = 60;
+/** Seconds before another email may be asked for. */
+const resendWait = 60;
 
 /**
  * Live password guidance: the rules Auth enforces (see password.ts), each
@@ -97,12 +97,15 @@ export function Access({
   lang,
   plain = false,
   request,
+  waiting,
 }: {
   lang: Language;
   /** Borderless form with visible labels, for the welcome page. */
   plain?: boolean;
   /** Opens a tab from outside the form; `n` changes on every request. */
   request?: { mode: "login" | "signup"; n: number };
+  /** Hears when the form gives way to "check your email" and back. */
+  waiting?: (on: boolean) => void;
 }) {
   const t = accountCopy[lang];
   const [mode, setMode] = useState<Mode>(request?.mode ?? "login");
@@ -112,12 +115,12 @@ export function Access({
       setErrorKey(null);
     }
   }, [request]);
+  useEffect(() => waiting?.(mode === "verify"), [mode, waiting]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
   const [terms, acceptTermsBox] = useState(false);
   const [reading, read] = useState<LegalDoc | null>(null);
-  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [errorKey, setErrorKey] = useState<ReturnType<
     typeof parseAuthError
@@ -125,13 +128,23 @@ export function Access({
   const [reveal, setReveal] = useState(false);
   const [googleFailed, setGoogleFailed] = useState(oauthFailed);
   const embeddedGoogle = useEmbeddedGoogle();
-  // Counts down after a reset email, so the button cannot flood an inbox.
+  const [resent, setResent] = useState(false);
   const [wait, setWait] = useState(0);
+  const [waitEnd, setWaitEnd] = useState(0);
+  // Follows the clock: a tab left for the mail app does not tick.
   useEffect(() => {
-    if (!wait) return;
-    const timer = setTimeout(() => setWait(wait - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [wait]);
+    if (!waitEnd) return;
+    const timer = setInterval(() => {
+      const left = Math.ceil((waitEnd - Date.now()) / 1000);
+      setWait(Math.min(resendWait, Math.max(0, left)));
+      if (left <= 0) clearInterval(timer);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [waitEnd]);
+  function startWait() {
+    setWait(resendWait);
+    setWaitEnd(Date.now() + resendWait * 1000);
+  }
 
   if (!hasAccounts)
     return <Text style={s.muted}>{misconfigured ? t.invalid : t.offline}</Text>;
@@ -144,16 +157,15 @@ export function Access({
     !/^\S+@\S+\.\S+$/.test(mail) ||
     (secret && !password) ||
     (mode === "signup" &&
-      (!terms || !passwordOk(password) || repeat !== password)) ||
-    (verify && !/^\d{8}$/.test(code));
+      (!terms || !passwordOk(password) || repeat !== password));
   function switchTo(next: Mode) {
     setMode(next);
+    setResent(false);
     setErrorKey(null);
     setGoogleFailed(false);
     setPassword("");
     setReveal(false);
     setRepeat("");
-    setCode("");
     acceptTermsBox(false);
   }
   // The reset answer never says whether an account exists: Auth answers an
@@ -169,9 +181,9 @@ export function Access({
       ? window.location.origin + window.location.pathname
       : undefined;
   async function resend() {
-    if (!hasAccounts || busy) return;
+    if (!hasAccounts || busy || wait > 0) return;
     setBusy(true);
-    setCode("");
+    setResent(false);
     setErrorKey(null);
     try {
       const { error } = await resendAccess(
@@ -181,7 +193,8 @@ export function Access({
       );
       if (error && !quietLimit(error)) throw error;
       if (mode === "login") switchTo("verify");
-      if (sent) setWait(resetWait);
+      setResent(true);
+      startWait();
     } catch (error) {
       setErrorKey(parseAuthError(error));
     } finally {
@@ -189,23 +202,19 @@ export function Access({
     }
   }
   async function submit() {
-    if (!hasAccounts || disabled) return;
+    if (!hasAccounts || disabled || verify || sent) return;
     setBusy(true);
     setErrorKey(null);
     try {
-      const result = await submitAccess(
-        mode,
-        mail,
-        password,
-        code,
-        lang,
-        returnTo,
-      );
+      const result = await submitAccess(mode, mail, password, lang, returnTo);
       if (result.error && !quietLimit(result.error)) throw result.error;
-      if (mode === "signup") switchTo("verify");
+      if (mode === "signup") {
+        switchTo("verify");
+        startWait();
+      }
       if (mode === "send") {
         switchTo("sent");
-        setWait(resetWait);
+        startWait();
       }
     } catch (error) {
       setErrorKey(parseAuthError(error));
@@ -248,16 +257,13 @@ export function Access({
       setBusy(false);
     }
   }
-  // Sign in and sign up share one form; the tabs switch between them. Native
-  // apps in link mode send people to the web app to register instead.
-  const tabs =
-    (mode === "login" || mode === "signup") &&
-    !(emailLinks && Platform.OS !== "web");
+  // Registration and recovery links open the web app.
+  const tabs = (mode === "login" || mode === "signup") && Platform.OS === "web";
   const label = (text: string) =>
     plain ? <Text style={[s.strong, { fontSize: 14 }]}>{text}</Text> : null;
   return (
     <View style={plain ? { gap: 14 } : s.card}>
-      {!plain && (
+      {!plain && !verify && (
         <>
           <Text style={s.section}>{t.account}</Text>
           <Text style={s.muted}>{t.scope}</Text>
@@ -356,30 +362,34 @@ export function Access({
           })}
         </View>
       )}
-      <View style={s.input}>
-        {label(t.email)}
-        <TextInput
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="email-address"
-          autoComplete="email"
-          editable={!busy && !verify && !sent}
-          accessibilityLabel={t.email}
-          placeholder={plain ? t.emailHint : t.email}
-          placeholderTextColor={theme.faint}
-          value={email}
-          onChangeText={(value) => {
-            setErrorKey(null);
-            setEmail(value);
-          }}
-          style={[s.field, plain && { minHeight: 52 }]}
-        />
-      </View>
+      {!verify && (
+        <View style={s.input}>
+          {label(t.email)}
+          <TextInput
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="email-address"
+            autoComplete="email"
+            editable={!busy && !verify && !sent}
+            accessibilityLabel={t.email}
+            placeholder={plain ? t.emailHint : t.email}
+            placeholderTextColor={theme.faint}
+            value={email}
+            onChangeText={(value) => {
+              setErrorKey(null);
+              setEmail(value);
+            }}
+            onSubmitEditing={() => void submit()}
+            style={[s.field, plain && { minHeight: 52 }]}
+          />
+        </View>
+      )}
       {secret && (
         <View style={s.input}>
           {label(t.password)}
           <View style={{ justifyContent: "center" }}>
             <TextInput
+              onSubmitEditing={() => void submit()}
               nativeID="access-password"
               accessibilityLabel={t.password}
               placeholder={
@@ -439,6 +449,7 @@ export function Access({
           <View style={s.input}>
             {label(t.repeat)}
             <TextInput
+              onSubmitEditing={() => void submit()}
               nativeID="access-repeat"
               accessibilityLabel={t.repeat}
               placeholder={plain ? t.repeatHint : t.repeat}
@@ -473,53 +484,38 @@ export function Access({
           <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
         </>
       )}
-      {verify && emailLinks && (
-        <Text accessibilityLiveRegion="polite" style={s.muted}>
-          {t.linkSent}
-        </Text>
+      {verify && (
+        <View style={{ gap: 12 }}>
+          <Text accessibilityRole="header" style={s.title}>
+            {t.checkInbox}
+          </Text>
+          <Text style={s.muted}>
+            {t.sentTo} <Text style={s.strong}>{mail}</Text>
+          </Text>
+          <Text accessibilityLiveRegion="polite" style={s.strong}>
+            {resent ? t.linkResent : t.linkSent}
+          </Text>
+          <Text style={s.muted}>{t.spamHint}</Text>
+        </View>
       )}
       {sent && (
         <Text accessibilityLiveRegion="polite" style={s.muted}>
           {t.resetSent}
         </Text>
       )}
-      {verify && !emailLinks && (
-        <>
-          <Text style={s.muted}>{t.sent}</Text>
-          <TextInput
-            accessibilityLabel={t.code}
-            placeholder={t.code}
-            keyboardType="number-pad"
-            value={code}
-            editable={!busy}
-            onChangeText={(value) => {
-              setErrorKey(null);
-              setCode(value);
-            }}
-            maxLength={8}
-            style={s.field}
-          />
-        </>
-      )}
       {errorKey && (
         <Text accessibilityRole="alert" style={s.error}>
           {errorKey === "failure" ? t.failure : t.errors[errorKey]}
         </Text>
       )}
-      {(!verify || !emailLinks) && !sent && (
+      {!verify && !sent && (
         <Button
           active
           wide={plain}
           colors={plain ? theme.welcomeAction : undefined}
           trailing={mode === "signup" ? "arrow" : undefined}
           disabled={disabled}
-          label={
-            mode === "verify"
-              ? t.verify
-              : mode === "send"
-                ? t.sendLink
-                : t[mode]
-          }
+          label={mode === "send" ? t.sendLink : t[mode]}
           action={submit}
         />
       )}
@@ -530,15 +526,17 @@ export function Access({
           <Button
             disabled={busy || wait > 0}
             label={
-              sent
-                ? wait
-                  ? t.resendIn.replace("{s}", String(wait))
-                  : t.resendLink
-                : emailLinks
-                  ? t.resendLink
-                  : t.resend
+              wait ? t.resendIn.replace("{s}", String(wait)) : t.resendLink
             }
             action={resend}
+          />
+        )}
+        {verify && (
+          <Button
+            link
+            disabled={busy}
+            label={t.editEmail}
+            action={() => switchTo("signup")}
           />
         )}
         {mode === "login" ? (
@@ -554,8 +552,9 @@ export function Access({
           )
         ) : mode === "signup" ? null : (
           <Button
+            link={verify}
             disabled={busy}
-            label={copy[lang].back}
+            label={verify ? t.login : copy[lang].back}
             action={() => switchTo("login")}
           />
         )}
@@ -677,6 +676,79 @@ export function ResetPassword({
           </Text>
           <Button active wide label={t.toLogin} action={signIn} />
         </>
+      )}
+    </View>
+  );
+}
+
+export function ConfirmSignup({
+  lang,
+  token,
+  go,
+  signedIn,
+}: {
+  lang: Language;
+  token: string | null;
+  go: (tab: "home" | "login") => void;
+  signedIn: boolean;
+}) {
+  const t = accountCopy[lang];
+  const [state, setState] = useState<
+    "checking" | "confirmed" | "expired" | "failure" | "offline" | "rateLimit"
+  >(token ? "checking" : "expired");
+  const request = useRef<ReturnType<typeof confirmSignup> | null>(null);
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    window.history.replaceState(null, "", "#confirm");
+    if (!token || state !== "checking") return;
+    let active = true;
+    request.current ??= confirmSignup(token);
+    request.current
+      .then((result) => {
+        if (!active) return;
+        if (result === "home") go("home");
+        else setState("confirmed");
+      })
+      .catch((error) => {
+        if (!active) return;
+        request.current = null;
+        const key = parseAuthError(error);
+        setState(
+          key === "code"
+            ? "expired"
+            : key === "rateLimit" || key === "offline"
+              ? key
+              : "failure",
+        );
+      });
+    return () => {
+      active = false;
+    };
+  }, [token, state]);
+  const retry =
+    state === "failure" || state === "offline" || state === "rateLimit";
+  return (
+    <View style={s.card}>
+      <Text accessibilityLiveRegion="polite" style={s.section}>
+        {state === "checking"
+          ? t.checking
+          : state === "confirmed"
+            ? t.confirmed
+            : state === "expired"
+              ? t.expired
+              : state === "failure"
+                ? t.failure
+                : t.errors[state]}
+      </Text>
+      {retry && (
+        <Button active label={t.retry} action={() => setState("checking")} />
+      )}
+      {state !== "checking" && (
+        <Button
+          active={!retry}
+          label={signedIn ? copy[lang].back : t.login}
+          action={() => go(signedIn ? "home" : "login")}
+        />
       )}
     </View>
   );

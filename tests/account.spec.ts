@@ -62,8 +62,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   const email = randomUUID() + "@example.com";
   // Auth requires lower and upper case letters and a digit.
   const password = randomUUID() + "Aa1!";
-  const links = process.env.EXPO_PUBLIC_AUTH_EMAIL_MODE === "link";
-  const alias = links ? "AthenaLinks" : "Athena";
+  const alias = "Athena";
   const btn = (name: string) =>
     page.getByRole("button", { name, exact: true }).first();
   const field = (name: string) =>
@@ -78,7 +77,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
     await btn("Account menu").click();
     await page.getByRole("menuitem", { name: item }).click();
   };
-  async function getCode(subject: string, recipient = email) {
+  async function openConfirmation(subject: string, recipient = email) {
     let code = "";
     await expect
       .poll(
@@ -95,12 +94,8 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
             const message = await (
               await request.get("http://127.0.0.1:54324/api/v1/message/" + m.ID)
             ).json();
-            code = links
-              ? (message.HTML.match(/href="([^"]+)"/)?.[1]?.replaceAll(
-                  "&amp;",
-                  "&",
-                ) ?? "")
-              : (message.HTML.match(/\b[0-9]{8}\b/)?.[0] ?? "");
+            code =
+              message.HTML.match(/href="([^"]*#confirm\/[^"]+)"/)?.[1] ?? "";
             return !!code;
           }
           return false;
@@ -108,16 +103,11 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
         { timeout: 10000 },
       )
       .toBeTruthy();
-    if (links) {
-      await expect(page.getByText(/Check your email/)).toBeVisible();
-      const link = new URL(code);
-      if (link.origin !== "http://127.0.0.1:54321")
-        throw Error("Expected local email link");
-      await page.goto(link.href);
-    } else {
-      await field("Email code").fill(code);
-      await btn("Verify email").click();
-    }
+    await expect(page.getByText(/Check your email/)).toBeVisible();
+    const link = new URL(code);
+    if (link.origin !== new URL(page.url()).origin)
+      throw Error("Expected local email link");
+    await page.goto(link.href);
     // New accounts land on the username step, returning ones on the app.
     await expect(
       page.getByRole("button", { name: /^(Sign out|Account menu)$/ }).first(),
@@ -154,7 +144,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
     .click();
   await expect(btn("Create account")).toBeEnabled();
   await btn("Create account").click();
-  await getCode("Confirm");
+  await openConfirmation("Confirm");
   // First sign-in wizard: username, albums, optional area, notifications (the
   // build has a VAPID key), welcome. Terms were accepted at sign-up, so there
   // is no terms step.
@@ -169,9 +159,8 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   const secondAlbum = page.getByRole("checkbox", {
     name: "Panini Euroleague 2025-2026",
   });
-  await expect(firstAlbum).toBeChecked();
-  await firstAlbum.click();
-  await expect(firstAlbum).not.toBeChecked();
+  // Nothing is chosen for a new collector.
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(0);
   await expect(btn("Next")).toBeDisabled();
   await firstAlbum.click();
   await secondAlbum.press("Space");
@@ -204,7 +193,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await field("Country").selectOption("cy");
   await field("City").selectOption("limassol");
   await expect(
-    page.getByText("Members near Limassol will find you."),
+    page.getByText(/They will see your area: Limassol/),
   ).toBeVisible();
   await btn("Back").click();
   await expect(firstAlbum).toBeChecked();
@@ -366,7 +355,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
         const message = await (
           await request.get("http://127.0.0.1:54324/api/v1/message/" + m.ID)
         ).json();
-        expect(message.HTML).not.toMatch(/\b[0-9]{8}\b/);
+        expect(message.HTML).not.toMatch(/>\s*(?:[0-9]{6}|[0-9]{8})\s*</);
         resetLink =
           message.HTML.match(/href="([^"]*#reset\/[^"]+)"/)?.[1] ?? "";
         return !!resetLink;
@@ -469,20 +458,21 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
     .getByRole("checkbox", { name: /I accept the terms of use/ })
     .click();
   await btn("Create account").click();
-  await getCode("Confirm", another);
+  await openConfirmation("Confirm", another);
   await expect(field("Username")).toHaveValue("");
-  await field("Username").fill(links ? "IrisLinks" : "Iris");
+  await field("Username").fill("Iris");
   await btn("Next").click();
-  await expect(firstAlbum).toBeChecked();
-  await expect(secondAlbum).not.toBeChecked();
-  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(1);
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(0);
   await btn("Skip").click();
   await btn("Next").click();
   await btn("Not now").click();
   await btn("Let's go!").click();
   await btn("Home").click();
+  // Skipping leaves the shelf empty until an album is followed.
+  await expect(shelf).toHaveCount(0);
+  await btn("Add album").click();
+  await btn("Follow Panini FIFA World Cup 2026").click();
   await expect(shelf).toHaveCount(1);
-  await expect(btn("Unfollow Panini FIFA World Cup 2026")).toBeVisible();
   await btn("My Albums").click();
   for (let i = 0; i < 3; i++) {
     await quick(page, "FWC 2");
@@ -520,7 +510,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
         await expect(page.getByRole("alert")).toBeVisible();
         await expect(btn(t.apply)).toBeDisabled();
         await page.keyboard.press("Control+a");
-        await page.keyboard.type(links ? "IrisLinks" : "Iris");
+        await page.keyboard.type("Iris");
         await tabTo(field(a.country));
         await tabTo(btn(t.apply));
         await page.keyboard.press("Enter");

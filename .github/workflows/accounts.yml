@@ -72,9 +72,9 @@ jobs:
           echo "::add-mask::$key"
           echo "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$key" >> "$GITHUB_ENV"
           echo "EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321" >> "$GITHUB_ENV"
-          # Production settings: email codes plus PKCE for Google sign-in.
+          # Production settings: confirmation links plus PKCE for Google sign-in.
           echo "EXPO_PUBLIC_AUTH_GOOGLE=1" >> "$GITHUB_ENV"
-          # Ensure the gateway serving the custom code template is ready before Auth.
+          # Ensure the gateway serving the confirmation template is ready before Auth.
           docker restart supabase_auth_sticker-exchange
           curl --retry 10 --retry-delay 2 --retry-all-errors -fsS -H "apikey: $key" http://127.0.0.1:54321/auth/v1/health >/dev/null
       - run: node tests/supabase-local.mjs
@@ -97,10 +97,3 @@ jobs:
         run: npm run test:e2e -- tests/welcome.spec.ts -g "public sticker search|spares"
         env:
           LOCAL_ACCOUNTS_TEST: "1"
-      - name: Test hosted-style email links against local Auth
-        env:
-          EXPO_PUBLIC_AUTH_EMAIL_MODE: link
-          LOCAL_ACCOUNTS_TEST: "1"
-        run: |
-          npm run build:web -- --clear
-          npm run test:e2e -- tests/account.spec.ts

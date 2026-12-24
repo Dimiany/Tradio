@@ -1,9 +1,10 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type BrowserContext } from "@playwright/test";
 import { accountCopy } from "../src/accountCopy";
+import { copy } from "../src/copy";
 
 test.skip(
   process.env.LOCAL_ACCOUNTS_TEST !== "1",
-  "Requires the account build with email codes",
+  "Requires the account build with email links",
 );
 test.use({ locale: "el-GR", viewport: { width: 320, height: 800 } });
 for (const lang of ["el", "en"] as const) {
@@ -57,7 +58,10 @@ for (const lang of ["el", "en"] as const) {
     }
     async function capture(name: string, action: string) {
       const target = button(action);
-      expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      // Polled: the button is scaled down for a moment while it is pressed.
+      await expect
+        .poll(async () => (await target.boundingBox())?.height)
+        .toBeGreaterThanOrEqual(44);
       await alert.evaluate((el) =>
         el.scrollIntoView({ block: "center", behavior: "instant" }),
       );
@@ -89,7 +93,7 @@ for (const lang of ["el", "en"] as const) {
     await check(t.login, 0, "", t.errors.offline);
     await check(t.login, 400, "email_not_confirmed", t.errors.unconfirmed);
     await check(
-      t.resend,
+      t.resendLink,
       429,
       "over_email_send_rate_limit",
       t.errors.rateLimit,
@@ -97,18 +101,17 @@ for (const lang of ["el", "en"] as const) {
     expect(endpoint).toBe("/auth/v1/resend");
     await check(t.login, 400, "email_not_confirmed", t.errors.unconfirmed);
     status = 200;
-    await button(t.resend).click();
-    await field(t.code).fill("12345678");
-    await check(t.verify, 403, "otp_expired", t.errors.code);
-    await field(t.code).fill("12345677");
-    await expect(alert).toHaveCount(0);
-    await page
-      .getByRole("button", {
-        name: lang === "el" ? "Πίσω" : "Back",
-        exact: true,
-      })
-      .last()
-      .click();
+    await button(t.resendLink).click();
+    await expect(page.getByText(t.linkResent)).toBeVisible();
+    await expect(
+      page.getByRole("button", {
+        name: new RegExp(t.resendIn.replace("{s}", "[0-9]+")),
+      }),
+    ).toBeDisabled();
+    await expect(page.getByText(t.checkInbox)).toBeVisible();
+    await button(t.editEmail).click();
+    await expect(field(t.email)).toBeEditable();
+    await page.getByRole("tab", { name: t.login }).click();
     await field(t.password).fill(password);
     await check(t.login, 400, "unknown", t.failure);
     await button(t.reset).click();
@@ -164,4 +167,242 @@ test("signup errors remain private", async ({ page }) => {
   }
   await page.getByRole("tab", { name: t.login }).click();
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+for (const status of [200, 403, 429]) {
+  test("confirm link from another browser " + status, async ({ page }) => {
+    const t = accountCopy.en;
+    let calls = 0;
+    await page.route("**/auth/v1/**", (route) => {
+      const req = route.request();
+      if (req.method() === "OPTIONS")
+        return route.fulfill({
+          status: 204,
+          headers: {
+            "access-control-allow-origin": "*",
+            "access-control-allow-headers": "*",
+            "access-control-allow-methods": "POST, OPTIONS",
+          },
+        });
+      if (!req.url().endsWith("/verify")) return route.fulfill({ status: 204 });
+      calls++;
+      expect(req.postDataJSON().type).toBe("signup");
+      return route.fulfill({
+        status,
+        headers: { "access-control-allow-origin": "*" },
+        json:
+          status === 200
+            ? {
+                user: { id: "other" },
+                access_token: "test-only",
+                refresh_token: "sample",
+                expires_in: 3600,
+              }
+            : {
+                error_code:
+                  status === 403 ? "otp_expired" : "over_request_rate_limit",
+              },
+      });
+    });
+    await page.goto("/en/#confirm/test-only-placeholder");
+    await expect(
+      page.getByText(
+        status === 200
+          ? t.confirmed
+          : status === 403
+            ? t.expired
+            : t.errors.rateLimit,
+      ),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/#confirm$/);
+    expect(calls).toBe(1);
+    expect(
+      await page.evaluate(() =>
+        Object.keys(localStorage).some((k) => k.endsWith("-auth-token")),
+      ),
+    ).toBe(false);
+  });
+}
+
+const newcomer = "10000000-0000-4000-8000-000000000001";
+const link = "test-only-placeholder";
+function fakeSession(id: string) {
+  const encode = (value: object) =>
+    Buffer.from(JSON.stringify(value)).toString("base64url");
+  const expires = Math.floor(Date.now() / 1000) + 10800;
+  return {
+    access_token: [
+      encode({ alg: "HS256", typ: "JWT" }),
+      encode({ sub: id, exp: expires, role: "authenticated" }),
+      "synthetic0", // must be valid base64url
+    ].join("."),
+    refresh_token: "synthetic",
+    token_type: "bearer",
+    expires_in: 10800,
+    expires_at: expires,
+    user: {
+      id,
+      aud: "authenticated",
+      role: "authenticated",
+      email: "collector@example.invalid",
+      app_metadata: {},
+      user_metadata: {},
+      created_at: "2026-01-01T00:00:00Z",
+    },
+  };
+}
+/** Auth and the RPCs of an account that has no username yet. */
+async function mockSignup(context: BrowserContext, lang: "el" | "en") {
+  const session = fakeSession(newcomer);
+  const answers: Record<string, unknown> = {
+    signup: session.user,
+    resend: {},
+    verify: session,
+    token: session,
+    user: session.user,
+    collector_profile: {
+      alias: null,
+      language: lang,
+      area: null,
+      avatar: null,
+      termsAccepted: true,
+      emailVerified: true,
+    },
+    inventory_snapshot: {
+      owner: newcomer,
+      revision: 0,
+      library: {},
+      modes: {},
+      missing: {},
+    },
+    album_follows: { owner: newcomer, revision: 0, ids: [] },
+  };
+  const calls: string[] = [];
+  const headers = {
+    "access-control-allow-origin": "*",
+    "access-control-allow-headers": "*",
+    "access-control-allow-methods": "GET, POST, OPTIONS",
+  };
+  await context.route(process.env.EXPO_PUBLIC_SUPABASE_URL + "/**", (route) => {
+    if (route.request().method() === "OPTIONS")
+      return route.fulfill({ status: 204, headers });
+    const name = new URL(route.request().url()).pathname.split("/").pop()!;
+    calls.push(name);
+    return name in answers
+      ? route.fulfill({ headers, json: answers[name] })
+      : route.fulfill({ status: 404, headers, json: {} });
+  });
+  return calls;
+}
+const storedOwner = () => {
+  const key = Object.keys(localStorage).find((k) => k.endsWith("-auth-token"));
+  return key ? JSON.parse(localStorage.getItem(key)!).user.id : null;
+};
+
+for (const lang of ["el", "en"] as const) {
+  test(`one tap on a resent link opens profile setup in ${lang}`, async ({
+    page,
+    context,
+  }) => {
+    const t = accountCopy[lang];
+    const calls = await mockSignup(context, lang);
+    await context.clock.install();
+    const root = lang === "el" ? "/" : "/en/";
+    await page.goto(root + "#signup");
+    const field = (name: string) =>
+      page.getByLabel(name, { exact: true }).first();
+    await field(t.email).fill("collector@example.invalid");
+    await field(t.password).fill("Sample123!");
+    await field(t.repeat).fill("Sample123!");
+    await page.getByRole("checkbox").first().click();
+    await page.getByRole("button", { name: t.signup, exact: true }).click();
+    await expect(page.getByText(t.checkInbox)).toBeVisible();
+    // Only the next step is left: no form and no invitation to sign up.
+    await expect(page.getByText("collector@example.invalid")).toBeVisible();
+    await expect(page.getByRole("textbox")).toHaveCount(0);
+    await expect(page.getByText(copy[lang].welcomeAccount)).toHaveCount(0);
+    await page.screenshot({
+      path: `test-results/signup-waiting-${lang}.png`,
+      animations: "disabled",
+    });
+    // Nine minutes later a new email; its link is opened after five more.
+    await context.clock.fastForward("09:00");
+    await page.getByRole("button", { name: t.resendLink }).click();
+    await expect(page.getByText(t.linkResent)).toBeVisible();
+    await context.clock.fastForward("05:00");
+    const tab = await context.newPage();
+    await tab.goto(root + "#confirm/" + link);
+    await expect(
+      tab.getByLabel(t.username, { exact: true }).first(),
+    ).toBeVisible();
+    expect(await tab.evaluate(storedOwner)).toBe(newcomer);
+    expect(tab.url()).not.toContain(link);
+    expect(calls.filter((name) => name === "verify")).toHaveLength(1);
+  });
+}
+
+test("a confirmation link never replaces a signed-in account", async ({
+  page,
+  context,
+}) => {
+  await mockSignup(context, "en");
+  const other = "20000000-0000-4000-8000-000000000002";
+  await page.addInitScript(
+    ([key, session, id]) => {
+      localStorage.setItem(key!, session!);
+      localStorage.setItem("tradio-pending-signup", id + ":" + Date.now());
+    },
+    [
+      `sb-${new URL(process.env.EXPO_PUBLIC_SUPABASE_URL!).hostname.split(".")[0]}-auth-token`,
+      JSON.stringify(fakeSession(other)),
+      newcomer,
+    ],
+  );
+  await page.goto("/en/#confirm/" + link);
+  await expect(page.getByText(accountCopy.en.confirmed)).toBeVisible();
+  expect(await page.evaluate(storedOwner)).toBe(other);
+});
+
+for (const [name, hash] of [
+  ["a confirmation link", "#confirm/" + link],
+  ["a spent reset link", "#reset"],
+] as const) {
+  test(`signing in after ${name} opens the app, not the link again`, async ({
+    page,
+    context,
+  }) => {
+    const t = accountCopy.en;
+    await mockSignup(context, "en");
+    await page.goto("/en/" + hash);
+    await page
+      .getByRole("button", { name: hash === "#reset" ? t.toLogin : t.login })
+      .click();
+    await page
+      .getByLabel(t.email, { exact: true })
+      .fill("collector@example.invalid");
+    await page.locator("#access-password").fill("Sample123!");
+    await page.getByRole("button", { name: t.login, exact: true }).click();
+    await expect(
+      page.getByLabel(t.username, { exact: true }).first(),
+    ).toBeVisible();
+  });
+}
+
+test("Enter signs in once both fields are filled", async ({
+  page,
+  context,
+}) => {
+  const t = accountCopy.en;
+  const calls = await mockSignup(context, "en");
+  await page.goto("/en/#login");
+  const email = page.getByLabel(t.email, { exact: true });
+  await email.fill("collector@example.invalid");
+  await email.press("Enter");
+  await page.locator("#access-password").fill("Sample123!");
+  expect(calls).not.toContain("token");
+  await page.locator("#access-password").press("Enter");
+  await expect(
+    page.getByLabel(t.username, { exact: true }).first(),
+  ).toBeVisible();
+  expect(calls.filter((name) => name === "token")).toHaveLength(1);
 });

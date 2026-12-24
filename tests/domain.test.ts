@@ -734,11 +734,14 @@ import {
   toggleAlbum,
 } from "../src/followed";
 test("follow defaults use positive stock, then the default edition", () => {
-  assert.deepEqual(defaultFollowed({ "special-demo": { "1": 0 } }), [
+  assert.deepEqual(defaultFollowed({ "special-demo": { "1": 0 } }, true), [
     "fifa-world-cup-2026",
   ]);
   assert.deepEqual(
-    defaultFollowed({ "special-demo": { "001": 1 }, "hoops-demo": { "1": 2 } }),
+    defaultFollowed(
+      { "special-demo": { "001": 1 }, "hoops-demo": { "1": 2 } },
+      false,
+    ),
     ["hoops-demo", "special-demo"],
   );
 });
@@ -759,7 +762,8 @@ test("follow preferences drop retired IDs and duplicates", () => {
 });
 
 test("an empty or retired shelf has no active checklist", () => {
-  assert.deepEqual(defaultFollowed({}), ["fifa-world-cup-2026"]);
+  assert.deepEqual(defaultFollowed({}, true), ["fifa-world-cup-2026"]);
+  assert.deepEqual(defaultFollowed({}, false), []);
   assert.equal(activeAlbum([], "fifa-world-cup-2026"), undefined);
   assert.equal(activeAlbum(["retired"], "retired"), undefined);
   assert.deepEqual(readFollowed(["retired", "retired"]), undefined);
@@ -767,10 +771,10 @@ test("an empty or retired shelf has no active checklist", () => {
 test("explicit unfollow overrides stock defaults without removing any copies", () => {
   const id = "special-demo";
   const library = Object.freeze({ [id]: Object.freeze({ "001": 3 }) });
-  const original = defaultFollowed(library);
+  const original = defaultFollowed(library, false);
   const empty = toggleAlbum(original, id);
   assert.deepEqual(original, [id]);
-  assert.deepEqual(readFollowed(empty) ?? defaultFollowed(library), []);
+  assert.deepEqual(readFollowed(empty) ?? defaultFollowed(library, false), []);
   assert.deepEqual(toggleAlbum(empty, id), original);
   assert.deepEqual(summarize(library[id]), { owned: 1, spares: 2 });
 });
