@@ -23,7 +23,7 @@ One feature is a set of files with the same stem: `trades.ts` (RPC), `tradeParse
 | RPC modules | lower-case `.ts` that call `accounts.rpc` | `accounts.ts` (client, sessions, `rpc`, `errorCode`, `watchVersions`) |
 | Storage | | `storage.ts` (collection per owner), `preferences.ts` |
 | Hooks | `use*.ts` | `useInventory.ts` |
-| Screens | upper-case `.tsx` | `App.tsx` (dashboard, keyed by owner), `Navigation.tsx` (routes), `Welcome.tsx` (signed-out page) |
+| Screens | upper-case `.tsx` | `App.tsx` (dashboard, keyed by owner), `Navigation.tsx` (routes), `Welcome.tsx` (signed-out page, parts in `Welcome*.tsx`), `Access.tsx`, `Onboarding.tsx`, `ProfilePanel.tsx`, `SettingsPanel.tsx` |
 | Components, styles | | `ui.tsx`, `paper.tsx`, `styles.ts` (tokens, owned by Codex) |
 | Text | `*Copy.ts` | `copy.ts` |
 

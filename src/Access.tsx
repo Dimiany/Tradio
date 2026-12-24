@@ -1,0 +1,683 @@
+import { parseAuthError } from "./authErrorParse";
+import { resetFailure } from "./resetLink";
+import { useState, useEffect } from "react";
+import { View, Text, Platform, Pressable, TextInput } from "react-native";
+import { Icon, Button } from "./ui";
+import { styles as s, theme, motion } from "./styles";
+import { type Language, copy } from "./copy";
+import { accountCopy } from "./accountCopy";
+import {
+  oauthFailed,
+  hasAccounts,
+  misconfigured,
+  resendAccess,
+  submitAccess,
+  signInWithGoogleToken,
+  signInWithGoogle,
+  emailLinks,
+  googleSignIn,
+  googleClientId,
+  passwordReset,
+} from "./accounts";
+import { LegalDialog } from "./Legal";
+import { passwordChecks, passwordOk } from "./password";
+import type { LegalDoc } from "./legalCopy";
+import { useEmbeddedGoogle } from "./CookieOptions";
+import { GoogleIdentity, GoogleButton } from "./GoogleSignIn";
+import { TermsCheck, Field } from "./AccountParts";
+
+type Mode = "login" | "signup" | "verify" | "send" | "sent";
+
+/** Seconds before another reset email may be asked for. */
+const resetWait = 60;
+
+/**
+ * Live password guidance: the rules Auth enforces (see password.ts), each
+ * marked by icon and text, not colour alone.
+ */
+export function PasswordTips({
+  password,
+  lang,
+}: {
+  password: string;
+  lang: Language;
+}) {
+  const t = accountCopy[lang];
+  const c = passwordChecks(password);
+  const tips: [string, boolean][] = [
+    [t.tipLength, c.length],
+    [t.tipLetter, c.letter],
+    [t.tipDigit, c.digit],
+    [t.tipSymbol, c.symbol],
+  ];
+  return (
+    <View
+      accessibilityLabel={t.tips}
+      style={[s.row, { gap: 6, rowGap: 6, flexWrap: "wrap" }]}
+    >
+      {tips.map(([text, met]) => (
+        <View
+          key={text}
+          accessibilityState={{ checked: met }}
+          style={[
+            s.row,
+            {
+              gap: 4,
+              flexWrap: "nowrap",
+              paddingVertical: 3,
+              paddingLeft: 6,
+              paddingRight: 9,
+              borderRadius: 999,
+              borderWidth: 1,
+              borderColor: met ? theme.limeInk : theme.line,
+            },
+          ]}
+        >
+          <Icon
+            name={met ? "owned" : "missing"}
+            color={met ? theme.limeInk : theme.muted}
+            size={13}
+          />
+          <Text
+            style={[
+              s.muted,
+              { fontSize: 12, lineHeight: 16 },
+              met && { color: theme.limeInk, fontWeight: "600" },
+            ]}
+          >
+            {text}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function Access({
+  lang,
+  plain = false,
+  request,
+}: {
+  lang: Language;
+  /** Borderless form with visible labels, for the welcome page. */
+  plain?: boolean;
+  /** Opens a tab from outside the form; `n` changes on every request. */
+  request?: { mode: "login" | "signup"; n: number };
+}) {
+  const t = accountCopy[lang];
+  const [mode, setMode] = useState<Mode>(request?.mode ?? "login");
+  useEffect(() => {
+    if (request) {
+      setMode(request.mode);
+      setErrorKey(null);
+    }
+  }, [request]);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [repeat, setRepeat] = useState("");
+  const [terms, acceptTermsBox] = useState(false);
+  const [reading, read] = useState<LegalDoc | null>(null);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [errorKey, setErrorKey] = useState<ReturnType<
+    typeof parseAuthError
+  > | null>(null);
+  const [reveal, setReveal] = useState(false);
+  const [googleFailed, setGoogleFailed] = useState(oauthFailed);
+  const embeddedGoogle = useEmbeddedGoogle();
+  // Counts down after a reset email, so the button cannot flood an inbox.
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (!wait) return;
+    const timer = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
+
+  if (!hasAccounts)
+    return <Text style={s.muted}>{misconfigured ? t.invalid : t.offline}</Text>;
+  const mail = email.trim();
+  const verify = mode === "verify";
+  const sent = mode === "sent";
+  const secret = mode === "login" || mode === "signup";
+  const disabled =
+    busy ||
+    !/^\S+@\S+\.\S+$/.test(mail) ||
+    (secret && !password) ||
+    (mode === "signup" &&
+      (!terms || !passwordOk(password) || repeat !== password)) ||
+    (verify && !/^\d{8}$/.test(code));
+  function switchTo(next: Mode) {
+    setMode(next);
+    setErrorKey(null);
+    setGoogleFailed(false);
+    setPassword("");
+    setReveal(false);
+    setRepeat("");
+    setCode("");
+    acceptTermsBox(false);
+  }
+  // The reset answer never says whether an account exists: Auth answers an
+  // unknown address like a known one, and a rate limit (which only a known
+  // address can hit) reads as sent too. The wait above covers the rest.
+  const quietLimit = (error: unknown) =>
+    (mode === "send" || mode === "sent") &&
+    parseAuthError(error) === "rateLimit";
+  // Email links return to the landing page they were requested from (/ or /en/),
+  // so its default language survives the round trip.
+  const returnTo =
+    Platform.OS === "web" && typeof window !== "undefined"
+      ? window.location.origin + window.location.pathname
+      : undefined;
+  async function resend() {
+    if (!hasAccounts || busy) return;
+    setBusy(true);
+    setCode("");
+    setErrorKey(null);
+    try {
+      const { error } = await resendAccess(
+        mode === "login" ? "verify" : mode,
+        mail,
+        returnTo,
+      );
+      if (error && !quietLimit(error)) throw error;
+      if (mode === "login") switchTo("verify");
+      if (sent) setWait(resetWait);
+    } catch (error) {
+      setErrorKey(parseAuthError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function submit() {
+    if (!hasAccounts || disabled) return;
+    setBusy(true);
+    setErrorKey(null);
+    try {
+      const result = await submitAccess(
+        mode,
+        mail,
+        password,
+        code,
+        lang,
+        returnTo,
+      );
+      if (result.error && !quietLimit(result.error)) throw result.error;
+      if (mode === "signup") switchTo("verify");
+      if (mode === "send") {
+        switchTo("sent");
+        setWait(resetWait);
+      }
+    } catch (error) {
+      setErrorKey(parseAuthError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function googleToken(token: string, rawNonce: string) {
+    setBusy(true);
+    setErrorKey(null);
+    setGoogleFailed(false);
+    try {
+      // The session arrives through onAuthStateChange.
+      await signInWithGoogleToken(token, rawNonce);
+    } catch {
+      setGoogleFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function google() {
+    setBusy(true);
+    setErrorKey(null);
+    setGoogleFailed(false);
+    // On iPhone home-screen apps Google opens over the page; cancelling
+    // returns here without a reload, so unlock the form when the page shows.
+    const unlock = () => {
+      if (document.visibilityState !== "visible") return;
+      setBusy(false);
+      window.removeEventListener("pageshow", unlock);
+      document.removeEventListener("visibilitychange", unlock);
+    };
+    window.addEventListener("pageshow", unlock);
+    document.addEventListener("visibilitychange", unlock);
+    try {
+      // Leaves the page on success; the session arrives with the return.
+      await signInWithGoogle();
+    } catch {
+      setGoogleFailed(true);
+      setBusy(false);
+    }
+  }
+  // Sign in and sign up share one form; the tabs switch between them. Native
+  // apps in link mode send people to the web app to register instead.
+  const tabs =
+    (mode === "login" || mode === "signup") &&
+    !(emailLinks && Platform.OS !== "web");
+  const label = (text: string) =>
+    plain ? <Text style={[s.strong, { fontSize: 14 }]}>{text}</Text> : null;
+  return (
+    <View style={plain ? { gap: 14 } : s.card}>
+      {!plain && (
+        <>
+          <Text style={s.section}>{t.account}</Text>
+          <Text style={s.muted}>{t.scope}</Text>
+        </>
+      )}
+      {/* New Google accounts accept the terms in the first-sign-in wizard. */}
+      {tabs && googleSignIn && (
+        <>
+          {googleClientId && embeddedGoogle ? (
+            <GoogleIdentity
+              clientId={googleClientId}
+              lang={lang}
+              disabled={busy}
+              signIn={(token, rawNonce) => void googleToken(token, rawNonce)}
+              unavailable={
+                <GoogleButton
+                  label={t.google}
+                  disabled={busy}
+                  action={google}
+                />
+              }
+            />
+          ) : (
+            <GoogleButton label={t.google} disabled={busy} action={google} />
+          )}
+          {googleFailed && (
+            <Text accessibilityRole="alert" style={s.error}>
+              {t.googleFailed}
+            </Text>
+          )}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <View style={{ flex: 1, height: 1, backgroundColor: theme.line }} />
+            <Text style={s.muted}>{t.or}</Text>
+            <View style={{ flex: 1, height: 1, backgroundColor: theme.line }} />
+          </View>
+        </>
+      )}
+      {tabs && (
+        <View
+          accessibilityRole="tablist"
+          accessibilityLabel={t.modes}
+          style={{
+            flexDirection: "row",
+            backgroundColor: "rgba(0,0,0,0.28)",
+            borderWidth: 1,
+            borderColor: theme.line,
+            borderRadius: 16,
+            padding: 4,
+            gap: 4,
+          }}
+        >
+          {(["login", "signup"] as const).map((m) => {
+            const on = mode === m;
+            return (
+              <Pressable
+                key={m}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on, disabled: busy }}
+                disabled={busy}
+                onPress={() => on || switchTo(m)}
+                style={({ pressed }) => [
+                  {
+                    flex: 1,
+                    minHeight: 44,
+                    borderRadius: 11,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    paddingHorizontal: 8,
+                    borderWidth: 1,
+                    borderColor: "transparent",
+                    ...motion,
+                  },
+                  on && {
+                    backgroundColor: theme.surfaceStrong,
+                    borderColor: theme.edgeTop,
+                    shadowColor: "#000",
+                    shadowOpacity: 0.4,
+                    shadowRadius: 10,
+                    shadowOffset: { width: 0, height: 4 },
+                  },
+                  pressed && { opacity: 0.7 },
+                ]}
+              >
+                <Text
+                  style={{
+                    fontSize: 15,
+                    fontWeight: on ? "800" : "600",
+                    color: on ? theme.ink : theme.muted,
+                    textAlign: "center",
+                  }}
+                >
+                  {m === "signup" ? t.signupTab : t[m]}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+      <View style={s.input}>
+        {label(t.email)}
+        <TextInput
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+          autoComplete="email"
+          editable={!busy && !verify && !sent}
+          accessibilityLabel={t.email}
+          placeholder={plain ? t.emailHint : t.email}
+          placeholderTextColor={theme.faint}
+          value={email}
+          onChangeText={(value) => {
+            setErrorKey(null);
+            setEmail(value);
+          }}
+          style={[s.field, plain && { minHeight: 52 }]}
+        />
+      </View>
+      {secret && (
+        <View style={s.input}>
+          {label(t.password)}
+          <View style={{ justifyContent: "center" }}>
+            <TextInput
+              nativeID="access-password"
+              accessibilityLabel={t.password}
+              placeholder={
+                plain
+                  ? mode === "signup"
+                    ? t.newPasswordHint
+                    : t.passwordHint
+                  : t.password
+              }
+              placeholderTextColor={theme.faint}
+              value={password}
+              editable={!busy}
+              secureTextEntry={!reveal}
+              autoComplete={
+                mode === "signup" ? "new-password" : "current-password"
+              }
+              onChangeText={(value) => {
+                setErrorKey(null);
+                setPassword(value);
+                if (!value) setReveal(false);
+              }}
+              style={[
+                s.field,
+                !!password && { paddingRight: 52 },
+                plain && { minHeight: 52 },
+              ]}
+            />
+            {!!password && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={reveal ? t.hide : t.show}
+                accessibilityState={{ checked: reveal }}
+                onPress={() => setReveal(!reveal)}
+                style={({ pressed }) => ({
+                  position: "absolute",
+                  right: 4,
+                  width: 44,
+                  height: 44,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  opacity: pressed ? 0.6 : 1,
+                })}
+              >
+                <Icon
+                  name={reveal ? "hide" : "eye"}
+                  color={theme.muted}
+                  size={20}
+                />
+              </Pressable>
+            )}
+          </View>
+        </View>
+      )}
+      {mode === "signup" && (
+        <>
+          <PasswordTips password={password} lang={lang} />
+          <View style={s.input}>
+            {label(t.repeat)}
+            <TextInput
+              nativeID="access-repeat"
+              accessibilityLabel={t.repeat}
+              placeholder={plain ? t.repeatHint : t.repeat}
+              placeholderTextColor={theme.faint}
+              value={repeat}
+              editable={!busy}
+              secureTextEntry={!reveal}
+              autoComplete="new-password"
+              onChangeText={(value) => {
+                setErrorKey(null);
+                setRepeat(value);
+              }}
+              style={[s.field, plain && { minHeight: 52 }]}
+            />
+          </View>
+          {!!repeat && repeat !== password && (
+            <Text accessibilityLiveRegion="polite" style={s.error}>
+              {t.mismatch}
+            </Text>
+          )}
+          <TermsCheck
+            lang={lang}
+            checked={terms}
+            open={read}
+            toggle={() => {
+              setErrorKey(null);
+              acceptTermsBox(!terms);
+            }}
+          />
+          {/* The texts open over the form, so nothing typed is lost. The
+              welcome page shows the links once, under the form. */}
+          <LegalDialog doc={reading} lang={lang} close={() => read(null)} />
+        </>
+      )}
+      {verify && emailLinks && (
+        <Text accessibilityLiveRegion="polite" style={s.muted}>
+          {t.linkSent}
+        </Text>
+      )}
+      {sent && (
+        <Text accessibilityLiveRegion="polite" style={s.muted}>
+          {t.resetSent}
+        </Text>
+      )}
+      {verify && !emailLinks && (
+        <>
+          <Text style={s.muted}>{t.sent}</Text>
+          <TextInput
+            accessibilityLabel={t.code}
+            placeholder={t.code}
+            keyboardType="number-pad"
+            value={code}
+            editable={!busy}
+            onChangeText={(value) => {
+              setErrorKey(null);
+              setCode(value);
+            }}
+            maxLength={8}
+            style={s.field}
+          />
+        </>
+      )}
+      {errorKey && (
+        <Text accessibilityRole="alert" style={s.error}>
+          {errorKey === "failure" ? t.failure : t.errors[errorKey]}
+        </Text>
+      )}
+      {(!verify || !emailLinks) && !sent && (
+        <Button
+          active
+          wide={plain}
+          colors={plain ? theme.welcomeAction : undefined}
+          trailing={mode === "signup" ? "arrow" : undefined}
+          disabled={disabled}
+          label={
+            mode === "verify"
+              ? t.verify
+              : mode === "send"
+                ? t.sendLink
+                : t[mode]
+          }
+          action={submit}
+        />
+      )}
+      <View style={[s.row, plain && { justifyContent: "center" }]}>
+        {(verify ||
+          sent ||
+          (tabs && mode === "login" && errorKey === "unconfirmed")) && (
+          <Button
+            disabled={busy || wait > 0}
+            label={
+              sent
+                ? wait
+                  ? t.resendIn.replace("{s}", String(wait))
+                  : t.resendLink
+                : emailLinks
+                  ? t.resendLink
+                  : t.resend
+            }
+            action={resend}
+          />
+        )}
+        {mode === "login" ? (
+          tabs ? (
+            <Button
+              link
+              disabled={busy}
+              label={t.reset}
+              action={() => switchTo("send")}
+            />
+          ) : (
+            <Text style={s.muted}>{t.browserOnly}</Text>
+          )
+        ) : mode === "signup" ? null : (
+          <Button
+            disabled={busy}
+            label={copy[lang].back}
+            action={() => switchTo("login")}
+          />
+        )}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Where the password reset email link lands. Shows the form while the link
+ * can still work, then success or an expired link. The token leaves the
+ * address once it is spent or refused.
+ */
+export function ResetPassword({
+  lang,
+  token,
+  signIn,
+}: {
+  lang: Language;
+  token: string | null;
+  signIn: () => void;
+}) {
+  const t = accountCopy[lang];
+  const [reset] = useState(() =>
+    token && hasAccounts ? passwordReset(token) : null,
+  );
+  const [state, setState] = useState<"form" | "done" | "expired">(
+    reset ? "form" : "expired",
+  );
+  const [password, setPassword] = useState("");
+  const [repeat, setRepeat] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (
+      state !== "form" &&
+      Platform.OS === "web" &&
+      typeof window !== "undefined"
+    )
+      window.history.replaceState(window.history.state, "", "#reset");
+  }, [state]);
+  async function save() {
+    if (!reset) return;
+    setBusy(true);
+    setError("");
+    try {
+      await reset(password);
+      setPassword("");
+      setRepeat("");
+      setState("done");
+    } catch (e) {
+      const key = resetFailure(e);
+      if (key === "expired") setState("expired");
+      else if (key === "samePassword") setError(t.samePassword);
+      else setError(key === "failure" ? t.failure : t.errors[key]);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <View style={[s.card, { gap: 16, padding: 24 }]}>
+      <Text accessibilityRole="header" style={s.title}>
+        {t.resetTitle}
+      </Text>
+      {state === "form" && (
+        <>
+          <Text style={s.muted}>{t.resetText}</Text>
+          <Field
+            label={t.newPassword}
+            secureTextEntry
+            autoFocus
+            editable={!busy}
+            autoComplete="new-password"
+            value={password}
+            onChangeText={(v) => {
+              setError("");
+              setPassword(v);
+            }}
+          />
+          <PasswordTips password={password} lang={lang} />
+          <Field
+            label={t.repeat}
+            secureTextEntry
+            editable={!busy}
+            autoComplete="new-password"
+            value={repeat}
+            onChangeText={(v) => {
+              setError("");
+              setRepeat(v);
+            }}
+          />
+          {!!repeat && repeat !== password && (
+            <Text accessibilityLiveRegion="polite" style={s.error}>
+              {t.mismatch}
+            </Text>
+          )}
+          {!!error && (
+            <Text accessibilityRole="alert" style={s.error}>
+              {error}
+            </Text>
+          )}
+          <Button
+            active
+            wide
+            icon="key"
+            label={t.resetSave}
+            disabled={busy || !passwordOk(password) || repeat !== password}
+            action={() => void save()}
+          />
+        </>
+      )}
+      {state !== "form" && (
+        <>
+          <Text
+            accessibilityRole="alert"
+            style={state === "done" ? s.success : s.muted}
+          >
+            {state === "done" ? t.resetDone : t.resetExpired}
+          </Text>
+          <Button active wide label={t.toLogin} action={signIn} />
+        </>
+      )}
+    </View>
+  );
+}
