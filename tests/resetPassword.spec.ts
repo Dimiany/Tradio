@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { accountCopy } from "../src/accountCopy";
 import { chatCopy } from "../src/chatCopy";
+import { labels } from "../src/matchingCopy";
 
 test.skip(
   process.env.LOCAL_ACCOUNTS_TEST !== "1",
@@ -292,6 +293,63 @@ for (const lang of ["el", "en"] as const)
       .click();
     await expect(row(c.following, "Mutual")).toHaveCount(0);
     await expect(row(c.followers, "Mutual")).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+  });
+
+for (const lang of ["el", "en"] as const)
+  test(`suggestions need no opt-in and distance filters them ${lang}`, async ({
+    page,
+  }) => {
+    const m = labels[lang];
+    const person = (n: number, alias: string, band: number | null) => ({
+      id: "00000000-0000-4000-8000-00000000000" + n,
+      alias,
+      area: band === null ? null : "athens",
+      band,
+      pairs: 1,
+      give: ["00"],
+      receive: ["FWC 1"],
+    });
+    const people = [person(2, "Near", 0), person(3, "Anywhere", null)];
+    await mockAuth(page, { verify: [200], update: [] });
+    await mockMember(
+      page,
+      {
+        album_follows: () => ({
+          owner: user.id,
+          revision: 1,
+          ids: ["fifa-world-cup-2026"],
+        }),
+        my_friends: () => ({ friends: [], incoming: [], outgoing: [] }),
+        my_trades: () => [],
+        trade_suggestions: ({ p_band }) => ({
+          hasArea: true,
+          matches: people.filter(
+            (p) => p_band === null || (p.band !== null && p.band <= +p_band!),
+          ),
+        }),
+      },
+      lang,
+    );
+    await storeSession(page);
+    await page.goto((lang === "el" ? "/" : "/en/") + "#trades");
+    const row = (alias: string) =>
+      page.getByText(new RegExp("^" + alias + " · "));
+    await expect(row("Near")).toBeVisible();
+    await expect(row("Anywhere")).toBeVisible();
+    const filter = page.getByRole("group", { name: m.filter });
+    await filter.getByRole("button", { name: m.within }).click();
+    await expect(row("Anywhere")).toHaveCount(0);
+    await expect(row("Near")).toBeVisible();
+    if (process.env.FOLLOW_SCREENSHOTS)
+      await page.screenshot({
+        path: `${process.env.FOLLOW_SCREENSHOTS}/suggestions-${lang}.png`,
+        fullPage: true,
+      });
+    await filter.getByRole("button", { name: m.all }).click();
+    await expect(row("Anywhere")).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(320);

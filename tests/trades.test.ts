@@ -940,3 +940,93 @@ if (process.env.WATCH_BENCH === "1")
       times[18],
     );
   });
+
+test("suggestions include every collector; distance only filters", async (t) => {
+  const { query, admin, run, as, stock, profile } = await setup(t);
+  type Suggestion = {
+    id: string;
+    alias: string;
+    area: string | null;
+    band: number | null;
+    pairs: number;
+    give: string[];
+    receive: string[];
+  };
+  const find = async (
+    viewer: string,
+    band: number | null = null,
+    match: string | null = null,
+    owner = viewer,
+  ) => {
+    await as(viewer);
+    return query<{ hasArea: boolean; matches: Suggestion[] }>(
+      "select public.trade_suggestions($1,'fixture-special',$2,$3::smallint) as data",
+      [owner, match, band],
+    );
+  };
+  const names = (list: { matches: Suggestion[] }) =>
+    list.matches.map((m) => [m.alias, m.band, m.pairs]);
+
+  // Dan has no stickers here yet, so he has no gaps to fill either.
+  assert.deepEqual(names(await find(ana)), [
+    ["Bea", 0, 2],
+    ["Cal", null, 1],
+  ]);
+  await as(dan);
+  await profile("Dan", "piraeus");
+  await stock(dan, 0, { B1: 2 });
+  const all = await find(ana);
+  assert.equal(all.hasArea, true);
+  assert.deepEqual(names(all), [
+    ["Bea", 0, 2],
+    ["Dan", 2, 1],
+    ["Cal", null, 1],
+  ]);
+  assert.deepEqual(names(await find(ana, 2)), [
+    ["Bea", 0, 2],
+    ["Dan", 2, 1],
+  ]);
+  assert.deepEqual(names(await find(ana, 0)), [["Bea", 0, 2]]);
+  await assert.rejects(find(ana, 4), { code: "22023" });
+
+  // Nobody opted in, and a collector without an area takes part as well.
+  const fromCal = await find(cal);
+  assert.equal(fromCal.hasArea, false);
+  assert.ok(fromCal.matches.every((m) => m.band === null));
+  assert.ok(fromCal.matches.some((m) => m.alias === "Ana"));
+  assert.deepEqual((await find(cal, 2)).matches, []);
+
+  const [bea1] = all.matches;
+  assert.deepEqual((await find(ana, null, bea1!.id)).matches, [
+    {
+      id: bea1!.id,
+      alias: "Bea",
+      area: "athens",
+      band: 0,
+      pairs: 2,
+      give: ["001", "A1"],
+      receive: ["1", "B2"],
+    },
+  ]);
+
+  await assert.rejects(find(ana, null, null, bea), { code: "42501" });
+  await admin();
+  await run("set role anon");
+  await assert.rejects(
+    query("select public.trade_suggestions($1,'fixture-special') as data", [
+      ana,
+    ]),
+    { code: "42501" },
+  );
+  // Neither side of a block sees the other, nor does an unfinished account show.
+  await admin();
+  await run(`insert into private.collector_blocks values ('${bea}','${ana}')`);
+  await run(
+    `insert into private.inventory(user_id,edition,code,quantity) values ('${eve}','fixture-special','B1',3)`,
+  );
+  assert.deepEqual(
+    (await find(ana)).matches.map((m) => m.alias),
+    ["Dan", "Cal"],
+  );
+  assert.ok(!(await find(bea)).matches.some((m) => m.alias === "Ana"));
+});

@@ -254,11 +254,11 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await btn("Trades").click();
   await expect(page.getByText("My trades")).toBeVisible();
   await expect(page.getByText("Find collectors")).toBeVisible();
-  await btn("Match in my area").click();
-  await expect(btn("Turn off matching")).toBeVisible();
-  await expect(
-    page.getByText("No two-way trades for this album yet."),
-  ).toBeVisible();
+  // Everyone takes part; distance only filters what this collector sees.
+  const filtered = page.waitForResponse("**/rpc/trade_suggestions*");
+  await btn("Same area").click();
+  expect((await filtered).request().postDataJSON().p_band).toBe(0);
+  await expect(btn("Same area")).toBeEnabled();
   await expect(page.getByText("Demo", { exact: true })).toHaveCount(0);
   await btn("My Albums").click();
   await expect(page.getByText("0 / 980")).toBeVisible();
@@ -316,9 +316,7 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await expect(page.getByText("Profile saved")).toBeVisible();
   await btn("Trades").click();
   await expect(
-    page.getByText(
-      "Add a username and a swap area to your profile to turn on matching.",
-    ),
+    page.getByText("Add a swap area to your profile to see distances."),
   ).toBeVisible();
   await btn("My Albums").click();
   await expect(page.getByText("2 / 980")).toBeVisible();

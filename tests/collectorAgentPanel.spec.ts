@@ -130,14 +130,13 @@ async function open(
       revision: 1,
       ids: follows.map(({ id }) => id),
     }),
-    collector_matches: () => ({
-      canEnable: true,
-      maxBand: 1,
-      fresh: true,
+    trade_suggestions: () => ({
+      hasArea: true,
       matches: [
         {
           id: "20000000-0000-4000-8000-000000000002",
           alias: "SecretName",
+          area: "athens",
           band: 1,
           pairs: 2,
           give: ["045", "046"],

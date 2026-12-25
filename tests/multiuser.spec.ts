@@ -81,7 +81,7 @@ async function signUp(browser: Browser, name: string): Promise<Collector> {
   await btn(page, "Not now").click();
   await btn(page, "Let's go!").click();
   await expect(btn(page, "Account menu")).toBeVisible();
-  // Matching needs an alias and a swap area with consent.
+  // An optional swap area, saved with consent, adds distances.
   await btn(page, "Account menu").click();
   await page.getByRole("menuitem", { name: "My profile" }).click();
   await field(page, "Country").selectOption("gr");
@@ -92,8 +92,8 @@ async function signUp(browser: Browser, name: string): Promise<Collector> {
   await btn(page, "Save profile").click();
   await expect(page.getByText("Profile saved")).toBeVisible();
   await btn(page, "Trades").click();
-  await btn(page, "Match in my area").click();
-  await expect(btn(page, "Turn off matching")).toBeVisible();
+  // Suggestions need no opt-in; distance is only a filter.
+  await expect(btn(page, "Same area")).toBeVisible();
   return { page, alias: name };
 }
 

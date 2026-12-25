@@ -4,15 +4,16 @@ export type Band = 0 | 1 | 2 | 3;
 export type CollectorMatch = {
   id: string;
   alias: string;
-  band: Band;
+  area: string | null;
+  /** Null when either side has no area, or they are more than 30 km apart. */
+  band: Band | null;
   pairs: number;
   give: string[];
   receive: string[];
 };
 export type MatchList = {
-  canEnable: boolean;
-  maxBand: Band | null;
-  fresh: boolean;
+  /** The viewer saved an area, so distance can filter. */
+  hasArea: boolean;
   matches: CollectorMatch[];
 };
 
@@ -27,11 +28,9 @@ function object(value: unknown): Record<string, unknown> {
 }
 
 export function parseMatches(data: unknown, album: Album, match?: string) {
-  const { canEnable, maxBand, fresh, matches } = object(data);
+  const { hasArea, matches } = object(data);
   if (
-    typeof canEnable !== "boolean" ||
-    (maxBand !== null && !isBand(maxBand)) ||
-    typeof fresh !== "boolean" ||
+    typeof hasArea !== "boolean" ||
     !Array.isArray(matches) ||
     matches.length > (match ? 1 : 20)
   )
@@ -48,17 +47,16 @@ export function parseMatches(data: unknown, album: Album, match?: string) {
     return input;
   }
   const result: MatchList = {
-    canEnable,
-    maxBand,
-    fresh,
+    hasArea,
     matches: matches.map((entry) => {
-      const { id, alias, band, pairs, give, receive } = object(entry);
+      const { id, alias, area, band, pairs, give, receive } = object(entry);
       if (
         typeof id !== "string" ||
         !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id) ||
         (match && id !== match) ||
         typeof alias !== "string" ||
-        !isBand(band) ||
+        (area !== null && typeof area !== "string") ||
+        (band !== null && !isBand(band)) ||
         typeof pairs !== "number" ||
         !Number.isSafeInteger(pairs) ||
         pairs < 1 ||
@@ -81,13 +79,16 @@ export function parseMatches(data: unknown, album: Album, match?: string) {
           : expected > Math.min(3, pairs) && useful > pairs)
       )
         throw Error("Invalid match counts");
-      return { id, alias, band, pairs, give: outgoing, receive: incoming };
+      return {
+        id,
+        alias,
+        area,
+        band,
+        pairs,
+        give: outgoing,
+        receive: incoming,
+      };
     }),
   };
   return result;
-}
-
-export function parseBlock(data: unknown) {
-  if (typeof data !== "boolean") throw Error("Invalid block response");
-  return data;
 }

@@ -126,11 +126,6 @@ export const collectorAgentCopy = {
     propose: "Propose a trade",
     write: "Message",
     noCollectors: "I found no collector to swap with in this album right now.",
-    needsArea:
-      "Set your swap area in Profile and I can find collectors nearby.",
-    needsMatching:
-      "Matching for this album is off or needs a fresh confirmation. Turn it on in Trades and ask me again.",
-    openProfile: "Open Profile",
     openTrades: "Open Trades",
     trades: (n: number) =>
       n === 1 ? "You have 1 open trade:" : `You have ${n} open trades:`,
@@ -310,11 +305,6 @@ export const collectorAgentCopy = {
     write: "Μήνυμα",
     noCollectors:
       "Δεν βρήκα συλλέκτη για ανταλλαγή σε αυτό το άλμπουμ αυτή τη στιγμή.",
-    needsArea:
-      "Βάλε την περιοχή ανταλλαγών σου στο προφίλ και θα σου βρίσκω συλλέκτες.",
-    needsMatching:
-      "Οι ανταλλαγές για αυτό το άλμπουμ είναι κλειστές ή θέλουν νέα επιβεβαίωση. Ενεργοποίησέ τες στις Ανταλλαγές και ρώτα με ξανά.",
-    openProfile: "Άνοιγμα προφίλ",
     openTrades: "Άνοιγμα ανταλλαγών",
     trades: (n: number) =>
       n === 1
