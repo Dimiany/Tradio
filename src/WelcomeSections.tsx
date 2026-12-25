@@ -7,7 +7,15 @@ import type { LegalDoc } from "./legalCopy";
 import type { Tab } from "./Navigation";
 import { styles as s, welcome, radius, motion, theme } from "./styles";
 import { type Glyph, Icon, Mark } from "./ui";
-import { cream, pearl, glass, secondary, glassAction } from "./WelcomeStyles";
+import {
+  cream,
+  pearl,
+  glass,
+  secondary,
+  glassAction,
+  heading2,
+  heading3,
+} from "./WelcomeStyles";
 import { Float } from "./WelcomeMotion";
 
 export function Headline({
@@ -139,6 +147,7 @@ export function Features({ t, wide = false }: { t: Strings; wide?: boolean }) {
     >
       <Text
         accessibilityRole="header"
+        {...heading2}
         style={[
           s.section,
           { color: cream },
@@ -168,6 +177,7 @@ export function Features({ t, wide = false }: { t: Strings; wide?: boolean }) {
             <View style={{ flex: 1, gap: 3 }}>
               <Text
                 accessibilityRole="header"
+                {...heading3}
                 style={{
                   color: cream,
                   fontSize: wide ? 18 : 15.5,
@@ -274,6 +284,7 @@ export function About({ t, wide }: { t: Strings; wide: boolean }) {
       <Mark />
       <Text
         accessibilityRole="header"
+        {...heading2}
         style={
           wide
             ? { color: cream, fontSize: 30, fontWeight: "800" }

@@ -1,4 +1,5 @@
 import { copy } from "../src/copy";
+import { guideLinks, publicLinksCopy } from "../src/publicLinks";
 import { test, expect, type Page } from "@playwright/test";
 
 test("rotating notifications and albums keep the following section in place", async ({
@@ -108,6 +109,34 @@ test("the Tradio logo on the sign-in screen opens the home page", async ({
   await expect(page).toHaveURL(/#home$/);
   await expect(page.getByText("Welcome to Tradio")).toHaveCount(0);
 });
+
+for (const [lang, base] of [
+  ["el", "/"],
+  ["en", "/en/"],
+] as const)
+  test(`the rendered welcome page links to the public pages (${lang})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(base + "#login");
+    // Real <a href> elements: search engines follow nothing else.
+    const paths = [
+      "albums/euroleague-2026-27/",
+      "albums/fifa-world-cup-2026/",
+      "albums/euroleague-2025-26/",
+      ...guideLinks.map((g) => `guides/${g.slug}/`),
+      "about/",
+    ];
+    for (const path of paths) {
+      const link = page.locator(`#root a[href="${base}${path}"]`);
+      await expect(link).toBeVisible();
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await expect(page.locator("#root h1")).toHaveCount(1);
+    await page.locator(`#root a[href="${base}about/"]`).click();
+    await expect(page).toHaveURL(base + "about/");
+    await expect(page.locator("h1")).toHaveText(publicLinksCopy[lang].about);
+  });
 
 test("wide screens keep the form beside the headline", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });

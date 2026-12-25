@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { runInNewContext } from "node:vm";
 import { test, expect } from "@playwright/test";
 import { loadCatalogue } from "../scripts/catalogue";
+import { guideLinks } from "../src/publicLinks";
 
 const live = loadCatalogue().filter((a) => a.status === "live");
 const sectionPaths = live.flatMap((a) =>
@@ -156,4 +158,44 @@ test("JSON-LD is valid and never contains a raw <", () => {
 
 test("public pages name no collectors", () => {
   expect(offenders((text) => /alias|inventory/i.test(text))).toEqual([]);
+});
+
+test("internal links resolve and every guide is linked from the albums", () => {
+  const missing = new Set<string>();
+  for (const f of html)
+    for (const m of read(f).matchAll(/<a [^>]*href="(\/[^"#]*)"/g))
+      if (!pages.has(`dist${m[1]}index.html`)) missing.add(m[1]!);
+  expect([...missing]).toEqual([]);
+  for (const { id } of live)
+    for (const { slug } of guideLinks)
+      for (const dir of ["", "en/"])
+        expect(read(`dist/${dir}albums/${id}/index.html`)).toContain(
+          `href="/${dir}guides/${slug}/"`,
+        );
+});
+
+test("the sitemap claims no modification dates", () => {
+  expect(readFileSync("dist/sitemap.xml", "utf8")).not.toContain("<lastmod>");
+});
+
+test("the first visit opens English only when the browser lists no Greek", () => {
+  const visit = (languages: string[], userAgent = "Mozilla/5.0 Chrome/130") => {
+    let target = "";
+    runInNewContext(readFileSync("public/lang-redirect.js", "utf8"), {
+      localStorage: { getItem: () => null, setItem: () => {} },
+      navigator: { languages, language: languages[0], userAgent },
+      location: {
+        pathname: "/",
+        search: "?from=x",
+        hash: "",
+        replace: (to: string) => (target = to),
+      },
+    });
+    return target;
+  };
+  expect(visit(["en-US", "en"])).toBe("/en/?from=x");
+  expect(visit(["el-GR", "en"])).toBe("");
+  expect(visit(["en-US", "en", "el"])).toBe("");
+  expect(visit([])).toBe("");
+  expect(visit(["en-US"], "Mozilla/5.0 (compatible; Googlebot/2.1)")).toBe("");
 });

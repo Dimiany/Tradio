@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { loadCatalogue } from "../scripts/catalogue";
+import { copy as appCopy } from "../src/copy";
 import { legalCopy } from "../src/legalCopy";
+import { publicLinksCopy } from "../src/publicLinks";
 
 const albums = loadCatalogue().filter((a) => a.status !== "demo");
 const live = albums.filter((a) => a.status === "live");
@@ -11,6 +13,7 @@ const sectionPaths = live.flatMap((a) =>
 );
 const paths = [
   "",
+  "about/",
   "terms/",
   "privacy/",
   "albums/",
@@ -83,6 +86,12 @@ for (const lang of languages) {
           await expect(
             page.locator(`noscript a[href="${base}albums/${a.id}/"]`),
           ).toHaveText(a.title[lang]);
+        return;
+      }
+      if (path === "about/") {
+        await expect(heading).toHaveText(publicLinksCopy[lang].about);
+        for (const text of appCopy[lang].aboutBody)
+          await expect(page.locator("main")).toContainText(text);
         return;
       }
       if (path === "terms/" || path === "privacy/") {

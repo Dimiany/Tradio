@@ -10,6 +10,10 @@ export const {
 
 export const native = Platform.OS !== "web";
 
+/** Heading levels on the web; without one every header renders as h1. */
+export const heading2 = { "aria-level": 2 } as object;
+export const heading3 = { "aria-level": 3 } as object;
+
 // Native uses solid surfaces. On web the soft pools of light sit behind the glass.
 export const canvas: ViewStyle = {
   backgroundColor: welcomeBg,
