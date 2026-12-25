@@ -9,7 +9,10 @@ independence disclaimer in the footer of every static page.
 
 ## Page inventory (per language, el at `/`, en at `/en/`)
 
-- Home, terms, privacy, albums index, guides index.
+- Home, about (what Tradio is, plus the owner's story), terms, privacy,
+  albums index, guides index. The rendered home page links to the albums,
+  guides and about page with real `<a href>` elements (`src/WelcomeLinks.tsx`);
+  links inside `<noscript>` do not count once a search engine runs the app.
 - One page per album: intro, section list, full checklist with links to
   sticker pages, FAQ, `BreadcrumbList` + `ItemList` + `FAQPage` JSON-LD.
   Euroleague 2026-27 counts as **468 + 40 Extra**, never a bare 508.
@@ -20,10 +23,13 @@ independence disclaimer in the footer of every static page.
 - Guide pages under `/guides/`: Euroleague Extra Rare/Super-Rare,
   swapping duplicates/missing-only, completing an album with fewer
   packets. Facts only; no invented prices, dates or availability.
-- `sitemap.xml` with hreflang alternates (el, en, x-default) and
-  `lastmod`; `robots.txt` allows all and points at the sitemap;
+- `sitemap.xml` with hreflang alternates (el, en, x-default) and no
+  `lastmod`, because the build date is not a modification date; `robots.txt` allows all and points at the sitemap;
   `404.html` is purple and `noindex`, served via
   `assets.not_found_handling: "404-page"` in `wrangler.jsonc`.
+
+First visit to `/`: `public/lang-redirect.js` opens `/en/` once when the
+browser lists no Greek. Bots are excluded, so both versions stay indexable.
 
 Favicon: every generated page links the purple pack with a version query
 (`/favicon.ico?v=3`, 48×48, plus the 192×192 PNG and apple-touch-icon).
@@ -50,6 +56,7 @@ in-app search transliteration, not by Greeklish landing pages.
 | Code/name | αυτοκόλλητο 245 Βεζένκοφ, S250, SR250 | sticker pages |
 | Team | Ολυμπιακός / Παναθηναϊκός αυτοκόλλητα Euroleague | section pages |
 | Extra rarity | Extra Rare Super-Rare, 1 στα 50, 1 στα 150 | guides/euroleague-extra-stickers |
+| Brand | Tradio, tradio.gr, τι είναι το Tradio | home, about |
 | Completion | πώς να κλείσω το άλμπουμ, πόσα φακελάκια | guides/complete-sticker-album |
 | World Cup | Μουντιάλ 2026 αυτοκόλλητα, FIFA World Cup 2026 λίστα | fifa-world-cup-2026 album |
 

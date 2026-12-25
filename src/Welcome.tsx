@@ -33,6 +33,7 @@ import {
 import { Scene } from "./WelcomeScene";
 import { Spares } from "./WelcomeSpares";
 import { Phones } from "./WelcomePhones";
+import { PublicLinks } from "./WelcomeLinks";
 
 /** Signed-out landing page: what Tradio does, then sign in or sign up. */
 export function Welcome({
@@ -223,6 +224,9 @@ export function Welcome({
           <View style={{ paddingHorizontal: pad, paddingBottom: 72 }}>
             <Features t={t} wide />
           </View>
+          <View style={{ paddingHorizontal: pad, paddingBottom: 72 }}>
+            <PublicLinks lang={lang} wide />
+          </View>
           <View
             style={{ paddingHorizontal: pad, paddingBottom: 72 }}
             onLayout={mark("about")}
@@ -373,6 +377,9 @@ export function Welcome({
           </View>
           <View style={{ paddingHorizontal: pad, paddingTop: 32 }}>
             <Features t={t} />
+          </View>
+          <View style={{ paddingHorizontal: pad, paddingTop: 32 }}>
+            <PublicLinks lang={lang} wide={false} />
           </View>
           <View style={{ paddingHorizontal: pad, paddingTop: 32 }}>
             <About t={t} wide={false} />

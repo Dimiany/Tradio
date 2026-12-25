@@ -7,7 +7,7 @@ import {
 } from "react-native";
 import type { Language, Strings } from "./copy";
 import { welcome, styles as s } from "./styles";
-import { welcomeBg, cream } from "./WelcomeStyles";
+import { welcomeBg, cream, heading2 } from "./WelcomeStyles";
 import { useInView, Reveal } from "./WelcomeMotion";
 
 /** App screenshots taken from a guest build with synthetic stock. */
@@ -153,6 +153,7 @@ export function Phones({
     >
       <Text
         accessibilityRole="header"
+        {...heading2}
         style={
           row
             ? {

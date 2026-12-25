@@ -29,6 +29,11 @@ const iconLinks = `<link rel="icon" href="/favicon.ico?v=3" sizes="48x48">
     <link rel="apple-touch-icon" href="/tradio-192.png?v=3">`;
 const { pages } = load("../src/homeMetadata.ts", import.meta.url);
 
+const { guideLinks, publicLinksCopy } = load(
+  "../src/publicLinks.ts",
+  import.meta.url,
+);
+const { copy: appCopy } = load("../src/copy.ts", import.meta.url);
 const { legalCopy } = load("../src/legalCopy.ts", import.meta.url);
 const { loadCatalogue } = load("./catalogue.ts", import.meta.url);
 const albums = loadCatalogue().filter((a) => a.status !== "demo");
@@ -85,6 +90,7 @@ const labels = {
     album: "Άλμπουμ",
     swapCta:
       "Έχεις διπλό ή σου λείπει; Σημείωσέ το στο Tradio και βρες συλλέκτες για ανταλλαγή.",
+    swapGuide: "Πώς γίνεται η ανταλλαγή",
     js: "Ενεργοποίησε τη JavaScript για να χρησιμοποιήσεις την εφαρμογή.",
     disclaimer:
       "Το Tradio είναι ανεξάρτητο εργαλείο συλλεκτών. Δεν συνδέεται με τον εκδότη του άλμπουμ, τη διοργανώτρια ή τις ομάδες και δεν είναι επίσημη εφαρμογή τους. Τα ονόματα των άλμπουμ αναφέρονται μόνο για αναγνώριση.",
@@ -109,6 +115,7 @@ const labels = {
     album: "Album",
     swapCta:
       "Got a duplicate or missing this one? Mark it on Tradio and find collectors to swap with.",
+    swapGuide: "How a swap works",
     js: "Enable JavaScript to use the app.",
     disclaimer:
       "Tradio is an independent collector tool. It is not affiliated with the album publisher, the league or the teams, and it is not their official app. Album names are used only to identify the collection.",
@@ -189,6 +196,24 @@ const itemList = (name, items) => ({
   })),
 });
 
+// Collectors type the short season ("2026-27"), the cover prints the long one.
+const shortTitle = (lang, album) =>
+  album.title[lang].replace(/\b(20\d\d)-20(\d\d)\b/, "$1-$2");
+
+const guideNav = (lang) =>
+  `<p>${labels[lang].guides}: ${guideLinks
+    .map(
+      (g) => `<a href="${root(lang)}guides/${g.slug}/">${escape(g[lang])}</a>`,
+    )
+    .join(" · ")}</p>`;
+
+function albumSwaps(lang, album) {
+  const name = escape(shortTitle(lang, album));
+  return lang === "el"
+    ? `<h2>Διπλά και ελλείψεις ${name}</h2><p>Έχεις διπλά ή σου λείπουν λίγα για να κλείσεις το άλμπουμ; Μετά τη σύνδεση δηλώνεις μόνο τους κωδικούς που σε ενδιαφέρουν, χωρίς να περάσεις όλη τη συλλογή. Το Tradio δείχνει συλλέκτες της περιοχής σου που έχουν όσα ψάχνεις ή ψάχνουν όσα έχεις, και τους προτείνεις ανταλλαγή.</p>${guideNav(lang)}`
+    : `<h2>${name} duplicates and missing stickers</h2><p>Holding duplicates, or a few stickers short of a full album? Once signed in, declare only the codes you care about, without entering the whole collection. Tradio shows collectors in your area who have what you need or need what you have, and you propose a swap.</p>${guideNav(lang)}`;
+}
+
 function albumIntro(lang, album) {
   const title = album.title[lang];
   const count = countLabel(lang, album);
@@ -230,8 +255,8 @@ function albumPage(lang, album) {
     title,
     seoTitle:
       lang === "el"
-        ? `${title} – λίστα ${count} αυτοκόλλητων, διπλά & ανταλλαγές`
-        : `${title} – ${count} sticker checklist, duplicates & swaps`,
+        ? `Αυτοκόλλητα ${shortTitle(lang, album)}: λίστα ${count}, ελλείψεις, διπλά`
+        : `${shortTitle(lang, album)} stickers: ${count} checklist, missing, swaps`,
     description:
       lang === "el"
         ? `Λίστα με τα ${count} αυτοκόλλητα ${title}: κωδικοί, ονόματα, ομάδες. Σημείωσε ελλείψεις και διπλά και αντάλλαξε με συλλέκτες στο Tradio.`
@@ -248,6 +273,7 @@ function albumPage(lang, album) {
  ${album.id === "euroleague-2026-27" ? `<p>${extraInfo[lang]}</p><p><a href="${root(lang)}guides/euroleague-extra-stickers/">${lang === "el" ? "Οδηγός: τι είναι τα Extra Rare και Super-Rare" : "Guide: what the Extra Rare and Super-Rare stickers are"}</a></p>` : ""}
  <p><a class="cta" href="${root(lang)}">${l.track}</a></p>
  <h2>${l.sections}</h2><ul>${sections.join("")}</ul>
+ ${albumSwaps(lang, album)}
  <table><caption><h2>${l.checklist} (${count})</h2></caption>
  <thead><tr><th scope="col">${l.code}</th><th scope="col">${l.name}</th><th scope="col">${l.team}</th></tr></thead>
  <tbody>${rows.join("\n")}</tbody></table>
@@ -294,7 +320,7 @@ function albumFaq(lang, album) {
         ...extra,
         [
           "Πώς σημειώνω τι έχω και τι μου λείπει;",
-          "Συνδέσου στο Tradio, άνοιξε το άλμπουμ και πάτα σε κάθε αυτοκόλλητο. Αν δεν θες να συμπληρώσεις όλο το άλμπουμ, δήλωσέ μόνο τα διπλά σου ή μόνο τις ελλείψεις σου.",
+          "Συνδέσου στο Tradio, άνοιξε το άλμπουμ και πάτα σε κάθε αυτοκόλλητο. Αν δεν θες να συμπληρώσεις όλο το άλμπουμ, δήλωσε μόνο τα διπλά σου ή μόνο τις ελλείψεις σου.",
         ],
         [
           "Μπορώ να ανταλλάξω διπλά;",
@@ -379,7 +405,7 @@ function sectionPage(lang, album, section) {
  <table><caption><h2>${l.checklist} (${stickers.length})</h2></caption>
  <thead><tr><th scope="col">${l.code}</th><th scope="col">${l.name}</th><th scope="col">${l.team}</th></tr></thead>
  <tbody>${rows.join("\n")}</tbody></table>
- <p>${l.swapCta}</p><p><a class="cta" href="${root(lang)}">${l.track}</a></p>
+ <p>${l.swapCta} <a href="${root(lang)}guides/swap-duplicates-missing/">${l.swapGuide}</a></p><p><a class="cta" href="${root(lang)}">${l.track}</a></p>
  <nav class="pager">${pager}</nav>
  <p>${l.disclaimer}</p>`,
   };
@@ -449,7 +475,7 @@ function stickerPage(lang, album, sticker, index) {
       )
       .join("")}</tbody></table>
  ${rarity ? `<p>${rarity}</p>` : ""}
- <p>${l.swapCta}</p><p><a class="cta" href="${root(lang)}">${l.track}</a></p>
+ <p>${l.swapCta} <a href="${root(lang)}guides/swap-duplicates-missing/">${l.swapGuide}</a></p><p><a class="cta" href="${root(lang)}">${l.track}</a></p>
  <p><a href="${root(lang)}albums/${album.id}/">${l.back}: ${escape(albumTitle)}</a>${
    section
      ? ` · <a href="${root(lang)}albums/${album.id}/${section.key}/">${escape(sectionName)}</a>`
@@ -518,19 +544,26 @@ const guides = [
       title:
         "Ανταλλαγή διπλών αυτοκόλλητων: πώς βρίσκεις ποιος έχει τι σου λείπει",
       description:
-        "Πώς δουλεύει η ανταλλαγή αυτοκόλλητων χωρίς να συμπληρώσεις όλο το άλμπουμ: δήλωσέ μόνο διπλά ή μόνο ελλείψεις, δες matches και πρότεινε ανταλλαγή στο Tradio.",
+        "Πώς δουλεύει η ανταλλαγή αυτοκόλλητων χωρίς να συμπληρώσεις όλο το άλμπουμ: δήλωσε μόνο διπλά ή μόνο ελλείψεις, δες ποιοι συλλέκτες ταιριάζουν και πρότεινε ανταλλαγή στο Tradio.",
       body: `<p>Δεν χρειάζεται να καταχωρήσεις όλο το άλμπουμ για να ανταλλάξεις. Στο Tradio μπορείς να δηλώσεις <strong>μόνο τα διπλά σου</strong> ή <strong>μόνο τις ελλείψεις σου</strong>, με κωδικούς και ποσότητες, και το σύστημα δεν υποθέτει τίποτα για τα υπόλοιπα: κανένα ψεύτικο ποσοστό ολοκλήρωσης.</p>
  <h2>Έχω μόνο διπλά</h2>
  <p>Βάζεις τους κωδικούς των διπλών σου, π.χ. «245 x2, S250, 271». Τα διπλά σου προσφέρονται σε συλλέκτες που τα ψάχνουν, χωρίς να δηλώσεις τι έχεις ή τι σου λείπει.</p>
- <h2>Μου λείπουν μόνο αυτά</h2>
+ <h2>Λίστα με τα αυτοκόλλητα που μου λείπουν</h2>
  <p>Βάζεις μόνο τους κωδικούς που ψάχνεις. Δέχεσαι προτάσεις μόνο για αυτά, χωρίς να θεωρείται ότι έχεις συμπληρώσει όλο το υπόλοιπο άλμπουμ.</p>
  <h2>Αν μετά συμπληρώσεις το άλμπουμ</h2>
  <p>Τα διπλά που είχες δηλώσει χειροκίνητα μένουν ορατά με τις ποσότητές τους όταν πας σε πλήρη συλλογή. Δεν χάνονται και δεν διπλομετριούνται.</p>
- <p><a href="/albums/">Άλμπουμ αυτοκόλλητων στο Tradio</a></p>`,
+ <h2>Πώς γίνεται η ανταλλαγή</h2>
+ <ol><li>Βρίσκεις συλλέκτη της περιοχής σου που έχει όσα σου λείπουν ή ψάχνει τα διπλά σου.</li>
+ <li>Του στέλνεις πρόταση με τους κωδικούς που δίνεις και ζητάς. Δεν χρειάζεται να είναι ένα προς ένα. Η πρόταση λήγει σε 24 ώρες.</li>
+ <li>Μόλις τη δεχτεί, τα αυτοκόλλητα δεσμεύονται, ώστε να μην τα υποσχεθείτε και σε άλλον, και συμφωνείτε με μηνύματα πού και πότε θα βρεθείτε.</li>
+ <li>Μετά την ανταλλαγή επιβεβαιώνετε και οι δύο, και οι συλλογές σας ενημερώνονται.</li></ol>
+ <h2>Πριν συναντηθείτε</h2>
+ <p>Ελέγξτε ξανά τους κωδικούς και την κατάσταση των αυτοκόλλητων, και προτιμήστε δημόσιο χώρο. Στα Euroleague 2026-27 προσέξτε το πρόθεμα: το 250, το S250 και το SR250 είναι τρία διαφορετικά αυτοκόλλητα.</p>
+ <p><a href="/albums/euroleague-2026-27/">Λίστα Euroleague 2026-27</a> · <a href="/albums/">Όλα τα άλμπουμ στο Tradio</a></p>`,
       faq: [
         [
           "Πρέπει να συμπληρώσω όλο το άλμπουμ για να ανταλλάξω;",
-          "Όχι. Μπορείς να δηλώσεις μόνο διπλά ή μόνο ελλείψεις και να κάνεις matches με άλλους συλλέκτες.",
+          "Όχι. Μπορείς να δηλώσεις μόνο διπλά ή μόνο ελλείψεις και να βρεις συλλέκτες που ταιριάζουν.",
         ],
       ],
     },
@@ -545,7 +578,14 @@ const guides = [
  <p>Enter only the codes you are hunting. You receive proposals for those only, without being treated as if the rest of the album were complete.</p>
  <h2>Filling the album later</h2>
  <p>Duplicates you declared by hand stay visible with their quantities when you move to a full collection. They are not lost or double-counted.</p>
- <p><a href="/en/albums/">Sticker albums on Tradio</a></p>`,
+ <h2>How a swap works</h2>
+ <ol><li>Find a collector in your area who has what you miss or needs your duplicates.</li>
+ <li>Send a proposal with the codes you give and the codes you ask for. It does not have to be one for one. A proposal expires after 24 hours.</li>
+ <li>Once it is accepted the stickers are reserved, so neither of you promises them to someone else, and you agree by chat where and when to meet.</li>
+ <li>After the swap you both confirm, and both collections update.</li></ol>
+ <h2>Before you meet</h2>
+ <p>Check the codes and the condition of the stickers again, and prefer a public place. In Euroleague 2026-27 mind the prefix: 250, S250 and SR250 are three different stickers.</p>
+ <p><a href="/en/albums/euroleague-2026-27/">Euroleague 2026-27 checklist</a> · <a href="/en/albums/">All albums on Tradio</a></p>`,
       faq: [
         [
           "Do I have to fill the whole album to swap?",
@@ -565,7 +605,7 @@ const guides = [
  <h2>1. Σημείωσε τη συλλογή σου</h2>
  <p>Άνοιξε το άλμπουμ στο Tradio και πάτα κάθε αυτοκόλλητο που κολλάς. Τα διπλά μετριούνται με ποσότητα, οι ελλείψεις βγαίνουν αυτόματα.</p>
  <h2>2. Αντάλλαξε πριν αγοράσεις</h2>
- <p>Τα διπλά σου είναι οι ελλείψεις κάποιου άλλου. Δες τα matches και πρότεινε ανταλλαγές: ένα διπλό για μία έλλειψη κλείνει δύο άλμπουμ ταυτόχρονα.</p>
+ <p>Τα διπλά σου είναι οι ελλείψεις κάποιου άλλου. Δες ποιοι ταιριάζουν και πρότεινε ανταλλαγές: ένα διπλό για μία έλλειψη κλείνει δύο άλμπουμ ταυτόχρονα.</p>
  <h2>3. Κράτα τα σπάνια χωριστά</h2>
  <p>Παραλλαγές όπως τα Extra Rare και Super-Rare δεν χρειάζονται για την ολοκλήρωση. Μην τα κολλάς βιαστικά: για άλλους συλλέκτες αξίζουν πολλές κανονικές ανταλλαγές.</p>
  <p><a href="/albums/">Δες τα άλμπουμ και τις λίστες τους</a> · <a href="/guides/swap-duplicates-missing/">Οδηγός ανταλλαγής διπλών</a></p>`,
@@ -598,8 +638,9 @@ const guides = [
   },
 ];
 
+// No <lastmod>: the build date would claim that every page changes on every
+// deploy, and search engines stop trusting dates that are not accurate.
 const sitemap = [];
-const lastmod = new Date().toISOString().slice(0, 10);
 // Per-page images are optional: fall back to the shared og.png when absent.
 // Every referenced image is verified to exist in dist before shipping.
 function ogImage(candidate) {
@@ -614,7 +655,7 @@ function metadata(lang, path, titleText, descriptionText, image) {
     (code) => `rel="alternate" hreflang="${code}" href="${address(code)}"`,
   );
   sitemap.push(
-    `<url><loc>${url}</loc><lastmod>${lastmod}</lastmod>${alternates.map((a) => `<xhtml:link ${a}/>`).join("")}</url>`,
+    `<url><loc>${url}</loc>${alternates.map((a) => `<xhtml:link ${a}/>`).join("")}</url>`,
   );
   const title = escape(titleText);
   const description = escape(descriptionText);
@@ -644,28 +685,94 @@ function metadata(lang, path, titleText, descriptionText, image) {
 }
 // "<" is escaped so no text can close the script element.
 const json = (value) => JSON.stringify(value).replaceAll("<", "\\u003c");
-const schema = json({
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "WebSite",
-      "@id": home + "#website",
-      name: "Tradio",
-      url: home,
-      inLanguage: ["el", "en"],
-      publisher: { "@id": home + "#organization" },
-    },
-    {
-      "@type": "Organization",
-      "@id": home + "#organization",
-      name: "Tradio",
-      url: home,
-      logo: home + "tradio-512.png",
-      description:
-        "Independent sticker and card collector tool: track albums, duplicates and missing stickers, and swap with other collectors.",
-    },
-  ],
+const definition = {
+  el: "Το Tradio (tradio.gr) είναι δωρεάν εφαρμογή στον browser για συλλέκτες αυτοκόλλητων στην Ελλάδα. Καταγράφεις τα άλμπουμ, τα διπλά και τις ελλείψεις σου, βρίσκεις συλλέκτες στην περιοχή σου και κανονίζεις ανταλλαγές με μηνύματα.",
+  en: "Tradio (tradio.gr) is a free browser app for sticker collectors in Greece. Track your albums, duplicates and missing stickers, find collectors in your area and arrange swaps by chat.",
+};
+const organization = (lang) => ({
+  "@type": "Organization",
+  "@id": home + "#organization",
+  name: "Tradio",
+  alternateName: "tradio.gr",
+  url: home,
+  logo: home + "tradio-512.png",
+  email: "info@tradio.gr",
+  description: definition[lang],
 });
+const homeSchema = (lang) =>
+  json({
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": home + "#website",
+        name: "Tradio",
+        alternateName: "tradio.gr",
+        url: home,
+        description: definition[lang],
+        inLanguage: ["el", "en"],
+        publisher: { "@id": home + "#organization" },
+      },
+      organization(lang),
+    ],
+  });
+
+// What Tradio is, in plain words, then the owner's story from the home page.
+function aboutPage(lang) {
+  const el = lang === "el";
+  const title = publicLinksCopy[lang].about;
+  const list = (items) =>
+    `<ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul>`;
+  return {
+    title,
+    seoTitle: el
+      ? "Τι είναι το Tradio: ανταλλαγές αυτοκόλλητων στην Ελλάδα"
+      : "What is Tradio: sticker swaps in Greece",
+    description: definition[lang],
+    schema: {
+      "@context": "https://schema.org",
+      "@graph": [
+        breadcrumbs(lang, [[title]]),
+        {
+          "@type": "AboutPage",
+          name: title,
+          url: abs(lang, "about/"),
+          inLanguage: lang,
+          about: { "@id": home + "#organization" },
+        },
+        organization(lang),
+      ],
+    },
+    body: `<p>${definition[lang]}</p>
+ <h2>${el ? "Τι κάνεις στο Tradio" : "What you do on Tradio"}</h2>
+ ${list(
+   el
+     ? [
+         "Κρατάς ολόκληρο το άλμπουμ, μόνο τα διπλά ή μόνο τις ελλείψεις σου.",
+         "Βλέπεις ποιοι συλλέκτες έχουν όσα σου λείπουν και ποιοι ψάχνουν τα διπλά σου.",
+         "Προτείνεις ανταλλαγή και συμφωνείτε με μηνύματα πού και πότε.",
+       ]
+     : [
+         "Keep a full album, only your duplicates or only your missing stickers.",
+         "See which collectors have what you miss and who needs your duplicates.",
+         "Propose a swap and agree by chat where and when.",
+       ],
+ )}
+ <p><a class="cta" href="${root(lang)}">${labels[lang].track}</a></p>
+ <h2>${el ? "Τι είναι δημόσιο" : "What is public"}</h2>
+ <p>${
+   el
+     ? "Οι λίστες των άλμπουμ και οι οδηγοί είναι ανοιχτά σε όλους. Οι συλλέκτες και οι συλλογές τους δεν εμφανίζονται σε επισκέπτες ούτε σε μηχανές αναζήτησης."
+     : "Album checklists and guides are open to everyone. Collectors and their collections are not shown to visitors or search engines."
+ }</p>
+ <p><a href="${root(lang)}albums/">${labels[lang].albums}</a></p>
+ ${guideNav(lang)}
+ <h2>${el ? "Η ιστορία μας" : "Our story"}</h2>
+ ${appCopy[lang].aboutBody.map((p) => `<p>${escape(p)}</p>`).join("")}
+ <h2>${el ? "Επικοινωνία" : "Contact"}</h2>
+ <p><a href="mailto:info@tradio.gr">info@tradio.gr</a></p>`,
+  };
+}
 
 if (!template.includes("<noscript>")) throw Error("Missing Expo fallback");
 for (const [lang, [title, description]] of Object.entries(pages)) {
@@ -690,11 +797,14 @@ ${ld ? `<script type="application/ld+json">${json(ld)}</script>` : ""}
 ${styles}</head>
 <body><header><a href="${prefix}">Tradio</a><nav><a href="${prefix}albums/">${l.albums}</a><a href="${prefix}guides/">${l.guides}</a><a href="${root(other)}${path}" hreflang="${other}">${other === "en" ? "English" : "Ελληνικά"}</a></nav></header>
 <main><h1>${escape(title)}</h1>${body}</main>
-<footer><p>${l.disclaimer}</p><p><a href="${prefix}albums/">${l.albums}</a> · <a href="${prefix}guides/">${l.guides}</a> · <a href="${prefix}terms/">${escape(legalCopy[lang].terms.title)}</a> · <a href="${prefix}privacy/">${escape(legalCopy[lang].privacy.title)}</a></p></footer>
+<footer><p>${l.disclaimer}</p><p><a href="${prefix}albums/">${l.albums}</a> · <a href="${prefix}guides/">${l.guides}</a> · <a href="${prefix}about/">${publicLinksCopy[lang].about}</a> · <a href="${prefix}terms/">${escape(legalCopy[lang].terms.title)}</a> · <a href="${prefix}privacy/">${escape(legalCopy[lang].privacy.title)}</a></p></footer>
 </body></html>`,
     );
   }
-  const links = [];
+  publish("about/", aboutPage(lang));
+  const links = [
+    `<a href="${prefix}about/">${publicLinksCopy[lang].about}</a>`,
+  ];
   for (const key of ["terms", "privacy"]) {
     const doc = legalPage(lang, key);
     publish(key + "/", doc);
@@ -788,7 +898,7 @@ ${styles}</head>
  <p>${escape(description)} ${l.js}</p><h2>${l.albums}</h2>
  <ul>${items.join("")}</ul><h2>${l.guides}</h2><ul>${guideItems.join("")}</ul>${links.join(" · ")}</main></noscript>`;
   const head = `${metadata(lang, "", title, description)}
- <script type="application/ld+json">${schema}</script>
+ <script type="application/ld+json">${homeSchema(lang)}</script>
  <noscript>${styles}<style>body{overflow:auto}#root{display:none}</style></noscript>`;
   write(
     "",
@@ -854,7 +964,7 @@ function countFiles(dir) {
 const expectedPages =
   2 *
   (1 + // home
-    2 + // terms, privacy
+    3 + // about, terms, privacy
     1 + // albums index
     1 +
     guides.length + // guides index + guides

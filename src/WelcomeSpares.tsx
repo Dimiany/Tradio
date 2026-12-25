@@ -14,7 +14,7 @@ import {
   radius,
   extraRarity,
 } from "./styles";
-import { cream, secondary, spareSheet } from "./WelcomeStyles";
+import { cream, secondary, spareSheet, heading2 } from "./WelcomeStyles";
 import { PrimaryCta } from "./WelcomeSections";
 
 /** Live albums only: the demo fixtures never appear on the public page. */
@@ -100,6 +100,7 @@ export function Spares({
       <View style={{ gap: 8, alignItems: wide ? "center" : "flex-start" }}>
         <Text
           accessibilityRole="header"
+          {...heading2}
           style={
             wide ? { color: cream, fontSize: 34, fontWeight: "800" } : s.section
           }
