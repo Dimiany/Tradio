@@ -255,9 +255,13 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   await expect(page.getByText("My trades")).toBeVisible();
   await expect(page.getByText("Find collectors")).toBeVisible();
   // Everyone takes part; distance only filters what this collector sees.
-  const filtered = page.waitForResponse("**/rpc/trade_suggestions*");
+  const filtered = page.waitForResponse(
+    (r) =>
+      r.url().includes("/rpc/trade_suggestions") &&
+      r.request().postDataJSON()?.p_band === 0,
+  );
   await btn("Same area").click();
-  expect((await filtered).request().postDataJSON().p_band).toBe(0);
+  expect((await filtered).ok()).toBe(true);
   await expect(btn("Same area")).toBeEnabled();
   await expect(page.getByText("Demo", { exact: true })).toHaveCount(0);
   await btn("My Albums").click();
