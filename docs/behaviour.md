@@ -20,7 +20,7 @@ What the server enforces today. Reasons are in [decisions/](decisions/); the SQL
 
 ## Matching and search
 
-- Opt-in per album, off by default, same area unless both choose the wider band. An edition stays eligible for 30 days after an edit or a stock confirmation.
+- Every collector with a username, the current terms and stickers in an album takes part, with or without an area. Nobody opts in and nothing lapses. Distance is a filter of the viewer: all, within 15 km or the same area ([decision](decisions/2026-12-26-open-suggestions.md)).
 - Spares = max(0, quantity − 1 − reserved). Each direction is computed on its own.
 - Ranking: mutual first, then gaps filled for the viewer, rating, distance band. One-sided candidates follow.
 - Collectors are identified by an opaque discovery id, never a user id. Results never cross a block. Search and cards share 30 requests a minute.

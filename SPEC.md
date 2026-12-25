@@ -29,7 +29,7 @@ Implementation is assessed against [main at b1bc9f5](https://github.com/Dimiany/
 | UC-1  | Sign up with email + password (confirmation link) or Google on the web, pick a username, accept terms             | Shipped                                       |
 | UC-2 | Choose a full album, duplicates-only or missing-only list. Enter codes directly from Home or My Albums and search separately. | Implemented. Manual entry, no camera. [List semantics](docs/decisions/2026-12-19-simple-collection-modes.md) |
 | UC-3 | Paste codes, ranges and quantities. Check the preview, save and undo. Share missing stickers or duplicates as text. | Implemented in [list entry](src/SimpleListScreen.tsx), [pack entry](src/SearchScreen.tsx) and [sharing](src/ShareListButton.tsx). Cross-mode tests remain in M-05 |
-| UC-4 | Opt in to matching with an optional country or city. Rank mutual matches first and allow one-way offers. | Implemented. Unlisted codes in simple lists are unknown |
+| UC-4 | See suggestions from every collector, filtered by distance when an area is saved. Rank mutual matches first and allow one-way offers. | Implemented. Unlisted codes in simple lists are unknown |
 | UC-5  | Open a collector card, compose a proposal with several copies and unequal totals                             | Shipped                                       |
 | UC-6  | Accept (reserves stock), mutual cancel, confirm, auto-complete after ten days, report any time               | Shipped                                       |
 | UC-7  | Chat per pair, follows, blocks, message reports, 90-day retention                                            | Shipped                                       |

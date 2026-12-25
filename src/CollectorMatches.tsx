@@ -1,12 +1,13 @@
 import { quickTitle } from "./matchingCopy";
 import { errorCode } from "./accounts";
+import { blockCollector } from "./chat";
+import { tradeCopy } from "./tradeCopy";
 import { quickMatches } from "./quickMatches";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import {
-  blockMatch,
   fetchMatches,
-  saveMatching,
+  type Band,
   type CollectorMatch,
   type MatchList,
 } from "./matching";
@@ -42,16 +43,18 @@ export function CollectorMatches({
   const t = copy[lang];
   const m = labels[lang];
   const [list, setList] = useState<MatchList>();
+  // Only what this collector sees. Everyone takes part in suggestions.
+  const [band, setBand] = useState<Band>();
   const [details, setDetails] = useState<CollectorMatch>();
   const [blocking, setBlocking] = useState(false);
   const [busy, setBusy] = useState(true);
   const [notice, setNotice] = useState<"unavailable" | "blocked">();
   const [error, setError] = useState<"failed" | "limited">();
 
-  async function load() {
+  async function load(within: Band | undefined) {
     setDetails(undefined);
     setBlocking(false);
-    setList(await fetchMatches(owner, album));
+    setList(await fetchMatches(owner, album, undefined, within));
   }
 
   async function run(action: () => Promise<void>) {
@@ -71,16 +74,12 @@ export function CollectorMatches({
   }
 
   useEffect(() => {
-    void run(load);
+    void run(() => load(band));
   }, [owner, album]);
 
-  function configure(band: MatchList["maxBand"]) {
-    void run(async () => {
-      setList(undefined);
-      setDetails(undefined);
-      await saveMatching(owner, album, band);
-      await load();
-    });
+  function filterBy(next?: Band) {
+    setBand(next);
+    void run(() => load(next));
   }
 
   function show(match: CollectorMatch) {
@@ -91,7 +90,7 @@ export function CollectorMatches({
       const fresh = await fetchMatches(owner, album, match.id);
       if (fresh.matches[0]) setDetails(fresh.matches[0]);
       else {
-        await load();
+        await load(band);
         setNotice("unavailable");
       }
     });
@@ -99,12 +98,17 @@ export function CollectorMatches({
 
   function block(match: CollectorMatch) {
     void run(async () => {
-      const blocked = await blockMatch(owner, album, match.id);
-      await load();
-      setNotice(blocked ? "blocked" : "unavailable");
+      await blockCollector(owner, match.id);
+      await load(band);
+      setNotice("blocked");
     });
   }
 
+  const where = ({ area, band }: CollectorMatch) =>
+    [
+      area && (tradeCopy[lang].areas[area] ?? area),
+      band === null ? null : m.bands[band],
+    ].filter(Boolean);
   const results = quick && list ? quickMatches(list.matches) : list?.matches;
   return (
     <View style={s.card}>
@@ -133,67 +137,39 @@ export function CollectorMatches({
           )}
           {list && (
             <>
-              {quick &&
-              list.canEnable &&
-              list.fresh &&
-              list.maxBand !== null ? null : list.canEnable ? (
-                <>
-                  <Text style={s.strong}>{m.settings}</Text>
-                  {list.maxBand === null ? (
-                    <Text style={s.muted}>{m.intro}</Text>
-                  ) : (
-                    <Text style={s.text}>{m.bands[list.maxBand]}</Text>
-                  )}
-                  {list.maxBand !== null && !list.fresh && (
-                    <Text style={s.text}>{m.expired}</Text>
-                  )}
-                  <View style={[s.row, { flexWrap: "wrap" }]}>
-                    {list.maxBand !== 0 && (
+              {!quick &&
+                (list.hasArea ? (
+                  <View
+                    role="group"
+                    aria-label={m.filter}
+                    style={[s.row, { flexWrap: "wrap" }]}
+                  >
+                    {(
+                      [
+                        [undefined, m.all],
+                        [2, m.within],
+                        [0, m.near],
+                      ] as const
+                    ).map(([value, label]) => (
                       <Button
+                        key={label}
+                        label={label}
+                        active={band === value}
+                        icon={band === value ? "check" : undefined}
                         disabled={busy}
-                        label={m.local}
-                        action={() => configure(0)}
+                        action={() => filterBy(value)}
                       />
-                    )}
-                    {list.maxBand !== null && list.maxBand !== 2 && (
-                      <Button
-                        disabled={busy}
-                        label={m.wider}
-                        action={() => configure(2)}
-                      />
-                    )}
-                    {list.maxBand !== null && (
-                      <>
-                        <Button
-                          disabled={busy}
-                          label={m.confirm}
-                          action={() => configure(list.maxBand)}
-                        />
-                        <Button
-                          disabled={busy}
-                          label={m.disable}
-                          action={() => configure(null)}
-                        />
-                      </>
-                    )}
+                    ))}
                   </View>
-                </>
-              ) : (
-                <>
-                  <Text style={s.muted}>{m.profile}</Text>
-                  <Button disabled={busy} label={t.profile} action={profile} />
-                  {list.maxBand !== null && (
-                    <Button
-                      disabled={busy}
-                      label={m.disable}
-                      action={() => configure(null)}
-                    />
-                  )}
-                </>
-              )}
-              {list.canEnable && list.fresh && (!quick || !results?.length) && (
+                ) : (
+                  <View style={[s.row, { flexWrap: "wrap" }]}>
+                    <Text style={s.muted}>{m.addArea}</Text>
+                    <Button label={t.profile} action={profile} />
+                  </View>
+                ))}
+              {!busy && !results?.length && (
                 <Text style={s.muted}>
-                  {results?.length ? m.distance : t.noMatch}
+                  {band === undefined ? t.noMatch : m.noneNear}
                 </Text>
               )}
               {!busy &&
@@ -204,13 +180,13 @@ export function CollectorMatches({
                     <View key={match.id} style={{ gap: 6 }}>
                       <View style={[s.between, { flexWrap: "wrap" }]}>
                         <Text style={s.strong}>
-                          {current.alias} ·{" "}
-                          {!quick && (
-                            <>
-                              {t.pairs} {current.pairs} ·{" "}
-                            </>
-                          )}
-                          {m.bands[current.band]}
+                          {[
+                            current.alias,
+                            !quick && `${t.pairs} ${current.pairs}`,
+                            ...where(current),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
                         </Text>
                         <Button
                           label={expanded ? t.hide : t.details}
@@ -311,7 +287,7 @@ export function CollectorMatches({
               disabled={busy}
               icon="refresh"
               label={m.refresh}
-              action={() => void run(load)}
+              action={() => void run(() => load(band))}
             />
           </View>
         </>

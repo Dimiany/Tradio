@@ -688,7 +688,7 @@ function Message({
                 {match.alias}
               </Text>
               <Text style={{ color: paper.muted, fontSize: 13 }}>
-                {labels[lang].bands[match.band]}
+                {match.band === null ? "" : labels[lang].bands[match.band]}
               </Text>
             </View>
             {(["receive", "give"] as const).map(

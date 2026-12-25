@@ -48,7 +48,8 @@ with migrations(version,description) as (values
   ('20261223130000','alias_characters'),
   ('20261225100000','moderation'),
   ('20261225100100','unblock'),
-  ('20261225120000','follow')
+  ('20261225120000','follow'),
+  ('20261226100000','trade_suggestions')
 ), expected_roles(role_name) as (values
   ('activity_recorder'),
   ('album_follower'),
@@ -116,6 +117,13 @@ select 'unblock grants', count(*)=2 and bool_and(p.proowner='sticker_messenger':
     and not has_table_privilege('authenticated','private.collector_blocks','delete'))
   from routines p where p.oid in (to_regprocedure('public.my_blocks(uuid)'),
     to_regprocedure('public.unblock_collector(uuid,uuid)'))
+union all
+select 'suggestion grants', exists (
+  select from routines p where p.oid=to_regprocedure('public.trade_suggestions(uuid,text,uuid,smallint)')
+    and p.proowner='sticker_trader'::regrole and p.prosecdef
+    and has_function_privilege('authenticated',p.oid,'execute')
+    and not has_schema_privilege('sticker_trader','public','create')
+)
 union all
 select 'follow grants', count(*)=4 and bool_and(p.proowner='sticker_messenger'::regrole and p.prosecdef)
     and has_column_privilege('sticker_messenger','private.friendships','requested_by','update')

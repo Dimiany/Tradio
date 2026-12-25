@@ -1322,6 +1322,7 @@ test("quick search preserves server order and excludes outgoing-only offers", ()
     id: "a",
     alias: "Atlas",
     pairs: 8,
+    area: null,
     band: 0 as const,
     give: ["A", "B", "C"],
     receive: ["D", "E", "F"],
@@ -1356,7 +1357,7 @@ test("bell panel fits narrow and rotated viewports and follows the desktop ancho
 import { parseSnapshot, parseRevision } from "../src/inventoryParse";
 import { parseFollows } from "../src/albumFollowsParse";
 import { parseProfile } from "../src/profileParse";
-import { parseMatches, parseBlock } from "../src/matchingParse";
+import { parseMatches } from "../src/matchingParse";
 test("RPC parsers reject malformed results and crossed owners", () => {
   assert.equal(parseRevision(2, 3), 3);
   for (const value of [2, 4, "3", null])
@@ -1383,11 +1384,10 @@ test("RPC parsers reject malformed results and crossed owners", () => {
     { emailVerified: "true" },
   ])
     assert.throws(() => parseProfile({ ...profile, ...bad }));
-  const list = { canEnable: true, maxBand: null, fresh: true, matches: [] };
+  const list = { hasArea: true, matches: [] };
   const edition = album("hoops-demo");
   assert.deepEqual(parseMatches(list, edition), list);
   assert.throws(() => parseMatches({ ...list, matches: [{}] }, edition));
-  assert.throws(() => parseBlock(1));
 });
 
 test("auth errors expose only recognized messages", () => {

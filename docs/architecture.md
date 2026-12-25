@@ -46,7 +46,7 @@ Each area of functions is owned by one non-login role:
 | --- | --- |
 | `owner_access` | Profile reads and saves, inventory snapshots |
 | `collection_writer`, `album_follower` | `commit_collection`; `album_follows` |
-| `sticker_matcher` | Opt-in matching, match blocks |
+| `sticker_matcher` | Opt-in matching for clients before 26 December 2026, match blocks |
 | `sticker_trader` | Trades, search, cards, reports, ratings, expiry |
 | `sticker_messenger` | Chat, follows, blocks, message reports, notifications, purges |
 | `sticker_watcher`, `push_agent` | Sticker watches; push subscriptions and deliveries |

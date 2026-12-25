@@ -5,7 +5,13 @@ import { PGlite } from "@electric-sql/pglite";
 import { database } from "./database";
 import { migrations, fixtures } from "./migrations";
 import { displayCode, reciprocal, shelf, type Stock } from "../src/domain";
-import type { MatchList } from "../src/matching";
+import type { CollectorMatch } from "../src/matching";
+
+// The opt-in matching that installed clients still call.
+type MatchList = {
+  maxBand: number | null;
+  matches: Omit<CollectorMatch, "area">[];
+};
 import { areaCodes, countries, countryOf } from "../src/areas";
 
 test("collectors can save a city or a country from migration 001300", async (t) => {

@@ -569,20 +569,7 @@ export function useCollectorAgent(context: AgentContext) {
         text:
           mode === "duplicates" ? t.list.onlySpares : t.notNeeded(print(codes)),
       });
-    const { canEnable, maxBand, fresh, matches } = await fetchMatches(
-      owner,
-      album,
-    );
-    if (!canEnable)
-      return push({
-        text: t.needsArea,
-        link: { label: t.openProfile, tab: "profile" },
-      });
-    if (maxBand === null || !fresh)
-      return push({
-        text: t.needsMatching,
-        link: { label: t.openTrades, tab: "trades" },
-      });
+    const { matches } = await fetchMatches(owner, album);
     let shown = matches.slice(0, 5);
     if (needed.length) {
       // The list only previews three stickers each; ask for the closest eight
