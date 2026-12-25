@@ -176,7 +176,6 @@ export function AlbumView({
   const totals = {
     owned: summary.owned,
     spares: summary.spareCopies,
-    doubles: summary.duplicateCodes,
     missing: summary.missing,
   };
   const passes = (code: string) => {
@@ -642,7 +641,7 @@ export function AlbumView({
     mode === "duplicates"
       ? [
           ["all", t.all, countLabel(summary.base.total, summary.extra.total)],
-          ["duplicates", t.duplicates, `${totals.doubles}`],
+          ["duplicates", t.duplicates, `${totals.spares}`],
         ]
       : mode === "missing"
         ? [
@@ -661,7 +660,7 @@ export function AlbumView({
               t.missing,
               countLabel(summary.base.missing, summary.extra.missing),
             ],
-            ["duplicates", t.duplicates, `${totals.doubles}`],
+            ["duplicates", t.duplicates, `${totals.spares}`],
           ];
 
   const sheet = {
