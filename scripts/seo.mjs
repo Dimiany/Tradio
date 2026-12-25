@@ -641,13 +641,15 @@ const guides = [
 // No <lastmod>: the build date would claim that every page changes on every
 // deploy, and search engines stop trusting dates that are not accurate.
 const sitemap = [];
-// Per-page images are optional: fall back to the shared og.png when absent.
+// Per-page images are optional: fall back to the shared og-<lang>.png when absent.
 // Every referenced image is verified to exist in dist before shipping.
-function ogImage(candidate) {
-  return candidate && existsSync("dist/" + candidate) ? candidate : "og.png";
+function ogImage(lang, candidate) {
+  return candidate && existsSync("dist/" + candidate)
+    ? candidate
+    : `og-${lang}.png`;
 }
 function metadata(lang, path, titleText, descriptionText, image) {
-  const og = home + ogImage(image);
+  const og = home + ogImage(lang, image);
   const english = lang === "en";
   const address = (code) => new URL(root(code) + path, home).href;
   const url = address(lang);
