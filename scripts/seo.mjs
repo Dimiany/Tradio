@@ -196,7 +196,8 @@ const itemList = (name, items) => ({
   })),
 });
 
-// Collectors type the short season ("2026-27"), the cover prints the long one.
+// Search Console (December 2026): most album queries use the long season
+// ("2026-2027") and "album", so titles do too. Headings add the short form.
 const shortTitle = (lang, album) =>
   album.title[lang].replace(/\b(20\d\d)-20(\d\d)\b/, "$1-$2");
 
@@ -255,8 +256,8 @@ function albumPage(lang, album) {
     title,
     seoTitle:
       lang === "el"
-        ? `Αυτοκόλλητα ${shortTitle(lang, album)}: λίστα ${count}, ελλείψεις, διπλά`
-        : `${shortTitle(lang, album)} stickers: ${count} checklist, missing, swaps`,
+        ? `Άλμπουμ ${title}: ${count} αυτοκόλλητα, λίστα και ελλείψεις`
+        : `${title} album: ${count} stickers, checklist and swaps`,
     description:
       lang === "el"
         ? `Λίστα με τα ${count} αυτοκόλλητα ${title}: κωδικοί, ονόματα, ομάδες. Σημείωσε ελλείψεις και διπλά και αντάλλαξε με συλλέκτες στο Tradio.`
