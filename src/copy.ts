@@ -99,7 +99,7 @@ export const copy = {
     previous: "Previous page",
     welcomeTitle: "Welcome to Tradio",
     welcomeIntro:
-      "Complete your sticker albums by trading spares with collectors near you.",
+      "Complete your sticker albums by trading spares with other collectors.",
     welcomeAlbums:
       "Log what you have, what you're missing and your spares. The more of us do, the easier it is to find a trade.",
     welcomeChat: "Agree by chat on what to swap, where and when.",
@@ -285,7 +285,7 @@ export const copy = {
     previous: "Προηγούμενη σελίδα",
     welcomeTitle: "Καλώς ήρθες στο Tradio",
     welcomeIntro:
-      "Συμπλήρωσε τα άλμπουμ σου ανταλλάσσοντας διπλά με συλλέκτες κοντά σου.",
+      "Συμπλήρωσε τα άλμπουμ σου ανταλλάσσοντας διπλά με άλλους συλλέκτες.",
     welcomeAlbums:
       "Κατάγραψε όσα έχεις, όσα σου λείπουν και τα διπλά σου. Όσο περισσότεροι τα καταχωρούμε, τόσο πιο εύκολα βρίσκεις ανταλλαγή.",
     welcomeChat: "Συμφώνησε με μηνύματα τι θα ανταλλάξετε, πού και πότε.",

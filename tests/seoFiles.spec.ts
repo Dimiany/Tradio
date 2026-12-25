@@ -200,3 +200,16 @@ test("the first visit opens English only when the browser lists no Greek", () =>
   expect(visit([])).toBe("");
   expect(visit(["en-US"], "Mozilla/5.0 (compatible; Googlebot/2.1)")).toBe("");
 });
+
+test("album titles use the words collectors search for", () => {
+  const title = (dir: string) =>
+    read(`dist/${dir}albums/euroleague-2026-27/index.html`).match(
+      /<title>(.*?)<\/title>/,
+    )![1];
+  expect(title("")).toBe(
+    "Άλμπουμ Panini Euroleague 2026-2027: 468 + 40 Έξτρα αυτοκόλλητα, λίστα και ελλείψεις | Tradio",
+  );
+  expect(title("en/")).toBe(
+    "Panini Euroleague 2026-2027 album: 468 + 40 Extra stickers, checklist and swaps | Tradio",
+  );
+});

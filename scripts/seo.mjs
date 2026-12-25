@@ -196,7 +196,8 @@ const itemList = (name, items) => ({
   })),
 });
 
-// Collectors type the short season ("2026-27"), the cover prints the long one.
+// Search Console (December 2026): most album queries use the long season
+// ("2026-2027") and "album", so titles do too. Headings add the short form.
 const shortTitle = (lang, album) =>
   album.title[lang].replace(/\b(20\d\d)-20(\d\d)\b/, "$1-$2");
 
@@ -210,8 +211,8 @@ const guideNav = (lang) =>
 function albumSwaps(lang, album) {
   const name = escape(shortTitle(lang, album));
   return lang === "el"
-    ? `<h2>Διπλά και ελλείψεις ${name}</h2><p>Έχεις διπλά ή σου λείπουν λίγα για να κλείσεις το άλμπουμ; Μετά τη σύνδεση δηλώνεις μόνο τους κωδικούς που σε ενδιαφέρουν, χωρίς να περάσεις όλη τη συλλογή. Το Tradio δείχνει συλλέκτες της περιοχής σου που έχουν όσα ψάχνεις ή ψάχνουν όσα έχεις, και τους προτείνεις ανταλλαγή.</p>${guideNav(lang)}`
-    : `<h2>${name} duplicates and missing stickers</h2><p>Holding duplicates, or a few stickers short of a full album? Once signed in, declare only the codes you care about, without entering the whole collection. Tradio shows collectors in your area who have what you need or need what you have, and you propose a swap.</p>${guideNav(lang)}`;
+    ? `<h2>Διπλά και ελλείψεις ${name}</h2><p>Έχεις διπλά ή σου λείπουν λίγα για να κλείσεις το άλμπουμ; Μετά τη σύνδεση δηλώνεις μόνο τους κωδικούς που σε ενδιαφέρουν, χωρίς να περάσεις όλη τη συλλογή. Το Tradio δείχνει συλλέκτες από όλη την Ελλάδα που έχουν όσα ψάχνεις ή ψάχνουν όσα έχεις, και τους προτείνεις ανταλλαγή.</p>${guideNav(lang)}`
+    : `<h2>${name} duplicates and missing stickers</h2><p>Holding duplicates, or a few stickers short of a full album? Once signed in, declare only the codes you care about, without entering the whole collection. Tradio shows collectors from all over Greece who have what you need or need what you have, and you propose a swap.</p>${guideNav(lang)}`;
 }
 
 function albumIntro(lang, album) {
@@ -255,8 +256,8 @@ function albumPage(lang, album) {
     title,
     seoTitle:
       lang === "el"
-        ? `Αυτοκόλλητα ${shortTitle(lang, album)}: λίστα ${count}, ελλείψεις, διπλά`
-        : `${shortTitle(lang, album)} stickers: ${count} checklist, missing, swaps`,
+        ? `Άλμπουμ ${title}: ${count} αυτοκόλλητα, λίστα και ελλείψεις`
+        : `${title} album: ${count} stickers, checklist and swaps`,
     description:
       lang === "el"
         ? `Λίστα με τα ${count} αυτοκόλλητα ${title}: κωδικοί, ονόματα, ομάδες. Σημείωσε ελλείψεις και διπλά και αντάλλαξε με συλλέκτες στο Tradio.`
@@ -553,7 +554,7 @@ const guides = [
  <h2>Αν μετά συμπληρώσεις το άλμπουμ</h2>
  <p>Τα διπλά που είχες δηλώσει χειροκίνητα μένουν ορατά με τις ποσότητές τους όταν πας σε πλήρη συλλογή. Δεν χάνονται και δεν διπλομετριούνται.</p>
  <h2>Πώς γίνεται η ανταλλαγή</h2>
- <ol><li>Βρίσκεις συλλέκτη της περιοχής σου που έχει όσα σου λείπουν ή ψάχνει τα διπλά σου.</li>
+ <ol><li>Βρίσκεις συλλέκτη που έχει όσα σου λείπουν ή ψάχνει τα διπλά σου. Αν θέλεις, φιλτράρεις με βάση την απόσταση.</li>
  <li>Του στέλνεις πρόταση με τους κωδικούς που δίνεις και ζητάς. Δεν χρειάζεται να είναι ένα προς ένα. Η πρόταση λήγει σε 24 ώρες.</li>
  <li>Μόλις τη δεχτεί, τα αυτοκόλλητα δεσμεύονται, ώστε να μην τα υποσχεθείτε και σε άλλον, και συμφωνείτε με μηνύματα πού και πότε θα βρεθείτε.</li>
  <li>Μετά την ανταλλαγή επιβεβαιώνετε και οι δύο, και οι συλλογές σας ενημερώνονται.</li></ol>
@@ -579,7 +580,7 @@ const guides = [
  <h2>Filling the album later</h2>
  <p>Duplicates you declared by hand stay visible with their quantities when you move to a full collection. They are not lost or double-counted.</p>
  <h2>How a swap works</h2>
- <ol><li>Find a collector in your area who has what you miss or needs your duplicates.</li>
+ <ol><li>Find a collector who has what you miss or needs your duplicates. You can filter by distance.</li>
  <li>Send a proposal with the codes you give and the codes you ask for. It does not have to be one for one. A proposal expires after 24 hours.</li>
  <li>Once it is accepted the stickers are reserved, so neither of you promises them to someone else, and you agree by chat where and when to meet.</li>
  <li>After the swap you both confirm, and both collections update.</li></ol>
@@ -688,8 +689,8 @@ function metadata(lang, path, titleText, descriptionText, image) {
 // "<" is escaped so no text can close the script element.
 const json = (value) => JSON.stringify(value).replaceAll("<", "\\u003c");
 const definition = {
-  el: "Το Tradio (tradio.gr) είναι δωρεάν εφαρμογή στον browser για συλλέκτες αυτοκόλλητων στην Ελλάδα. Καταγράφεις τα άλμπουμ, τα διπλά και τις ελλείψεις σου, βρίσκεις συλλέκτες στην περιοχή σου και κανονίζεις ανταλλαγές με μηνύματα.",
-  en: "Tradio (tradio.gr) is a free browser app for sticker collectors in Greece. Track your albums, duplicates and missing stickers, find collectors in your area and arrange swaps by chat.",
+  el: "Το Tradio (tradio.gr) είναι δωρεάν εφαρμογή στον browser για συλλέκτες αυτοκόλλητων στην Ελλάδα. Καταγράφεις τα άλμπουμ, τα διπλά και τις ελλείψεις σου, βρίσκεις συλλέκτες που ταιριάζουν και κανονίζεις ανταλλαγές με μηνύματα.",
+  en: "Tradio (tradio.gr) is a free browser app for sticker collectors in Greece. Track your albums, duplicates and missing stickers, find collectors who match and arrange swaps by chat.",
 };
 const organization = (lang) => ({
   "@type": "Organization",
