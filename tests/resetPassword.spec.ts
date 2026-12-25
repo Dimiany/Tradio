@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { accountCopy } from "../src/accountCopy";
+import { chatCopy } from "../src/chatCopy";
 
 test.skip(
   process.env.LOCAL_ACCOUNTS_TEST !== "1",
@@ -152,40 +153,78 @@ test("a reset while signed in ends with the success message", async ({
   await expect(page).toHaveURL(/#reset$/);
 });
 
+/** Answers the RPCs of a signed-in member; `extra` adds or replaces some. */
+async function mockMember(
+  page: Page,
+  extra: Record<string, (body: Record<string, string>) => object | void>,
+) {
+  const answers: typeof extra = {
+    collector_profile: () => ({
+      alias: "Collector",
+      language: "en",
+      area: null,
+      avatar: null,
+      termsAccepted: true,
+      emailVerified: true,
+    }),
+    inventory_snapshot: () => ({ owner: user.id, revision: 0, library: {} }),
+    album_follows: () => ({ owner: user.id, revision: 1, ids: [] }),
+    ...extra,
+  };
+  await page.route("**/rest/v1/rpc/**", (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS")
+      return route.fulfill({ status: 204, headers });
+    const answer = answers[request.url().split("/").pop()!];
+    if (!answer) return route.fulfill({ status: 500, headers, json: {} });
+    const json = answer(request.postDataJSON());
+    return json
+      ? route.fulfill({ status: 200, headers, json })
+      : route.fulfill({ status: 204, headers });
+  });
+}
+
+test("a blocked collector can be unblocked in settings", async ({ page }) => {
+  const c = chatCopy.en;
+  const partner = {
+    id: "00000000-0000-4000-8000-000000000002",
+    alias: "Beacon",
+    avatar: null,
+    verified: true,
+  };
+  const calls: Record<string, string>[] = [];
+  await mockAuth(page, { verify: [200], update: [] });
+  await mockMember(page, {
+    my_blocks: () => (calls.length ? [] : [partner]),
+    unblock_collector: (body) => {
+      calls.push(body);
+    },
+  });
+  await storeSession(page);
+  await page.goto("/en/#settings");
+  const row = page.getByRole("button", { name: c.blockedList });
+  await row.click();
+  await expect(row).toHaveAttribute("aria-expanded", "true");
+  const person = page.getByRole("group", { name: partner.alias });
+  await person.getByRole("button", { name: c.unblock }).click();
+  await expect(page.getByText(c.unblocked(partner.alias))).toBeVisible();
+  await expect(page.getByText(c.noBlocked)).toBeVisible();
+  await expect(person).toHaveCount(0);
+  expect(calls).toEqual([{ p_owner: user.id, p_partner: partner.id }]);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+});
+
 test("deleting the account confirms it on the welcome page", async ({
   page,
 }) => {
   await mockAuth(page, { verify: [200], update: [] });
   const deleted: string[] = [];
-  await page.route("**/rest/v1/rpc/**", (route) => {
-    const request = route.request();
-    if (request.method() === "OPTIONS")
-      return route.fulfill({ status: 204, headers });
-    if (request.url().endsWith("/delete_account")) {
-      deleted.push(request.postDataJSON().p_owner);
-      return route.fulfill({ status: 204, headers });
-    }
-    const answers: Record<string, object> = {
-      collector_profile: {
-        alias: "Collector",
-        language: "en",
-        area: null,
-        avatar: null,
-        termsAccepted: true,
-        emailVerified: true,
-      },
-      inventory_snapshot: {
-        owner: user.id,
-        revision: 0,
-        library: {},
-        wants: {},
-      },
-      album_follows: { owner: user.id, revision: 1, ids: [] },
-    };
-    const json = answers[request.url().split("/").pop()!];
-    return json
-      ? route.fulfill({ status: 200, headers, json })
-      : route.fulfill({ status: 500, headers, json: {} });
+  await mockMember(page, {
+    delete_account: ({ p_owner }) => {
+      deleted.push(p_owner!);
+    },
   });
   await storeSession(page);
   await page.goto("/en/#settings");

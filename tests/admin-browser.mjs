@@ -23,6 +23,29 @@ try {
     let denied = false,
       malformed = false,
       empty = false;
+    let reports = [
+      {
+        id: "r1",
+        kind: "trade",
+        reason: "no_show",
+        created_at: "2026-12-20T10:00:00Z",
+        reporter: "Ana",
+        reported: "Bea",
+        body: null,
+        trade_state: "accepted",
+      },
+      {
+        id: "r2",
+        kind: "message",
+        reason: "abuse",
+        created_at: "2026-12-21T10:00:00Z",
+        reporter: "Bea",
+        reported: null,
+        body: "<b>Rude</b> text",
+        trade_state: null,
+      },
+    ];
+    const resolved = [];
     let signIns = 0;
     let signOuts = 0;
     await page.route("**/*", (route) => {
@@ -101,6 +124,18 @@ try {
             .slice(0, 21),
         });
       }
+      if (url.pathname === "/rest/v1/rpc/admin_reports")
+        return route.fulfill({ headers, json: reports });
+      if (url.pathname === "/rest/v1/rpc/admin_resolve_report") {
+        const { p_kind, p_report, p_outcome } = req.postDataJSON();
+        const known = reports.some((r) => r.id === p_report);
+        resolved.push([p_kind, p_report, p_outcome]);
+        // The second decision finds the report already closed elsewhere.
+        reports = reports.filter((r) => r.id !== p_report);
+        return known && p_report === "r1"
+          ? route.fulfill({ headers, status: 204 })
+          : route.fulfill({ headers, status: 404, json: { code: "PT404" } });
+      }
       if (url.pathname === "/rest/v1/rpc/admin_stock")
         return route.fulfill({
           headers,
@@ -167,6 +202,38 @@ try {
       "1,075",
     ]);
     assert.equal(await page.locator("#counts dd").first().innerText(), "18");
+    const report = page.locator("#reports li");
+    assert.equal(await report.count(), 2);
+    assert.equal(await report.first().locator("button").count(), 3);
+    assert.equal(
+      await report.last().locator("blockquote").innerText(),
+      "<b>Rude</b> text",
+    );
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    if (process.env.ADMIN_SCREENSHOTS)
+      await page.screenshot({
+        path: process.env.ADMIN_SCREENSHOTS + "/reports-" + width + ".png",
+      });
+    // Nothing is sent before the confirmation, and Back leaves the report open.
+    await report.first().getByText("Cancel trade").click();
+    await report.first().getByText("Back", { exact: true }).click();
+    assert.deepEqual(resolved, []);
+    await report.first().getByText("Complete trade").click();
+    await report.first().getByText("Confirm", { exact: true }).click();
+    await page.getByText("Report closed.").waitFor();
+    assert.equal(await report.count(), 1);
+    await report.first().getByText("Hide message").click();
+    await report.first().getByText("Confirm", { exact: true }).click();
+    await page.getByText("This report had already changed.").waitFor();
+    await page.getByText("No open reports.").waitFor();
+    assert.deepEqual(resolved, [
+      ["trade", "r1", "completed"],
+      ["message", "r2", "hidden"],
+    ]);
     await page.selectOption("#metric", "messages_sent");
     assert.equal(await page.locator("#chart path").count(), 1);
     assert.equal(await page.locator("#legend b").innerText(), "10");

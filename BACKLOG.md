@@ -10,7 +10,6 @@ Open work only. Delete a row when it ships; the pull request is the record. The 
 | --- | --- | --- | --- | --- |
 | M-01 | Legal review of terms and privacy in both languages ([brief](docs/legal-review.md)) | Owner, counsel | Blocked | Sign-off recorded for both versions |
 | M-14 | Youth access, consent and reporting duties for chat and meetings | Owner, counsel | With M-01 | Decision in the legal review |
-| M-02 | Moderation queue in the admin cockpit: resolve, dismiss or hide with a reason | Claude | Todo | Moderator role only; tested with a third account and `anon`; resolving unpauses auto-completion |
 | M-03 | Pilot funnel in the cockpit: sign-ups, activations, match in 48 h, trade in 7 d, D22–28 return, trades per 100 WAU | Claude | Todo | Aggregates only, groups under 10 suppressed; matches a PGlite fixture |
 | M-04 | Source codes for shop QR and invite links (`?src=`) | Claude | Todo | Activations per source in the cockpit; privacy text updated |
 | M-05 | Pasted codes across the three collection modes | Claude | Built, verify | Ranges, quantities, invalid input, undo and stale revisions tested |

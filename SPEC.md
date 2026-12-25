@@ -37,7 +37,7 @@ Implementation is assessed against [main at b1bc9f5](https://github.com/Dimiany/
 | UC-9 | View activity tier, ratings and completed trades | Displayed in [search results and collector cards](src/TradeScreens.tsx). Review wording and accessibility in S-08 |
 | UC-10 | Delete account (anonymized when history exists)                                                              | Shipped                                       |
 | UC-11 | Monitor aggregate activity and open report counts | [Phase B](docs/admin.md) implemented. Pilot metrics and moderation remain open |
-| UC-12 | Moderator resolves trade and message reports                                                                 | Not built (operator uses the database) (M-02) |
+| UC-12 | Moderator resolves trade and message reports                                                                 | Shipped (owner, in the admin site)            |
 | UC-13 | Export my data                                                                                               | Not built (M-06)                              |
 | UC-14 | Scan a sticker with the phone camera | Deferred (W-05). The central tab opens Search. Legacy scan links open Search too |
 | UC-15 | Return from a signed-in page to its previous screen, including a direct-link fallback | Implemented in [navigation](src/Navigation.tsx) and [dashboard](src/App.tsx). Home is the root |

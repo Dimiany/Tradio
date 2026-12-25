@@ -292,7 +292,7 @@ test("a proposal opens the chat, which stays open after the trade closes", async
 });
 
 test("friends can chat without a trade; blocks close the chat", async (t) => {
-  const { query, as, send, thread, inbox, call } = await setup(t);
+  const { query, as, idOf, send, thread, inbox, call } = await setup(t);
 
   assert.equal(await call<string>(cal, "request_friend", dan), "outgoing");
   assert.equal(await call<string>(cal, "request_friend", dan), "outgoing");
@@ -329,6 +329,42 @@ test("friends can chat without a trade; blocks close the chat", async (t) => {
     call(cal, "request_friend", dan),
     /Collector unavailable/,
   );
+
+  // Only the blocker sees the block and can undo it. The friendship stays ended.
+  const blocks = async (actor: string) => {
+    await as(actor);
+    return (
+      await query<{ id: string; alias: string }[]>(
+        "select public.my_blocks($1) as data",
+        [actor],
+      )
+    ).map((b) => b.alias);
+  };
+  assert.deepEqual(await blocks(dan), ["Cal"]);
+  assert.deepEqual(await blocks(cal), []);
+  await call(cal, "unblock_collector", dan);
+  await call(ana, "unblock_collector", cal);
+  assert.deepEqual(await blocks(dan), ["Cal"], "others cannot lift a block");
+  await as(ana);
+  await assert.rejects(query("select public.my_blocks($1) as data", [dan]), {
+    code: "42501",
+  });
+  await assert.rejects(
+    query("select public.unblock_collector($1,$2) as data", [dan, idOf(cal)]),
+    { code: "42501" },
+  );
+  await query("reset role");
+  await query("set role anon");
+  await assert.rejects(query("select public.my_blocks($1) as data", [dan]), {
+    code: "42501",
+  });
+  await call(dan, "unblock_collector", cal);
+  await call(dan, "unblock_collector", cal);
+  assert.deepEqual(await blocks(dan), []);
+  const again = await thread(dan, cal);
+  assert.deepEqual([again.canSend, again.friend], [false, "none"]);
+  assert.equal(await call<string>(cal, "request_friend", dan), "outgoing");
+  await call(cal, "remove_friend", dan);
 
   // At most 20 new friend requests a day. Removed requests no longer count.
   for (let i = 0; i < 21; i++) {

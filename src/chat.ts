@@ -3,6 +3,7 @@ import { rpc, watchVersions } from "./accounts";
 import {
   count,
   isFriend,
+  parseBlocks,
   parseFriends,
   parseInbox,
   parseMessage,
@@ -101,6 +102,14 @@ export async function removeFriend(owner: string, partner: string) {
 
 export async function blockCollector(owner: string, partner: string) {
   await rpc("block_collector", { p_owner: owner, p_partner: partner });
+}
+
+export async function fetchBlocks(owner: string) {
+  return parseBlocks(await rpc("my_blocks", { p_owner: owner }));
+}
+
+export async function unblockCollector(owner: string, partner: string) {
+  await rpc("unblock_collector", { p_owner: owner, p_partner: partner });
 }
 
 /**

@@ -81,6 +81,11 @@ export function parsePartner(value: unknown): Partner {
   return { id, alias, avatar, verified };
 }
 
+export function parseBlocks(value: unknown): Partner[] {
+  if (!Array.isArray(value)) throw Error("Invalid blocks");
+  return value.map(parsePartner);
+}
+
 export function parseMessage(value: unknown): ChatMessage {
   const { id, kind, from, body, hidden, tradeId, createdAt, clientId } =
     object(value);

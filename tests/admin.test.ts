@@ -189,3 +189,105 @@ insert into private.daily_metrics select date '2024-01-01'+n,1,2,3,4,5,6,7,8,now
   await login(owner);
   await denied(owner);
 });
+
+test("only the owner reads and resolves reports", async (t) => {
+  const db = await database(t, migrations());
+  const owner = "10000000-0000-4000-8000-000000000001",
+    ana = "10000000-0000-4000-8000-000000000002",
+    bea = "10000000-0000-4000-8000-000000000003";
+  await db.exec(`
+insert into auth.users(id) values ('${owner}'),('${ana}'),('${bea}');
+update private.profiles set alias=case user_id when '${owner}' then 'Atlas' when '${ana}' then 'Ana' else 'Bea' end;
+insert into private.admin_roles(user_id,role) values ('${owner}','owner');
+insert into private.trades(edition,proposer,recipient,state,expires_at)
+  select 'euroleague-2025-26','${ana}','${bea}',s,now()+interval '1 day' from unnest(array['accepted','completed']) s;
+insert into private.trade_reports(trade_id,reporter,reason,created_at)
+  select id,'${bea}','no_show',now()-interval '2 days' from private.trades where state='accepted';
+insert into private.trade_reports(trade_id,reporter,reason,created_at)
+  select id,'${ana}','damaged',now()-interval '1 day' from private.trades where state='completed';
+insert into private.message_reports(reporter,reported,reason,body) values ('${ana}','${bea}','abuse','Rude');`);
+  const login = (id: string) =>
+    db.exec(
+      `reset role; set role authenticated; set request.jwt.claim.sub='${id}'`,
+    );
+  type Report = {
+    id: string;
+    kind: string;
+    reason: string;
+    reporter: string;
+    reported: string;
+    body: string | null;
+    trade_state: string | null;
+  };
+  const list = async (id = owner) =>
+    (await db.query<Report>("select * from public.admin_reports($1)", [id]))
+      .rows;
+  const resolve = (
+    { kind, id }: { kind: string; id: string },
+    outcome: string | null,
+    as = owner,
+  ) =>
+    db.query("select public.admin_resolve_report($1,$2,$3,$4)", [
+      as,
+      kind,
+      id,
+      outcome,
+    ]);
+  await login(owner);
+  const [first, second, third] = await list();
+  assert.deepEqual(
+    [first, second, third].map((r) => [
+      r!.kind,
+      r!.reason,
+      r!.reporter,
+      r!.reported,
+      r!.body,
+      r!.trade_state,
+    ]),
+    [
+      ["trade", "no_show", "Bea", "Ana", null, "accepted"],
+      ["trade", "damaged", "Ana", "Bea", null, "completed"],
+      ["message", "abuse", "Ana", "Bea", "Rude", null],
+    ],
+  );
+  // A party, another account and a visitor have no access, also for themselves.
+  for (const id of [ana, bea]) {
+    await login(id);
+    for (const as of [id, owner]) {
+      await assert.rejects(list(as), { code: "42501" });
+      await assert.rejects(resolve(third!, "hidden", as), { code: "42501" });
+    }
+    await assert.rejects(
+      db.query("select private.resolve_report($1,'dismissed')", [first!.id]),
+      { code: "42501" },
+    );
+  }
+  await db.exec("reset role; set role anon");
+  await assert.rejects(list(), { code: "42501" });
+  await assert.rejects(resolve(third!, "hidden"), { code: "42501" });
+
+  await login(owner);
+  await assert.rejects(resolve(third!, "completed"), { code: "22023" });
+  await assert.rejects(resolve(third!, null), { code: "22023" });
+  await assert.rejects(resolve({ ...third!, kind: "other" }, "hidden"), {
+    code: "22023",
+  });
+  await assert.rejects(resolve(second!, "cancelled"), { code: "PT409" });
+  assert.equal((await list()).length, 3);
+  await resolve(third!, "hidden");
+  await assert.rejects(resolve(third!, "hidden"), { code: "PT404" });
+  await resolve(second!, "dismissed");
+  await resolve(first!, "cancelled");
+  assert.deepEqual(await list(), []);
+  await db.exec("reset role");
+  assert.deepEqual(
+    (
+      await db.query<{ state: string }>(
+        "select state from private.trades order by state",
+      )
+    ).rows.map((r) => r.state),
+    ["cancelled", "completed"],
+  );
+  // With no open trade or report left, both sides can delete their account.
+  await db.exec(`delete from auth.users where id in ('${ana}','${bea}')`);
+});

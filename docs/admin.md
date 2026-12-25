@@ -8,7 +8,7 @@ Cloudflare Access protects the site. The browser independently signs in to Supab
 
 Closing the tab does not invoke Supabase sign-out. See the [admin session decision](decisions/2026-12-22-admin-session-reload.md) for tab duplication and browser session recovery.
 
-**An owner JWT can call the public Supabase RPCs directly, outside Access.** Postgres verifies the signed-in subject, active profile and current owner grant on each call. Phase B has no Access assertion binding, server session, per-read audit log or moderation UI. If MFA through Access must also gate direct API reads, leave membership empty until a server-side gateway is in place.
+**An owner JWT can call the public Supabase RPCs directly, outside Access.** Postgres verifies the signed-in subject, active profile and current owner grant on each call. Phase B has no Access assertion binding, server session, or per-read audit log. If MFA through Access must also gate direct API reads, leave membership empty until a server-side gateway is in place.
 
 Totals count active profiles with usernames, live albums, positive stock rows, proposed plus accepted trades, completed trades and open trade plus message reports. Whole-site counts can be small. The overview contains site-wide totals. The separate directory below exposes limited profile data to the owner. The chart uses the existing 00:20 UTC close. DAU, WAU and MAU cover trailing 1, 7 and 30 days. Missing dates leave gaps. Period sums cover available days only. Current totals are independent of the selected period.
 
@@ -25,6 +25,10 @@ Today counts distinct collectors with an activity row since midnight UTC at refr
 The directory is closed by default. Opening it requests up to 20 active profiles with usernames plus one lookahead row. The next page starts after the last displayed name. Matching uses a literal case-insensitive substring. Activity filters cover today or the trailing 7 or 30 UTC days including today. A blank activity date means no action in the 30-day window. Registration and activity are dates only. Stock follows the rules above. Closing the directory, refreshing, signing out or expiring clears names and filters from the view. No export or persistent browser storage is used.
 
 The same direct owner JWT access described above applies to these individual records. Before rollout, review the bilingual privacy notice and publish it before enabling this RPC. Apply `20261222210000_admin_collectors.sql` after the stock migration, with separate approval for staging and production. Verify rollout checks and owner/non-owner access on each before deploying the admin client. To disable directory access immediately revoke execute on `public.admin_collectors(uuid,text,text,integer)` from authenticated. Restore the earlier client and follow the migration header for removal.
+
+## Reports
+
+The overview lists up to 50 open trade and message reports, oldest first, with usernames, the reason and the copy of a reported message. Each decision needs a second click. It runs `admin_resolve_report`, which checks the owner and calls the same rules as the SQL console. Apply `20261225100000_moderation.sql` before deploying this client: without `admin_reports` the overview does not load. Direct owner JWT access applies here too, now with writes ([decision](decisions/2026-12-25-moderation.md)).
 
 ## 1. Check Access before deploying
 
