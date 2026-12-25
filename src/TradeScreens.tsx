@@ -196,6 +196,7 @@ export function TradesScreen({
   hint,
   changed,
   message,
+  follow,
 }: {
   owner: string;
   lang: Language;
@@ -208,6 +209,8 @@ export function TradesScreen({
   open: (screen?: string) => void;
   changed: () => void;
   message: (partner: string) => void;
+  /** The follow button of a collector, by match id and username. */
+  follow?: (partner: string, alias: string) => React.ReactNode;
 }) {
   const t = tradeCopy[lang];
   const phone = useWindowDimensions().width < 780;
@@ -264,6 +267,7 @@ export function TradesScreen({
           panel === "collector" ? () => open("proposal:" + id) : undefined
         }
         message={message}
+        follow={follow}
         proposed={(trade) => {
           setTrades((list) => [trade, ...(list ?? [])]);
           setView("open");
@@ -869,6 +873,7 @@ function CollectorPanel({
   id,
   propose,
   message,
+  follow,
   proposed,
 }: {
   owner: string;
@@ -880,6 +885,8 @@ function CollectorPanel({
   id: string;
   propose?: () => void;
   message: (partner: string) => void;
+  /** The follow button of a collector, by match id and username. */
+  follow?: (partner: string, alias: string) => React.ReactNode;
   proposed: (trade: Trade) => void;
 }) {
   const t = tradeCopy[lang];
@@ -1033,6 +1040,9 @@ function CollectorPanel({
         <Button active wide label={t.propose} action={propose} />
       )}
       {phone && propose && messageButton}
+      {propose && follow && (
+        <View style={s.row}>{follow(card.id, card.alias)}</View>
+      )}
       {propose ? (
         !phone && <Button active label={t.propose} action={propose} />
       ) : (

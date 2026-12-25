@@ -177,6 +177,12 @@ export type Friends = {
   incoming: FriendEntry[];
   outgoing: FriendEntry[];
 };
+/** How I and a collector relate: outgoing = I follow, incoming = they follow me. */
+export function followState(lists: Friends, id: string): FriendState {
+  for (const state of ["friends", "outgoing", "incoming"] as const)
+    if (lists[state].some((f) => f.id === id)) return state;
+  return "none";
+}
 export function parseFriends(value: unknown): Friends {
   const data = object(value);
   const list = (key: string) => {

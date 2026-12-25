@@ -56,7 +56,14 @@ import { useNotifications } from "./notifications";
 import { Support } from "./RequestScreens";
 import { Welcome } from "./Welcome";
 import { CookieOptions, CookieProvider } from "./CookieOptions";
-import { ChatInbox, ChatThread, ThreadViewport, useChat } from "./ChatScreens";
+import {
+  ChatInbox,
+  ChatThread,
+  FollowButton,
+  ThreadViewport,
+  useChat,
+} from "./ChatScreens";
+import { followState } from "./chatParse";
 import {
   accountEmail,
   useAccount,
@@ -615,6 +622,18 @@ function Dashboard({
       tab === "chat" ||
       tab === "profile" ||
       tab === "settings");
+  const follow = (partner: string, alias: string) =>
+    owner &&
+    chat.friends && (
+      <FollowButton
+        owner={owner}
+        lang={lang}
+        partner={partner}
+        alias={alias}
+        state={followState(chat.friends, partner)}
+        changed={chat.refresh}
+      />
+    );
   const inThread = !!owner && tab === "chat" && !!param && param !== "requests";
   // One assistant for every screen, so moving around keeps the conversation.
   const assistant = collectorAgentEnabled && owner && (
@@ -761,6 +780,7 @@ function Dashboard({
                     profile={() => navigate("profile")}
                     propose={(id) => navigate("trades", "proposal:" + id)}
                     message={(id) => navigate("chat", id)}
+                    follow={follow}
                   />
                 </View>
               )}
@@ -886,6 +906,7 @@ function Dashboard({
                   profile={() => navigate("profile")}
                   propose={(id) => navigate("trades", "proposal:" + id)}
                   message={(id) => navigate("chat", id)}
+                  follow={follow}
                 />
               )
             }
@@ -931,6 +952,7 @@ function Dashboard({
                 hint={chat.inbox}
                 changed={chat.refresh}
                 message={(partner) => navigate("chat", partner)}
+                follow={follow}
               />
               {!param && (
                 <CollectorMatches
@@ -940,6 +962,7 @@ function Dashboard({
                   profile={() => navigate("profile")}
                   propose={(id) => navigate("trades", "proposal:" + id)}
                   message={(id) => navigate("chat", id)}
+                  follow={follow}
                 />
               )}
             </>

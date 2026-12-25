@@ -48,7 +48,7 @@ Each area of functions is owned by one non-login role:
 | `collection_writer`, `album_follower` | `commit_collection`; `album_follows` |
 | `sticker_matcher` | Opt-in matching, match blocks |
 | `sticker_trader` | Trades, search, cards, reports, ratings, expiry |
-| `sticker_messenger` | Chat, friends, blocks, message reports, notifications, purges |
+| `sticker_messenger` | Chat, follows, blocks, message reports, notifications, purges |
 | `sticker_watcher`, `push_agent` | Sticker watches; push subscriptions and deliveries |
 | `album_spares_reader` | `album_spares` (anon) |
 | `request_agent` | Support requests and files, contact form |

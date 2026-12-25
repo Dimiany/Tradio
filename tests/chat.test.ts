@@ -315,6 +315,15 @@ test("friends can chat without a trade; blocks close the chat", async (t) => {
   assert.equal((await thread(dan, cal)).canSend, false);
   await assert.rejects(send(cal, dan, "Still there?"), /Chat unavailable/);
   assert.equal((await thread(dan, cal)).messages.length, 1, "history stays");
+  // Dan ended only his own follow. Cal still follows him and can stop too.
+  assert.equal((await thread(dan, cal)).friend, "incoming");
+  assert.equal((await thread(cal, dan)).friend, "outgoing");
+  assert.equal(await call<string>(dan, "request_friend", cal), "friends");
+  await call(cal, "remove_friend", dan);
+  assert.equal((await thread(cal, dan)).friend, "incoming");
+  assert.equal((await thread(dan, cal)).friend, "outgoing");
+  await call(cal, "remove_friend", dan);
+  assert.equal((await thread(dan, cal)).friend, "none", "removes a follower");
 
   // A block ends the friendship and hides the conversation from the blocker.
   await call(cal, "request_friend", dan);
@@ -366,8 +375,8 @@ test("friends can chat without a trade; blocks close the chat", async (t) => {
   assert.equal(await call<string>(cal, "request_friend", dan), "outgoing");
   await call(cal, "remove_friend", dan);
 
-  // At most 20 new friend requests a day. Removed requests no longer count.
-  for (let i = 0; i < 21; i++) {
+  // At most 50 new follows a day. Ended follows no longer count.
+  for (let i = 0; i < 51; i++) {
     const id = user(100 + i);
     await query("reset role");
     await query(
@@ -383,12 +392,12 @@ test("friends can chat without a trade; blocks close the chat", async (t) => {
       [id],
     );
     await as(cal);
-    if (i < 20)
+    if (i < 50)
       await query("select public.request_friend($1,$2)", [cal, match]);
     else
       await assert.rejects(
         query("select public.request_friend($1,$2)", [cal, match]),
-        /Daily friend request limit/,
+        /Daily follow limit/,
       );
   }
 });
@@ -626,6 +635,14 @@ test("notifications for trade events and friend requests", async (t) => {
   assert.deepEqual(brief(await bell(dan)), [["friend_request", "Cal", false]]);
   await call(dan, "request_friend", cal);
   assert.deepEqual(brief(await bell(cal)), [["friend_accepted", "Dan", false]]);
+  // Repeating a follow the same day does not notify again.
+  await call(dan, "remove_friend", cal);
+  await call(dan, "request_friend", cal);
+  await call(cal, "remove_friend", dan);
+  await call(dan, "remove_friend", cal);
+  await call(cal, "request_friend", dan);
+  assert.equal((await bell(cal)).items.length, 1);
+  assert.equal((await bell(dan)).items.length, 1);
   assert.equal((await bell(dan)).items.length, 1, "no echo for my acceptance");
 
   // Paging and read markers.

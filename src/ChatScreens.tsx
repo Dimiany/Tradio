@@ -1,6 +1,6 @@
-import { noPending } from "./chatCopy";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  AppState,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -24,6 +24,8 @@ import {
   watchChat,
   type ChatMessage,
   type Friends,
+  type FriendState,
+  followState,
   type Inbox,
   type Thread,
 } from "./chat";
@@ -70,9 +72,15 @@ export function useChat(owner?: string) {
   }, [owner]);
   useEffect(() => {
     if (!owner) return;
+    // Realtime is only a hint: a network that blocks it must not delay the inbox.
+    refresh();
     const stop = watchChat(owner, refresh);
     const timer = setInterval(refresh, 60000);
+    const resume = AppState.addEventListener("change", (state) => {
+      if (state === "active") refresh();
+    });
     return () => {
+      resume.remove();
       stop();
       clearInterval(timer);
     };
@@ -131,19 +139,6 @@ export function ChatInbox({
 }) {
   const t = chatCopy[lang];
   const { inbox, friends, failed, refresh } = chat;
-  const [busy, setBusy] = useState("");
-  async function answer(partner: string, accept: boolean) {
-    setBusy(partner);
-    try {
-      if (accept) await requestFriend(owner, partner);
-      else await removeFriend(owner, partner);
-    } catch {
-      // The refresh below shows the authoritative state.
-    } finally {
-      setBusy("");
-      refresh();
-    }
-  }
   if (!inbox)
     return (
       <View style={s.card}>
@@ -152,47 +147,24 @@ export function ChatInbox({
       </View>
     );
   if (requests)
-    return (
-      <View style={s.card}>
-        <Text accessibilityRole="header" style={s.section}>
-          {t.requests}
-        </Text>
-        {friends?.incoming.map((f) => (
-          <View key={f.id} style={s.row}>
-            <Avatar id={f.avatar} name={f.alias} size={44} />
-            <Text
-              style={[s.strong, { flex: 1, minWidth: "60%" }]}
-              numberOfLines={1}
-              accessibilityLabel={f.alias}
-            >
-              {f.alias}
-            </Text>
-            <Button
-              active
-              label={t.accept}
-              disabled={busy === f.id}
-              action={() => void answer(f.id, true)}
-            />
-            <Button
-              label={t.decline}
-              disabled={busy === f.id}
-              action={() => void answer(f.id, false)}
-            />
-          </View>
-        ))}
-        {!friends?.incoming.length && (
-          <Text style={s.muted}>{noPending[lang]}</Text>
-        )}
-      </View>
-    );
+    return friends ? (
+      <Follows
+        owner={owner}
+        lang={lang}
+        lists={friends}
+        {...{ open, refresh }}
+      />
+    ) : null;
   return (
     <>
-      {!!friends?.incoming.length && (
-        <Button
-          icon="friend"
-          label={`${t.requests} (${friends.incoming.length})`}
-          action={() => open("requests")}
-        />
+      {friends && (
+        <View style={s.row}>
+          <Button
+            icon="friend"
+            label={`${t.followers} (${friends.friends.length + friends.incoming.length}) · ${t.following} (${friends.friends.length + friends.outgoing.length})`}
+            action={() => open("requests")}
+          />
+        </View>
       )}
       <View style={[s.card, { padding: 8, gap: 0 }]}>
         {!inbox.conversations.length && (
@@ -270,26 +242,155 @@ export function ChatInbox({
           </View>
         ))}
       </View>
-      {!!friends?.friends.length && (
-        <View style={[s.card, { padding: 8, gap: 0 }]}>
-          <Text accessibilityRole="header" style={[s.section, { padding: 12 }]}>
-            {t.friends}
-          </Text>
-          {friends.friends.map((f) => (
-            <Row
-              key={f.id}
-              label={`${t.message} ${f.alias}`}
-              onPress={() => open(f.id)}
-            >
-              <Avatar id={f.avatar} name={f.alias} size={40} />
-              <Text style={[s.strong, { flex: 1 }]} numberOfLines={1}>
-                {f.alias}
-              </Text>
-              <Icon name="chat" size={20} color={theme.brand} />
-            </Row>
-          ))}
-        </View>
+    </>
+  );
+}
+
+/** Follows or unfollows. The label is the current state, as on other networks. */
+export function FollowButton({
+  owner,
+  lang,
+  partner,
+  alias,
+  state,
+  changed,
+}: {
+  owner: string;
+  lang: Language;
+  partner: string;
+  alias: string;
+  state: FriendState;
+  changed: () => void;
+}) {
+  const t = chatCopy[lang];
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const following = state === "friends" || state === "outgoing";
+  const label = following
+    ? t.following
+    : state === "incoming"
+      ? t.followBack
+      : t.follow;
+  async function toggle() {
+    setBusy(true);
+    setError("");
+    try {
+      await (following ? removeFriend : requestFriend)(owner, partner);
+    } catch (e) {
+      setError(errorCode(e) === "PT429" ? t.followLimit : t.followFailed);
+    } finally {
+      setBusy(false);
+      changed();
+    }
+  }
+  return (
+    <>
+      <Button
+        icon={following ? "check" : "friend"}
+        label={label}
+        hint={following ? t.unfollowHint(alias) : `${label} · ${alias}`}
+        disabled={busy}
+        action={() => void toggle()}
+      />
+      {!!error && (
+        <Text accessibilityRole="alert" style={s.error}>
+          {error}
+        </Text>
       )}
+    </>
+  );
+}
+
+function Follows({
+  owner,
+  lang,
+  lists,
+  open,
+  refresh,
+}: {
+  owner: string;
+  lang: Language;
+  lists: Friends;
+  open: (partner: string) => void;
+  refresh: () => void;
+}) {
+  const t = chatCopy[lang];
+  const [busy, setBusy] = useState("");
+  const [failed, setFailed] = useState(false);
+  async function remove(partner: string) {
+    setBusy(partner);
+    setFailed(false);
+    try {
+      await removeFriend(owner, partner);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy("");
+      refresh();
+    }
+  }
+  const sections = [
+    {
+      title: t.followers,
+      empty: t.noFollowers,
+      people: [...lists.incoming, ...lists.friends],
+    },
+    {
+      title: t.following,
+      empty: t.noFollowing,
+      people: [...lists.outgoing, ...lists.friends],
+    },
+  ];
+  return (
+    <>
+      {failed && <Notice text={t.followFailed} />}
+      {sections.map(({ title, empty, people }) => (
+        <View key={title} role="region" aria-label={title} style={s.card}>
+          <Text accessibilityRole="header" style={s.section}>
+            {title} ({people.length})
+          </Text>
+          {!people.length && <Text style={s.muted}>{empty}</Text>}
+          {people.map((f) => {
+            const state = followState(lists, f.id);
+            return (
+              <View key={f.id} role="group" aria-label={f.alias} style={s.row}>
+                <Avatar id={f.avatar} name={f.alias} size={40} />
+                <Text
+                  style={[s.strong, { flex: 1, minWidth: "60%" }]}
+                  numberOfLines={1}
+                >
+                  {f.alias}
+                </Text>
+                <FollowButton
+                  owner={owner}
+                  lang={lang}
+                  partner={f.id}
+                  alias={f.alias}
+                  state={state}
+                  changed={refresh}
+                />
+                {state === "friends" && (
+                  <Button
+                    icon="chat"
+                    label={t.message}
+                    hint={`${t.message} · ${f.alias}`}
+                    action={() => open(f.id)}
+                  />
+                )}
+                {state === "incoming" && (
+                  <Button
+                    link
+                    label={t.removeFollower}
+                    hint={`${t.removeFollower} · ${f.alias}`}
+                    disabled={busy === f.id}
+                    action={() => void remove(f.id)}
+                  />
+                )}
+              </View>
+            );
+          })}
+        </View>
+      ))}
     </>
   );
 }
@@ -358,7 +459,6 @@ export function ChatThread({
   const [notice, setNotice] = useState("");
   const [reporting, setReporting] = useState<number>();
   const [confirmBlock, setConfirmBlock] = useState(false);
-  const [friendBusy, setFriendBusy] = useState(false);
   const lastRead = useRef(0);
   const input = useRef<React.ComponentRef<typeof TextInput>>(null);
   const history = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -419,22 +519,6 @@ export function ChatThread({
       setNotice(t.loadFailed);
     }
   }
-  async function friend() {
-    if (!thread) return;
-    setFriendBusy(true);
-    try {
-      if (thread.friend === "friends" || thread.friend === "outgoing")
-        await removeFriend(owner, partner);
-      else await requestFriend(owner, partner);
-    } catch {
-      setNotice(t.failed);
-    } finally {
-      setFriendBusy(false);
-      load();
-      changed();
-    }
-  }
-
   if (!thread)
     return (
       <View style={[s.card, { flex: 1 }]}>
@@ -445,14 +529,6 @@ export function ChatThread({
     );
   const p = thread.partner;
   const messages = [...thread.messages, ...older].reverse();
-  const friendLabel =
-    thread.friend === "friends"
-      ? t.removeFriend
-      : thread.friend === "outgoing"
-        ? t.requested
-        : thread.friend === "incoming"
-          ? t.acceptFriend
-          : t.addFriend;
   return (
     <View
       style={{
@@ -506,12 +582,16 @@ export function ChatThread({
               ✓ {t.verified}
             </Text>
           )}
-          <Button
-            icon={thread.friend === "friends" ? "close" : "friend"}
-            label={friendLabel}
-            active={thread.friend === "incoming"}
-            disabled={friendBusy}
-            action={() => void friend()}
+          <FollowButton
+            owner={owner}
+            lang={lang}
+            partner={partner}
+            alias={p.alias}
+            state={thread.friend}
+            changed={() => {
+              load();
+              changed();
+            }}
           />
         </View>
         <View style={{ paddingHorizontal: 12 }}>

@@ -84,7 +84,7 @@ export function parseNotifications(value: unknown): Notifications {
   };
 }
 
-/** Where tapping a notification leads: a trade's detail or the friend requests. */
+/** Where tapping a notification leads: a trade's detail or the followers. */
 export function notificationTarget(n: Notification): {
   tab: "trades" | "chat";
   param: string;

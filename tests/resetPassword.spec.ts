@@ -157,11 +157,12 @@ test("a reset while signed in ends with the success message", async ({
 async function mockMember(
   page: Page,
   extra: Record<string, (body: Record<string, string>) => object | void>,
+  language = "en",
 ) {
   const answers: typeof extra = {
     collector_profile: () => ({
       alias: "Collector",
-      language: "en",
+      language,
       area: null,
       avatar: null,
       termsAccepted: true,
@@ -215,6 +216,86 @@ test("a blocked collector can be unblocked in settings", async ({ page }) => {
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
 });
+
+for (const lang of ["el", "en"] as const)
+  test(`followers can be followed back, removed and unfollowed ${lang}`, async ({
+    page,
+  }) => {
+    const c = chatCopy[lang];
+    const person = (n: number, alias: string) => ({
+      id: "00000000-0000-4000-8000-00000000000" + n,
+      alias,
+      avatar: null,
+      verified: true,
+      since: "2026-12-25T10:00:00Z",
+    });
+    const lists = {
+      friends: [person(2, "Mutual")],
+      incoming: [person(3, "Newcomer"), person(4, "Unwanted")],
+      outgoing: [person(5, "Followed")],
+    };
+    type List = keyof typeof lists;
+    const take = (id: string) => {
+      for (const key of Object.keys(lists) as List[]) {
+        const i = lists[key].findIndex((f) => f.id === id);
+        if (i >= 0) return { key, entry: lists[key].splice(i, 1)[0]! };
+      }
+      throw Error("Unknown collector");
+    };
+    await mockAuth(page, { verify: [200], update: [] });
+    await mockMember(
+      page,
+      {
+        my_friends: () => lists,
+        chat_conversations: () => ({ unread: 0, conversations: [] }),
+        request_friend: ({ p_partner }) => {
+          lists.friends.push(take(p_partner!).entry);
+          return "friends" as unknown as object;
+        },
+        remove_friend: ({ p_partner }) => {
+          const { key, entry } = take(p_partner!);
+          if (key === "friends") lists.incoming.push(entry);
+        },
+      },
+      lang,
+    );
+    await storeSession(page);
+    await page.goto((lang === "el" ? "/" : "/en/") + "#chat");
+    await page
+      .getByRole("button", {
+        name: `${c.followers} (3) · ${c.following} (2)`,
+      })
+      .click();
+    const list = (name: string) => page.getByRole("region", { name });
+    const row = (section: string, name: string) =>
+      list(section).getByRole("group", { name });
+    if (process.env.FOLLOW_SCREENSHOTS)
+      await page.screenshot({
+        path: `${process.env.FOLLOW_SCREENSHOTS}/follow-${lang}.png`,
+        fullPage: true,
+      });
+    await row(c.followers, "Newcomer")
+      .getByRole("button", { name: c.followBack })
+      .click();
+    await expect(row(c.following, "Newcomer")).toBeVisible();
+    await row(c.followers, "Unwanted")
+      .getByRole("button", { name: c.removeFollower })
+      .click();
+    await expect(row(c.followers, "Unwanted")).toHaveCount(0);
+    await row(c.following, "Followed")
+      .getByRole("button", { name: c.unfollowHint("Followed") })
+      .click();
+    await expect(row(c.following, "Followed")).toHaveCount(0);
+    // Ending a mutual follow keeps the other collector as a follower.
+    await row(c.following, "Mutual")
+      .getByRole("button", { name: c.unfollowHint("Mutual") })
+      .click();
+    await expect(row(c.following, "Mutual")).toHaveCount(0);
+    await expect(row(c.followers, "Mutual")).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
+  });
 
 test("deleting the account confirms it on the welcome page", async ({
   page,
