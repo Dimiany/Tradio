@@ -1128,7 +1128,8 @@ test("search tab: packs, filters, counts and ranking", async () => {
   const arg = findStickers(album, stock, "arg", "all", 100);
   assert.ok(arg.rows.some((st) => st.code === "ARG 17"));
   assert.equal(arg.counts.all, arg.total);
-  assert.equal(arg.counts.duplicates, 1);
+  // Three copies are two duplicates, the number shown across the app.
+  assert.equal(arg.counts.duplicates, 2);
   assert.equal(arg.counts.missing, arg.counts.all - 2);
 
   const doubles = findStickers(album, stock, "arg", "duplicates", 100);

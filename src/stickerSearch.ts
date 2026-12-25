@@ -37,7 +37,8 @@ export function isPackInput(album: Album, text: string) {
  * matches every sticker in album order, so "Missing" and "Duplicates" can
  * be browsed without typing; the caller decides whether to show "All"
  * without a query. `counts` are per filter for the same query, so chip
- * numbers stay true while a filter is selected.
+ * numbers stay true while a filter is selected. Duplicates count spare copies,
+ * as everywhere else in the app, so they can exceed the rows listed.
  */
 export function findStickers(
   album: Album,
@@ -72,7 +73,7 @@ export function findStickers(
         : mode === "full" && quantity <= 0
     )
       counts.missing++;
-    if (mode !== "missing" && quantity >= 2) counts.duplicates++;
+    if (mode !== "missing" && quantity >= 2) counts.duplicates += quantity - 1;
     if (inFilter(filter, quantity, mode, needed, st.code)) rows.push(st);
   }
   return {
