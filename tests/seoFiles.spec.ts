@@ -88,14 +88,15 @@ test("sticker pages carry code, name, rarity and neighbours", () => {
 });
 
 test("every referenced social image exists in dist", () => {
-  expect(existsSync("dist/og.png")).toBe(true);
+  // The old orange artwork must not come back.
+  expect(existsSync("dist/og.png")).toBe(false);
   const images = new Set<string>();
   for (const f of html)
     for (const m of read(f).matchAll(
       /<meta (?:property="og:image"|name="twitter:image") content="([^"]+)"/g,
     ))
       images.add(m[1]!);
-  expect(images.size).toBeGreaterThan(0);
+  expect([...images].sort()).toEqual([home + "og-el.png", home + "og-en.png"]);
   expect(
     [...images].filter(
       (url) =>
