@@ -33,13 +33,13 @@ What the server enforces today. Reasons are in [decisions/](decisions/); the SQL
 | Accept | Rechecks blocks, limits and spares under ordered locks, reserves every line, opens a ten-day window |
 | Cancel | Before acceptance one side is enough. After it, both must ask. A block cancels open proposals only |
 | Complete | The second confirmation moves the copies. After ten days it completes by itself with automatic five-star ratings, unless a report is open |
-| Report | Either party, any time; pauses automatic completion. Moderators run `private.resolve_report(report, 'dismissed'\|'completed'\|'cancelled')` |
+| Report | Either party, any time; pauses automatic completion. The owner closes it in the admin site without action or, while the trade is accepted, by completing or cancelling it |
 | Rate | 1–5 stars and up to four tags within 30 days. Hidden until both rate or seven days pass. One rating per rater per 30 days counts |
 
 ## Chat, friends and notices
 
-- Chat works between friends or collectors with a past or present trade. A block closes it.
+- Chat works between friends or collectors with a past or present trade. A block closes it. The blocker can lift it in Settings; an ended friendship and cancelled proposals stay ended.
 - Messages: 1–1,000 characters, 20 a minute, 300 a day. A retry with the same `client_id` returns the stored message.
-- Messages are deleted after 90 days unless the pair has an open trade or report. Moderators run `private.resolve_message_report(report, 'dismissed'|'hidden')`.
+- Messages are deleted after 90 days unless the pair has an open trade or report. The owner closes message reports in the admin site, without action or by hiding the message from both.
 - [Sticker watch](decisions/2026-12-22-notification-email-and-sticker-watch.md) alerts when a collector in the same country gets a free spare. [Web Push](decisions/2026-12-20-web-push.md) is opt-in per device, up to five.
 - The [collector assistant](decisions/2026-12-23-collector-agent-chat.md) is visible to the owner's account only and saves nothing without confirmation.

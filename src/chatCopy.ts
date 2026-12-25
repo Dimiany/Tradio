@@ -48,7 +48,7 @@ export const chatCopy = {
     limit: "You are sending messages too fast. Wait a moment and try again.",
     failed: "Message not sent. Tap send to try again.",
     loadFailed: "Could not load messages. Check your connection.",
-    retry: "Δοκίμασε ξανά",
+    retry: "Try again",
     hidden: "Message hidden by a moderator",
     you: "You",
     addFriend: "Add friend",
@@ -58,6 +58,10 @@ export const chatCopy = {
     block: "Block",
     blockConfirm: "Block this collector? They will not be able to message you.",
     blocked: "Collector blocked",
+    blockedList: "Blocked collectors",
+    noBlocked: "You have not blocked anyone.",
+    unblock: "Unblock",
+    unblocked: (name: string) => `${name} is no longer blocked.`,
     report: "Report message",
     reportReason: "Why are you reporting this message?",
     reasons: {
@@ -103,6 +107,10 @@ export const chatCopy = {
     blockConfirm:
       "Αποκλεισμός αυτού του συλλέκτη; Δεν θα μπορεί να σου στέλνει μηνύματα.",
     blocked: "Ο συλλέκτης αποκλείστηκε",
+    blockedList: "Αποκλεισμένοι συλλέκτες",
+    noBlocked: "Δεν έχεις αποκλείσει κανέναν.",
+    unblock: "Άρση αποκλεισμού",
+    unblocked: (name: string) => `Ο αποκλεισμός του χρήστη ${name} ακυρώθηκε.`,
     report: "Αναφορά μηνύματος",
     reportReason: "Γιατί αναφέρεις αυτό το μήνυμα;",
     reasons: {

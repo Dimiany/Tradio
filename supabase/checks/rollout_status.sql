@@ -45,7 +45,9 @@ with migrations(version,description) as (values
   ('20261222210000','admin_collectors'),
   ('20261223120000','alias_latin'),
   ('20261223121000','collector_agent_catalogue'),
-  ('20261223130000','alias_characters')
+  ('20261223130000','alias_characters'),
+  ('20261225100000','moderation'),
+  ('20261225100100','unblock')
 ), expected_roles(role_name) as (values
   ('activity_recorder'),
   ('album_follower'),
@@ -95,6 +97,24 @@ select 'admin collector grants', exists (
     and has_column_privilege('cockpit_reader','private.profiles','created_at','select')
     and has_column_privilege('cockpit_reader','private.activity_days','user_id','select')
 )
+union all
+select 'moderation grants', count(*)=2 and bool_and(p.proowner='cockpit_reader'::regrole and p.prosecdef
+    and has_function_privilege('authenticated',p.oid,'execute')
+    and has_function_privilege('cockpit_reader','private.resolve_report(uuid,text)','execute')
+    and has_function_privilege('cockpit_reader','private.resolve_message_report(uuid,text)','execute')
+    and has_column_privilege('cockpit_reader','private.message_reports','body','select')
+    and not has_any_column_privilege('cockpit_reader','private.message_reports','insert,update')
+    and not has_function_privilege('authenticated','private.resolve_report(uuid,text)','execute')
+    and not has_function_privilege('authenticated','private.resolve_message_report(uuid,text)','execute'))
+  from routines p where p.oid in (to_regprocedure('public.admin_reports(uuid)'),
+    to_regprocedure('public.admin_resolve_report(uuid,text,uuid,text)'))
+union all
+select 'unblock grants', count(*)=2 and bool_and(p.proowner='sticker_messenger'::regrole and p.prosecdef
+    and has_function_privilege('authenticated',p.oid,'execute')
+    and has_table_privilege('sticker_messenger','private.collector_blocks','delete')
+    and not has_table_privilege('authenticated','private.collector_blocks','delete'))
+  from routines p where p.oid in (to_regprocedure('public.my_blocks(uuid)'),
+    to_regprocedure('public.unblock_collector(uuid,uuid)'))
 union all
 select 'admin stock grants', exists (
   select from routines p where p.oid=to_regprocedure('public.admin_stock(uuid)')

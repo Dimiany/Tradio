@@ -29,6 +29,31 @@ export const events = [
   "trades_completed",
   "messages_sent",
 ] as const;
+/** The outcomes that the server accepts for a report, safest first. */
+export type Outcome = "dismissed" | "hidden" | "completed" | "cancelled";
+const reasons = {
+  trade: ["no_show", "wrong_stickers", "damaged", "behaviour", "other"],
+  message: ["spam", "abuse", "scam", "other"],
+} as const;
+const states = [
+  "proposed",
+  "accepted",
+  "completed",
+  "cancelled",
+  "rejected",
+  "withdrawn",
+  "expired",
+] as const;
+export type Report = {
+  id: string;
+  kind: keyof typeof reasons;
+  reason: (typeof reasons)[keyof typeof reasons][number];
+  created: string;
+  reporter: string | null;
+  reported: string | null;
+  body: string | null;
+  state: (typeof states)[number] | null;
+};
 type Counts<K extends string> = Record<K, number>;
 export type Day = Counts<
   (typeof events)[number] | (typeof activity)[number]
@@ -37,6 +62,7 @@ export type Snapshot = {
   counts: Counts<(typeof totals)[number]>;
   stock: Counts<(typeof stockKeys)[number]>;
   rows: Day[];
+  reports: Report[];
   from: string;
   to: string;
   days: number;
@@ -123,7 +149,9 @@ async function post(
           ? "invalid"
           : token && response.status === 401
             ? "expired"
-            : "failed",
+            : record(data) && (data.code === "PT404" || data.code === "PT409")
+              ? "stale"
+              : "failed",
     );
   return data;
 }
@@ -156,7 +184,7 @@ export async function load(session: Session, days: number): Promise<Snapshot> {
     from = iso(now - days * 86400000),
     to = iso(now - 86400000);
   const args = { p_owner: session.owner };
-  const [summary, inventory, history] = await Promise.all([
+  const [summary, inventory, history, open] = await Promise.all([
     post("/rest/v1/rpc/admin_totals", args, session.token),
     post("/rest/v1/rpc/admin_stock", args, session.token),
     post(
@@ -164,6 +192,7 @@ export async function load(session: Session, days: number): Promise<Snapshot> {
       { ...args, p_from: from, p_to: to },
       session.token,
     ),
+    post("/rest/v1/rpc/admin_reports", args, session.token),
   ]);
   if (
     !Array.isArray(summary) ||
@@ -178,7 +207,9 @@ export async function load(session: Session, days: number): Promise<Snapshot> {
       inventory[0].duplicates ||
     !Number.isSafeInteger(inventory[0].kept + inventory[0].duplicates) ||
     !Array.isArray(history) ||
-    history.length > days
+    history.length > days ||
+    !Array.isArray(open) ||
+    open.length > 50
   )
     throw Error();
   let previous = "";
@@ -198,7 +229,53 @@ export async function load(session: Session, days: number): Promise<Snapshot> {
     previous = day;
     return { ...row, day };
   });
-  return { counts: summary[0], stock: inventory[0], rows, from, to, days };
+  return {
+    counts: summary[0],
+    stock: inventory[0],
+    rows,
+    reports: open.map(parseReport),
+    from,
+    to,
+    days,
+  };
+}
+
+const text = (v: unknown): v is string | null =>
+  v === null || typeof v === "string";
+function parseReport(r: unknown): Report {
+  if (
+    !record(r) ||
+    typeof r.id !== "string" ||
+    (r.kind !== "trade" && r.kind !== "message") ||
+    typeof r.created_at !== "string" ||
+    Number.isNaN(Date.parse(r.created_at)) ||
+    !text(r.reporter) ||
+    !text(r.reported) ||
+    !text(r.body)
+  )
+    throw Error();
+  const { id, kind, created_at: created, reporter, reported, body } = r;
+  const reason = reasons[kind].find((k) => k === r.reason);
+  const state = states.find((k) => k === r.trade_state) ?? null;
+  if (!reason || (kind === "trade") !== !!state) throw Error();
+  return { id, kind, reason, created, reporter, reported, body, state };
+}
+export function outcomes({ kind, state }: Report): Outcome[] {
+  if (kind === "message") return ["dismissed", "hidden"];
+  return state === "accepted"
+    ? ["dismissed", "completed", "cancelled"]
+    : ["dismissed"];
+}
+export async function resolveReport(
+  session: Session,
+  { kind, id }: Report,
+  outcome: Outcome,
+) {
+  await post(
+    "/rest/v1/rpc/admin_resolve_report",
+    { p_owner: session.owner, p_kind: kind, p_report: id, p_outcome: outcome },
+    session.token,
+  );
 }
 
 export type Collector = {

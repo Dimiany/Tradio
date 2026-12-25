@@ -5,6 +5,10 @@ import {
   login,
   findCollectors,
   type Collector,
+  type Report,
+  type Outcome,
+  outcomes,
+  resolveReport,
   logout,
   load,
   restoreSession,
@@ -125,6 +129,7 @@ function display(data: Snapshot) {
     "open_trades",
     "open_reports",
   ]);
+  showReports();
   show("#stock", [
     "copies",
     "singles",
@@ -171,6 +176,97 @@ function display(data: Snapshot) {
       return tr;
     }),
   );
+}
+// Every decision asks once more in place, because most cannot be undone.
+let asking: { id: string; outcome: Outcome } | undefined,
+  resolving = false;
+function button(text: string, action: () => void) {
+  const item = document.createElement("button");
+  item.type = "button";
+  item.textContent = text;
+  item.disabled = resolving;
+  item.onclick = action;
+  return item;
+}
+function ask(id: string, outcome?: Outcome) {
+  asking = outcome && { id, outcome };
+  showReports();
+  // Rebuilding the list drops focus, so put it back on the same report.
+  document
+    .getElementById("report-" + id)
+    ?.querySelector("button")
+    ?.focus();
+}
+function reportItem(report: Report) {
+  const item = document.createElement("li");
+  item.id = "report-" + report.id;
+  const title = node("h3", label(report.kind) + " · " + label(report.reason));
+  title.id = "title-" + report.id;
+  const facts = [
+    new Date(report.created).toLocaleString(lang, {
+      dateStyle: "medium",
+      timeStyle: "short",
+      hour12: false,
+    }),
+    label("from") + ": " + (report.reporter ?? "—"),
+    label("against") + ": " + (report.reported ?? "—"),
+  ];
+  if (report.state)
+    facts.push(
+      label("tradeState") +
+        ": " +
+        label(report.state === "expired" ? "expired_trade" : report.state),
+    );
+  item.append(title, node("p", facts.join(" · ")));
+  if (report.body !== null) item.append(node("blockquote", report.body));
+  const actions = document.createElement("div");
+  actions.className = "row";
+  actions.setAttribute("role", "group");
+  actions.setAttribute("aria-labelledby", title.id);
+  if (asking?.id === report.id) {
+    const { outcome } = asking;
+    item.append(node("strong", label(`ask_${outcome}`)));
+    actions.append(
+      button(label("confirm"), () => void decide(report, outcome)),
+      button(label("back"), () => ask(report.id)),
+    );
+  } else
+    actions.append(
+      ...outcomes(report).map((outcome) =>
+        button(label(`do_${outcome}`), () => ask(report.id, outcome)),
+      ),
+    );
+  item.append(actions);
+  return item;
+}
+function showReports() {
+  const reports = snapshot?.reports ?? [];
+  el("#reports ul").replaceChildren(...reports.map(reportItem));
+  el("#reportNote").textContent = !reports.length
+    ? label("noReports")
+    : reports.length === 50
+      ? label("reportCap")
+      : "";
+}
+async function decide(report: Report, outcome: Outcome) {
+  if (!session || resolving) return;
+  const request = generation;
+  resolving = true;
+  showReports();
+  let result: Label = "resolved";
+  try {
+    await resolveReport(session, report, outcome);
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "";
+    if (request !== generation) return;
+    if (code !== "stale")
+      return clear(code === "denied" || code === "expired" ? code : "failed");
+    result = "stale";
+  } finally {
+    resolving = false;
+    asking = undefined;
+  }
+  if (request === generation) await refresh(undefined, result);
 }
 const directory = el<HTMLDetailsElement>("#directory");
 const filters = el<HTMLFormElement>("#filters");
@@ -311,6 +407,7 @@ let generation = 0;
 function clearView(message?: Label) {
   generation++;
   resetDirectory();
+  asking = undefined;
   clearTimeout(timer);
   session = undefined;
   snapshot = undefined;
@@ -319,6 +416,8 @@ function clearView(message?: Label) {
   for (const selector of [
     "#counts",
     "#stock",
+    "#reports ul",
+    "#reportNote",
     "#other",
     "#coverage",
     "#legend",
@@ -347,7 +446,10 @@ function resume() {
   startSession(active);
   void refresh();
 }
-async function refresh(credentials?: { email: string; password: string }) {
+async function refresh(
+  credentials?: { email: string; password: string },
+  done?: Label,
+) {
   resetDirectory();
   const request = ++generation;
   notice = "loading";
@@ -364,7 +466,7 @@ async function refresh(credentials?: { email: string; password: string }) {
     const data = await load(session, Number(range.value));
     if (request !== generation) return;
     snapshot = data;
-    notice = undefined;
+    notice = done;
     render();
   } catch (error) {
     if (request !== generation) return;

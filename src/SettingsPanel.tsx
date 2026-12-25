@@ -4,7 +4,7 @@ import { leaveAccount, pushSupport } from "./push";
 import { PushSwitch } from "./PushSwitch";
 import { requestCopy } from "./requestCopy";
 import { useInstallPrompt } from "./install";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
 import { Button, Icon, type Glyph } from "./ui";
 import { styles as s, theme } from "./styles";
@@ -14,6 +14,11 @@ import { authPassword } from "./accounts";
 import { passwordOk } from "./password";
 import { useTask, Section, Field } from "./AccountParts";
 import { PasswordTips } from "./Access";
+import { Avatar } from "./Avatar";
+import { chatCopy } from "./chatCopy";
+import { fetchBlocks, unblockCollector, type Partner } from "./chat";
+
+type Form = "password" | "blocks" | "delete";
 
 /** Account, notifications and general settings. Guests see language only. */
 export function SettingsPanel({
@@ -33,9 +38,8 @@ export function SettingsPanel({
   const t = accountCopy[lang],
     labels = copy[lang];
   // One form open at a time, so the page stays a short list.
-  const [form, setForm] = useState<"password" | "delete">();
-  const toggle = (next: "password" | "delete") =>
-    setForm(form === next ? undefined : next);
+  const [form, setForm] = useState<Form>();
+  const toggle = (next: Form) => setForm(form === next ? undefined : next);
   const out = useTask(lang);
   return (
     <View style={{ gap: 16, width: "100%", maxWidth: 720 }}>
@@ -57,6 +61,14 @@ export function SettingsPanel({
                 action={() => toggle("password")}
               />
               {form === "password" && <PasswordForm lang={lang} />}
+              <Divider />
+              <Row
+                icon="block"
+                label={chatCopy[lang].blockedList}
+                open={form === "blocks"}
+                action={() => toggle("blocks")}
+              />
+              {form === "blocks" && <BlockedList owner={owner} lang={lang} />}
             </View>
           </Section>
           <PushSettings owner={owner} lang={lang} />
@@ -195,6 +207,69 @@ function Row({
         />
       )}
     </Pressable>
+  );
+}
+
+function BlockedList({ owner, lang }: { owner: string; lang: Language }) {
+  const t = chatCopy[lang];
+  const [people, setPeople] = useState<Partner[]>();
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const task = useTask(lang);
+  useEffect(() => {
+    let current = true;
+    fetchBlocks(owner).then(
+      (list) => current && setPeople(list),
+      () => current && setFailed(true),
+    );
+    return () => {
+      current = false;
+    };
+  }, [owner, attempt]);
+  return (
+    <View style={{ gap: 12, paddingBottom: 12 }}>
+      {!people && !failed && <Text style={s.muted}>…</Text>}
+      {!people && failed && (
+        <>
+          <Text accessibilityRole="alert" style={s.error}>
+            {accountCopy[lang].failure}
+          </Text>
+          <View style={s.row}>
+            <Button
+              label={t.retry}
+              action={() => {
+                setFailed(false);
+                setAttempt(attempt + 1);
+              }}
+            />
+          </View>
+        </>
+      )}
+      {people?.map((p) => (
+        <View key={p.id} role="group" aria-label={p.alias} style={s.row}>
+          <Avatar id={p.avatar} name={p.alias} size={36} />
+          <Text
+            style={[s.strong, { flex: 1, minWidth: 120 }]}
+            numberOfLines={1}
+          >
+            {p.alias}
+          </Text>
+          <Button
+            label={t.unblock}
+            disabled={task.busy}
+            action={() =>
+              task.run(async () => {
+                await unblockCollector(owner, p.id);
+                setPeople((all) => all?.filter((x) => x.id !== p.id));
+                task.setMessage(t.unblocked(p.alias));
+              })
+            }
+          />
+        </View>
+      ))}
+      {people?.length === 0 && <Text style={s.muted}>{t.noBlocked}</Text>}
+      {task.status}
+    </View>
   );
 }
 
