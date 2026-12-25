@@ -32,7 +32,7 @@ Implementation is assessed against [main at b1bc9f5](https://github.com/Dimiany/
 | UC-4 | Opt in to matching with an optional country or city. Rank mutual matches first and allow one-way offers. | Implemented. Unlisted codes in simple lists are unknown |
 | UC-5  | Open a collector card, compose a proposal with several copies and unequal totals                             | Shipped                                       |
 | UC-6  | Accept (reserves stock), mutual cancel, confirm, auto-complete after ten days, report any time               | Shipped                                       |
-| UC-7  | Chat per pair, friends, blocks, message reports, 90-day retention                                            | Shipped                                       |
+| UC-7  | Chat per pair, follows, blocks, message reports, 90-day retention                                            | Shipped                                       |
 | UC-8 | Receive in-app notices and opt in to generic trade notifications per device | In-app notices implemented. [Web Push](docs/decisions/2026-12-20-web-push.md) needs delivery verification. Email notifications remain in draft PR #91 |
 | UC-9 | View activity tier, ratings and completed trades | Displayed in [search results and collector cards](src/TradeScreens.tsx). Review wording and accessibility in S-08 |
 | UC-10 | Delete account (anonymized when history exists)                                                              | Shipped                                       |

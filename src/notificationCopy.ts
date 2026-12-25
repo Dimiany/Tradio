@@ -14,8 +14,8 @@ const events = {
     completed: "Your trade with {name} is complete",
     expired: "Your proposal with {name} expired",
     reported: "A report was filed on your trade with {name}",
-    friend_request: "{name} wants to be friends",
-    friend_accepted: "{name} accepted your friend request",
+    friend_request: "{name} started following you",
+    friend_accepted: "{name} followed you back",
   },
   el: {
     proposed: "Νέα πρόταση ανταλλαγής από {name}",
@@ -28,8 +28,8 @@ const events = {
     completed: "Η ανταλλαγή με {name} ολοκληρώθηκε",
     expired: "Η πρόταση με {name} έληξε",
     reported: "Αναφορά για την ανταλλαγή με {name}",
-    friend_request: "Αίτημα φιλίας από {name}",
-    friend_accepted: "Αποδοχή αιτήματος φιλίας από {name}",
+    friend_request: "Νέος ακόλουθος: {name}",
+    friend_accepted: "Σε ακολουθεί και ο χρήστης {name}",
   },
 } satisfies Record<"en" | "el", Record<NotificationEvent, string>>;
 
@@ -39,7 +39,7 @@ export const notificationCopy = {
     title: "Notifications",
     open: (n: number) => (n ? `Notifications, ${n} unread` : "Notifications"),
     empty: "No notifications yet",
-    emptyTip: "Trade proposals, answers and friend requests will show up here.",
+    emptyTip: "Trade proposals, answers and new followers will show up here.",
     unknown: "a deleted collector",
     markRead: "Mark all as read",
     unread: "Unread",
@@ -54,7 +54,7 @@ export const notificationCopy = {
     open: (n: number) => (n ? `Ειδοποιήσεις, ${n} αδιάβαστες` : "Ειδοποιήσεις"),
     empty: "Δεν έχεις ειδοποιήσεις",
     emptyTip:
-      "Εδώ θα βλέπεις προτάσεις ανταλλαγών, απαντήσεις και αιτήματα φιλίας.",
+      "Εδώ θα βλέπεις προτάσεις ανταλλαγών, απαντήσεις και νέους ακόλουθους.",
     unknown: "διαγραμμένος συλλέκτης",
     markRead: "Σήμανση όλων ως αναγνωσμένων",
     unread: "Αδιάβαστη",

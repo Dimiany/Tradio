@@ -9,7 +9,7 @@ What the server enforces today. Reasons are in [decisions/](decisions/); the SQL
 - Search, trades and chat need a username and the current terms (`PT428`). Google accounts accept the terms in the first sign-in wizard. The username is chosen at first sign-in and cannot be cleared.
 - Usernames are unique ignoring case, with a [limited character set](decisions/2026-12-23-username-characters.md). A trigger refuses profanity and reserved names in Greek, Greeklish and English (`PT422`). Moderators edit `private.blocked_aliases`.
 - An area needs consent. **No area** deletes the location; consent history keeps only the decision and time. Changing or removing the area clears every matching opt-in.
-- **Deletion** (`delete_account`, or deleting the Auth user) is refused with `PT409` while a trade is proposed or accepted, or a trade or message report is open. It erases area, consent history, collection, claims, friends, blocks and conversations. A collector with trades, ratings or reports stays as an empty inactive profile, shown as **Deleted collector**; others are removed entirely. Do not restore the old `auth.users` foreign key while such profiles exist.
+- **Deletion** (`delete_account`, or deleting the Auth user) is refused with `PT409` while a trade is proposed or accepted, or a trade or message report is open. It erases area, consent history, collection, claims, follows, blocks and conversations. A collector with trades, ratings or reports stays as an empty inactive profile, shown as **Deleted collector**; others are removed entirely. Do not restore the old `auth.users` foreign key while such profiles exist.
 
 ## Collection
 
@@ -36,9 +36,10 @@ What the server enforces today. Reasons are in [decisions/](decisions/); the SQL
 | Report | Either party, any time; pauses automatic completion. The owner closes it in the admin site without action or, while the trade is accepted, by completing or cancelling it |
 | Rate | 1–5 stars and up to four tags within 30 days. Hidden until both rate or seven days pass. One rating per rater per 30 days counts |
 
-## Chat, friends and notices
+## Chat, follows and notices
 
-- Chat works between friends or collectors with a past or present trade. A block closes it. The blocker can lift it in Settings; an ended friendship and cancelled proposals stay ended.
+- A collector follows another without approval. When both follow each other they can chat; following alone does not open it. Unfollowing ends only your side, and you can remove a follower. At most 50 new follows a day. The database keeps the older name `friendships`.
+- Chat works between collectors who follow each other or have a past or present trade. A block closes it. The blocker can lift it in Settings; ended follows and cancelled proposals stay ended.
 - Messages: 1–1,000 characters, 20 a minute, 300 a day. A retry with the same `client_id` returns the stored message.
 - Messages are deleted after 90 days unless the pair has an open trade or report. The owner closes message reports in the admin site, without action or by hiding the message from both.
 - [Sticker watch](decisions/2026-12-22-notification-email-and-sticker-watch.md) alerts when a collector in the same country gets a free spare. [Web Push](decisions/2026-12-20-web-push.md) is opt-in per device, up to five.

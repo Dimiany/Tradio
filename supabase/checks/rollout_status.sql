@@ -47,7 +47,8 @@ with migrations(version,description) as (values
   ('20261223121000','collector_agent_catalogue'),
   ('20261223130000','alias_characters'),
   ('20261225100000','moderation'),
-  ('20261225100100','unblock')
+  ('20261225100100','unblock'),
+  ('20261225120000','follow')
 ), expected_roles(role_name) as (values
   ('activity_recorder'),
   ('album_follower'),
@@ -115,6 +116,14 @@ select 'unblock grants', count(*)=2 and bool_and(p.proowner='sticker_messenger':
     and not has_table_privilege('authenticated','private.collector_blocks','delete'))
   from routines p where p.oid in (to_regprocedure('public.my_blocks(uuid)'),
     to_regprocedure('public.unblock_collector(uuid,uuid)'))
+union all
+select 'follow grants', count(*)=4 and bool_and(p.proowner='sticker_messenger'::regrole and p.prosecdef)
+    and has_column_privilege('sticker_messenger','private.friendships','requested_by','update')
+    and not has_schema_privilege('sticker_messenger','public','create')
+    and not has_schema_privilege('sticker_messenger','private','create')
+  from routines p where p.oid in (to_regprocedure('public.request_friend(uuid,uuid)'),
+    to_regprocedure('public.remove_friend(uuid,uuid)'),to_regprocedure('public.my_friends(uuid)'),
+    to_regprocedure('private.notify_friendship()'))
 union all
 select 'admin stock grants', exists (
   select from routines p where p.oid=to_regprocedure('public.admin_stock(uuid)')

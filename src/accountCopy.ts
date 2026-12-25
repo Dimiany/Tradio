@@ -134,7 +134,7 @@ export const accountCopy = {
     profileHint: "Username, picture and swap area",
     deleteTitle: "Delete account",
     deleteText:
-      "Erases your email, username, avatar, area, collection, friends and messages. Completed trades and ratings stay and show as “Deleted collector”. This cannot be undone.",
+      "Erases your email, username, avatar, area, collection, followers and messages. Completed trades and ratings stay and show as “Deleted collector”. This cannot be undone.",
     deleteConfirm: "Type DELETE to delete your account",
     deleteWord: "DELETE",
     deleteButton: "Delete my account",
@@ -285,7 +285,7 @@ export const accountCopy = {
     profileHint: "Όνομα χρήστη, εικόνα και περιοχή ανταλλαγών",
     deleteTitle: "Διαγραφή λογαριασμού",
     deleteText:
-      "Διαγράφονται οριστικά το email, το όνομα χρήστη, η εικόνα, η περιοχή, η συλλογή, οι φίλοι και τα μηνύματά σου. Οι ολοκληρωμένες ανταλλαγές και οι βαθμολογίες παραμένουν με το όνομα «Διαγραμμένος συλλέκτης».",
+      "Διαγράφονται οριστικά το email, το όνομα χρήστη, η εικόνα, η περιοχή, η συλλογή, οι ακόλουθοι και τα μηνύματά σου. Οι ολοκληρωμένες ανταλλαγές και οι βαθμολογίες παραμένουν με το όνομα «Διαγραμμένος συλλέκτης».",
     deleteConfirm: "Γράψε DELETE για να διαγράψεις τον λογαριασμό σου",
     deleteWord: "DELETE",
     deleteButton: "Διαγραφή του λογαριασμού μου",

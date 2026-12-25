@@ -26,6 +26,7 @@ export function CollectorMatches({
   profile,
   propose,
   message,
+  follow,
 }: {
   quick?: boolean;
   owner: string;
@@ -36,6 +37,7 @@ export function CollectorMatches({
   /** Deep links by match id, the same id collector cards and chat use. */
   propose?: (matchId: string) => void;
   message?: (matchId: string) => void;
+  follow?: (matchId: string, alias: string) => React.ReactNode;
 }) {
   const t = copy[lang];
   const m = labels[lang];
@@ -275,6 +277,7 @@ export function CollectorMatches({
                                 action={() => propose(current.id)}
                               />
                             )}
+                            {follow?.(current.id, current.alias)}
                             {message && (
                               <Button
                                 icon="chat"

@@ -70,7 +70,7 @@ export const legalCopy: Record<
           body: [
             "Για να παρέχουμε τις υπηρεσίες που συμφωνήσαμε μαζί σου, κρατάμε το email σου, τις ημερομηνίες εγγραφής και επιβεβαίωσης, το όνομα χρήστη, την εικόνα προφίλ, τη γλώσσα και την έκδοση των όρων που αποδέχτηκες. Για αυτόματη σύνδεση μετά την εγγραφή, το πρόγραμμα περιήγησης κρατά το αναγνωριστικό του νέου λογαριασμού και την ώρα του τελευταίου email επιβεβαίωσης. Χρησιμοποιούνται μόνο για 24 ώρες από το email αυτό και διαγράφονται με την επιβεβαίωση στην ίδια συσκευή ή με εκκαθάριση των δεδομένων του ιστοτόπου. Ο πάροχος της υπηρεσίας σύνδεσης και της βάσης δεδομένων αποθηκεύει τον κωδικό σε μορφή κατακερματισμού.",
             "Με τη σύνδεση μέσω Google, η Google ενημερώνεται για τη σύνδεση και στέλνει στον πάροχο της υπηρεσίας σύνδεσης το email, το αναγνωριστικό λογαριασμού, το όνομα και σύνδεσμο προς τη φωτογραφία σου. Χρησιμοποιούμε τα δύο πρώτα για τη σύνδεση. Το όνομα και η φωτογραφία Google δεν εμφανίζονται στο προφίλ σου στο Tradio. Η πρόσβαση ανακαλείται από τον λογαριασμό Google.",
-            "Για τον συγχρονισμό της συλλογής και τις ανταλλαγές κρατάμε ποσότητες και προτιμήσεις ανά άλμπουμ, προτάσεις, δεσμεύσεις, επιβεβαιώσεις, ακυρώσεις και αξιολογήσεις. Για την επικοινωνία κρατάμε αιτήματα φιλίας, συνομιλίες, αποκλεισμούς και ειδοποιήσεις με την ένδειξη ανάγνωσης.",
+            "Για τον συγχρονισμό της συλλογής και τις ανταλλαγές κρατάμε ποσότητες και προτιμήσεις ανά άλμπουμ, προτάσεις, δεσμεύσεις, επιβεβαιώσεις, ακυρώσεις και αξιολογήσεις. Για την επικοινωνία κρατάμε ποιους συλλέκτες ακολουθείς, συνομιλίες, αποκλεισμούς και ειδοποιήσεις με την ένδειξη ανάγνωσης.",
           ],
         },
         {
@@ -109,7 +109,7 @@ export const legalCopy: Record<
             "Όταν ζητάς ειδοποίηση για ένα αυτοκόλλητο, κρατάμε το άλμπουμ, τον κωδικό και τις ημερομηνίες εγγραφής και ειδοποίησης. Συγκρίνουμε τη χώρα της περιοχής που επέλεξες με τη χώρα μελών που έχουν διαθέσιμο διπλό. Διαγράφουμε την εγγραφή όταν τη διακόψεις, όταν δεν χρειάζεσαι πια το αυτοκόλλητο ή όταν απενεργοποιήσεις ή διαγράψεις τον λογαριασμό σου.",
             "Αν ενεργοποιήσεις τις ειδοποιήσεις σε μια συσκευή, αποθηκεύουμε τη διεύθυνση συνδρομής, τα κλειδιά κρυπτογράφησης, τη γλώσσα και τις ημερομηνίες παράδοσης. Η υπηρεσία ειδοποιήσεων του προγράμματος περιήγησης λαμβάνει κρυπτογραφημένες ειδοποιήσεις για ανταλλαγές και διαθέσιμα αυτοκόλλητα. Διαγράφουμε τη συνδρομή όταν την απενεργοποιήσεις, αποσυνδεθείς στη συσκευή, απενεργοποιήσεις ή διαγράψεις τον λογαριασμό ή η υπηρεσία δηλώσει ότι η συνδρομή έληξε. Τα στοιχεία παράδοσης διαγράφονται μαζί με τη συνδρομή ή την ειδοποίηση.",
             "Τα αναγνωριστικά εντολών ανταλλαγής διαγράφονται σε 7 ημέρες, οι ημερομηνίες δραστηριότητας σε 30 και οι ειδοποιήσεις σε 90. Τα μηνύματα διαγράφονται μετά από 90 ημέρες, εκτός αν εκκρεμεί ανταλλαγή ή αναφορά μεταξύ των δύο μελών. Διατηρούμε τα ανώνυμα ημερήσια σύνολα.",
-            "Με τη διαγραφή λογαριασμού διαγράφονται το email, το προφίλ, η περιοχή, η συλλογή, οι φιλίες, οι αποκλεισμοί, οι συνομιλίες, τα αιτήματα υποστήριξης του λογαριασμού και οι ημερομηνίες δραστηριότητας. Οι ολοκληρωμένες ανταλλαγές, οι αξιολογήσεις και οι αναφορές παραμένουν με την ένδειξη «Διαγραμμένος συλλέκτης». Για αυτά τα αρχεία και τα μηνύματα της δημόσιας φόρμας επικοινωνίας δεν έχει οριστεί αυτόματη ημερομηνία διαγραφής.",
+            "Με τη διαγραφή λογαριασμού διαγράφονται το email, το προφίλ, η περιοχή, η συλλογή, οι ακόλουθοι και όσοι ακολουθείς, οι αποκλεισμοί, οι συνομιλίες, τα αιτήματα υποστήριξης του λογαριασμού και οι ημερομηνίες δραστηριότητας. Οι ολοκληρωμένες ανταλλαγές, οι αξιολογήσεις και οι αναφορές παραμένουν με την ένδειξη «Διαγραμμένος συλλέκτης». Για αυτά τα αρχεία και τα μηνύματα της δημόσιας φόρμας επικοινωνίας δεν έχει οριστεί αυτόματη ημερομηνία διαγραφής.",
           ],
         },
         {
@@ -180,7 +180,7 @@ export const legalCopy: Record<
           body: [
             "To provide the service under our agreement with you, we keep your email, registration and verification dates, username, avatar, language and accepted terms version. For automatic sign-in after registration, your browser stores the new account ID and the time of the latest confirmation email. They are used only for 24 hours after that email and removed on confirmation in that browser or when you clear site data. Our sign-in and database provider stores a hash of your password.",
             "When you sign in with Google, Google learns that you signed in and sends our sign-in provider your email, account ID, name and profile picture link. We use the first two to sign you in. Your Google name and picture stay off your Tradio profile. You can revoke access in your Google account.",
-            "To sync your collection and manage swaps, we keep quantities and preferences per album, offers, reservations, confirmations, cancellations and ratings. Communication features use friend requests, conversations, blocks and notifications, including read status.",
+            "To sync your collection and manage swaps, we keep quantities and preferences per album, offers, reservations, confirmations, cancellations and ratings. Communication features use follows, conversations, blocks and notifications, including read status.",
           ],
         },
         {
@@ -219,7 +219,7 @@ export const legalCopy: Record<
             "When you watch a sticker, we keep the album, sticker code and dates you started watching and were alerted. We compare the country of your chosen area with the countries of collectors with free spares. We remove the watch when you stop watching, no longer need the sticker, or deactivate or delete your account.",
             "If you opt in on a device, we store its push endpoint, encryption keys, language and delivery dates. Your browser’s push service receives encrypted notifications about trades and available stickers. We remove the subscription when you disable it, sign out on that device, deactivate or delete your account, or the service reports it as gone. Delivery records are removed with the subscription or notification.",
             "We delete swap command IDs after 7 days, activity dates after 30 days and notifications after 90 days. We delete messages after 90 days unless the pair has an open swap or report. We keep anonymous daily totals.",
-            "Account deletion removes your email, profile, area, collection, friends, blocks, conversations, support requests linked to your account and activity dates. Completed swaps, ratings and reports remain under “Deleted collector”. These records and messages from the public contact form have no automatic deletion date.",
+            "Account deletion removes your email, profile, area, collection, follows, blocks, conversations, support requests linked to your account and activity dates. Completed swaps, ratings and reports remain under “Deleted collector”. These records and messages from the public contact form have no automatic deletion date.",
           ],
         },
         {

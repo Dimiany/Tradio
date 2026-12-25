@@ -93,7 +93,7 @@ export const copy = {
     account: "Sign in",
     accountHint: "Sign in or create an account",
     chatGuest:
-      "Sign in to message collectors you trade with or add as friends.",
+      "Sign in to message collectors you trade with, or who follow you back.",
     tradesGuest:
       "Sign in to find collectors, propose trades and track your swaps.",
     previous: "Previous page",
@@ -279,7 +279,7 @@ export const copy = {
     account: "Σύνδεση",
     accountHint: "Σύνδεση ή δημιουργία λογαριασμού",
     chatGuest:
-      "Συνδέσου για να στέλνεις μηνύματα σε συλλέκτες με τους οποίους ανταλλάσσεις ή είστε φίλοι.",
+      "Συνδέσου για να στέλνεις μηνύματα σε συλλέκτες με τους οποίους ανταλλάσσεις ή ακολουθείτε ο ένας τον άλλον.",
     tradesGuest:
       "Συνδέσου για να βρίσκεις συλλέκτες, να κάνεις προτάσεις και να παρακολουθείς τις ανταλλαγές σου.",
     previous: "Προηγούμενη σελίδα",
