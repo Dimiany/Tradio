@@ -917,7 +917,8 @@ function CollectorPanel({
   const giveLines = chosenLines(album, give);
   const receiveLines = chosenLines(album, receive);
   const ready =
-    giveLines.length + receiveLines.length > 0 &&
+    giveLines.length > 0 &&
+    receiveLines.length > 0 &&
     giveLines.length <= maxLines &&
     receiveLines.length <= maxLines;
   function choose(side: "give" | "receive", code: string, n: number) {
