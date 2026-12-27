@@ -4,7 +4,8 @@ export const labels = {
     all: "All",
     within: "Within 15 km",
     near: "Same area",
-    noneNear: "No collectors at this distance.",
+    noneNear:
+      "No matches at this distance. Choose “All” to include collectors in other areas.",
     addArea: "Add a swap area to your profile to see distances.",
     bands: ["Same area", "Within 5 km", "Within 15 km", "Within 30 km"],
     distance: "Distances are approximate.",
@@ -27,7 +28,8 @@ export const labels = {
     all: "Όλοι",
     within: "Έως 15 χλμ.",
     near: "Ίδια περιοχή",
-    noneNear: "Κανένας συλλέκτης σε αυτή την απόσταση.",
+    noneNear:
+      "Δεν βρέθηκε ταίριασμα σε αυτή την απόσταση. Επίλεξε «Όλοι» για να δεις και άλλες περιοχές.",
     addArea: "Βάλε περιοχή στο προφίλ σου για να βλέπεις αποστάσεις.",
     bands: ["Ίδια περιοχή", "Έως 5 χλμ.", "Έως 15 χλμ.", "Έως 30 χλμ."],
     distance: "Οι αποστάσεις είναι κατά προσέγγιση.",

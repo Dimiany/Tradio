@@ -408,3 +408,52 @@ test("a link without a token is expired at once", async ({ page }) => {
   await page.goto("/en/#reset");
   await expect(page.getByText(t.resetExpired)).toBeVisible();
 });
+
+for (const lang of ["el", "en"] as const) {
+  test(`empty suggestions explain the next step ${lang}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockAuth(page, { verify: [200], update: [] });
+    await mockMember(
+      page,
+      {
+        album_follows: () => ({
+          owner: user.id,
+          revision: 1,
+          ids: ["fifa-world-cup-2026"],
+        }),
+        my_friends: () => ({ friends: [], incoming: [], outgoing: [] }),
+        my_trades: () => [],
+        trade_suggestions: () => ({ hasArea: true, matches: [] }),
+        search_collectors: () => ({ page: 0, hasMore: false, results: [] }),
+      },
+      lang,
+    );
+    await storeSession(page);
+    await page.goto((lang === "el" ? "/" : "/en/") + "#trades");
+    const hint = page.getByText(
+      lang === "el" ? /Καταχώρισε τα διπλά σου/ : /Add your spares/,
+    );
+    await expect(hint).toBeVisible();
+    const m = labels[lang];
+    await page.getByRole("button", { name: m.near, exact: true }).click();
+    await expect(
+      page.getByText(lang === "el" ? /Επίλεξε «Όλοι»/ : /Choose “All”/),
+    ).toBeVisible();
+    await page.getByRole("button", { name: m.all, exact: true }).click();
+    await expect(hint).toBeVisible();
+    await page
+      .getByRole("button", {
+        name: lang === "el" ? "Βρες συλλέκτες" : "Find collectors",
+        exact: true,
+      })
+      .click();
+    await expect(
+      page.getByText(
+        lang === "el" ? /Δοκίμασε ξανά αργότερα/ : /Try again later/,
+      ),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+  });
+}

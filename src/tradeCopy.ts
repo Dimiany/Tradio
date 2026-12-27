@@ -10,7 +10,8 @@ const en = {
   find: "Find collectors",
   findIntro: (album: string) =>
     `They have spares you need, or need yours, in ${album}.`,
-  noResults: "No collectors to trade with in this album yet.",
+  noResults:
+    "No spares match a missing sticker yet. Check your lists. Try again later.",
   more: "More collectors",
   view: "View",
   loading: "Loading…",
@@ -132,7 +133,8 @@ const el: TradeStrings = {
   find: "Βρες συλλέκτες",
   findIntro: (album) =>
     `Έχουν διπλά που σου λείπουν ή χρειάζονται τα δικά σου στο ${album}.`,
-  noResults: "Δεν βρέθηκαν συλλέκτες για ανταλλαγή σε αυτό το άλμπουμ.",
+  noResults:
+    "Δεν βρέθηκαν ακόμα διπλά που να ταιριάζουν με ελλείψεις σε αυτό το άλμπουμ. Έλεγξε τις λίστες σου. Δοκίμασε ξανά αργότερα.",
   more: "Περισσότεροι συλλέκτες",
   view: "Προβολή",
   loading: "Φόρτωση…",
