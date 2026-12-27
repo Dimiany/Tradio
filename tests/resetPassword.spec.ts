@@ -312,7 +312,11 @@ for (const lang of ["el", "en"] as const)
       give: ["00"],
       receive: ["FWC 1"],
     });
-    const people = [person(2, "Near", 0), person(3, "Anywhere", null)];
+    const people = [
+      person(2, "Near", 0),
+      { ...person(3, "Anywhere", null), give: [] },
+      { ...person(4, "Needs", null), receive: [] },
+    ];
     await mockAuth(page, { verify: [200], update: [] });
     await mockMember(
       page,
@@ -339,6 +343,16 @@ for (const lang of ["el", "en"] as const)
       page.getByText(new RegExp("^" + alias + " · "));
     await expect(row("Near")).toBeVisible();
     await expect(row("Anywhere")).toBeVisible();
+    await expect(row("Near")).toContainText(
+      lang === "el" ? "Αμοιβαία 1" : "Two-way 1",
+    );
+    await expect(row("Anywhere")).toContainText(
+      lang === "el" ? "Παίρνεις 1" : "You get 1",
+    );
+    await expect(row("Needs")).toContainText(
+      lang === "el" ? "Δίνεις 1" : "You give 1",
+    );
+    await expect(page.getByText(/·\s*…$/)).toHaveCount(0);
     const filter = page.getByRole("group", { name: m.filter });
     await filter.getByRole("button", { name: m.within }).click();
     await expect(row("Anywhere")).toHaveCount(0);

@@ -176,13 +176,18 @@ export function CollectorMatches({
                 results?.map((match) => {
                   const current = details?.id === match.id ? details : match;
                   const expanded = current === details;
+                  const direction = !current.give.length
+                    ? t.receive
+                    : !current.receive.length
+                      ? t.give
+                      : t.pairs;
                   return (
                     <View key={match.id} style={{ gap: 6 }}>
                       <View style={[s.between, { flexWrap: "wrap" }]}>
                         <Text style={s.strong}>
                           {[
                             current.alias,
-                            !quick && `${t.pairs} ${current.pairs}`,
+                            !quick && `${direction} ${current.pairs}`,
                             ...where(current),
                           ]
                             .filter(Boolean)
@@ -202,6 +207,7 @@ export function CollectorMatches({
                       ) : (
                         (["give", "receive"] as const).map((side) => {
                           const all = current[side];
+                          if (!all.length) return null;
                           // Collapsed rows preview a few codes; the expanded
                           // row lists every code the match can swap.
                           const shown = expanded ? all : all.slice(0, 3);
