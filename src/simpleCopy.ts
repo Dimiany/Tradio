@@ -22,8 +22,9 @@ const en = {
   pasteMissing: "Needed codes",
   invalid: "Not recognised",
   currentDuplicates: (codes: number, copies: number) =>
-    `${codes} duplicate codes · ${copies} spare copies`,
-  currentMissing: (codes: number) => `${codes} needed codes`,
+    `${codes === 1 ? "1 duplicate code" : codes + " duplicate codes"} · ${copies === 1 ? "1 spare copy" : copies + " spare copies"}`,
+  currentMissing: (codes: number) =>
+    codes === 1 ? "1 needed code" : `${codes} needed codes`,
   remove: "Remove",
   spareCopies: (n: number) => (n === 1 ? "1 spare" : `${n} spares`),
   needed: "Needed",
@@ -52,8 +53,9 @@ const el: SimpleStrings = {
   pasteMissing: "Κωδικοί που λείπουν",
   invalid: "Δεν αναγνωρίστηκαν",
   currentDuplicates: (codes, copies) =>
-    `${codes} κωδικοί διπλών · ${copies} διπλά αντίτυπα`,
-  currentMissing: (codes) => `${codes} κωδικοί που λείπουν`,
+    `${codes === 1 ? "1 κωδικός διπλών" : codes + " κωδικοί διπλών"} · ${copies === 1 ? "1 διπλό αντίτυπο" : copies + " διπλά αντίτυπα"}`,
+  currentMissing: (codes) =>
+    codes === 1 ? "1 κωδικός που λείπει" : `${codes} κωδικοί που λείπουν`,
   remove: "Αφαίρεση",
   spareCopies: (n) => (n === 1 ? "1 διπλό" : `${n} διπλά`),
   needed: "Λείπει",

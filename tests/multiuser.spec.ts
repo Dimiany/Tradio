@@ -393,7 +393,7 @@ test("four collectors: match, reserve, trade to completion, rate, chat and block
     await expect(collector.page.getByText(/0%/)).toHaveCount(0);
   }
   await expect(
-    gamma.page.getByText(/1 duplicate codes · 1 spare copies/),
+    gamma.page.getByText(/1 duplicate code · 1 spare copy/),
   ).toBeVisible();
   await expect(delta.page.getByText(/2 needed codes/)).toBeVisible();
 
