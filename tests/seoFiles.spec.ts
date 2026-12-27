@@ -110,17 +110,30 @@ test("every page links the versioned purple favicon", () => {
   // query is what makes search engines drop the cached orange favicon.
   const links = [
     '<link rel="icon" href="/favicon.ico?v=3" sizes="48x48">',
-    '<link rel="icon" type="image/png" sizes="192x192" href="/tradio-192.png?v=3">',
+    '<link rel="icon" type="image/png" href="/tradio-192.png?v=3" sizes="192x192">',
     '<link rel="apple-touch-icon" href="/tradio-192.png?v=3">',
+    '<link rel="manifest" href="/manifest.webmanifest">',
+    '<meta name="theme-color" content="#17102b">',
   ];
+  const count = (text: string, needle: string) => text.split(needle).length - 1;
   expect(
     offenders(
       (text) =>
         links.some((link) => !text.includes(link)) ||
+        count(text, 'rel="manifest"') !== 1 ||
+        count(text, 'name="theme-color"') !== 1 ||
         text.includes('href="/favicon.ico"') ||
+        text.includes('href="/tradio-192.png"') ||
+        text.includes("/apple-touch-icon.png") ||
         text.includes("?v=2"),
     ),
   ).toEqual([]);
+  for (const asset of [
+    "dist/favicon.ico",
+    "dist/tradio-192.png",
+    "dist/manifest.webmanifest",
+  ])
+    expect(existsSync(asset), asset).toBe(true);
   const manifest = JSON.parse(
     readFileSync("dist/manifest.webmanifest", "utf8"),
   );

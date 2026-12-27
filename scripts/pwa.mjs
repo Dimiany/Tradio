@@ -47,8 +47,9 @@ for (const file of ["dist/index.html", "dist/en/index.html"]) {
     // below the standalone viewport (WebKit 313800). Keep viewport-fit=cover
     // so the navigation still receives the home indicator inset.
     // Drop Expo's unversioned favicon link: scripts/seo.mjs already wrote
-    // the versioned icon links into this head, and a duplicate unversioned
-    // link would keep browsers and search engines on the cached old mark.
+    // the versioned icon links, the manifest link and the theme-color into
+    // this head, and a duplicate unversioned link would keep browsers and
+    // search engines on the cached old mark.
     html
       .replace(/<link[^>]*href="\/favicon\.ico"[^>]*>\s*/g, "")
       .replace(root, () => boot)
@@ -61,8 +62,7 @@ for (const file of ["dist/index.html", "dist/en/index.html"]) {
         `
 <style>@media(display-mode:standalone){html,body,#root{height:100dvh;background:#17102b}}</style>
 <style>#boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#17102b}#boot svg{width:72px;height:72px;animation:boot 1.4s ease-in-out infinite alternate}@keyframes boot{to{opacity:.55}}@media(prefers-reduced-motion:reduce){#boot svg{animation:none}}</style>
-<link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#17102b">${file === "dist/index.html" ? redirect : ""}
+${file === "dist/index.html" ? redirect : ""}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tradio">

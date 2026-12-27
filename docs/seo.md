@@ -32,11 +32,16 @@ First visit to `/`: `public/lang-redirect.js` opens `/en/` once when the
 browser lists no Greek. Bots are excluded, so both versions stay indexable.
 
 Favicon: every generated page links the purple pack with a version query
-(`/favicon.ico?v=3`, 48×48, plus the 192×192 PNG and apple-touch-icon).
-The version exists because the purple mark replaced the orange one at the
-same paths and Google kept serving the cached orange favicon; bump it in
-`scripts/seo.mjs`, `public/manifest.webmanifest` and `tests/seo.spec.ts`
-whenever the mark changes.
+(`/favicon.ico?v=3`, 48×48, plus the 192×192 PNG as `rel="icon"` and
+apple-touch-icon), the web app manifest and one
+`<meta name="theme-color" content="#17102b">`, all written by
+`scripts/seo.mjs`. The version exists because the purple mark replaced the
+orange one at the same paths and Google kept serving the cached orange
+favicon; bump it in `scripts/seo.mjs`, `public/manifest.webmanifest` and
+`tests/seoFiles.spec.ts` whenever the mark changes. Google refreshes its
+cached favicon on its own schedule; after a deploy, requesting indexing
+for the home page in Search Console may prompt a recrawl, with no
+guarantee the displayed icon changes then.
 
 File budget: the catalogue generates about 4,100 pages / 4,140 files.
 Cloudflare Workers static assets allow 20,000 files per version on the
