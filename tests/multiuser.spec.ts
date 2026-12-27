@@ -65,6 +65,10 @@ async function signUp(browser: Browser, name: string): Promise<Collector> {
     .getByRole("checkbox", { name: /I accept the terms of use/ })
     .click();
   await btn(page, "Create account").click();
+  // The inbox can receive the link before the browser records the pending signup.
+  await expect(page.getByText(/Check your email/)).toBeVisible({
+    timeout: 15000,
+  });
   const link = new URL(await confirmationLink(email));
   if (link.origin !== new URL(page.url()).origin)
     throw Error("Expected local confirmation");
