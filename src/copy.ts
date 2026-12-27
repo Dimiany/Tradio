@@ -40,7 +40,8 @@ export const copy = {
     language: "Language",
     apply: "Save profile",
     updated: "Profile saved",
-    noMatch: "No suggestions for this album yet.",
+    noMatch:
+      "No matches in this album yet. Add your spares or missing stickers, then check back as other collectors update their lists.",
     give: "You give",
     receive: "You get",
     pairs: "Two-way",
@@ -226,7 +227,8 @@ export const copy = {
     language: "Γλώσσα",
     apply: "Αποθήκευση προφίλ",
     updated: "Το προφίλ αποθηκεύτηκε",
-    noMatch: "Δεν υπάρχουν ακόμα προτάσεις για αυτό το άλμπουμ.",
+    noMatch:
+      "Δεν βρέθηκε ακόμα ταίριασμα στο άλμπουμ. Καταχώρισε τα διπλά σου ή όσα σου λείπουν και δες ξανά τις προτάσεις αργότερα.",
     give: "Δίνεις",
     receive: "Παίρνεις",
     pairs: "Αμοιβαία",
