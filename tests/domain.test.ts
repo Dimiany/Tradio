@@ -1185,6 +1185,10 @@ test("simple modes never invent owned, missing or duplicate state", async () => 
     needsCode({ stock: {}, mode: "missing", missing }, "002"),
     false,
   );
+  assert.equal(
+    needsCode({ stock: dupStock, mode: "missing", missing }, "486"),
+    false,
+  );
   // Share lists carry no completion % and no false sections.
   const dupShare = shareList(euro, dupStock, "el", undefined, "duplicates");
   assert.match(dupShare, /Μόνο διπλά/);
@@ -1248,7 +1252,7 @@ test("simple modes never invent owned, missing or duplicate state", async () => 
   assert.equal(mergedMiss["486"], 3); // prior spares kept
 });
 
-test("simple-mode offers are one-way and respect listed needs", async () => {
+test("simple offers use both lists and respect listed needs", async () => {
   const euro = album("euroleague-2026-27");
   const card = parseCard(euro, {
     id: "11111111-1111-4111-8111-111111111111",
@@ -1268,10 +1272,14 @@ test("simple-mode offers are one-way and respect listed needs", async () => {
     missing: ["250"],
     mode: "missing",
   });
-  // I am duplicates-only, they are missing-only: I can give 250, receive none.
+  // No declared need on my side yet.
   const options = offer(euro, { "250": 2 }, card, "duplicates", []);
   assert.deepEqual(options.give, [{ code: "250", max: 1 }]);
   assert.deepEqual(options.receive, []);
+  const both = offer(euro, { "250": 2 }, card, "duplicates", ["486"]);
+  assert.deepEqual(both.give, options.give);
+  assert.deepEqual(both.receive, [{ code: "486", max: 2 }]);
+  assert.deepEqual(offer(euro, { "250": 2 }, card, "missing", ["486"]), both);
 });
 
 test("filling the album preserves simple duplicates and missing lists", async () => {

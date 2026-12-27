@@ -1025,13 +1025,17 @@ function CollectorPanel({
             {!!place(card.area, card.band, t) && (
               <Text style={s.muted}>{place(card.area, card.band, t)}</Text>
             )}
-            {card.mode && card.mode !== "full" && (
-              <Text style={s.muted}>
-                {card.mode === "duplicates"
-                  ? simpleCopy[lang].duplicates
-                  : simpleCopy[lang].missing}
-              </Text>
-            )}
+            {card.mode &&
+              card.mode !== "full" &&
+              (card.duplicates.length > 0 || card.missing.length > 0) && (
+                <Text style={s.muted}>
+                  {card.duplicates.length && card.missing.length
+                    ? simpleCopy[lang].shortEntry
+                    : card.duplicates.length
+                      ? simpleCopy[lang].duplicates
+                      : simpleCopy[lang].missing}
+                </Text>
+              )}
           </View>
           {!phone && messageButton}
         </View>

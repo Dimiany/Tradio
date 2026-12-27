@@ -259,8 +259,8 @@ export type CollectionSide = {
 /** Does this side actually need `code`, without inventing unknown state? */
 export function needsCode(side: CollectionSide, code: string): boolean {
   const mode = side.mode ?? "full";
-  if (mode === "duplicates") return false;
-  if (mode === "missing") return (side.missing ?? []).includes(code);
+  if (mode !== "full")
+    return (side.stock[code] ?? 0) <= 1 && (side.missing ?? []).includes(code);
   return !side.stock[code];
 }
 
@@ -277,19 +277,16 @@ export function reciprocal(
     to: Stock,
     giver?: Holds,
     receiver?: Holds,
-    fromSide?: typeof aSide,
     toSide?: typeof bSide,
   ) =>
-    fromSide?.mode === "missing"
-      ? []
-      : Object.keys(from).filter(
-          (code) =>
-            (from[code] ?? 0) - (giver?.reserved?.[code] ?? 0) > 1 &&
-            needsCode({ stock: to, ...toSide }, code) &&
-            !receiver?.incoming?.has(code),
-        );
-  const give = offer(a, b, aHolds, bHolds, aSide, bSide),
-    receive = offer(b, a, bHolds, aHolds, bSide, aSide);
+    Object.keys(from).filter(
+      (code) =>
+        (from[code] ?? 0) - (giver?.reserved?.[code] ?? 0) > 1 &&
+        needsCode({ stock: to, ...toSide }, code) &&
+        !receiver?.incoming?.has(code),
+    );
+  const give = offer(a, b, aHolds, bHolds, bSide),
+    receive = offer(b, a, bHolds, aHolds, aSide);
   return {
     give,
     receive,

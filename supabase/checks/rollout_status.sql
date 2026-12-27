@@ -50,7 +50,8 @@ with migrations(version,description) as (values
   ('20261225100100','unblock'),
   ('20261225120000','follow'),
   ('20261226100000','trade_suggestions'),
-  ('20261226110000','fast_search')
+  ('20261226110000','fast_search'),
+  ('20261228001500','combined_lists')
 ), expected_roles(role_name) as (values
   ('activity_recorder'),
   ('album_follower'),

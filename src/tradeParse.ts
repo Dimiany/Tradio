@@ -394,7 +394,6 @@ export function offer(
   for (const code of album.codes) {
     const mine = stock[code] ?? 0;
     if (
-      mode !== "missing" &&
       mine > 1 &&
       needsCode(
         { stock: {}, mode: card.mode ?? "full", missing: card.missing },
@@ -404,7 +403,6 @@ export function offer(
       give.push({ code, max: Math.min(mine - 1, maxUnits) });
     const available = theirs.get(code) ?? 0;
     if (
-      (card.mode ?? "full") !== "missing" &&
       available > 0 &&
       needsCode({ stock, mode, missing: missingCodes }, code)
     )
