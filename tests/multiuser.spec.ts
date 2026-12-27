@@ -406,6 +406,7 @@ test("four collectors: match, reserve, trade to completion, rate, chat and block
   await expect(
     delta.page.getByText("You have no spares this collector needs."),
   ).toBeVisible();
+  await btn(delta.page, "Add a copy of #FWC 3").click();
   await expect(btn(delta.page, "Send proposal")).toBeDisabled();
 
   await findCollectors(alpha.page);
@@ -422,6 +423,7 @@ test("four collectors: match, reserve, trade to completion, rate, chat and block
     await viewButton(alpha.page, beta.alias).click();
     await btn(alpha.page, "Propose a trade").click();
     await btn(alpha.page, "Add a copy of #FWC 3").click();
+    await expect(btn(alpha.page, "Send proposal")).toBeDisabled();
     await btn(alpha.page, "Add a copy of #FWC 4").click();
     await expect(btn(alpha.page, "Send proposal")).toBeEnabled();
     await btn(alpha.page, "Send proposal").click();
