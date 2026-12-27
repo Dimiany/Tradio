@@ -818,7 +818,7 @@ function Dashboard({
                   </Text>
                   {mode === "full" && (
                     <Text style={s.muted}>
-                      {summary.spareCopies} {t.extras}
+                      {simpleCopy[lang].spareCopies(summary.spareCopies)}
                     </Text>
                   )}
                   {mode === "full" && summary.complete && (

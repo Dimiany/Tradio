@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { simpleCopy } from "../src/simpleCopy";
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
@@ -109,3 +110,40 @@ test("Add stickers opens code entry directly from home and returns there", async
   await button("Back").click();
   await expect(page.getByTestId("current-album")).toBeVisible();
 });
+
+for (const lang of ["el", "en"] as const) {
+  test("single saved code in each list " + lang, async ({ page }) => {
+    const t = simpleCopy[lang];
+    const summary = (el: string, en: string) =>
+      page.getByText(lang === "el" ? el : en, { exact: true }).first();
+    await page.goto(lang === "el" ? "/#albums" : "/en/#albums");
+    await page
+      .getByRole("button", { name: t.entry, exact: true })
+      .first()
+      .click();
+    const add = page.getByRole("button", { name: t.add, exact: true });
+    const input = page.getByLabel(t.pasteDuplicates, { exact: true });
+    await input.fill("245");
+    await add.click();
+    await expect(
+      summary(
+        "1 κωδικός διπλών · 1 διπλό αντίτυπο",
+        "1 duplicate code · 1 spare copy",
+      ),
+    ).toBeVisible();
+    await input.fill("245");
+    await add.click();
+    await expect(
+      summary(
+        "1 κωδικός διπλών · 2 διπλά αντίτυπα",
+        "1 duplicate code · 2 spare copies",
+      ),
+    ).toBeVisible();
+    await page.getByRole("tab", { name: t.missing, exact: true }).click();
+    await page.getByLabel(t.pasteMissing, { exact: true }).fill("246");
+    await add.click();
+    await expect(
+      summary("1 κωδικός που λείπει", "1 needed code"),
+    ).toBeVisible();
+  });
+}
