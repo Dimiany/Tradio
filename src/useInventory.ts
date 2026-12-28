@@ -29,6 +29,7 @@ export function useInventory(owner: string | undefined) {
   const [undo, setUndo] = useState<CollectionState>();
   const current = useRef<State | undefined>(undefined);
   const writing = useRef(false);
+  const recovering = useRef(false);
   const waiting = useRef(false);
   const live = useRef(false);
   const queue = useRef<{ edit: Edit; resolve: (saved: boolean) => void }[]>([]);
@@ -105,6 +106,7 @@ export function useInventory(owner: string | undefined) {
     update: CollectionState | Edit,
     remember = true,
   ): Promise<boolean> {
+    if (recovering.current) return false;
     if (typeof update !== "function") {
       if (
         !state ||
@@ -183,6 +185,7 @@ export function useInventory(owner: string | undefined) {
       if (!live.current) {
         // Unmounted: nothing to show, and queued taps resolve as unsaved below.
       } else if (errorCode(error) === "PT409") {
+        recovering.current = true;
         setProblem("conflict");
         waiting.current = true;
       } else {
@@ -191,13 +194,17 @@ export function useInventory(owner: string | undefined) {
       }
     } finally {
       writing.current = false;
-      setBusy(false);
+      if (!recovering.current) setBusy(false);
     }
     // Taps made during this write: sent next on success, dropped otherwise.
     const queued = queue.current.splice(0);
     if (waiting.current && live.current) {
       waiting.current = false;
       await refresh();
+    }
+    if (recovering.current) {
+      recovering.current = false;
+      if (live.current) setBusy(false);
     }
     if (queued.length) {
       const sent =
@@ -219,6 +226,7 @@ export function useInventory(owner: string | undefined) {
     );
   }
   function retry() {
+    if (recovering.current) return;
     if (!owner && state) {
       saveCollectionState(state).then(
         () => setProblem(undefined),

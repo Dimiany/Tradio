@@ -1044,6 +1044,65 @@ test("commit_collection writes mode, list and stock under one revision", async (
   assert.deepEqual(owner, { owner: "collection_writer", login: false });
 });
 
+test("bulk collection writes preserve newer stock and both lists across modes", async (t) => {
+  const db = await database(t);
+  const owner = "33000000-0000-4000-8000-000000000033";
+  const edition = "euroleague-2026-27";
+  const bulk = Array.from({ length: 200 }, (_, i) =>
+    String(i + 1).padStart(3, "0"),
+  );
+  await db.query("insert into auth.users(id) values ($1)", [owner]);
+  await db.exec(`set role authenticated; set request.jwt.claim.sub='${owner}'`);
+  const commit = async (
+    revision: number,
+    mode: string,
+    missing: string[],
+    changes: { code: string; quantity: number }[],
+  ) => {
+    const result = await db.query<{ revision: string }>(
+      "select public.commit_collection($1,$2,$3::jsonb,$4::jsonb) as revision",
+      [
+        owner,
+        revision,
+        JSON.stringify([{ edition, mode, missing }]),
+        JSON.stringify(changes.map((change) => ({ edition, ...change }))),
+      ],
+    );
+    return Number(result.rows[0]!.revision);
+  };
+  const read = async () =>
+    (
+      await db.query<{ snapshot: unknown }>(
+        "select public.inventory_snapshot($1) as snapshot",
+        [owner],
+      )
+    ).rows[0]!.snapshot;
+  assert.equal(await commit(0, "missing", ["245"], []), 1);
+  assert.equal(
+    await commit(1, "full", ["245"], [{ code: "201", quantity: 4 }]),
+    2,
+  );
+  const latest = await read();
+  const changes = bulk.map((code) => ({ code, quantity: 2 }));
+  await assert.rejects(commit(1, "duplicates", ["245"], changes), {
+    code: "PT409",
+  });
+  assert.deepEqual(await read(), latest);
+  assert.equal(await commit(2, "duplicates", ["245"], changes), 3);
+  assert.deepEqual(await read(), {
+    owner,
+    revision: 3,
+    modes: { [edition]: "duplicates" },
+    missing: { [edition]: ["245"] },
+    library: {
+      [edition]: {
+        ...Object.fromEntries(bulk.map((code) => [code, 2])),
+        "201": 4,
+      },
+    },
+  });
+});
+
 test("album follows protect the owner and preserve explicit removals across clients", async (t) => {
   const db = await database(t);
   const id = "50000000-0000-4000-8000-000000000005",

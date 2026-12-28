@@ -685,7 +685,7 @@ function Dashboard({
           <Text accessibilityRole="alert" style={s.text}>
             {problem === "local" ? t.unsaved : t[problem]}
           </Text>
-          <Button label={t.reload} action={retry} />
+          <Button label={t.reload} disabled={saving} action={retry} />
         </View>
       )}
       <ScrollView
