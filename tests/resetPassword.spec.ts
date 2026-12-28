@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { accountCopy } from "../src/accountCopy";
 import { chatCopy } from "../src/chatCopy";
 import { labels } from "../src/matchingCopy";
+import { copy } from "../src/copy";
 
 test.skip(
   process.env.LOCAL_ACCOUNTS_TEST !== "1",
@@ -107,6 +108,95 @@ async function storeSession(page: Page) {
 
 const field = (page: Page, name: string) =>
   page.getByLabel(name, { exact: true }).first();
+
+test("a stale bulk paste waits for the current inventory and keeps the draft", async ({
+  page,
+}) => {
+  const album = "euroleague-2026-27";
+  await mockAuth(page, { verify: [200], update: [] });
+  let revision = 1;
+  let stock: Record<string, number> = {};
+  let releaseSnapshot = () => {};
+  const snapshotGate = new Promise<void>((resolve) => {
+    releaseSnapshot = resolve;
+  });
+  const writes: {
+    p_revision: number;
+    p_changes: { code: string; quantity: number }[];
+  }[] = [];
+  await mockMember(page, {
+    album_follows: () => ({ owner: user.id, revision: 1, ids: [album] }),
+    trade_suggestions: () => ({ hasArea: false, matches: [] }),
+  });
+  await page.route("**/rpc/inventory_snapshot", async (route) => {
+    if (revision === 2) await snapshotGate;
+    await route.fulfill({
+      headers,
+      json: {
+        owner: user.id,
+        revision,
+        library: { [album]: stock },
+        modes: { [album]: "duplicates" },
+        missing: { [album]: ["245"] },
+      },
+    });
+  });
+  await page.route("**/rpc/commit_inventory", async (route) => {
+    const write = route.request().postDataJSON() as (typeof writes)[number];
+    writes.push(write);
+    if (write.p_revision !== revision) {
+      await route.fulfill({ status: 409, headers, json: { code: "PT409" } });
+      return;
+    }
+    stock = { ...stock };
+    for (const { code, quantity } of write.p_changes) {
+      if (quantity) stock[code] = quantity;
+      else delete stock[code];
+    }
+    await route.fulfill({ headers, json: ++revision });
+  });
+  await storeSession(page);
+  await page.goto("/en/#albums/entry");
+  const input = field(page, "Duplicate codes");
+  const add = page.getByRole("button", { name: "Add", exact: true });
+  const invalid = "1-200, 201 x2, 999999";
+  const draft = "1-200, 201 x2";
+  await input.fill(invalid);
+  await expect(page.getByText("Not recognised: 999999")).toBeVisible();
+  await expect(add).toBeDisabled();
+  await input.fill(draft);
+  // Another device records three spares of 201 after this page loaded.
+  revision = 2;
+  stock = { "201": 4 };
+  await add.click();
+  try {
+    await expect(page.getByText(copy.en.conflict)).toBeVisible();
+    await expect(input).toHaveValue(draft);
+    await expect(add).toBeDisabled();
+    expect(writes.map((write) => write.p_revision)).toEqual([1]);
+  } finally {
+    releaseSnapshot();
+  }
+  await expect(
+    page.getByText(/1 duplicate code · 3 spare copies/),
+  ).toBeVisible();
+  await expect(add).toBeEnabled();
+  expect(writes).toHaveLength(1);
+  await add.click();
+  await expect(
+    page.getByText(/201 duplicate codes · 205 spare copies/),
+  ).toBeVisible();
+  await expect(input).toHaveValue("");
+  expect(writes.map((write) => write.p_revision)).toEqual([1, 2]);
+  expect(stock["201"]).toBe(6);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(
+    page.getByText(/1 duplicate code · 3 spare copies/),
+  ).toBeVisible();
+  expect(stock).toEqual({ "201": 4 });
+  await page.getByRole("tab", { name: "Missing", exact: true }).click();
+  await expect(page.getByTestId("saved-code")).toContainText("245");
+});
 
 test("the reset link sets a new password once and asks to sign in", async ({
   page,
