@@ -720,12 +720,11 @@ test("watch job checks country, blocks, visibility, cooldown, bell and push", as
     ]);
   await mode("missing");
   await free();
-  await check(false);
-  assert.equal(await match(), 0);
+  await check(true);
+  assert.equal(await match(), 1);
   await as(ana);
   await mode("full");
   await check(true);
-  assert.equal(await match(), 1);
   assert.equal(await match(), 0);
   await as(dan);
   assert.equal(
@@ -1029,4 +1028,86 @@ test("suggestions include every collector; distance only filters", async (t) => 
     ["Dan", "Cal"],
   );
   assert.ok(!(await find(bea)).matches.some((m) => m.alias === "Ana"));
+});
+
+test("both simple lists count regardless of the last edit", async (t) => {
+  const {
+    as,
+    query,
+    profile,
+    search,
+    card,
+    propose,
+    accept,
+    confirm,
+    totals,
+    owned,
+  } = await setup(t);
+  const edition = "fixture-special";
+  const edit = async (
+    id: string,
+    revision: number,
+    mode: string,
+    missing: string[],
+  ) => {
+    await as(id);
+    await query("select public.commit_collection($1,$2,$3)", [
+      id,
+      revision,
+      JSON.stringify([{ edition, mode, missing }]),
+    ]);
+  };
+  await as(bea);
+  await profile("Bea", "thessaloniki");
+  await edit(ana, 1, "duplicates", []);
+  await edit(bea, 1, "missing", ["001", "A1"]);
+  const result = async () =>
+    (await search(bea)).results.find((r) => r.alias === "Ana");
+  const first = await result();
+  assert.ok(first);
+  assert.equal(first.canReceive, 2);
+  assert.equal(first.canGive, 0);
+  await edit(ana, 2, "missing", ["1", "B2", "001"]);
+  await edit(bea, 2, "duplicates", ["001", "A1"]);
+  const both = await result();
+  assert.equal(both?.canReceive, 2);
+  assert.equal(both?.canGive, 2);
+  const suggestions = async () => {
+    await as(bea);
+    return query<{
+      matches: {
+        alias: string;
+        pairs: number;
+        receive: string[];
+        give: string[];
+      }[];
+    }>("select public.trade_suggestions($1,$2,$3) data", [
+      bea,
+      edition,
+      first.id,
+    ]);
+  };
+  const match = (await suggestions()).matches[0];
+  assert.equal(match?.pairs, 2);
+  assert.deepEqual(match?.receive.sort(), ["001", "A1"]);
+  assert.deepEqual(match?.give.sort(), ["1", "B2"]);
+  const details = await card(bea, first.id);
+  assert.deepEqual(details.missing.sort(), ["1", "B2"]);
+  assert.deepEqual(details.duplicates.map((d) => d.code).sort(), ["001", "A1"]);
+  const before = await totals();
+  const trade = await propose(
+    bea,
+    first.id,
+    [{ code: "1", units: 1 }],
+    [{ code: "001", units: 1 }],
+  );
+  const accepted = await accept(ana, trade);
+  const half = await confirm(ana, accepted);
+  await confirm(bea, half);
+  assert.deepEqual(await totals(), before);
+  assert.equal((await owned(bea))["001"], 1);
+  assert.equal((await owned(ana))["1"], 1);
+  const remaining = (await suggestions()).matches[0];
+  assert.deepEqual(remaining?.give, ["B2"]);
+  assert.deepEqual(remaining?.receive, ["A1"]);
 });

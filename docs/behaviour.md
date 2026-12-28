@@ -13,7 +13,7 @@ What the server enforces today. Reasons are in [decisions/](decisions/); the SQL
 
 ## Collection
 
-- Modes: full album, duplicates only, missing only. Codes not listed in a simple list are unknown, not owned.
+- Full albums infer gaps from ownership. With simple lists, both saved spares and declared gaps count regardless of the last list edited. Unlisted codes remain unknown. A code with spare copies cannot also match as a gap.
 - One revision covers all albums of an account. `commit_inventory` writes absolute counts, `commit_collection` changes mode or lists. A stale write returns `PT409`: refetch and review before editing again. There is no offline queue.
 - A new account follows no album until the collector picks one.
 - Guest and signed-in collections never merge automatically.

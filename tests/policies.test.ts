@@ -909,7 +909,7 @@ test("simple modes match one-way and never expose false state", async (t) => {
     );
   };
   await setup(dup, "Dup", { "001": 3 }, "duplicates", []);
-  // Hidden spares behind missing-only must never be offered.
+  // A spare stays visible after editing needs. It cannot match an unlisted gap.
   await setup(miss, "Miss", { B1: 5 }, "missing", ["001"]);
   await asUser(dup);
   const matches = (
@@ -928,7 +928,7 @@ test("simple modes match one-way and never expose false state", async (t) => {
     )
   ).rows[0]!.data;
   assert.equal(card.mode, "missing");
-  assert.deepEqual(card.duplicates, []);
+  assert.deepEqual(card.duplicates, [{ code: "B1", available: 4 }]);
   assert.deepEqual(card.missing, ["001"]);
   const search = (
     await query<{ data: { results: Record<string, unknown>[] } }>(

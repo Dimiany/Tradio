@@ -61,6 +61,7 @@ union all
 select 'country mapping',not exists(select from private.areas a left join private.areas c on c.code=a.country
   where c.code is null or c.country<>c.code)
 union all
-select 'watch triggers',count(*)=5 from pg_trigger where not tgisinternal and tgenabled='O'
-  and tgfoid in ('private.prune_watches()'::regprocedure,'private.queue_spares()'::regprocedure,
-                 'private.reveal_spares()'::regprocedure);
+select 'watch triggers',count(*) filter (where tgfoid='private.prune_watches()'::regprocedure)=2
+  and count(*) filter (where tgfoid='private.queue_spares()'::regprocedure)=2
+  and count(*) filter (where tgfoid='private.reveal_spares()'::regprocedure)=0
+from pg_trigger where not tgisinternal and tgenabled='O';
