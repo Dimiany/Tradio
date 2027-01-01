@@ -210,8 +210,8 @@ test("public sticker search finds numbers and accented names, and says when resu
   const card = (name: RegExp) => page.getByRole("button", { name });
 
   await search.fill("004");
-  await expect(card(/^004 Shane Larkin, Someone has a spare/)).toBeVisible();
-  // Counts are never shown to visitors.
+  await expect(card(/^004 Shane Larkin, 5 spares/)).toBeVisible();
+  // The total is anonymous: nothing says how many collectors hold them.
   await expect(page.getByText(/Collectors:|Spares: \d/)).toHaveCount(0);
 
   // Accents and case are ignored; a sticker nobody shares says so.
@@ -251,7 +251,7 @@ for (const width of [320, 360, 390]) {
     await expect(heading).toBeVisible();
     await page.getByRole("tab", { name: /Euroleague 2025/ }).click();
     const row = page.getByRole("button", {
-      name: /^004 Shane Larkin, Someone has a spare/,
+      name: /^004 Shane Larkin, 2 spares/,
     });
     await expect(row).toBeVisible();
     for (const el of [heading, row]) {
@@ -264,7 +264,7 @@ for (const width of [320, 360, 390]) {
     await expect(page.getByText(/Collectors:|Spares: \d/)).toHaveCount(0);
     await expect(page.getByText(/at least three/i)).toHaveCount(0);
     const cta = page.getByRole("button", {
-      name: "Sign in to chat",
+      name: "Find the ones you need",
     });
     await cta.scrollIntoViewIfNeeded();
     await expect(cta).toBeVisible();
@@ -329,19 +329,19 @@ for (const lang of ["el", "en"] as const) {
       });
       expect(fits).toBe(true);
       await tab.click();
-      const label = page.getByText(copy[lang].sparesLegend);
+      const label = page.getByText(copy[lang].sparesLegend(5));
       await expect(label).toHaveCSS("font-size", "22px");
     },
   );
 }
 
-// With hundreds of spares the welcome page stays short: numbers only, a fixed
-// few, and the rest behind sign-up. No "show all" for visitors.
+// The page stays short with hundreds of spares: three pages of numbers in
+// album order, then an invitation to sign up. No "show all" for visitors.
 for (const [width, limit] of [
-  [360, 12],
+  [320, 12],
   [1280, 24],
 ] as const) {
-  test(`200 spares show ${limit} numbers and a sign-up link at ${width}px`, async ({
+  test(`200 spares show three pages of ${limit} and then sign-up at ${width}px`, async ({
     page,
   }) => {
     test.skip(
@@ -352,24 +352,50 @@ for (const [width, limit] of [
       String(i + 1).padStart(3, "0"),
     );
     await mockSpares(page, {
-      "euroleague-2025-26": codes.map((code) => ({
+      // Sent out of order; 002 has three spares.
+      "euroleague-2025-26": [...codes].reverse().map((code) => ({
         code,
         collectors: 1,
-        spares: 1,
+        spares: code === "002" ? 3 : 1,
       })),
     });
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/en/");
     await page.getByRole("tab", { name: /Euroleague 2025/ }).click();
     const grid = page.getByTestId("spares-codes");
-    await expect(grid.getByRole("button")).toHaveCount(limit);
+    const tiles = grid.getByRole("button");
+    await expect(page.getByText("202 spares are waiting!")).toBeVisible();
+    await expect(tiles).toHaveCount(limit);
+    expect((await tiles.allInnerTexts()).slice(0, 3)).toEqual([
+      "001",
+      "002 ×3",
+      "003",
+    ]);
     const box = (await grid.boundingBox())!;
     expect(box.height).toBeLessThan(width < 1000 ? 260 : 160);
-    await expect(page.getByTestId("spares-more")).toHaveText(
-      `+${200 - limit} more spares. Create a free account to see them all.`,
-    );
-    await expect(page.getByText(/^Show all/)).toHaveCount(0);
-    await page.getByTestId("spares-more").click();
+    const next = page.getByRole("button", { name: "Next page" });
+    const previous = page.getByRole("button", { name: "Previous page" });
+    const position = page.getByTestId("spares-page");
+    await expect(previous).toBeDisabled();
+    await expect(position).toHaveText(`Page 1 of ${Math.ceil(200 / limit)}`);
+    for (const el of [next, previous])
+      expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await next.click();
+    await expect(tiles.first()).toHaveText(String(limit + 1).padStart(3, "0"));
+    await next.click();
+    await next.click();
+    await expect(grid).toHaveCount(0);
+    await expect(next).toBeDisabled();
+    await expect(
+      page.getByText(`There are ${200 - 3 * limit} more stickers`),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await previous.click();
+    await expect(tiles).toHaveCount(limit);
+    await next.click();
+    await page.getByRole("button", { name: "See them all for free" }).click();
     await expect(page.getByText("Welcome to Tradio")).toBeVisible();
   });
 }

@@ -172,13 +172,19 @@ export const copy = {
     sparesEmpty: (album: string) => `No spares yet for ${album}`,
     sparesError: "Spares could not be loaded.",
     sparesRetry: "Try again",
-    sparesSome: "Someone has a spare",
     sparesAsk: "Create a free account to ask for {code}",
-    sparesLegend: "Spares found!",
-    sparesMoreSignup:
-      "+{n} more spares. Create a free account to see them all.",
+    sparesLegend: (n: number) =>
+      n === 1 ? "1 spare is waiting!" : `${n} spares are waiting!`,
+    sparesTease: "Is the one you need among them?",
+    sparesCount: (n: number) => (n === 1 ? "1 spare" : `${n} spares`),
+    sparesPage: (page: number, pages: number) => `Page ${page} of ${pages}`,
+    sparesPrevious: "Previous page",
+    sparesNext: "Next page",
+    sparesLocked: (n: number) =>
+      n === 1 ? "There is 1 more sticker" : `There are ${n} more stickers`,
+    sparesUnlock: "See them all for free",
     sparesCta: "Create a free account",
-    sparesTradeCta: "Sign in to chat",
+    sparesTradeCta: "Find the ones you need",
     footerCreated: "Created by team Tradio",
     footerRights: "© 2026 Tradio. All rights reserved.",
     footerUnofficial:
@@ -360,13 +366,21 @@ export const copy = {
     sparesEmpty: (album: string) => `Δεν υπάρχουν ακόμα διπλά για το ${album}`,
     sparesError: "Δεν ήταν δυνατή η φόρτωση των διπλών.",
     sparesRetry: "Δοκίμασε ξανά",
-    sparesSome: "Κάποιος το έχει διπλό",
     sparesAsk: "Φτιάξε δωρεάν λογαριασμό για να ζητήσεις το {code}",
-    sparesLegend: "Βρέθηκαν διπλά!",
-    sparesMoreSignup:
-      "+{n} ακόμα διπλά. Φτιάξε δωρεάν λογαριασμό για να τα δεις όλα.",
+    sparesLegend: (n: number) =>
+      n === 1 ? "1 διπλό σε περιμένει!" : `${n} διπλά σε περιμένουν!`,
+    sparesTease: "Είναι μέσα αυτό που σου λείπει;",
+    sparesCount: (n: number) => (n === 1 ? "1 διπλό" : `${n} διπλά`),
+    sparesPage: (page: number, pages: number) => `Σελίδα ${page} από ${pages}`,
+    sparesPrevious: "Προηγούμενη σελίδα",
+    sparesNext: "Επόμενη σελίδα",
+    sparesLocked: (n: number) =>
+      n === 1
+        ? "Υπάρχει ακόμα 1 αυτοκόλλητο"
+        : `Υπάρχουν ακόμα ${n} αυτοκόλλητα`,
+    sparesUnlock: "Δες τα όλα δωρεάν",
     sparesCta: "Φτιάξε δωρεάν λογαριασμό",
-    sparesTradeCta: "Συνδέσου για να μιλήσετε",
+    sparesTradeCta: "Βρες όσα σου λείπουν",
     footerCreated: "Δημιουργήθηκε από την ομάδα του Tradio",
     footerRights: "© 2026 Tradio. Με την επιφύλαξη παντός δικαιώματος.",
     footerUnofficial:
