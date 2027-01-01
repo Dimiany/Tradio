@@ -20,7 +20,6 @@ const en = {
   noneMissing: "Nothing missing here.",
   noneDuplicates: "No duplicates here.",
   state: { missing: "Missing", owned: "Have it", duplicate: "Duplicate" },
-  copies: (n: number) => `×${n}`,
   add: (code: string) => `Add one ${code}`,
   remove: (code: string) => `Remove one ${code}`,
   quantity: (code: string, n: number) =>
@@ -61,7 +60,6 @@ const el: SearchStrings = {
   noneMissing: "Δεν λείπει κανένα εδώ.",
   noneDuplicates: "Κανένα διπλό εδώ.",
   state: { missing: "Λείπει", owned: "Το έχω", duplicate: "Διπλό" },
-  copies: (n) => `×${n}`,
   add: (code) => `Πρόσθεσε ένα ${code}`,
   remove: (code) => `Αφαίρεσε ένα ${code}`,
   quantity: (code, n) =>

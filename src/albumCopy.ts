@@ -2,12 +2,12 @@ import type { Language } from "./copy";
 
 const en = {
   search: "Find or add",
+  found: "Tap the ones you found to add them to your album.",
   clear: "Clear",
   clearSearch: "Clear search",
   bulk: "Use Add stickers for lists and ranges.",
   empty: {
     all: "No stickers",
-    owned: "No collected stickers",
     missing: "No missing stickers",
     duplicates: "No duplicates",
   },
@@ -15,7 +15,7 @@ const en = {
     query ? `${category} match "${query}"` : category,
   have: "Stuck in the album!",
   missing: "Missing",
-  spare: (n: number) => (n === 1 ? "+1 spare" : `+${n} spares`),
+  spare: (n: number) => (n === 1 ? "1 spare" : `${n} spares`),
   copies: (n: number) => (n === 1 ? "1 copy" : `${n} copies`),
   addOne: "Add one",
   removeOne: (code: string) => `Remove one ${code}`,
@@ -41,12 +41,12 @@ const en = {
 type AlbumStrings = typeof en;
 const el: AlbumStrings = {
   search: "Βρες ή πρόσθεσε",
+  found: "Πάτησε όσα βρήκες για να μπουν στο άλμπουμ.",
   clear: "Καθαρισμός",
   clearSearch: "Καθαρισμός αναζήτησης",
   bulk: "Για λίστες και εύρη αριθμών επίλεξε «Καταχώριση».",
   empty: {
     all: "Δεν βρέθηκαν αυτοκόλλητα",
-    owned: "Δεν βρέθηκαν αυτοκόλλητα που έχεις",
     missing: "Δεν βρέθηκαν αυτοκόλλητα που λείπουν",
     duplicates: "Δεν βρέθηκαν διπλά",
   },
@@ -54,7 +54,7 @@ const el: AlbumStrings = {
     query ? `${category} για "${query}"` : category,
   have: "Κολλημένο στο άλμπουμ!",
   missing: "Λείπει",
-  spare: (n) => (n === 1 ? "+1 διπλό" : `+${n} διπλά`),
+  spare: (n) => (n === 1 ? "1 διπλό" : `${n} διπλά`),
   copies: (n) => (n === 1 ? "1 αντίτυπο" : `${n} αντίτυπα`),
   addOne: "Προσθήκη ενός",
   removeOne: (code) => `Αφαίρεση ενός ${code}`,

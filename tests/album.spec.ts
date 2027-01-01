@@ -35,11 +35,11 @@ for (const width of [375, 1280]) {
     await page.reload();
     await expect(picker).toHaveValue("3");
     await button("Previous section").click();
-    await page.getByRole("tab", { name: "Duplicates 1" }).click();
+    await page.getByRole("tab", { name: "My duplicates 1" }).click();
     await expect(picker).toHaveCount(0);
-    await expect(page.getByText("+1 spare")).toHaveCount(1);
+    await expect(page.getByText("2 copies (1 spare)")).toHaveCount(1);
     await button("Remove one MEX 2").click();
-    await expect(page.getByText("+1 spare")).toHaveCount(0);
+    await expect(page.getByText("2 copies (1 spare)")).toHaveCount(0);
     // Search finds players by name across the album, accents ignored.
     await page.getByRole("tab", { name: /^All / }).click();
     await page.getByLabel("Find or add").fill("gimenez");
@@ -250,7 +250,7 @@ for (const [width, height] of [
         name: el ? "Βρες ή πρόσθεσε" : "Find or add",
       });
       const duplicates = page.getByRole("tab", {
-        name: el ? /^Διπλά / : /^Duplicates /,
+        name: el ? /^Τα διπλά μου / : /^My duplicates /,
       });
       const all = page.getByRole("tab", { name: el ? /^Όλα / : /^All / });
       await page.goto(path + "#albums");
@@ -417,6 +417,44 @@ test("Euroleague Extra rows show S/SR codes, odds and search by printed code", a
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
+});
+
+// Reported on 2 January 2027: 233-252 were listed under "Extra, not needed".
+test("Missing lists regular Toon Stars in order and only S/SR under Extra", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const id = "euroleague-2026-27";
+    if (localStorage.getItem("preferences-v1")) return;
+    localStorage.setItem(
+      "preferences-v1",
+      JSON.stringify({ album: id, followed: [id], pages: {} }),
+    );
+    localStorage.setItem(
+      "inventory-v1",
+      JSON.stringify({ [id]: { "234": 1 } }),
+    );
+  });
+  await page.goto("/en/#albums");
+  await page.getByRole("tab", { name: "Missing 467 + 40 Extra" }).click();
+  const names = await page
+    .getByRole("button", { name: /Add one$/ })
+    .evaluateAll((all) =>
+      all.map((x) => x.getAttribute("aria-label")!.split(",")[0]!),
+    );
+  expect(names).toHaveLength(507);
+  // In place between the clubs, without the one already stuck in.
+  expect(names.slice(231, 235)).toEqual(["232", "233", "235", "236"]);
+  expect(names[466]).toBe("468");
+  expect(names.slice(467).every((name) => /^SR?2/.test(name))).toBe(true);
+  // A tap sticks it in and takes it off the list.
+  await page.getByRole("button", { name: /^233,/ }).click();
+  await expect(page.getByRole("button", { name: /^233,/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^S233,/ })).toBeVisible();
+  await expect(
+    page.getByRole("tab", { name: "Missing 466 + 40 Extra" }),
+  ).toBeVisible();
 });
 
 test("simple duplicates-only and missing-only lists", async ({ page }) => {
