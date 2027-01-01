@@ -4,8 +4,13 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 import type { Language } from "./copy";
-import { stripOAuthError } from "./oauthReturn";
-import { identityOrigins } from "./googleIdentity";
+import {
+  googleAddress,
+  readGoogleReturn,
+  stripOAuthError,
+  type GoogleRequest,
+} from "./oauthReturn";
+import { identityOrigins, nonce } from "./googleIdentity";
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -36,6 +41,29 @@ function takeOAuthError() {
   const { failed, address } = stripOAuthError(pathname, search, hash);
   if (failed) window.history.replaceState(null, "", address);
   return failed;
+}
+const googleRequest = "tradio.googleRequest.v1";
+// Read before the client and the router see the fragment. The token leaves the
+// address at once and the request works a single time.
+const googleAnswer = googleClientId ? takeGoogleReturn() : undefined;
+function takeGoogleReturn() {
+  let saved: string | null = null;
+  try {
+    saved = window.localStorage.getItem(googleRequest);
+  } catch {
+    // Without storage the answer cannot be matched and is refused.
+  }
+  const { pathname, search, hash } = window.location;
+  const answer = readGoogleReturn(hash, saved, Date.now());
+  if (answer !== undefined) {
+    window.history.replaceState(null, "", pathname + search);
+    try {
+      window.localStorage.removeItem(googleRequest);
+    } catch {
+      // Nothing was stored.
+    }
+  }
+  return answer;
 }
 // Sessions persist so collectors stay signed in across reloads and restarts:
 // localStorage on the web, AsyncStorage on phones. Signing out clears them.
@@ -155,11 +183,32 @@ export async function deleteAccount(owner: string) {
   await accounts?.auth.signOut({ scope: "local" });
 }
 /**
- * Leaves the page for Google and comes back to the app root with a PKCE code.
- * The return address must be allowed in the Supabase Auth redirect list.
+ * Leaves the page for Google and comes back to the app root. On registered
+ * origins Google returns an ID token straight to this site, so its page names
+ * tradio.gr; the address must be an Authorized redirect URI of the OAuth
+ * client. Other origins go through Supabase and return with a PKCE code; their
+ * address must be allowed in the Supabase Auth redirect list.
  */
 export async function signInWithGoogle() {
   if (!accounts || !googleSignIn) throw new Error("Google sign-in is off");
+  if (googleClientId) {
+    const [pair, state] = await Promise.all([nonce(), nonce()]);
+    const request: GoogleRequest = {
+      state: state.raw,
+      nonce: pair.raw,
+      started: Date.now(),
+    };
+    window.localStorage.setItem(googleRequest, JSON.stringify(request));
+    window.location.assign(
+      googleAddress(
+        googleClientId,
+        window.location.origin + "/",
+        request.state,
+        pair.hashed,
+      ),
+    );
+    return;
+  }
   const { error } = await accounts.auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: window.location.origin + "/" },
@@ -176,6 +225,19 @@ export async function signInWithGoogleToken(token: string, rawNonce: string) {
   });
   if (error) throw error;
 }
+/**
+ * Finishes a return from Google's page; the session arrives through
+ * onAuthStateChange. Resolves to whether the sign-in failed.
+ */
+export const googleReturn: Promise<boolean> | null =
+  googleAnswer === undefined
+    ? null
+    : googleAnswer === null
+      ? Promise.resolve(true)
+      : signInWithGoogleToken(googleAnswer.token, googleAnswer.nonce).then(
+          () => false,
+          () => true,
+        );
 export async function accountEmail() {
   const { data } = (await accounts?.auth.getSession()) ?? { data: null };
   return data?.session?.user.email ?? "";

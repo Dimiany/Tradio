@@ -4,7 +4,9 @@
 // tradio.gr and Google's prompt names this site instead of the auth server.
 //
 // The OAuth client must list the page's origin under Authorized JavaScript
-// origins. Other origins (preview builds, local IPs) use the redirect flow.
+// origins, and origin + "/" under Authorized redirect URIs for visitors without
+// cookie consent (signInWithGoogle). Other origins (preview builds, local IPs)
+// go through Supabase.
 
 const script = "https://accounts.google.com/gsi/client";
 /** Origins registered with the Google OAuth client. */
