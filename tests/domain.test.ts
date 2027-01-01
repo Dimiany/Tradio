@@ -33,7 +33,11 @@ import {
   type Album,
 } from "../src/domain";
 import { inventoryPatch } from "../src/inventoryPatch";
-import { stripOAuthError } from "../src/oauthReturn";
+import {
+  googleAddress,
+  readGoogleReturn,
+  stripOAuthError,
+} from "../src/oauthReturn";
 import { searchAlbum } from "../src/publicStatsParse";
 test("sync preserves edition codes and sends only absolute changes", () => {
   const before = {
@@ -431,6 +435,37 @@ test("a failed Google return loses its error parameters and keeps the rest", () 
   );
   // App routes that merely contain the word are not errors.
   assert.equal(stripOAuthError("/", "", "#chat/errors").failed, false);
+});
+
+test("Google's page names this site and its answer works once, for this browser", () => {
+  const address = new URL(
+    googleAddress(
+      "1-a.apps.googleusercontent.com",
+      "https://tradio.gr/",
+      "s",
+      "h",
+    ),
+  );
+  assert.equal(address.origin, "https://accounts.google.com");
+  assert.equal(address.searchParams.get("redirect_uri"), "https://tradio.gr/");
+  assert.equal(address.searchParams.get("response_type"), "id_token");
+  assert.equal(address.searchParams.get("nonce"), "h");
+
+  const saved = JSON.stringify({ state: "s", nonce: "raw", started: 1000 });
+  const back = "#state=s&id_token=a.b.c&authuser=0";
+  assert.deepEqual(readGoogleReturn(back, saved, 2000), {
+    token: "a.b.c",
+    nonce: "raw",
+  });
+  // App routes are not returns.
+  assert.equal(readGoogleReturn("#albums", saved, 2000), undefined);
+  assert.equal(readGoogleReturn("", null, 2000), undefined);
+  // Forged, repeated, stale and damaged requests are refused.
+  assert.equal(readGoogleReturn("#state=x&id_token=a", saved, 2000), null);
+  assert.equal(readGoogleReturn("#id_token=a", saved, 2000), null);
+  assert.equal(readGoogleReturn(back, null, 2000), null);
+  assert.equal(readGoogleReturn(back, saved, 1000 + 600_001), null);
+  assert.equal(readGoogleReturn(back, "{", 2000), null);
 });
 
 import { loadCatalogue, parseCsv, renderTs } from "../scripts/catalogue";

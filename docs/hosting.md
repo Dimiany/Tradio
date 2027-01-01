@@ -25,7 +25,7 @@ The owner must complete this cutover. Until then old previews can still use prod
 
 All client variables are public. Keep guest mode off and secrets out of builds. With owner approval, [apply migrations](../supabase/README.md#applying-migrations-to-a-hosted-project) to staging, verify, then apply to production before merging dependent code.
 
-Expo copies `public/_headers` into the export. Auth and RPC calls use HTTPS and inventory and chat subscriptions use WSS on the single project host selected by scripts/web-target.mjs. Google sign-in either navigates via Supabase and returns to the current origin at / for the PKCE exchange, or, after cookie consent, uses the embedded Google Identity button; the CSP allows `accounts.google.com/gsi` for that button only. The Cloudflare Web Analytics beacon is allowed as well (`static.cloudflareinsights.com`, `cloudflareinsights.com`). Keep local Supabase permissions confined to local tests.
+Expo copies `public/_headers` into the export. Auth and RPC calls use HTTPS and inventory and chat subscriptions use WSS on the single project host selected by scripts/web-target.mjs. After cookie consent, Google sign-in uses the embedded Google Identity button. Otherwise `tradio.gr` navigates to Google and receives an ID token at `/`, so Google names `tradio.gr`; this needs `https://tradio.gr/` under Authorized redirect URIs of the Google OAuth client. Origins outside `identityOrigins` navigate via Supabase and return at / for the PKCE exchange; the CSP allows `accounts.google.com/gsi` for that button only. The Cloudflare Web Analytics beacon is allowed as well (`static.cloudflareinsights.com`, `cloudflareinsights.com`). Keep local Supabase permissions confined to local tests.
 
 ## 2. Domain
 
