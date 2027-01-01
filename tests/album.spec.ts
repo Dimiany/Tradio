@@ -110,6 +110,25 @@ test("Euroleague 2025-2026 shows team sections, names and zero-padded numbers", 
   });
 });
 
+test("one touch adds one copy even if a second click follows", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({ hasTouch: true });
+  await page.goto("/en/#albums");
+  const tile = page.getByRole("button", { name: /^00,/ });
+  await tile.tap();
+  // Replay a compatibility click without a second pointer down.
+  await tile.dispatchEvent("click", { detail: 1 });
+  await expect(tile).toHaveAccessibleName(/1 copy/);
+  await expect(page.getByRole("tab", { name: "Duplicates 0" })).toBeVisible();
+  await tile.tap();
+  await expect(tile).toHaveAccessibleName(/2 copies/);
+  await expect(tile).toContainText("+1 spare");
+  await tile.press("Enter");
+  await expect(tile).toHaveAccessibleName(/3 copies/);
+  await page.close();
+});
+
 test("a horizontal swipe turns the section without adding a sticker", async ({
   browser,
 }) => {
