@@ -286,8 +286,10 @@ for (const [width, height] of [
       expect((await all.boundingBox())!.y).toBe(
         (await duplicates.boundingBox())!.y,
       );
-      expect(await bottom(page.getByRole("combobox"))).toBeLessThanOrEqual(
-        await barTop(),
+      const menus = page.getByRole("combobox");
+      expect(await bottom(menus.first())).toBeLessThanOrEqual(await barTop());
+      expect((await menus.last().boundingBox())!.y).toBeGreaterThan(
+        await bottom(first),
       );
       for (
         let n = 0;
