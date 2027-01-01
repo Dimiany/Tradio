@@ -222,7 +222,13 @@ export function SearchScreen({
   );
 
   if (pack) {
-    const preview = packPreview(album, stock, query);
+    // Single copies hidden behind a duplicates list count as new: adding one
+    // turns the list into a full album (see adjustCollection).
+    const shown =
+      mode === "duplicates"
+        ? Object.fromEntries(Object.entries(stock).filter(([, n]) => n > 1))
+        : stock;
+    const preview = packPreview(album, shown, query);
     return (
       <View style={{ gap: 14 }}>
         {header}
@@ -231,14 +237,9 @@ export function SearchScreen({
             {t.packHeading}
           </Text>
           <Text style={s.strong}>
-            {mode === "full"
-              ? `${t.stickers(preview.input.length)} · ${t.fresh(preview.fresh)} · ${t.extra(preview.duplicates)}`
-              : mode === "duplicates"
-                ? c.currentDuplicates(
-                    preview.entries.length,
-                    preview.input.length,
-                  )
-                : c.currentMissing(preview.entries.length)}
+            {mode === "missing"
+              ? c.currentMissing(preview.entries.length)
+              : `${t.stickers(preview.input.length)} · ${t.fresh(preview.fresh)} · ${t.extra(preview.duplicates)}`}
           </Text>
           {preview.invalid.length > 0 && (
             <Text accessibilityRole="alert" style={s.error}>
@@ -261,13 +262,11 @@ export function SearchScreen({
                 {entry.name ? ` · ${entry.name}` : ""}
                 {entry.count > 1 ? ` ×${entry.count}` : ""}
                 {" · "}
-                {mode === "duplicates"
-                  ? c.spareCopies(entry.count)
-                  : mode === "missing"
-                    ? c.needed
-                    : entry.fresh
-                      ? t.newTag
-                      : t.dupTag}
+                {mode === "missing"
+                  ? c.needed
+                  : entry.fresh
+                    ? t.newTag
+                    : t.dupTag}
               </Text>
             ))}
           </View>

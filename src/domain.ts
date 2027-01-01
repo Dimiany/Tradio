@@ -128,6 +128,28 @@ export function stockFromDuplicates(
 }
 
 /**
+ * Saves the duplicates list. An album being filled stays a full album: a
+ * listed code gets its spares on top of the album copy, and a code taken off
+ * the list keeps that copy. Otherwise the album becomes a duplicates-only list.
+ */
+export function saveDuplicates(
+  album: Album,
+  stock: Stock,
+  mode: CollectionMode,
+  spares: Readonly<Record<string, number>>,
+): { mode: CollectionMode; stock: Stock } {
+  if (mode !== "full" || !Object.keys(stock).length)
+    return {
+      mode: "duplicates",
+      stock: stockFromDuplicates(album, stock, spares),
+    };
+  const single = Object.fromEntries(
+    Object.keys(stock).map((code) => [code, 1]),
+  );
+  return { mode, stock: stockFromDuplicates(album, single, spares) };
+}
+
+/**
  * Explicit merge into a full album. Duplicates-only codes become owned plus
  * spares and everything else becomes missing. Missing-only codes stay
  * missing and everything else becomes owned once; listed spares from a
@@ -178,8 +200,10 @@ export type Collection = {
 
 /**
  * One tap on a tile, +1 or minus, applied to a given collection. A full album
- * changes copies; a duplicates list keeps at least one copy of a listed code;
- * a missing list adds or removes the code. Applied to the latest state, so
+ * changes copies; a missing list adds or removes the code. In a duplicates list
+ * a listed code gains or loses spares, while adding an unlisted code means the
+ * collector is filling the album: it becomes a full album and the code gets
+ * one copy, never a spare. Applied to the latest state, so
  * taps queued during a save add up instead of repeating one result.
  */
 export function adjustCollection(
@@ -205,6 +229,29 @@ export function adjustCollection(
     };
   }
   let next: Stock;
+  const unlisted = items.filter((code) => (stock[code] ?? 0) < 2);
+  if (mode === "duplicates" && delta > 0 && unlisted.length) {
+    // A single copy kept from an earlier full album shows as "Not listed", so
+    // this tap confirms that copy instead of adding a second one.
+    const shown = { ...stock };
+    for (const code of unlisted) delete shown[code];
+    const modes = { ...collection.modes };
+    delete modes[album.id];
+    const missing = collection.missing[album.id];
+    return {
+      library: {
+        ...collection.library,
+        [album.id]: change(album, shown, [...items], delta),
+      },
+      modes,
+      missing: missing
+        ? {
+            ...collection.missing,
+            [album.id]: missing.filter((code) => !items.includes(code)),
+          }
+        : collection.missing,
+    };
+  }
   if (mode === "duplicates") {
     const listed: Record<string, number> = { ...stock };
     for (const code of items) {

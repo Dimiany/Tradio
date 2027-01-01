@@ -4,7 +4,7 @@ import {
   albumTitle,
   displayCode,
   spareQuantities,
-  stockFromDuplicates,
+  saveDuplicates,
   type Album,
   type CollectionMode,
   type Stock,
@@ -29,7 +29,7 @@ type Props = {
   t: Strings;
   busy: boolean;
   save: (
-    mode: ListMode,
+    mode: CollectionMode,
     stock: Stock,
     missingCodes: readonly string[],
   ) => Promise<boolean>;
@@ -104,6 +104,7 @@ function ListEditor({
   tab,
   album,
   stock,
+  mode,
   missingCodes,
   lang,
   t,
@@ -148,9 +149,12 @@ function ListEditor({
   async function commit(next: Record<string, number>, adding = false) {
     if (busy) return;
 
+    const saved = duplicates
+      ? saveDuplicates(album, stock, mode, next)
+      : { mode: tab, stock };
     const ok = await save(
-      tab,
-      duplicates ? stockFromDuplicates(album, stock, next) : stock,
+      saved.mode,
+      saved.stock,
       duplicates ? missingCodes : album.codes.filter((code) => next[code]),
     );
     if (!ok) return;
