@@ -260,9 +260,9 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
       r.url().includes("/rpc/trade_suggestions") &&
       r.request().postDataJSON()?.p_band === 0,
   );
-  await btn("Same area").click();
+  await btn("Same city").click();
   expect((await filtered).ok()).toBe(true);
-  await expect(btn("Same area")).toBeEnabled();
+  await expect(btn("Same city")).toBeEnabled();
   await expect(page.getByText("Demo", { exact: true })).toHaveCount(0);
   await btn("My Albums").click();
   await expect(page.getByText("0 / 980")).toBeVisible();
