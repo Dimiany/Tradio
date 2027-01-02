@@ -140,11 +140,27 @@ export function AlbumView({
   const browsing = !q && filter === "all";
   const sections = album.sections;
   const current = sections[page];
+  const sectionSize = current?.codes.length ?? 0;
   const owned = current?.codes.filter((c) => stock[c]).length ?? 0;
   function jump(index: number) {
     const next = pageIndex(index, sections.length);
     if (next !== page) setPage(next);
   }
+  // The bottom row leads to the start of the section, not to its last sticker.
+  const top = useRef<React.ComponentRef<typeof View>>(null);
+  const fromBottom = useRef(false);
+  function jumpFromBottom(index: number) {
+    fromBottom.current = pageIndex(index, sections.length) !== page;
+    jump(index);
+  }
+  useLayoutEffect(() => {
+    if (!fromBottom.current) return;
+    fromBottom.current = false;
+    if (Platform.OS === "web")
+      (top.current as unknown as HTMLElement | null)?.scrollIntoView({
+        block: "start",
+      });
+  }, [page]);
 
   useEffect(() => {
     if (!browsing || typeof document === "undefined") return;
@@ -564,7 +580,7 @@ export function AlbumView({
     </View>
   );
 
-  function arrow(step: -1 | 1) {
+  function arrow(step: -1 | 1, go = jump) {
     const disabled = step < 0 ? page === 0 : page === sections.length - 1;
     return (
       <Pressable
@@ -573,7 +589,7 @@ export function AlbumView({
         accessibilityLabel={step < 0 ? a.previous : a.next}
         accessibilityState={{ disabled }}
         disabled={disabled}
-        onPress={() => jump(page + step)}
+        onPress={() => go(page + step)}
         style={(state) => [
           s.button,
           {
@@ -643,6 +659,41 @@ export function AlbumView({
         ],
         ["duplicates", t.myDuplicates, `${totals.spares}`],
       ];
+
+  const sectionPicker = (go = jump) => (
+    <Select
+      label={a.sections}
+      tone="paper"
+      value={String(page)}
+      onChange={(value) => go(Number(value))}
+      options={sections.map((section, i) => ({
+        label: `${i + 1} · ${section[lang]}`,
+        value: String(i),
+      }))}
+    />
+  );
+  const sectionNavigation = (bottom = false) => (
+    <View style={[s.row, { flexWrap: "nowrap" }]}>
+      {arrow(-1, bottom ? jumpFromBottom : jump)}
+      <View style={{ flex: 1, gap: 8 }}>
+        <Text
+          accessibilityLiveRegion={bottom ? "none" : "polite"}
+          style={{
+            textAlign: "center",
+            color: paper.ink,
+            fontSize: 15,
+            fontWeight: "700",
+          }}
+        >
+          {a.position(page + 1, sections.length)} · {owned}/{sectionSize}
+        </Text>
+        <View style={{ flexDirection: "row" }}>
+          {progress(owned, sectionSize)}
+        </View>
+      </View>
+      {arrow(1, bottom ? jumpFromBottom : jump)}
+    </View>
+  );
 
   const sheet = {
     backgroundColor: paper.sheet,
@@ -873,38 +924,9 @@ export function AlbumView({
                   {a.tip}
                 </Text>
               )}
-              <Select
-                label={a.sections}
-                tone="paper"
-                value={String(page)}
-                onChange={(value) => jump(Number(value))}
-                options={sections.map((section, i) => ({
-                  label: `${i + 1} · ${section[lang]}`,
-                  value: String(i),
-                }))}
-              />
+              <View ref={top}>{sectionPicker()}</View>
               <View style={{ gap: 12 }} {...swipe}>
-                <View style={[s.row, { flexWrap: "nowrap" }]}>
-                  {arrow(-1)}
-                  <View style={{ flex: 1, gap: 8 }}>
-                    <Text
-                      accessibilityLiveRegion="polite"
-                      style={{
-                        textAlign: "center",
-                        color: paper.ink,
-                        fontSize: 15,
-                        fontWeight: "700",
-                      }}
-                    >
-                      {a.position(page + 1, sections.length)} · {owned}/
-                      {current.codes.length}
-                    </Text>
-                    <View style={{ flexDirection: "row" }}>
-                      {progress(owned, current.codes.length)}
-                    </View>
-                  </View>
-                  {arrow(1)}
-                </View>
+                {sectionNavigation()}
                 {current.key === "extra" && toonStarGroups(album).length ? (
                   <View style={{ gap: 8 }}>
                     {extraInfo}
@@ -914,6 +936,8 @@ export function AlbumView({
                   grid(current.codes)
                 )}
               </View>
+              {sectionPicker(jumpFromBottom)}
+              {sectionNavigation(true)}
             </View>
           )}
         </View>
