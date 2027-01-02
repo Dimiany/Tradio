@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import type { Language } from "./copy";
-import { disablePush, enablePush, pushSupport, subscribed } from "./push";
+import {
+  disablePush,
+  enablePush,
+  pushSupport,
+  resumePush,
+  subscribed,
+} from "./push";
 import { pushCopy } from "./pushCopy";
 import { styles as s, theme } from "./styles";
 
@@ -29,6 +35,21 @@ export function usePush(owner: string) {
     };
   }, [owner, support]);
   return { support, on };
+}
+
+/** Restores this device's notifications after signing back in. */
+export function useResumePush(owner: string | undefined, lang: Language) {
+  useEffect(() => {
+    if (!owner) return;
+    let active = true;
+    resumePush(owner, lang).then(
+      (on) => on && active && listeners.forEach((hear) => hear(true)),
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, [owner]);
 }
 
 /** One row that turns this device's notifications on and off. */

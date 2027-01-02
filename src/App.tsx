@@ -52,6 +52,7 @@ import { ProfilePanel } from "./ProfilePanel";
 import { SettingsPanel, Farewell } from "./SettingsPanel";
 import { resetToken } from "./resetLink";
 import { leaveAccount } from "./push";
+import { useResumePush } from "./PushSwitch";
 import { accountCopy } from "./accountCopy";
 import { UserMenu } from "./UserMenu";
 import { NotificationBell } from "./NotificationBell";
@@ -382,6 +383,7 @@ function Dashboard({
   useEffect(() => {
     if (owner && (tab === "login" || tab === "signup")) back();
   }, [owner, tab]);
+  useResumePush(member, lang);
   const signOut = () => {
     if (owner) void leaveAccount(owner).catch(() => undefined);
   };
