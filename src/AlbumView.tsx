@@ -8,6 +8,8 @@ import {
   Text,
   TextInput,
   View,
+  type GestureResponderEvent,
+  type PointerEvent,
   type PressableStateCallbackType,
 } from "react-native";
 import {
@@ -207,15 +209,41 @@ export function AlbumView({
   const columns = Math.max(width < 340 ? 2 : 3, Math.floor((width + 8) / 124));
   const tileWidth = width ? Math.floor((width + 8) / columns - 8) : 100;
 
+  // Some touches send a second click without another pointer down. Only that
+  // echo is dropped: a fresh tap resets at once, and a later click counts, so
+  // assistive tools that send clicks alone keep working.
+  const touch = useRef<"pending" | number | null>(null);
+  function stockPress(code: string, delta: 1 | -1) {
+    return {
+      onPointerDown: (event: PointerEvent) => {
+        touch.current =
+          Platform.OS === "web" && event.nativeEvent.pointerType === "touch"
+            ? "pending"
+            : null;
+      },
+      onPress: ({ nativeEvent }: GestureResponderEvent) => {
+        // Keyboard and assistive clicks have zero detail.
+        if (
+          touch.current !== null &&
+          "detail" in nativeEvent &&
+          nativeEvent.detail
+        ) {
+          const now = Date.now();
+          if (touch.current !== "pending" && now - touch.current < 700) return;
+          touch.current = now;
+        }
+        if (!busy) void adjust([code], delta);
+      },
+    };
+  }
+
   // Web hit testing uses the real box. Keep the 26 px glyph at the same
   // inset, with the entire 44 px target inside its own tile.
   const removeButton = (code: string, shown: string) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={a.removeOne(shown)}
-      onPress={() => {
-        if (!busy) void adjust([code], -1);
-      }}
+      {...stockPress(code, -1)}
       style={(press) => [
         {
           position: "absolute",
@@ -274,9 +302,7 @@ export function AlbumView({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${shown}${name ? ", " + name : ""}${team ? ", " + team : ""}. ${state}. ${a.addOne}`}
-          onPress={() => {
-            if (!busy) void adjust([code], 1);
-          }}
+          {...stockPress(code, 1)}
           style={(state) => [
             { flexGrow: 1 },
             state.pressed && { opacity: 0.7 },
@@ -399,9 +425,7 @@ export function AlbumView({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${variant.displayCode}, ${group.name}, ${rarity}, ${a.odds(variant.odds)}. ${state}. ${a.addOne}`}
-          onPress={() => {
-            if (!busy) void adjust([variant.code], 1);
-          }}
+          {...stockPress(variant.code, 1)}
           style={(press) => [
             {
               flexGrow: 1,

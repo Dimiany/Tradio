@@ -126,6 +126,38 @@ test("Euroleague 2025-2026 shows team sections, names and zero-padded numbers", 
   });
 });
 
+test("one touch counts once even if a second click follows", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({ hasTouch: true });
+  const start = new Date("2027-01-02T10:00:00Z");
+  await page.clock.setFixedTime(start);
+  await page.goto("/en/#albums");
+  const tile = page.getByRole("button", { name: /^00,/ });
+  // Replays a click without a second pointer down.
+  const echo = (target = tile) => target.dispatchEvent("click", { detail: 1 });
+  await tile.tap();
+  await page.getByRole("button", { name: "Yes, I am missing the rest" }).tap();
+  await expect(tile).toHaveAccessibleName(/1 copy/);
+  await tile.tap();
+  await echo();
+  await expect(tile).toHaveAccessibleName(/2 copies/);
+  await tile.tap();
+  await tile.tap();
+  await expect(tile).toHaveAccessibleName(/4 copies/);
+  const remove = page.getByRole("button", { name: "Remove one 00" });
+  await remove.tap();
+  await echo(remove);
+  await expect(tile).toHaveAccessibleName(/3 copies/);
+  await tile.press("Enter");
+  await expect(tile).toHaveAccessibleName(/4 copies/);
+  // A click alone, later, is a real activation.
+  await page.clock.setFixedTime(start.getTime() + 1000);
+  await echo();
+  await expect(tile).toHaveAccessibleName(/5 copies/);
+  await page.close();
+});
+
 test("the bottom arrows and menu lead to the start of the section", async ({
   page,
 }) => {
