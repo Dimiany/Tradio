@@ -124,6 +124,40 @@ try {
             .slice(0, 21),
         });
       }
+      if (url.pathname === "/rest/v1/rpc/admin_collector")
+        return route.fulfill({
+          headers,
+          json: {
+            email: "a.long.synthetic.address@example.invalid",
+            confirmed: true,
+            openTrades: 2,
+            completedTrades: 5,
+            albums: [
+              {
+                album: "euroleague-2025-26",
+                en: "Panini Euroleague 2025-26",
+                el: "Panini Euroleague 2025-26",
+                mode: "full",
+                total: 468,
+                stickers: 24,
+                singles: 21,
+                duplicates: 3,
+                available: 3,
+              },
+              {
+                album: "euroleague-2026-27",
+                en: "Panini Euroleague 2026-2027",
+                el: "Panini Euroleague 2026-2027",
+                mode: "full",
+                total: 508,
+                stickers: 354,
+                singles: 206,
+                duplicates: 165,
+                available: 165,
+              },
+            ],
+          },
+        });
       if (url.pathname === "/rest/v1/rpc/admin_reports")
         return route.fulfill({ headers, json: reports });
       if (url.pathname === "/rest/v1/rpc/admin_resolve_report") {
@@ -192,16 +226,18 @@ try {
     await page.waitForSelector("#chart path");
     assert.equal(await page.locator("#chart path").count(), 3);
     assert.equal(await page.locator("tbody tr").count(), 30);
-    assert.equal(await page.locator("#events dd").last().innerText(), "300");
-    assert.deepEqual(await page.locator("#stock dd").allTextContents(), [
-      "4,300",
-      "2,420",
-      "3,100",
-      "1,200",
-      "125",
-      "1,075",
-    ]);
-    assert.equal(await page.locator("#counts dd").first().innerText(), "18");
+    assert.equal(
+      await page.locator("#events dd:not(.hint)").last().innerText(),
+      "300",
+    );
+    assert.deepEqual(
+      await page.locator("#stock dd:not(.hint)").allTextContents(),
+      ["4,300", "2,420", "3,100", "1,200", "125", "1,075"],
+    );
+    assert.equal(
+      await page.locator("#counts dd:not(.hint)").first().innerText(),
+      "18",
+    );
     const report = page.locator("#reports li");
     assert.equal(await report.count(), 2);
     assert.equal(await report.first().locator("button").count(), 3);
@@ -258,8 +294,30 @@ try {
     await page.click("#directory summary");
     await page.getByText("Pilot20").waitFor();
     assert.equal(await page.locator("#directory tbody tr").count(), 20);
+    // One collector opens at a time, and closes again.
+    const email = page.getByText("a.long.synthetic.address@example.invalid");
+    assert.equal(await email.count(), 0);
+    await page.getByRole("button", { name: "Pilot02" }).click();
+    await email.waitFor();
+    await page.getByText("354 / 508", { exact: true }).waitFor();
+    if (process.env.ADMIN_SCREENSHOTS)
+      await page.locator("#directory .details").screenshot({
+        path: process.env.ADMIN_SCREENSHOTS + "/details-" + width + ".png",
+      });
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await page.getByRole("button", { name: "Pilot03" }).click();
+    await page
+      .getByRole("button", { name: "Pilot03", expanded: true })
+      .waitFor();
+    await email.waitFor();
+    assert.equal(await email.count(), 1);
     await page.click("#next");
     await page.getByText("Pilot22").waitFor();
+    assert.equal(await email.count(), 0);
     await page.click("#prev");
     await page.getByText("Pilot01").waitFor();
     await page.fill("#query", "Pilot03");
@@ -292,7 +350,10 @@ try {
     empty = true;
     await page.click("#refresh");
     await page.getByText("Δεν υπάρχουν δεδομένα για την περίοδο").waitFor();
-    assert.equal(await page.locator("#events dd").first().innerText(), "—");
+    assert.equal(
+      await page.locator("#events dd:not(.hint)").first().innerText(),
+      "—",
+    );
     await page.click("#directory summary");
     await page.getByText("Pilot01").waitFor();
     await Promise.all([logoutResponse(), page.clock.fastForward(60_000)]);
@@ -300,7 +361,7 @@ try {
     assert.equal(signOuts, 1);
     assert.equal(await page.locator("#query").inputValue(), "");
     assert.equal(await page.locator("#directory tbody tr").count(), 0);
-    assert.equal(await page.locator("#stock dd").count(), 0);
+    assert.equal(await page.locator("#stock dd:not(.hint)").count(), 0);
     await page.reload();
     await page.waitForSelector("#email");
     assert.equal(signIns, 1);
@@ -311,7 +372,7 @@ try {
     assert.equal(signOuts, 2);
     assert.equal(await page.locator("#query").inputValue(), "");
     assert.equal(await page.locator("#directory tbody tr").count(), 0);
-    assert.equal(await page.locator("#stock dd").count(), 0);
+    assert.equal(await page.locator("#stock dd:not(.hint)").count(), 0);
     await page.reload();
     await page.waitForSelector("#email");
     await page.click("#language");

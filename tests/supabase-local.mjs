@@ -248,6 +248,12 @@ try {
   const filters = { p_owner: owner, p_search: "", p_after: null, p_days: 0 };
   assert.ifError((await a.rpc("admin_collectors", filters)).error);
   assert.equal((await b.rpc("admin_collectors", filters)).error?.code, "42501");
+  const { data: self } = await a.rpc("admin_collectors", filters);
+  const one = { p_owner: owner, p_username: self[0].username };
+  const details = await a.rpc("admin_collector", one);
+  assert.ifError(details.error);
+  assert.match(details.data.email, /@/);
+  assert.equal((await b.rpc("admin_collector", one)).error?.code, "42501");
   const stock = await a.rpc("admin_stock", { p_owner: owner });
   assert.ifError(stock.error);
   assert.equal(
