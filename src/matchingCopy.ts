@@ -18,7 +18,7 @@ export const labels = {
     limited: "Too many match requests. Try again in a minute.",
     unavailable: "This match is no longer available.",
     propose: "Propose a trade",
-    message: "Message",
+    message: "Chat",
     matchCount: (n: number) =>
       n === 1 ? "1 collector matches you" : `${n} collectors match you`,
     block: "Block collector",
@@ -46,7 +46,7 @@ export const labels = {
     limited: "Πάρα πολλά αιτήματα. Δοκίμασε ξανά σε ένα λεπτό.",
     unavailable: "Αυτή η πρόταση δεν είναι πλέον διαθέσιμη.",
     propose: "Πρόταση ανταλλαγής",
-    message: "Μήνυμα",
+    message: "Chat",
     matchCount: (n: number) =>
       n === 1
         ? "1 συλλέκτης ταιριάζει μαζί σου"

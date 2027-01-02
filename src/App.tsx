@@ -1005,6 +1005,7 @@ function Dashboard({
               lang={lang}
               chat={chat}
               open={(partner) => navigate("chat", partner)}
+              profile={(partner) => navigate("trades", "collector:" + partner)}
             />
           ) : (
             <SignInPrompt

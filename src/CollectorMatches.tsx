@@ -3,7 +3,7 @@ import { errorCode } from "./accounts";
 import { blockCollector } from "./chat";
 import { tradeCopy } from "./tradeCopy";
 import { quickMatches } from "./quickMatches";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import {
   fetchMatches,
@@ -14,6 +14,7 @@ import {
 import { displayCode, extraVariant, type Album } from "./domain";
 import { copy, type Language } from "./copy";
 import { extraRarity, styles as s, theme } from "./styles";
+import { ChatButton } from "./ChatScreens";
 import { Button, IconButton } from "./ui";
 
 import { labels } from "./matchingCopy";
@@ -203,6 +204,11 @@ export function CollectorMatches({
                 results?.map((match) => {
                   const current = details?.id === match.id ? details : match;
                   const expanded = current === details;
+                  const upTo = (
+                    <>
+                      <Text style={{ fontWeight: "800" }}>{m.upTo}</Text>{" "}
+                    </>
+                  );
                   const summary = !current.give.length
                     ? m.receive
                     : !current.receive.length
@@ -242,13 +248,7 @@ export function CollectorMatches({
                       {quick && !expanded ? (
                         <Text style={s.text}>
                           {t.receive} {current.receiveTotal} · {t.give}{" "}
-                          {current.giveTotal > 0 && (
-                            <>
-                              <Text style={{ fontWeight: "800" }}>
-                                {m.upTo}
-                              </Text>{" "}
-                            </>
-                          )}
+                          {current.giveTotal > 0 && upTo}
                           {current.giveTotal}
                         </Text>
                       ) : (
@@ -260,35 +260,34 @@ export function CollectorMatches({
                           const shown = expanded ? all : all.slice(0, 3);
                           return (
                             <Text key={side} style={s.muted}>
-                              {t[side]}
-                              {expanded ? ` (${all.length})` : ""}
+                              {t[side]} {side === "give" && upTo}
+                              {current[`${side}Total`]}
                               {" · "}
                               {shown.map((code, index) => {
                                 const variant = extraVariant(album, code);
                                 return (
-                                  <Text
-                                    key={code}
-                                    style={
-                                      variant
-                                        ? {
-                                            color:
-                                              variant.rarity === "superRare"
-                                                ? extraRarity.superRare.accent
-                                                : theme.orange,
-                                            fontWeight: "800",
-                                          }
-                                        : undefined
-                                    }
-                                  >
+                                  <Fragment key={code}>
                                     {index ? ", " : ""}
-                                    {"#" + displayCode(album, code)}
-                                  </Text>
+                                    <Text
+                                      style={
+                                        variant
+                                          ? {
+                                              color:
+                                                variant.rarity === "superRare"
+                                                  ? extraRarity.superRare.accent
+                                                  : theme.orange,
+                                              fontWeight: "800",
+                                            }
+                                          : undefined
+                                      }
+                                    >
+                                      {"#" + displayCode(album, code)}
+                                    </Text>
+                                  </Fragment>
                                 );
                               })}
                               {!expanded &&
-                              current[
-                                side === "give" ? "giveTotal" : "receiveTotal"
-                              ] > shown.length
+                              current[`${side}Total`] > shown.length
                                 ? " …"
                                 : ""}
                             </Text>
@@ -335,9 +334,9 @@ export function CollectorMatches({
                             >
                               {follow?.(current.id, current.alias)}
                               {message && (
-                                <IconButton
-                                  icon="chat"
-                                  label={`${m.message} · ${current.alias}`}
+                                <ChatButton
+                                  label={m.message}
+                                  alias={current.alias}
                                   action={() => message(current.id)}
                                 />
                               )}

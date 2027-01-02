@@ -42,6 +42,7 @@ const paths = {
   flag: "M5 21V4h11l-2 4 2 4H5",
   block: "M5.6 5.6l12.8 12.8M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0Z",
   check: "m5 12 5 5 9-10",
+  unfriend: "M10 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM2 20a5 5 0 0 1 10 0M15 11h6",
   friend:
     "M10 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM2 20a5 5 0 0 1 10 0M18 8v6m-3-3h6",
   close: "M6 6l12 12M18 6 6 18",
@@ -369,21 +370,25 @@ export function IconButton({
   label,
   action,
   color = ink,
+  disabled = false,
 }: {
   icon: Glyph;
   label: string;
   action: () => void;
   color?: string;
+  disabled?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={action}
       style={({ pressed }) => [
         s.button,
         { width: 44, height: 44, borderRadius: 22, paddingHorizontal: 0 },
-        pressed && { opacity: 0.55 },
+        (pressed || disabled) && { opacity: 0.55 },
       ]}
     >
       <Icon name={icon} color={color} size={20} />
