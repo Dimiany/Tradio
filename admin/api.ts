@@ -286,6 +286,69 @@ export type Collector = {
   duplicates: number;
   available: number;
 };
+const albumKeys = [
+  "stickers",
+  "total",
+  "singles",
+  "duplicates",
+  "available",
+] as const;
+export type CollectorDetails = {
+  email: string | null;
+  confirmed: boolean;
+  openTrades: number;
+  completedTrades: number;
+  albums: ({ en: string; el: string; full: boolean } & Record<
+    (typeof albumKeys)[number],
+    number
+  >)[];
+};
+/** One collector, asked for by name. Nothing is kept outside the open view. */
+export async function collectorDetails(
+  session: Session,
+  username: string,
+): Promise<CollectorDetails> {
+  const r = await post(
+    "/rest/v1/rpc/admin_collector",
+    { p_owner: session.owner, p_username: username },
+    session.token,
+  );
+  if (!record(r)) throw Error();
+  const { email, confirmed, albums } = r;
+  if (
+    !(email === null || typeof email === "string") ||
+    typeof confirmed !== "boolean" ||
+    !Array.isArray(albums) ||
+    !counts(r, ["openTrades", "completedTrades"] as const)
+  )
+    throw Error();
+  const { openTrades, completedTrades } = r;
+  return {
+    email,
+    confirmed,
+    openTrades,
+    completedTrades,
+    albums: albums.map((a: unknown) => {
+      if (!record(a)) throw Error();
+      const { album, mode } = a;
+      // An album outside the catalogue keeps its id as a name.
+      const en = a.en ?? album,
+        el = a.el ?? album;
+      if (
+        typeof en !== "string" ||
+        typeof el !== "string" ||
+        (mode !== "full" && mode !== "duplicates") ||
+        !counts(a, albumKeys)
+      )
+        throw Error();
+      const { stickers, total, singles, duplicates, available } = a;
+      return {
+        ...{ en, el, full: mode === "full" },
+        ...{ stickers, total, singles, duplicates, available },
+      };
+    }),
+  };
+}
 function nullableDate(value: unknown): value is string | null {
   return (
     value === null ||

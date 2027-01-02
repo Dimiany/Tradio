@@ -54,7 +54,8 @@ with migrations(version,description) as (values
   ('20261228001500','combined_lists'),
   ('20270102100000','same_country'),
   ('20270102120000','open_chat'),
-  ('20270102121000','match_totals')
+  ('20270102121000','match_totals'),
+  ('20270102130000','admin_collector')
 ), expected_roles(role_name) as (values
   ('activity_recorder'),
   ('album_follower'),
@@ -103,6 +104,18 @@ select 'admin collector grants', exists (
     and has_function_privilege('authenticated',p.oid,'execute')
     and has_column_privilege('cockpit_reader','private.profiles','created_at','select')
     and has_column_privilege('cockpit_reader','private.activity_days','user_id','select')
+)
+union all
+select 'admin collector details', exists (
+  select from routines p where p.oid=to_regprocedure('public.admin_collector(uuid,text)')
+    and p.proowner='cockpit_reader'::regrole and p.prosecdef
+    and has_function_privilege('authenticated',p.oid,'execute')
+    and has_function_privilege('cockpit_reader','private.account_contact(uuid)','execute')
+    and not has_function_privilege('authenticated','private.account_contact(uuid)','execute')
+    and not has_function_privilege('anon','private.account_contact(uuid)','execute')
+    and not has_any_column_privilege('cockpit_reader','auth.users','select')
+    and has_column_privilege('cockpit_reader','private.sticker_codes','edition','select')
+    and has_column_privilege('cockpit_reader','private.albums','title_el','select')
 )
 union all
 select 'moderation grants', count(*)=2 and bool_and(p.proowner='cockpit_reader'::regrole and p.prosecdef

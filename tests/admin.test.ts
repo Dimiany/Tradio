@@ -31,6 +31,13 @@ insert into private.daily_metrics select date '2024-01-01'+n,1,2,3,4,5,6,7,8,now
     );
   const stock = (id: string) =>
     db.query("select * from public.admin_stock($1)", [id]);
+  const details = async (id: string, name = "Beacon") =>
+    (
+      await db.query<{ r: Record<string, unknown> }>(
+        "select public.admin_collector($1,$2) r",
+        [id, name],
+      )
+    ).rows[0]!.r;
   const directory = (
     id: string,
     query = "",
@@ -46,6 +53,7 @@ insert into private.daily_metrics select date '2024-01-01'+n,1,2,3,4,5,6,7,8,now
     await assert.rejects(stock(id), { code: "42501" });
     await assert.rejects(totals(id), { code: "42501" });
     await assert.rejects(metrics(id), { code: "42501" });
+    await assert.rejects(details(id), { code: "42501" });
   };
   await db.exec("set role anon");
   await denied(owner);
@@ -80,6 +88,7 @@ insert into private.daily_metrics select date '2024-01-01'+n,1,2,3,4,5,6,7,8,now
   ]);
   await db.exec(`reset role; set request.jwt.claim.sub='';
     update private.profiles set alias='Beacon' where user_id='${other}';
+    update auth.users set email='beacon@example.invalid',email_confirmed_at=now() where id='${other}';
     update private.profiles set alias='Comet' where user_id='${third}';
     update private.inventory set quantity=4,reserved=1;
     insert into private.inventory(user_id,edition,code,quantity,reserved) values
@@ -105,6 +114,41 @@ insert into private.daily_metrics select date '2024-01-01'+n,1,2,3,4,5,6,7,8,now
       [1, 3, 2],
       [0, 0, 0],
     ],
+  );
+  await db.exec("reset role");
+  const [title] = (
+    await db.query<{ en: string; el: string; total: number }>(
+      `select title_en en,title_el el,(select count(*)::int from private.sticker_codes
+         where edition=a.id) total from private.albums a where id='euroleague-2025-26'`,
+    )
+  ).rows;
+  assert.ok(title!.total > 400);
+  await login(owner);
+  // One collector: the albums add up to the directory's own totals.
+  assert.deepEqual(await details(owner), {
+    email: "beacon@example.invalid",
+    confirmed: true,
+    openTrades: 2,
+    completedTrades: 1,
+    albums: [
+      {
+        album: "euroleague-2025-26",
+        en: title!.en,
+        el: title!.el,
+        mode: "full",
+        total: title!.total,
+        stickers: 2,
+        singles: 1,
+        duplicates: 3,
+        available: 2,
+      },
+    ],
+  });
+  assert.deepEqual((await details(owner, "Comet")).albums, []);
+  await assert.rejects(details(owner, "Nobody"), { code: "PT404" });
+  await assert.rejects(
+    db.query("select * from private.account_contact($1)", [other]),
+    { code: "42501" },
   );
   assert.deepEqual((await directory(owner, "EaC")).rows, [people.rows[1]]);
   assert.deepEqual((await directory(owner, "%")).rows, []);
@@ -144,6 +188,7 @@ insert into private.daily_metrics select date '2024-01-01'+n,1,2,3,4,5,6,7,8,now
     },
   ]);
   assert.deepEqual((await directory(owner, "beacon")).rows, []);
+  await assert.rejects(details(owner), { code: "PT404" });
   await db.exec(`reset role;
     insert into auth.users(id) select md5('directory'||n)::uuid from generate_series(1,24) n;
     update private.profiles set alias='Pilot'||lpad(n::text,2,'0') from generate_series(1,24) n

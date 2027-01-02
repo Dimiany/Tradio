@@ -77,7 +77,7 @@ export const legalCopy: Record<
           title: "Τι βλέπουν οι άλλοι",
           body: [
             "Οι επισκέπτες βλέπουν ποια αυτοκόλλητα διατίθενται για ανταλλαγή, χωρίς ονόματα ή περιοχές. Τα μέλη βλέπουν το όνομα χρήστη, την εικόνα, τα διπλά και τις ελλείψεις σου ανά άλμπουμ, τη βαθμολογία σου και αν έχεις επιβεβαιώσει το email σου. Για τις προτάσεις μετράνε μαζί τα διπλά και οι ελλείψεις που έχεις καταχωρίσει, όποια λίστα κι αν ενημέρωσες τελευταία. Η διεύθυνσή σου παραμένει ιδιωτική. Ο άλλος συλλέκτης βλέπει τα στοιχεία της μεταξύ σας ανταλλαγής.",
-            "Ο ιδιοκτήτης του Tradio μπορεί να αναζητήσει το όνομα χρήστη σου στον πίνακα διαχείρισης και να δει την ημερομηνία εγγραφής, την τελευταία ημέρα δραστηριότητας μέσα στις τελευταίες 30 ημέρες και τα σύνολα μονών, διπλών και διαθέσιμων διπλών.",
+            "Ο ιδιοκτήτης του Tradio μπορεί να αναζητήσει το όνομα χρήστη σου στον πίνακα διαχείρισης και να δει την ημερομηνία εγγραφής, την τελευταία ημέρα δραστηριότητας μέσα στις τελευταίες 30 ημέρες τα σύνολα μονών, διπλών και διαθέσιμων διπλών, συνολικά και ανά άλμπουμ, τον αριθμό των ανταλλαγών σου και το email του λογαριασμού σου, για υποστήριξη και προστασία της κοινότητας.",
             "Μόνο με τη συγκατάθεσή σου αποθηκεύουμε και εμφανίζουμε τη χώρα ή την πόλη που επιλέγεις και υπολογίζουμε την κατά προσέγγιση απόσταση. Δεν χρησιμοποιούμε GPS. Μπορείς να αφαιρέσεις την περιοχή από το Προφίλ. Κρατάμε πότε έδωσες ή ανακάλεσες τη συγκατάθεσή σου.",
           ],
         },
@@ -187,7 +187,7 @@ export const legalCopy: Record<
           title: "What others see",
           body: [
             "Visitors can see which stickers are available without seeing names or areas. Members see your username, avatar, spares and gaps per album, rating summary and whether your email is verified. Suggestions use your saved spares and missing stickers together, whichever list you edited last. Your email address stays private. Your swap partner sees the details of your swap.",
-            "The Tradio owner can search for your username in the admin dashboard and see your registration date, most recent day of activity within the last 30 days and counts of singles, extras and unreserved extras.",
+            "The Tradio owner can search for your username in the admin dashboard and see your registration date, most recent day of activity within the last 30 days counts of singles, extras and unreserved extras in total and per album, the number of your trades and your account email, to give support and protect the community.",
             "With your consent we store and display your chosen country or city and estimate distance. We do not use GPS. You can remove your area in Profile. We record when you give or withdraw consent.",
           ],
         },

@@ -26,6 +26,8 @@ The directory is closed by default. Opening it requests up to 20 active profiles
 
 The same direct owner JWT access described above applies to these individual records. Before rollout, review the bilingual privacy notice and publish it before enabling this RPC. Apply `20261222210000_admin_collectors.sql` after the stock migration, with separate approval for staging and production. Verify rollout checks and owner/non-owner access on each before deploying the admin client. To disable directory access immediately revoke execute on `public.admin_collectors(uuid,text,text,integer)` from authenticated. Restore the earlier client and follow the migration header for removal.
 
+Pressing a username opens one collector: account email and whether it is confirmed, open and completed trades, and the stock of each album, which adds up to the row above. Nobody's email is in the list itself. Publish the privacy notice, then apply `20270102130000_admin_collector.sql`, with separate approval for staging and production ([decision](decisions/2027-01-02-admin-collector-details.md)).
+
 ## Reports
 
 The overview lists up to 50 open trade and message reports, oldest first, with usernames, the reason and the copy of a reported message. Each decision needs a second click. It runs `admin_resolve_report`, which checks the owner and calls the same rules as the SQL console. Apply `20261225100000_moderation.sql` before deploying this client: without `admin_reports` the overview does not load. Direct owner JWT access applies here too, now with writes ([decision](decisions/2026-12-25-moderation.md)).

@@ -3,6 +3,8 @@ import {
   activity,
   events,
   login,
+  collectorDetails,
+  type CollectorDetails,
   findCollectors,
   type Collector,
   type Report,
@@ -41,6 +43,12 @@ function cards(selector: string, keys: readonly Label[], values: string[]) {
     ...keys.map((key, i) => {
       const box = document.createElement("div");
       box.append(node("dt", label(key)), node("dd", values[i]!));
+      const hint = ("hint_" + key) as Label;
+      if (hint in copy.en) {
+        const line = node("dd", label(hint));
+        line.className = "hint";
+        box.append(line);
+      }
       return box;
     }),
   );
@@ -121,14 +129,8 @@ function display(data: Snapshot) {
       keys.map((k) => number(live[k])),
     );
   }
-  show("#counts", [
-    "active_today",
-    "collectors",
-    "holders",
-    "spare_holders",
-    "open_trades",
-    "open_reports",
-  ]);
+  show("#counts", ["active_today", "collectors", "holders", "spare_holders"]);
+  show("#trades", ["open_trades", "completed_trades", "open_reports"]);
   showReports();
   show("#stock", [
     "copies",
@@ -138,7 +140,7 @@ function display(data: Snapshot) {
     "reserved_copies",
     "available",
   ]);
-  show("#other", ["live_albums", "inventory_rows", "completed_trades"]);
+  show("#other", ["live_albums", "inventory_rows"]);
   cards(
     "#events",
     events,
@@ -277,12 +279,17 @@ const prev = el<HTMLButtonElement>("#prev"),
 let people: Collector[] = [],
   cursors: string[] = [],
   directoryRequest = 0;
+// The one collector whose details are open.
+let opened:
+  | { username: string; details?: CollectorDetails; failed?: boolean }
+  | undefined;
 let state: Label | undefined,
   applied = "",
   daysFilter = 0;
 function resetDirectory() {
   directoryRequest++;
   directory.open = false;
+  opened = undefined;
   people = [];
   cursors = [];
   applied = "";
@@ -291,6 +298,79 @@ function resetDirectory() {
   filters.reset();
   el("#directory tbody").replaceChildren();
   el("#result").textContent = "";
+}
+async function toggleDetails(username: string) {
+  if (!session) return;
+  if (opened?.username === username) {
+    opened = undefined;
+    return showDirectory();
+  }
+  const asked: typeof opened = { username };
+  opened = asked;
+  showDirectory();
+  try {
+    asked.details = await collectorDetails(session, username);
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "";
+    if (opened === asked && (code === "denied" || code === "expired"))
+      return clear(code);
+    asked.failed = true;
+  }
+  if (opened === asked) showDirectory();
+}
+function detailsRow({ details: d, failed }: NonNullable<typeof opened>) {
+  const row = node("tr", "");
+  const cell = node("td", "") as HTMLTableCellElement;
+  row.className = "details";
+  cell.colSpan = 6;
+  row.append(cell);
+  if (!d) {
+    cell.append(node("p", label(failed ? "detailsFailed" : "loading")));
+    return row;
+  }
+  const group = (
+    title: Label,
+    hint: Label,
+    facts: readonly (readonly [string, string])[],
+  ) => {
+    const list = node("dl", "");
+    for (const [name, value] of facts) {
+      const item = node("div", "");
+      item.append(node("dt", name), node("dd", value));
+      list.append(item);
+    }
+    const note = node("p", label(hint));
+    note.className = "hint";
+    cell.append(node("h3", label(title)), note, list);
+  };
+  group("account", "accountHint", [
+    [label("email"), d.email ?? "—"],
+    [label("emailState"), label(d.confirmed ? "confirmed" : "unconfirmed")],
+  ]);
+  group("trades", "tradesHint", [
+    [label("openTrades"), number(d.openTrades)],
+    [label("completedTrades"), number(d.completedTrades)],
+  ]);
+  const note = node("p", label(d.albums.length ? "albumsHint" : "noStock"));
+  note.className = "hint";
+  cell.append(node("h3", label("albums")), note);
+  for (const a of d.albums) {
+    const list = node("dl", "");
+    const fact = (key: Label, value: string) => {
+      const item = node("div", "");
+      item.append(node("dt", label(key)), node("dd", value));
+      list.append(item);
+    };
+    fact("listKind", label(a.full ? "fullAlbum" : "duplicatesOnly"));
+    if (a.full) {
+      fact("stickers", `${number(a.stickers)} / ${number(a.total)}`);
+      fact("singles", number(a.singles));
+    }
+    fact("duplicates", number(a.duplicates));
+    fact("available", number(a.available));
+    cell.append(node("h4", a[lang]), list);
+  }
+  return row;
 }
 function showDirectory() {
   const columns = [
@@ -306,8 +386,9 @@ function showDirectory() {
   el("#directory thead").replaceChildren(header);
   const body = el("#directory tbody");
   body.replaceChildren(
-    ...people.slice(0, 20).map((person) => {
+    ...people.slice(0, 20).flatMap((person) => {
       const row = node("tr", "");
+      const open = opened?.username === person.username ? opened : undefined;
       row.append(
         ...columns.map((k) => {
           const value = person[k];
@@ -316,10 +397,26 @@ function showDirectory() {
             typeof value === "number" ? number(value) : (value ?? "—"),
           );
           cell.dataset.column = label(k);
+          if (k === "username") {
+            const button = node("button", person.username) as HTMLButtonElement;
+            button.type = "button";
+            button.setAttribute("aria-expanded", String(!!open));
+            button.onclick = () => {
+              void toggleDetails(person.username);
+              // Drawing the table again replaced the button in focus.
+              body
+                .querySelector<HTMLElement>(
+                  `[data-username="${CSS.escape(person.username)}"]`,
+                )
+                ?.focus();
+            };
+            button.dataset.username = person.username;
+            cell.replaceChildren(button);
+          }
           return cell;
         }),
       );
-      return row;
+      return open ? [row, detailsRow(open)] : [row];
     }),
   );
   el("#result").textContent = state
@@ -335,6 +432,7 @@ async function searchDirectory(path: string[]) {
   const id = ++directoryRequest;
   cursors = path;
   people = [];
+  opened = undefined;
   state = Array.from(applied).length > 30 ? "tooLong" : "loading";
   showDirectory();
   if (state === "tooLong") return;
