@@ -139,6 +139,18 @@ export function AlbumView({
   const a = albumCopy[lang];
   const [filter, setFilter] = useState<Filter>(initial);
   const [query, setQuery] = useState("");
+  // Stickers changed from a filtered list keep their place until the filter or
+  // search changes. Otherwise the next one moves under the finger, and a second
+  // tap changes a sticker nobody chose.
+  const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
+  const changeFilter = (next: Filter) => {
+    setKept(new Set());
+    setFilter(next);
+  };
+  const changeQuery = (next: string) => {
+    setKept(new Set());
+    setQuery(next);
+  };
   // Layout events can arrive after a different tab was chosen. Measure only
   // in the callbacks and scroll to the current selection after rendering.
   const strip = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -260,7 +272,9 @@ export function AlbumView({
           if (touch.current !== "pending" && now - touch.current < 700) return;
           touch.current = now;
         }
-        if (!busy) void adjust([code], delta);
+        if (busy) return;
+        if (filter !== "all") setKept((codes) => new Set(codes).add(code));
+        void adjust([code], delta);
       },
     };
   }
@@ -636,7 +650,7 @@ export function AlbumView({
   const found = !browsing
     ? album.stickers
         .map((st, index) => {
-          if (!passes(st.code)) return null;
+          if (!passes(st.code) && !kept.has(st.code)) return null;
           if (!scorer) return { st, index, score: 0 };
           if (st.code === exact) return { st, index, score: -1 };
           const section = album.sections.find((x) => x.key === st.section);
@@ -650,6 +664,7 @@ export function AlbumView({
         .sort((a, b) => a.score - b.score || a.index - b.index)
         .map((row) => row.st)
     : [];
+  const matching = found.filter((st) => passes(st.code)).length;
 
   // Counts keep the base + Extra split visible: never a bare total, and
   // Missing shows base and Extra separately so it agrees with the home stats.
@@ -749,7 +764,7 @@ export function AlbumView({
             },
           ]}
           value={query}
-          onChangeText={setQuery}
+          onChangeText={changeQuery}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           autoCorrect={false}
@@ -797,7 +812,7 @@ export function AlbumView({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={a.clearSearch + " " + query.trim()}
-            onPress={() => setQuery("")}
+            onPress={() => changeQuery("")}
             style={(state) => [
               s.pill,
               {
@@ -841,7 +856,7 @@ export function AlbumView({
                     prev[f] === x ? prev : { ...prev, [f]: x },
                   );
                 }}
-                onPress={() => setFilter(f)}
+                onPress={() => changeFilter(f)}
                 style={(state) => [
                   {
                     flexDirection: "row",
@@ -896,8 +911,8 @@ export function AlbumView({
             accessibilityLiveRegion="polite"
             style={{ color: paper.muted, fontSize: 14, lineHeight: 21 }}
           >
-            {found.length
-              ? a.results(found.length)
+            {matching
+              ? a.results(matching)
               : a.noMatch(a.empty[filter], query.trim())}
           </Text>
           {(() => {
@@ -925,7 +940,7 @@ export function AlbumView({
             );
           })()}
           {!!q && !found.length && (
-            <Button label={a.clear} action={() => setQuery("")} />
+            <Button label={a.clear} action={() => changeQuery("")} />
           )}
         </View>
       ) : (

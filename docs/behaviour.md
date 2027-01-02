@@ -15,6 +15,7 @@ What the server enforces today. Reasons are in [decisions/](decisions/); the SQL
 
 - The first entry in an album, from the album or the duplicates list, [asks whether everything not entered is missing](decisions/2027-01-02-first-entry-question.md). Yes keeps a full album; no counts only what is entered. The album offers the switch to full at any time; a tap never makes it.
 - Plus always records one more copy: the first is for the album, the next are spares. It also takes the code off the missing list.
+- In the album, a sticker changed under Missing or My duplicates keeps its place until the filter or search changes, so a second tap cannot reach the next one.
 - The missing list of a full album is what the album lacks. After typing codes, the collector can say they are all that is missing: every other base sticker is then recorded once. Extra (S, SR) stay as recorded.
 - Full albums infer gaps from ownership. With simple lists, both saved spares and declared gaps count regardless of the last list edited. Unlisted codes remain unknown. A code with spare copies cannot be listed as missing.
 - One revision covers all albums of an account. `commit_inventory` writes absolute counts, `commit_collection` changes mode or lists. A stale write returns `PT409`: refetch and review before editing again. There is no offline queue.

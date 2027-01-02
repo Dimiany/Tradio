@@ -272,8 +272,10 @@ test("the Missing tab says how to fill the album, and a tap fills it", async ({
   await page.getByRole("tab", { name: "Missing 979" }).click();
   await expect(hint).toBeVisible();
   await tile(page, "MEX 2").click();
-  await expect(tile(page, "MEX 2")).toHaveCount(0);
+  await expect(tile(page, "MEX 2")).toHaveAccessibleName(/1 copy/);
   await expect(page.getByRole("tab", { name: "Missing 978" })).toBeVisible();
+  await full(page).click();
+  await expect(tile(page, "MEX 2")).toHaveCount(0);
   await expectStock(page, { "MEX 1": 2, "MEX 2": 1 });
 });
 
