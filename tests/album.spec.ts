@@ -450,6 +450,7 @@ test("tile changes offer undo and the missing list copies to the clipboard", asy
   await button("Share missing & duplicates").click();
   await expect(page.getByText("List copied")).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toMatch(/^See my duplicates on Tradio!\r?\nhttps:/);
   expect(copied).toContain("Missing (980): 00");
   expect(copied).toContain("https://tradio.gr/en/albums/fifa-world-cup-2026/");
 });
@@ -563,8 +564,12 @@ test("Missing lists regular Toon Stars in order and only S/SR under Extra", asyn
   expect(names.slice(231, 235)).toEqual(["232", "233", "235", "236"]);
   expect(names[466]).toBe("468");
   expect(names.slice(467).every((name) => /^SR?2/.test(name))).toBe(true);
-  // A tap sticks it in and takes it off the list.
+  // A tap sticks it in. It leaves the list when the filter is chosen again.
   await page.getByRole("button", { name: /^233,/ }).click();
+  await expect(
+    page.getByRole("button", { name: /^233,/ }),
+  ).toHaveAccessibleName(/1 copy/);
+  await page.getByRole("tab", { name: /^Missing/ }).click();
   await expect(page.getByRole("button", { name: /^233,/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^S233,/ })).toBeVisible();
   await expect(
@@ -874,4 +879,62 @@ test("a duplicate looks collected, with only its spares in red", async ({
   );
   await page.getByRole("tab", { name: /^Τα διπλά μου / }).click();
   expect(await look("00")).toEqual(collected);
+});
+
+// Reported on 2 January 2027: 180 and 232 were recorded right after 179 and 231.
+test("a second tap in a filtered list never reaches the next sticker", async ({
+  browser,
+}) => {
+  const page = await browser.newPage({
+    hasTouch: true,
+    viewport: { width: 390, height: 844 },
+  });
+  await page.goto("/en/#albums");
+  const tile = (n: number) =>
+    page.getByRole("button", { name: new RegExp(`^MEX ${n},`) });
+  const tab = (name: RegExp) => page.getByRole("tab", { name });
+  await page
+    .getByLabel("Sections", { exact: true })
+    .first()
+    .selectOption({ label: "4 · Mexico" });
+  await tile(1).tap();
+  await page.getByRole("button", { name: "Yes, I am missing the rest" }).tap();
+  await expect(tab(/^Missing 979$/)).toBeVisible();
+  await tab(/^Missing/).tap();
+  await expect(tile(1)).toHaveCount(0);
+  await tile(5).scrollIntoViewIfNeeded();
+  const before = (await tile(5).boundingBox())!;
+  const spot = [before.x + 20, before.y + 50] as const;
+  await page.touchscreen.tap(...spot);
+  await expect(tile(5)).toHaveAccessibleName(/1 copy/);
+  expect(await tile(5).boundingBox()).toEqual(before);
+  await expect(tab(/^Missing 978$/)).toBeVisible();
+  await expect(page.getByText("978 stickers found")).toBeVisible();
+  await page.touchscreen.tap(...spot);
+  await expect(tile(5)).toHaveAccessibleName(/2 copies/);
+  await expect(tile(6)).toHaveAccessibleName(/Missing/);
+  // A wrong tap can be taken back in place.
+  const remove = page.getByRole("button", { name: "Remove one MEX 5" });
+  await remove.tap();
+  await remove.tap();
+  await expect(tile(5)).toHaveAccessibleName(/Missing/);
+  await tile(5).tap();
+  await expect(tile(5)).toHaveAccessibleName(/1 copy/);
+  // Choosing the filter again refreshes the list.
+  await tab(/^Missing/).tap();
+  await expect(tile(5)).toHaveCount(0);
+
+  // The same holds for minus in the duplicates.
+  await tab(/^All/).tap();
+  await tile(1).tap();
+  await tile(5).tap();
+  await tab(/^My duplicates 2$/).tap();
+  await page.getByRole("button", { name: "Remove one MEX 1" }).tap();
+  await expect(tile(1)).toHaveAccessibleName(/1 copy/);
+  await expect(tile(5)).toHaveAccessibleName(/2 copies/);
+  await expect(page.getByText("1 sticker found")).toBeVisible();
+  await tab(/^All/).tap();
+  await tab(/^My duplicates 1$/).tap();
+  await expect(tile(1)).toHaveCount(0);
+  await page.close();
 });

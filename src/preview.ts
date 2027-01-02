@@ -59,6 +59,8 @@ function stripLabels(text: string) {
       if (/^https?:\/\//i.test(value)) return "";
       if (/^(progress|πρόοδος)\s*:/i.test(value)) return "";
       if (/^tradio\s*[·|]/i.test(value)) return "";
+      // The invitation that opens a shared list.
+      if (/^\D*\btradio!$/i.test(value)) return "";
       // "Missing (12): 1, 5" / "Διπλά για ανταλλαγή (2 κωδικοί): 12 ×2".
       const label = /^[^:]*[A-Za-zΑ-Ωα-ω][^:]*:\s*/.exec(value);
       if (label && !/^\d/.test(value)) value = value.slice(label[0].length);

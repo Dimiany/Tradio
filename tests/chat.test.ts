@@ -142,6 +142,7 @@ async function setup(t: { after: (close: () => Promise<void>) => void }) {
     query,
     admin,
     as,
+    ids,
     idOf,
     send,
     thread,
@@ -409,6 +410,62 @@ test("anyone can chat without a trade or a follow; blocks close the chat", async
         /Daily follow limit/,
       );
   }
+});
+
+test("at most 10 people who have not answered in a day", async (t) => {
+  const { query, run, admin, as, ids, send, call, propose } = await setup(t);
+  await admin();
+  const people: string[] = [];
+  for (let i = 0; i < 13; i++) {
+    const id = user(300 + i);
+    people.push(id);
+    await query("insert into auth.users(id) values ($1)", [id]);
+    await query("update private.profiles set alias=$2 where user_id=$1", [
+      id,
+      "New" + i,
+    ]);
+    ids[id] = await query<string>(
+      "select match_id as data from private.profiles where user_id=$1",
+      [id],
+    );
+  }
+  for (const id of people.slice(0, 10)) await send(ana, id, "Hi");
+  await assert.rejects(send(ana, people[10]!, "Hi"), {
+    code: "PT429",
+    message: "New chat limit",
+  });
+  // Writing again to one of the ten is fine, and so are people already connected.
+  await send(ana, people[0]!, "One more thing");
+  await propose(ana, bea);
+  await send(ana, bea, "About the trade");
+  await call(cal, "request_friend", ana);
+  await call(ana, "request_friend", cal);
+  await send(ana, cal, "Hi friend");
+  // Answering someone who wrote first never counts.
+  await send(dan, ana, "Hello Ana");
+  await send(ana, dan, "Hello Dan");
+  await assert.rejects(send(ana, people[10]!, "Hi"), /New chat limit/);
+  // An answer frees a place, and only one.
+  await admin();
+  await run(
+    `insert into private.messages(conversation_id,sender,kind,body,client_id)
+     select id,'${people[3]}','text','Yes',gen_random_uuid() from private.conversations
+     where '${people[3]}' in (user_a,user_b)`,
+  );
+  await send(ana, people[10]!, "Hi");
+  await assert.rejects(send(ana, people[11]!, "Hi"), /New chat limit/);
+  // So does a day, and the limit is each sender's own.
+  await send(bea, people[11]!, "Hi");
+  await admin();
+  await run(
+    `update private.messages set created_at=now()-interval '25 hours' where sender='${ana}'`,
+  );
+  await send(ana, people[11]!, "Hi");
+  await as(ana);
+  await assert.rejects(
+    query("select private.unanswered_chat($1,$2)", [ana, bea]),
+    /permission denied/,
+  );
 });
 
 test("reports, moderation, purge after 90 days and the deletion guard", async (t) => {
