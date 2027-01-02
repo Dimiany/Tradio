@@ -52,7 +52,8 @@ with migrations(version,description) as (values
   ('20261226100000','trade_suggestions'),
   ('20261226110000','fast_search'),
   ('20261228001500','combined_lists'),
-  ('20270102100000','same_country')
+  ('20270102100000','same_country'),
+  ('20270102120000','open_chat')
 ), expected_roles(role_name) as (values
   ('activity_recorder'),
   ('album_follower'),

@@ -32,8 +32,7 @@ export const chatCopy = {
     events: events.en,
     title: "Messages",
     empty: "No conversations yet",
-    emptyTip:
-      "A chat opens when you send or receive a trade proposal, or when you and a collector follow each other.",
+    emptyTip: "Open a collector and press Message to start a chat.",
     followers: "Followers",
     following: "Following",
     noFollowers: "No followers yet.",
@@ -50,7 +49,7 @@ export const chatCopy = {
     older: "Show older messages",
     warning:
       "Meet in public places. Never share your home address or payment details. Messages are deleted after 90 days.",
-    closed: "This chat is closed. You can no longer send messages here.",
+    closed: "You cannot send messages to this collector.",
     limit: "You are sending messages too fast. Wait a moment and try again.",
     failed: "Message not sent. Tap send to try again.",
     loadFailed: "Could not load messages. Check your connection.",
@@ -82,8 +81,7 @@ export const chatCopy = {
     events: events.el,
     title: "Μηνύματα",
     empty: "Δεν έχεις ακόμα συνομιλίες",
-    emptyTip:
-      "Η συνομιλία ανοίγει όταν στείλεις ή λάβεις πρόταση ανταλλαγής, ή όταν ακολουθείτε ο ένας τον άλλον.",
+    emptyTip: "Άνοιξε έναν συλλέκτη και πάτησε «Μήνυμα» για να ξεκινήσεις.",
     followers: "Ακόλουθοι",
     following: "Ακολουθείς",
     noFollowers: "Δεν έχεις ακόμα ακόλουθους.",
@@ -101,7 +99,7 @@ export const chatCopy = {
     older: "Παλαιότερα μηνύματα",
     warning:
       "Να συναντιέστε σε δημόσιους χώρους. Μη δίνεις τη διεύθυνσή σου ή στοιχεία πληρωμής. Τα μηνύματα σβήνονται μετά από 90 ημέρες.",
-    closed: "Η συνομιλία έκλεισε. Δεν μπορείς πλέον να στείλεις μηνύματα εδώ.",
+    closed: "Δεν μπορείς να στείλεις μήνυμα σε αυτόν τον συλλέκτη.",
     limit: "Στέλνεις μηνύματα πολύ γρήγορα. Περίμενε λίγο και δοκίμασε ξανά.",
     failed: "Το μήνυμα δεν στάλθηκε. Πάτα αποστολή για νέα προσπάθεια.",
     loadFailed: "Δεν φορτώθηκαν τα μηνύματα. Έλεγξε τη σύνδεσή σου.",
