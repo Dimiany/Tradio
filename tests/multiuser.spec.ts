@@ -596,9 +596,7 @@ test("four collectors: match, reserve, trade to completion, rate, chat and block
   ).toHaveCount(0);
   await openChat(alpha, beta.alias);
   await expect(
-    alpha.page.getByText(
-      "This chat is closed. You can no longer send messages here.",
-    ),
+    alpha.page.getByText("You cannot send messages to this collector."),
   ).toBeVisible();
   await expect(field(alpha.page, "Write a message")).toHaveCount(0);
 

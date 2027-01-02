@@ -503,7 +503,14 @@ export function ChatThread({
     } catch (e) {
       const code = errorCode(e);
       setPending({ ...item, failed: true });
-      setNotice(code === "PT429" ? t.limit : t.failed);
+      const message = (e as { message?: unknown } | null)?.message;
+      setNotice(
+        code !== "PT429"
+          ? t.failed
+          : message === "New chat limit"
+            ? t.newLimit
+            : t.limit,
+      );
       if (code === "42501" || code === "PT403") load();
     }
   }

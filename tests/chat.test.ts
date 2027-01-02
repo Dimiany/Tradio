@@ -142,6 +142,7 @@ async function setup(t: { after: (close: () => Promise<void>) => void }) {
     query,
     admin,
     as,
+    ids,
     idOf,
     send,
     thread,
@@ -152,7 +153,7 @@ async function setup(t: { after: (close: () => Promise<void>) => void }) {
   };
 }
 
-test("a proposal opens the chat, which stays open after the trade closes", async (t) => {
+test("a proposal appears in the chat, which stays open after the trade closes", async (t) => {
   const {
     run,
     query,
@@ -166,7 +167,6 @@ test("a proposal opens the chat, which stays open after the trade closes", async
     revision,
   } = await setup(t);
 
-  await assert.rejects(send(ana, bea, "Hello"), /Chat unavailable/);
   const trade = await propose(ana, bea);
   const opened = await thread(bea, ana);
   assert.equal(opened.canSend, true);
@@ -234,8 +234,7 @@ test("a proposal opens the chat, which stays open after the trade closes", async
   );
   assert.ok((await revision(ana))! > before!);
 
-  // A third collector cannot read, write or see the pair's hint rows.
-  await assert.rejects(send(cal, ana, "Hi"), /Chat unavailable/);
+  // A third collector cannot read the pair's messages or see their hint rows.
   assert.deepEqual((await thread(cal, ana)).messages, []);
   await as(cal);
   assert.equal(
@@ -291,13 +290,19 @@ test("a proposal opens the chat, which stays open after the trade closes", async
   await assert.rejects(send(ana, bea, "One too many"), /Message limit/);
 });
 
-test("friends can chat without a trade; blocks close the chat", async (t) => {
+test("anyone can chat without a trade or a follow; blocks close the chat", async (t) => {
   const { query, as, idOf, send, thread, inbox, call } = await setup(t);
+
+  // Strangers: either side can write first, and the other can answer.
+  const strangers = await thread(dan, cal);
+  assert.deepEqual([strangers.canSend, strangers.friend], [true, "none"]);
+  await send(dan, cal, "Hello");
+  await send(cal, dan, "Hello back");
+  assert.equal((await inbox(cal)).conversations.length, 1);
 
   assert.equal(await call<string>(cal, "request_friend", dan), "outgoing");
   assert.equal(await call<string>(cal, "request_friend", dan), "outgoing");
   assert.equal((await thread(dan, cal)).friend, "incoming");
-  await assert.rejects(send(cal, dan, "Hi"), /Chat unavailable/);
   assert.equal(await call<string>(dan, "request_friend", cal), "friends");
   await as(cal);
   const friends = await query<{ friends: { alias: string }[] }>(
@@ -312,9 +317,14 @@ test("friends can chat without a trade; blocks close the chat", async (t) => {
   assert.equal((await thread(dan, cal)).canSend, true);
 
   await call(dan, "remove_friend", cal);
-  assert.equal((await thread(dan, cal)).canSend, false);
-  await assert.rejects(send(cal, dan, "Still there?"), /Chat unavailable/);
-  assert.equal((await thread(dan, cal)).messages.length, 1, "history stays");
+  assert.equal((await thread(dan, cal)).canSend, true, "no follow needed");
+  await send(cal, dan, "Still there?");
+  // Pages hold three messages here.
+  const kept = await thread(dan, cal);
+  assert.deepEqual(
+    [kept.messages.map((m) => m.body), kept.hasMore],
+    [["Still there?", "Hi friend", "Hello back"], true],
+  );
   // Dan ended only his own follow. Cal still follows him and can stop too.
   assert.equal((await thread(dan, cal)).friend, "incoming");
   assert.equal((await thread(cal, dan)).friend, "outgoing");
@@ -371,7 +381,7 @@ test("friends can chat without a trade; blocks close the chat", async (t) => {
   await call(dan, "unblock_collector", cal);
   assert.deepEqual(await blocks(dan), []);
   const again = await thread(dan, cal);
-  assert.deepEqual([again.canSend, again.friend], [false, "none"]);
+  assert.deepEqual([again.canSend, again.friend], [true, "none"]);
   assert.equal(await call<string>(cal, "request_friend", dan), "outgoing");
   await call(cal, "remove_friend", dan);
 
@@ -400,6 +410,62 @@ test("friends can chat without a trade; blocks close the chat", async (t) => {
         /Daily follow limit/,
       );
   }
+});
+
+test("at most 10 people who have not answered in a day", async (t) => {
+  const { query, run, admin, as, ids, send, call, propose } = await setup(t);
+  await admin();
+  const people: string[] = [];
+  for (let i = 0; i < 13; i++) {
+    const id = user(300 + i);
+    people.push(id);
+    await query("insert into auth.users(id) values ($1)", [id]);
+    await query("update private.profiles set alias=$2 where user_id=$1", [
+      id,
+      "New" + i,
+    ]);
+    ids[id] = await query<string>(
+      "select match_id as data from private.profiles where user_id=$1",
+      [id],
+    );
+  }
+  for (const id of people.slice(0, 10)) await send(ana, id, "Hi");
+  await assert.rejects(send(ana, people[10]!, "Hi"), {
+    code: "PT429",
+    message: "New chat limit",
+  });
+  // Writing again to one of the ten is fine, and so are people already connected.
+  await send(ana, people[0]!, "One more thing");
+  await propose(ana, bea);
+  await send(ana, bea, "About the trade");
+  await call(cal, "request_friend", ana);
+  await call(ana, "request_friend", cal);
+  await send(ana, cal, "Hi friend");
+  // Answering someone who wrote first never counts.
+  await send(dan, ana, "Hello Ana");
+  await send(ana, dan, "Hello Dan");
+  await assert.rejects(send(ana, people[10]!, "Hi"), /New chat limit/);
+  // An answer frees a place, and only one.
+  await admin();
+  await run(
+    `insert into private.messages(conversation_id,sender,kind,body,client_id)
+     select id,'${people[3]}','text','Yes',gen_random_uuid() from private.conversations
+     where '${people[3]}' in (user_a,user_b)`,
+  );
+  await send(ana, people[10]!, "Hi");
+  await assert.rejects(send(ana, people[11]!, "Hi"), /New chat limit/);
+  // So does a day, and the limit is each sender's own.
+  await send(bea, people[11]!, "Hi");
+  await admin();
+  await run(
+    `update private.messages set created_at=now()-interval '25 hours' where sender='${ana}'`,
+  );
+  await send(ana, people[11]!, "Hi");
+  await as(ana);
+  await assert.rejects(
+    query("select private.unanswered_chat($1,$2)", [ana, bea]),
+    /permission denied/,
+  );
 });
 
 test("reports, moderation, purge after 90 days and the deletion guard", async (t) => {
