@@ -41,7 +41,7 @@ import {
 import { Perforation, SlotStrip, StickerSlot } from "./paper";
 import { Button, Icon } from "./ui";
 
-export type Filter = "all" | "owned" | "duplicates" | "missing";
+export type Filter = "all" | "missing" | "duplicates";
 type Copy = (typeof albumCopy)[Language];
 
 const tone = { focus: paper.orange };
@@ -93,14 +93,16 @@ export function AlbumView({
 }) {
   const c = simpleCopy[lang];
   const needed = new Set(missingCodes);
+  // "3 copies (2 spares)": the total first, then how many of them are spares.
   const stateLabel = (code: string) => {
     const n = stock[code] ?? 0;
+    const spares =
+      n > 1 ? ` (${albumCopy[lang].spare(n - 1).replace(" ", "\u00a0")})` : "";
     if (mode === "duplicates")
-      return n > 1
-        ? `${c.duplicates} · ${albumCopy[lang].spare(n - 1)}`
-        : c.unknown;
-    if (mode === "missing") return needed.has(code) ? c.needed : c.unknown;
-    return n ? albumCopy[lang].copies(n) : albumCopy[lang].missing;
+      return n > 1 ? albumCopy[lang].spare(n - 1) : c.unknown;
+    if (mode === "missing")
+      return (needed.has(code) ? c.needed : c.unknown) + spares;
+    return n ? albumCopy[lang].copies(n) + spares : albumCopy[lang].missing;
   };
   const a = albumCopy[lang];
   const [filter, setFilter] = useState<Filter>(initial);
@@ -200,13 +202,7 @@ export function AlbumView({
       return filter === "duplicates" ? n > 1 : filter === "all";
     if (mode === "missing")
       return filter === "missing" ? needed.has(code) : filter === "all";
-    return filter === "all"
-      ? true
-      : filter === "owned"
-        ? n > 0
-        : filter === "missing"
-          ? !n
-          : n > 1;
+    return filter === "all" ? true : filter === "missing" ? !n : n > 1;
   };
 
   const columns = Math.max(width < 340 ? 2 : 3, Math.floor((width + 8) / 124));
@@ -300,7 +296,6 @@ export function AlbumView({
                     ? "have"
                     : "missing"
             }
-            spare={n > 1 ? n - 1 : 0}
             style={{
               flexGrow: 1,
               minHeight: 104,
@@ -374,18 +369,6 @@ export function AlbumView({
               {n ? "✓ " : ""}
               {state}
             </Text>
-            {n > 1 && (
-              <Text
-                style={{
-                  fontSize: 12,
-                  lineHeight: 15,
-                  fontWeight: "700",
-                  color: paper.coralInk,
-                }}
-              >
-                {a.spare(n - 1)}
-              </Text>
-            )}
           </StickerSlot>
         </Pressable>
         {(mode === "missing"
@@ -504,7 +487,6 @@ export function AlbumView({
             >
               {n ? "✓ " : ""}
               {state}
-              {n > 1 ? ` · ${a.spare(n - 1)}` : ""}
             </Text>
           </View>
         </Pressable>
@@ -516,8 +498,8 @@ export function AlbumView({
     );
   };
 
+  // Only S and SR: the regular Toon Star has its own place in the album.
   const extraRow = (group: ToonStarGroup) => {
-    const n = stock[group.baseCode] ?? 0;
     return (
       <View
         key={group.baseCode}
@@ -530,27 +512,14 @@ export function AlbumView({
           gap: 8,
         }}
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${group.baseCode}, ${group.name}${group.team ? ", " + group.team : ""}, ${a.baseSticker}. ${stateLabel(group.baseCode)}. ${a.addOne}`}
-          onPress={() => {
-            if (!busy) void adjust([group.baseCode], 1);
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "baseline",
+            gap: 8,
+            flexWrap: "wrap",
           }}
-          style={(press) => [
-            {
-              flexDirection: "row",
-              alignItems: "baseline",
-              gap: 8,
-              flexWrap: "wrap",
-              minHeight: 44,
-            },
-            press.pressed && { opacity: 0.7 },
-            focusRing(press) as object,
-          ]}
         >
-          <Text style={{ fontSize: 18, fontWeight: "800", color: paper.ink }}>
-            {group.baseCode}
-          </Text>
           <Text style={{ fontSize: 15, fontWeight: "700", color: paper.ink }}>
             {group.name}
           </Text>
@@ -559,18 +528,7 @@ export function AlbumView({
               {group.team}
             </Text>
           )}
-          <Text
-            style={{
-              marginLeft: "auto",
-              fontSize: 12,
-              fontWeight: "700",
-              color: n ? paper.mintInk : paper.faint,
-            }}
-          >
-            {mode === "full" && n ? `✓ ${a.have}` : stateLabel(group.baseCode)}
-            {n > 1 ? ` · ${a.spare(n - 1)}` : ""}
-          </Text>
-        </Pressable>
+        </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {variantChip(group, group.rare)}
           {variantChip(group, group.superRare)}
@@ -657,7 +615,7 @@ export function AlbumView({
     mode === "duplicates"
       ? [
           ["all", t.all, countLabel(summary.base.total, summary.extra.total)],
-          ["duplicates", t.duplicates, `${totals.spares}`],
+          ["duplicates", t.myDuplicates, `${totals.spares}`],
         ]
       : mode === "missing"
         ? [
@@ -667,16 +625,11 @@ export function AlbumView({
         : [
             ["all", t.all, countLabel(summary.base.total, summary.extra.total)],
             [
-              "owned",
-              t.owned,
-              countLabel(summary.base.owned, summary.extra.owned),
-            ],
-            [
               "missing",
               t.missing,
               countLabel(summary.base.missing, summary.extra.missing),
             ],
-            ["duplicates", t.duplicates, `${totals.spares}`],
+            ["duplicates", t.myDuplicates, `${totals.spares}`],
           ];
 
   const sectionPicker = (go = jump) => (
@@ -877,6 +830,11 @@ export function AlbumView({
       {!browsing ? (
         <View style={sheet}>
           <Perforation count={compact ? 18 : 34} />
+          {mode === "full" && filter === "missing" && found.length > 0 && (
+            <Text style={{ color: paper.muted, fontSize: 14, lineHeight: 21 }}>
+              {a.found}
+            </Text>
+          )}
           <Text
             accessibilityLiveRegion="polite"
             style={{ color: paper.muted, fontSize: 14, lineHeight: 21 }}
@@ -888,25 +846,24 @@ export function AlbumView({
           {(() => {
             const groups = toonStarGroups(album);
             const byBase = new Map(groups.map((g) => [g.baseCode, g]));
-            const seen = new Set<string>();
             const tiles: string[] = [];
-            const rows: ToonStarGroup[] = [];
+            const extras: string[] = [];
+            const rows = new Set<ToonStarGroup>();
+            // A regular Toon Star is stuck in like any other sticker, so it
+            // keeps its place. Only S and SR are Extra.
             for (const st of found) {
-              const base =
-                extraVariant(album, st.code)?.baseCode ??
-                (byBase.has(st.code) ? st.code : null);
-              if (base && byBase.has(base)) {
-                if (!seen.has(base)) {
-                  seen.add(base);
-                  rows.push(byBase.get(base) as ToonStarGroup);
-                }
-              } else tiles.push(st.code);
+              const variant = extraVariant(album, st.code);
+              const group = variant && byBase.get(variant.baseCode);
+              if (!variant) tiles.push(st.code);
+              else if (group && filter === "all") rows.add(group);
+              else extras.push(st.code);
             }
             return (
               <View style={{ gap: 8 }}>
                 {tiles.length ? grid(tiles) : null}
-                {rows.length ? extraInfo : null}
-                {rows.map(extraRow)}
+                {rows.size || extras.length ? extraInfo : null}
+                {extras.length ? grid(extras) : null}
+                {[...rows].map(extraRow)}
               </View>
             );
           })()}

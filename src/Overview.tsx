@@ -290,7 +290,7 @@ function OverviewCard({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t[key] + " " + counts[key]}
-        onPress={() => select(album, key)}
+        onPress={() => select(album, key === "owned" ? "all" : key)}
         style={({ pressed }) => ({
           minHeight: 44,
           minWidth: 44,

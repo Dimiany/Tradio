@@ -58,7 +58,7 @@ async function expectStock(page: Page, stock: Record<string, number>) {
   await expect(button(page, "Next section")).toBeVisible();
   expect(await saved(page)).toEqual(stock);
 }
-const full = (page: Page) => page.getByRole("tab", { name: /^Collected/ });
+const full = (page: Page) => page.getByRole("tab", { name: /^Missing/ });
 
 test("list a duplicate, then tap an unlisted sticker", async ({ page }) => {
   await start(page);
@@ -66,10 +66,14 @@ test("list a duplicate, then tap an unlisted sticker", async ({ page }) => {
   await expect(full(page)).toHaveCount(0);
   await tile(page, "MEX 2").click();
   await expect(tile(page, "MEX 2")).toHaveAccessibleName(/1 copy/);
-  await expect(page.getByRole("tab", { name: "Duplicates 1" })).toBeVisible();
+  await expect(
+    page.getByRole("tab", { name: "My duplicates 1" }),
+  ).toBeVisible();
   await expect(full(page)).toBeVisible();
   await tile(page, "MEX 2").click();
-  await expect(page.getByRole("tab", { name: "Duplicates 2" })).toBeVisible();
+  await expect(
+    page.getByRole("tab", { name: "My duplicates 2" }),
+  ).toBeVisible();
   await expectStock(page, { "MEX 1": 2, "MEX 2": 2 });
 });
 
@@ -120,6 +124,21 @@ test("rapid taps on an unlisted sticker count once each", async ({ page }) => {
   await start(page, { "MEX 1": 2 }, "duplicates");
   await tile(page, "MEX 2").click({ clickCount: 3 });
   await expectStock(page, { "MEX 1": 2, "MEX 2": 3 });
+});
+
+test("the Missing tab says how to fill the album, and a tap fills it", async ({
+  page,
+}) => {
+  await start(page, { "MEX 1": 2 });
+  await expect(page.getByRole("tab")).toHaveText([/^All/, /^Missing/, /^My/]);
+  const hint = page.getByText("Tap the ones you found", { exact: false });
+  await expect(hint).toHaveCount(0);
+  await page.getByRole("tab", { name: "Missing 979" }).click();
+  await expect(hint).toBeVisible();
+  await tile(page, "MEX 2").click();
+  await expect(tile(page, "MEX 2")).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Missing 978" })).toBeVisible();
+  await expectStock(page, { "MEX 1": 2, "MEX 2": 1 });
 });
 
 test("adding from the album search field", async ({ page }) => {

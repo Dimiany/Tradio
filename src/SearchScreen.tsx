@@ -344,10 +344,9 @@ export function SearchScreen({
                   ? c.unknown
                   : mode === "missing" && !needed.has(st.code)
                     ? c.unknown
-                    : t.state[state] +
-                      (state === "duplicate"
-                        ? " " + t.copies(quantity - 1)
-                        : "");
+                    : state === "duplicate"
+                      ? a.spare(quantity - 1)
+                      : t.state[state];
               return (
                 <Row
                   key={st.code}

@@ -600,9 +600,9 @@ test("four collectors: match, reserve, trade to completion, rate, chat and block
   await field(alpha.page, "Find or add").fill("FWC 7");
   const tile = alpha.page.getByRole("button", { name: /^FWC 7,/ });
   for (let i = 0; i < 3; i++) await tile.click();
-  await expectCopies(alpha.page, "FWC 7", "3 copies");
+  await expectCopies(alpha.page, "FWC 7", "3 copies \\(2\\sspares\\)");
   await alpha.page.reload();
-  await expectCopies(alpha.page, "FWC 7", "3 copies");
+  await expectCopies(alpha.page, "FWC 7", "3 copies \\(2\\sspares\\)");
 
   // Signed-in screens fit a phone and a desktop width without sideways
   // scrolling, and the primary navigation stays reachable.

@@ -127,7 +127,9 @@ test("old #scan links open Search and a pack is added in one tap", async ({
     .getByRole("button", { name: "Continue album", exact: true })
     .click();
   await expect(page.getByText("2 / 980")).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Duplicates 1" })).toBeVisible();
+  await expect(
+    page.getByRole("tab", { name: "My duplicates 1" }),
+  ).toBeVisible();
 });
 
 test("search finds a sticker by a Greek name and adjusts it", async ({
@@ -141,7 +143,7 @@ test("search finds a sticker by a Greek name and adjusts it", async ({
   await add.click();
   await expect(page.getByLabel("ARG 17: 1 αντίτυπο")).toBeVisible();
   await add.click();
-  await expect(page.getByText("Διπλό ×1")).toBeVisible();
+  await expect(page.getByText("1 διπλό", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Διπλά 1" }).click();
   await expect(page.getByText("Lionel Messi")).toBeVisible();
   await page.getByRole("button", { name: "Αφαίρεσε ένα ARG 17" }).click();
