@@ -450,6 +450,7 @@ test("tile changes offer undo and the missing list copies to the clipboard", asy
   await button("Share missing & duplicates").click();
   await expect(page.getByText("List copied")).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toMatch(/^See my duplicates on Tradio!\r?\nhttps:/);
   expect(copied).toContain("Missing (980): 00");
   expect(copied).toContain("https://tradio.gr/en/albums/fifa-world-cup-2026/");
 });

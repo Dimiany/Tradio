@@ -10,11 +10,10 @@ import type { Language } from "./copy";
 
 const words = {
   en: {
+    invite: "See my duplicates on Tradio!",
+    inviteMissing: "Help me find the stickers I need on Tradio!",
     progress: "Progress",
     missing: "Missing",
-    extraRare: "Extra missing · rare",
-    extraSuperRare: "Extra missing · super rare",
-    extraMissing: "Extra missing",
     duplicates: "Duplicates to swap",
     codes: (n: number) => (n === 1 ? "1 code" : `${n} codes`),
     spareCopies: (n: number) =>
@@ -25,11 +24,10 @@ const words = {
     missingOnly: "Only these are missing",
   },
   el: {
+    invite: "Δες τα διπλά μου στο Tradio!",
+    inviteMissing: "Βοήθησέ με να βρω όσα μου λείπουν στο Tradio!",
     progress: "Πρόοδος",
     missing: "Μου λείπουν",
-    extraRare: "Extra που λείπουν · rare",
-    extraSuperRare: "Extra που λείπουν · super rare",
-    extraMissing: "Extra που λείπουν",
     duplicates: "Διπλά για ανταλλαγή",
     codes: (n: number) => (n === 1 ? "1 κωδικός" : `${n} κωδικοί`),
     spareCopies: (n: number) =>
@@ -46,18 +44,10 @@ export function albumUrl(album: Album, lang: Language) {
   return `https://tradio.gr${lang === "en" ? "/en" : ""}/albums/${album.id}/`;
 }
 
-const rarity = (album: Album, code: string) => {
-  const name = album.sticker(code)?.name ?? "";
-  if (/super rare/i.test(name)) return "superRare";
-  if (/rare/i.test(name)) return "rare";
-  return "other";
-};
-
 /**
- * The shareable missing/duplicates list as plain text, ready to paste into
- * any chat. Missing base stickers, missing Extra variants split by rarity
- * and duplicates with their spare-copy counts stay separate, matching the
- * counts model; the album URL closes the list.
+ * The shareable list as plain text, ready to paste into any chat: an invitation,
+ * the album link, then the duplicates with their spare copies and the missing
+ * stickers. Rare and Super-Rare variants stay out of it (owner, 2 January 2027).
  */
 export function shareList(
   album: Album,
@@ -68,67 +58,37 @@ export function shareList(
   missingCodes: readonly string[] = [],
 ) {
   const w = words[lang];
-  const summary = summarizeAlbum(album, stock);
-  const missing = album.baseCodes.filter((c) => !stock[c]);
-  const extraMissing = album.extraCodes.filter((c) => !stock[c]);
-  const duplicates = album.codes.filter((c) => (stock[c] ?? 0) > 1);
-  if (mode !== "full") {
-    const list = (codes: readonly string[]) =>
-      codes.length
-        ? codes.map((c) => displayCode(album, c)).join(", ")
-        : w.none;
-    const duplicateList = duplicates.length
-      ? duplicates
-          .map((c) => `${displayCode(album, c)} ×${(stock[c] ?? 1) - 1}`)
-          .join(", ")
-      : w.none;
-    return [
-      `Tradio · ${albumTitle(album, lang)}`,
-      mode === "duplicates"
-        ? `${w.duplicatesOnly} (${w.codes(summary.duplicateCodes)}, ${w.spareCopies(summary.spareCopies)}): ${duplicateList}`
-        : `${w.missingOnly} (${missingCodes.length}): ${list(
-            album.codes.filter((code) => missingCodes.includes(code)),
-          )}`,
-      url,
-    ].join("\n");
-  }
-  const extraTag = "Extra";
-  const progress = summary.extra.total
-    ? `${summary.base.owned}/${summary.base.total} + ${summary.extra.owned}/${summary.extra.total} ${extraTag}`
-    : `${summary.base.owned}/${summary.base.total}`;
-  // Extra variants share by their printed S/SR codes, never 469-508.
+  const spares = (code: string) => Math.max(0, (stock[code] ?? 0) - 1);
   const list = (codes: readonly string[]) =>
     codes.length ? codes.map((c) => displayCode(album, c)).join(", ") : w.none;
-  const lines = [
-    `Tradio · ${albumTitle(album, lang)}`,
-    `${w.progress}: ${progress} (${summary.percent}%)${summary.complete ? ` · ${w.complete}` : ""}`,
-    `${w.missing} (${missing.length}): ${list(missing)}`,
-  ];
-  if (summary.extra.total) {
-    const rare = extraMissing.filter((c) => rarity(album, c) === "rare");
-    const superRare = extraMissing.filter(
-      (c) => rarity(album, c) === "superRare",
-    );
-    const other = extraMissing.filter((c) => rarity(album, c) === "other");
-    if (rare.length || superRare.length) {
-      lines.push(`${w.extraRare} (${rare.length}): ${list(rare)}`);
-      lines.push(
-        `${w.extraSuperRare} (${superRare.length}): ${list(superRare)}`,
-      );
-    }
-    if (other.length)
-      lines.push(`${w.extraMissing} (${other.length}): ${list(other)}`);
-    if (!extraMissing.length) lines.push(`${w.extraMissing} (0): ${w.none}`);
-  }
-  lines.push(
-    `${w.duplicates} (${w.codes(summary.duplicateCodes)}, ${w.spareCopies(summary.spareCopies)}): ${
-      duplicates.length
-        ? duplicates
-            .map((c) => `${displayCode(album, c)} ×${(stock[c] ?? 1) - 1}`)
-            .join(", ")
-        : w.none
-    }`,
+  const duplicates = album.baseCodes.filter((c) => spares(c) > 0);
+  const copies = duplicates.reduce((sum, c) => sum + spares(c), 0);
+  const counts = `${w.codes(duplicates.length)}, ${w.spareCopies(copies)}`;
+  const duplicateList = duplicates.length
+    ? duplicates.map((c) => `${displayCode(album, c)} ×${spares(c)}`).join(", ")
+    : w.none;
+  const head = [
+    mode === "missing" ? w.inviteMissing : w.invite,
     url,
-  );
-  return lines.join("\n");
+    `Tradio · ${albumTitle(album, lang)}`,
+  ];
+  if (mode === "duplicates")
+    return [...head, `${w.duplicatesOnly} (${counts}): ${duplicateList}`].join(
+      "\n",
+    );
+  if (mode === "missing") {
+    const needed = album.baseCodes.filter((c) => missingCodes.includes(c));
+    return [
+      ...head,
+      `${w.missingOnly} (${needed.length}): ${list(needed)}`,
+    ].join("\n");
+  }
+  const { base, percent, complete } = summarizeAlbum(album, stock);
+  const missing = album.baseCodes.filter((c) => !stock[c]);
+  return [
+    ...head,
+    `${w.progress}: ${base.owned}/${base.total} (${percent}%)${complete ? ` · ${w.complete}` : ""}`,
+    `${w.duplicates} (${counts}): ${duplicateList}`,
+    `${w.missing} (${missing.length}): ${list(missing)}`,
+  ].join("\n");
 }
