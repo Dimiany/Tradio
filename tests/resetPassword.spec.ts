@@ -420,9 +420,7 @@ for (const lang of ["el", "en"] as const)
         my_trades: () => [],
         trade_suggestions: ({ p_band }) => ({
           hasArea: true,
-          matches: people.filter(
-            (p) => p_band === null || (p.band !== null && p.band <= +p_band!),
-          ),
+          matches: people.filter((p) => p_band === null || p.band !== null),
         }),
       },
       lang,
@@ -430,23 +428,35 @@ for (const lang of ["el", "en"] as const)
     await storeSession(page);
     await page.goto((lang === "el" ? "/" : "/en/") + "#trades");
     const row = (alias: string) =>
-      page.getByText(new RegExp("^" + alias + " · "));
+      page.getByTestId("trade-match").filter({ hasText: alias });
     await expect(row("Near")).toBeVisible();
     await expect(row("Anywhere")).toBeVisible();
-    await expect(row("Near")).toContainText(
-      lang === "el" ? "Αμοιβαία 1" : "Two-way 1",
-    );
-    await expect(row("Anywhere")).toContainText(
-      lang === "el" ? "Παίρνεις 1" : "You get 1",
-    );
-    await expect(row("Needs")).toContainText(
-      lang === "el" ? "Δίνεις 1" : "You give 1",
-    );
+    await expect(row("Near")).toContainText(m.swap(1));
+    await expect(row("Anywhere")).toContainText(m.receive(1));
+    await expect(row("Needs")).toContainText(m.give(1));
     await expect(page.getByText(/·\s*…$/)).toHaveCount(0);
+    // Every button sits beside its collector, never below.
+    for (const alias of ["Near", "Anywhere", "Needs"]) {
+      const view = row(alias).getByRole("button");
+      const name = await row(alias)
+        .getByText(alias, { exact: true })
+        .boundingBox();
+      const box = await view.boundingBox();
+      expect(box!.x).toBeGreaterThan(name!.x + name!.width - 1);
+      expect(Math.round(box!.x + box!.width)).toBeLessThanOrEqual(320);
+      expect(box!.y).toBeLessThan(name!.y + name!.height);
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    }
     const filter = page.getByRole("group", { name: m.filter });
-    await filter.getByRole("button", { name: m.within }).click();
+    const tops = await filter
+      .getByRole("button")
+      .evaluateAll((all) => all.map((b) => b.getBoundingClientRect().top));
+    expect(new Set(tops).size).toBe(1);
+    await filter.getByRole("button", { name: m.country }).click();
     await expect(row("Anywhere")).toHaveCount(0);
     await expect(row("Near")).toBeVisible();
+    await filter.getByRole("button", { name: m.all }).click();
+    await row("Needs").scrollIntoViewIfNeeded();
     if (process.env.FOLLOW_SCREENSHOTS)
       await page.screenshot({
         path: `${process.env.FOLLOW_SCREENSHOTS}/suggestions-${lang}.png`,
