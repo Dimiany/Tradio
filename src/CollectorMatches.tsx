@@ -242,6 +242,13 @@ export function CollectorMatches({
                       {quick && !expanded ? (
                         <Text style={s.text}>
                           {t.receive} {current.receiveTotal} · {t.give}{" "}
+                          {current.giveTotal > 0 && (
+                            <>
+                              <Text style={{ fontWeight: "800" }}>
+                                {m.upTo}
+                              </Text>{" "}
+                            </>
+                          )}
                           {current.giveTotal}
                         </Text>
                       ) : (
