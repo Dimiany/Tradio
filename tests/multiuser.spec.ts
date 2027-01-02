@@ -97,7 +97,7 @@ async function signUp(browser: Browser, name: string): Promise<Collector> {
   await expect(page.getByText("Profile saved")).toBeVisible();
   await btn(page, "Trades").click();
   // Suggestions need no opt-in; distance is only a filter.
-  await expect(btn(page, "Same area")).toBeVisible();
+  await expect(btn(page, "Same city")).toBeVisible();
   return { page, alias: name };
 }
 

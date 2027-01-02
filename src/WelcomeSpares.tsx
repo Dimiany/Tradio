@@ -16,6 +16,10 @@ import {
 } from "./styles";
 import { cream, secondary, spareSheet, heading2 } from "./WelcomeStyles";
 import { PrimaryCta } from "./WelcomeSections";
+import { Icon } from "./ui";
+
+/** Pages a visitor can browse; the one after them asks for an account. */
+const openPages = 3;
 
 /** Live albums only: the demo fixtures never appear on the public page. */
 const liveAlbums = homeAlbums.filter((a) => a.status === "live");
@@ -35,6 +39,7 @@ export function Spares({
   const [albumId, setAlbumId] = useState(liveAlbums[0]?.id);
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(0);
   const [gridWidth, setGridWidth] = useState(0);
   const [result, setResult] = useState<{
     id: string;
@@ -50,8 +55,10 @@ export function Spares({
         live &&
         setResult({
           id: current.id,
+          // Album order, as printed.
           rows: [...rows].sort(
-            (a, b) => b.collectors - a.collectors || b.spares - a.spares,
+            (a, b) =>
+              current.codes.indexOf(a.code) - current.codes.indexOf(b.code),
           ),
         }),
       () => live && setResult({ id: current.id, failed: true }),
@@ -62,8 +69,8 @@ export function Spares({
   }, [current, attempt]);
   if (!current) return null;
   const ready = result?.id === current.id ? result : undefined;
-  // Browsing shows sticker numbers only, a fixed few, however many spares
-  // exist; the rest are behind sign-up. Searching shows detailed cards.
+  // Browsing shows a few pages of sticker numbers, however many spares exist;
+  // the next page asks for an account. Searching shows detailed cards.
   const limit = wide ? 24 : 12;
   const cols = wide ? 4 : 1;
   const rows = ready?.rows ?? [];
@@ -75,13 +82,38 @@ export function Spares({
     (st) =>
       spareByCode.get(st.code) ?? { code: st.code, collectors: 0, spares: 0 },
   );
-  const shown = q ? searched : rows.slice(0, limit);
+  const pages = Math.ceil(rows.length / limit);
+  const at = Math.min(page, Math.max(0, pages - 1), openPages);
+  const locked = at === openPages;
+  const shown = q ? searched : rows.slice(at * limit, (at + 1) * limit);
   const empty = ready && !ready.failed && !q && !rows.length;
   const label = (row: PublicSpare) => {
     const name = current.sticker(row.code)?.name ?? "";
-    const count = row.collectors ? t.sparesSome : t.sparesNoneYet;
+    const count = row.spares ? t.sparesCount(row.spares) : t.sparesNoneYet;
     const shown = displayCode(current, row.code);
     return `${shown} ${name}, ${count}. ${t.sparesAsk.replace("{code}", shown)}`;
+  };
+  const pageButton = (step: -1 | 1) => {
+    const disabled = step < 0 ? at === 0 : locked || at >= pages - 1;
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={step < 0 ? t.sparesPrevious : t.sparesNext}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={() => setPage(at + step)}
+        style={({ pressed }) => [
+          s.button,
+          {
+            backgroundColor: welcome.card,
+            borderColor: paper.dash,
+            opacity: disabled ? 0.35 : pressed ? 0.7 : 1,
+          },
+        ]}
+      >
+        <Icon name={step < 0 ? "left" : "right"} color={paper.ink} />
+      </Pressable>
+    );
   };
   const note = (text: string) => (
     <Text
@@ -136,7 +168,10 @@ export function Spares({
               accessibilityRole="tab"
               aria-selected={on}
               accessibilityState={{ selected: on }}
-              onPress={() => setAlbumId(a.id)}
+              onPress={() => {
+                setAlbumId(a.id);
+                setPage(0);
+              }}
               style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
                 s.pill,
                 motion,
@@ -270,107 +305,131 @@ export function Spares({
                 fontWeight: "800",
               }}
             >
-              {t.sparesLegend}
+              {t.sparesLegend(rows.reduce((sum, row) => sum + row.spares, 0))}
             </Text>
-            <View
-              testID="spares-codes"
-              style={[s.row, { gap: 8, justifyContent: "flex-start" }]}
-            >
-              {shown.map((row) => (
-                <Pressable
-                  key={row.code}
-                  accessibilityRole="button"
-                  accessibilityLabel={label(row)}
-                  onPress={() => start("signup")}
-                  style={({
-                    pressed,
-                    hovered,
-                  }: {
-                    pressed: boolean;
-                    hovered?: boolean;
-                  }) => [
-                    motion,
-                    {
-                      minWidth: 64,
-                      minHeight: 44,
-                      paddingHorizontal: 12,
-                      borderRadius: radius.slot,
-                      borderWidth: 1,
-                      borderStyle: "dashed",
-                      borderColor:
-                        extraVariant(current, row.code)?.rarity === "superRare"
-                          ? extraRarity.superRare.border
-                          : extraVariant(current, row.code)
-                            ? extraRarity.rare.border
-                            : paper.dash,
-                      borderTopWidth: extraVariant(current, row.code) ? 5 : 1,
-                      ...(extraVariant(current, row.code) && {
-                        ...(extraVariant(current, row.code) && {
-                          borderTopColor:
-                            extraVariant(current, row.code)?.rarity ===
-                            "superRare"
-                              ? extraRarity.superRare.head
-                              : extraRarity.rare.head,
-                        }),
-                      }),
-                      backgroundColor:
-                        extraVariant(current, row.code)?.rarity === "superRare"
-                          ? extraRarity.superRare.body
-                          : extraVariant(current, row.code)
-                            ? extraRarity.rare.soft
-                            : welcome.card,
-                      alignItems: "center",
-                      justifyContent: "center",
-                    },
-                    hovered && {
-                      borderStyle: "solid",
-                      borderColor: paper.mintInk,
-                      backgroundColor: paper.mintBg,
-                    },
-                    pressed && { opacity: 0.7 },
-                  ]}
-                >
-                  <Text
-                    style={{
-                      color:
-                        extraVariant(current, row.code)?.rarity === "superRare"
-                          ? extraRarity.superRare.bodyInk
-                          : extraVariant(current, row.code)
-                            ? extraRarity.rare.ink
-                            : paper.ink,
-                      fontWeight: "800",
-                      fontSize: 15,
-                    }}
-                  >
-                    {displayCode(current, row.code)}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-            {rows.length > limit && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => start("signup")}
-                style={{
-                  alignSelf: "flex-start",
-                  minHeight: 44,
-                  justifyContent: "center",
-                }}
+            <Text style={{ color: paper.ink, fontSize: 15, lineHeight: 21 }}>
+              {t.sparesTease}
+            </Text>
+            {locked ? (
+              <View
+                testID="spares-locked"
+                style={{ alignItems: "center", gap: 12, paddingVertical: 12 }}
               >
                 <Text
-                  testID="spares-more"
                   style={{
-                    color: welcome.cardInk,
+                    color: paper.ink,
+                    fontSize: 18,
+                    lineHeight: 25,
                     fontWeight: "800",
-                    textDecorationLine: "underline",
+                    textAlign: "center",
                   }}
                 >
-                  {t.sparesMoreSignup.replace(
-                    "{n}",
-                    String(rows.length - limit),
-                  )}
+                  {t.sparesLocked(rows.length - openPages * limit)}
                 </Text>
-              </Pressable>
+                <PrimaryCta
+                  label={t.sparesUnlock}
+                  onPress={() => start("signup")}
+                />
+              </View>
+            ) : (
+              <View
+                testID="spares-codes"
+                style={[s.row, { gap: 8, justifyContent: "flex-start" }]}
+              >
+                {shown.map((row) => (
+                  <Pressable
+                    key={row.code}
+                    accessibilityRole="button"
+                    accessibilityLabel={label(row)}
+                    onPress={() => start("signup")}
+                    style={({
+                      pressed,
+                      hovered,
+                    }: {
+                      pressed: boolean;
+                      hovered?: boolean;
+                    }) => [
+                      motion,
+                      {
+                        minWidth: 64,
+                        minHeight: 44,
+                        paddingHorizontal: 12,
+                        borderRadius: radius.slot,
+                        borderWidth: 1,
+                        borderStyle: "dashed",
+                        borderColor:
+                          extraVariant(current, row.code)?.rarity ===
+                          "superRare"
+                            ? extraRarity.superRare.border
+                            : extraVariant(current, row.code)
+                              ? extraRarity.rare.border
+                              : paper.dash,
+                        borderTopWidth: extraVariant(current, row.code) ? 5 : 1,
+                        ...(extraVariant(current, row.code) && {
+                          ...(extraVariant(current, row.code) && {
+                            borderTopColor:
+                              extraVariant(current, row.code)?.rarity ===
+                              "superRare"
+                                ? extraRarity.superRare.head
+                                : extraRarity.rare.head,
+                          }),
+                        }),
+                        backgroundColor:
+                          extraVariant(current, row.code)?.rarity ===
+                          "superRare"
+                            ? extraRarity.superRare.body
+                            : extraVariant(current, row.code)
+                              ? extraRarity.rare.soft
+                              : welcome.card,
+                        alignItems: "center",
+                        justifyContent: "center",
+                      },
+                      hovered && {
+                        borderStyle: "solid",
+                        borderColor: paper.mintInk,
+                        backgroundColor: paper.mintBg,
+                      },
+                      pressed && { opacity: 0.7 },
+                    ]}
+                  >
+                    <Text
+                      style={{
+                        color:
+                          extraVariant(current, row.code)?.rarity ===
+                          "superRare"
+                            ? extraRarity.superRare.bodyInk
+                            : extraVariant(current, row.code)
+                              ? extraRarity.rare.ink
+                              : paper.ink,
+                        fontWeight: "800",
+                        fontSize: 15,
+                      }}
+                    >
+                      {displayCode(current, row.code)}
+                      {row.spares > 1 ? ` ×${row.spares}` : ""}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+            {pages > 1 && (
+              <View
+                role="group"
+                aria-label={t.navSpares}
+                style={[
+                  s.row,
+                  { flexWrap: "nowrap", justifyContent: "center", gap: 14 },
+                ]}
+              >
+                {pageButton(-1)}
+                <Text
+                  testID="spares-page"
+                  style={{ color: paper.ink, fontSize: 15, fontWeight: "700" }}
+                >
+                  {t.sparesPage(at + 1, pages)}
+                </Text>
+                {pageButton(1)}
+              </View>
             )}
           </>
         ) : (
@@ -381,7 +440,9 @@ export function Spares({
             >
               {shown.map((row) => {
                 const name = current.sticker(row.code)?.name ?? "";
-                const count = row.collectors ? t.sparesSome : t.sparesNoneYet;
+                const count = row.spares
+                  ? t.sparesCount(row.spares)
+                  : t.sparesNoneYet;
                 return (
                   <Pressable
                     key={row.code}
