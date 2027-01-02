@@ -1001,25 +1001,31 @@ test("summarizeAlbum is the one counts model for base, Extra and spares", () => 
   assert.equal(summarizeAlbum(euro, extraOnly).percent, 0);
 });
 
-test("shareList splits missing, Extra rarity and duplicates in el and en", () => {
+test("shareList invites, links and leaves out Rare and Super-Rare", () => {
   const euro = album("euroleague-2026-27");
   const stock = { "001": 1, "002": 3, "469": 2 };
   const el = shareList(euro, stock, "el");
-  assert.match(el, /Tradio · Panini Euroleague 2026-2027/);
-  assert.match(el, /Πρόοδος: 2\/468 \+ 1\/40 Extra \(0%\)/);
+  assert.deepEqual(el.split("\n").slice(0, 3), [
+    "Δες τα διπλά μου στο Tradio!",
+    "https://tradio.gr/albums/euroleague-2026-27/",
+    "Tradio · Panini Euroleague 2026-2027",
+  ]);
+  assert.match(el, /Πρόοδος: 2\/468 \(0%\)/);
   assert.match(el, /Μου λείπουν \(466\): 003, 004/);
-  assert.match(el, /Extra που λείπουν · rare \(19\): S234/);
-  assert.match(el, /Extra που λείπουν · super rare \(20\): SR233/);
   assert.match(
     el,
-    /Διπλά για ανταλλαγή \(2 κωδικοί, 3 διπλά αντίτυπα\): 002 ×2, S233 ×1/,
+    /Διπλά για ανταλλαγή \(1 κωδικός, 2 διπλά αντίτυπα\): 002 ×2$/m,
   );
-  assert.ok(el.endsWith("https://tradio.gr/albums/euroleague-2026-27/"));
+  assert.doesNotMatch(el, /Extra|rare|\bSR?\d/i);
   const en = shareList(euro, stock, "en");
   assert.match(en, /Missing \(466\)/);
-  assert.match(en, /Extra missing · super rare \(20\)/);
-  assert.match(en, /Duplicates to swap \(2 codes, 3 spare copies\)/);
-  assert.ok(en.endsWith("https://tradio.gr/en/albums/euroleague-2026-27/"));
+  assert.match(en, /Duplicates to swap \(1 code, 2 spare copies\)/);
+  assert.ok(
+    en.startsWith(
+      "See my duplicates on Tradio!\nhttps://tradio.gr/en/albums/euroleague-2026-27/\n",
+    ),
+  );
+  assert.doesNotMatch(en, /Extra|rare|\bSR?\d/i);
   assert.equal(
     albumUrl(euro, "el"),
     "https://tradio.gr/albums/euroleague-2026-27/",
@@ -1073,11 +1079,10 @@ test("Euroleague Extra printed codes S/SR tie to the Toon Star base", () => {
   assert.ok(byName.includes("506"));
   assert.equal(searchAlbum(euro, "S250", 10).stickers[0]?.code, "486");
   assert.equal(searchAlbum(euro, "SR250", 10).stickers[0]?.code, "506");
-  // Share lists use printed codes, never bare 469-508.
+  // Extra variants are not shared, neither as printed nor as 469-508.
   const shared = shareList(euro, { "486": 2 }, "en");
-  assert.match(shared, /Extra missing · rare \(19\): S233/);
-  assert.match(shared, /Duplicates to swap.*S250 ×1/);
-  assert.doesNotMatch(shared, /\b48[6-9]\b|\b50[6-8]\b/);
+  assert.match(shared, /Duplicates to swap \(0 codes, 0 spare copies\): none/);
+  assert.doesNotMatch(shared, /\bSR?\d|\b48[6-9]\b|\b50[6-8]\b/);
 });
 
 test("bulk parser: partial ranges, dashes, slashes, quantities, labels", () => {
@@ -1114,6 +1119,16 @@ test("bulk parser: partial ranges, dashes, slashes, quantities, labels", () => {
   assert.deepEqual(reparsed.invalid, []);
   assert.ok(reparsed.codes.includes("003"));
   assert.equal(reparsed.codes.filter((c) => c === "002").length, 2);
+  for (const lang of ["el", "en"] as const)
+    for (const mode of ["full", "duplicates", "missing"] as const)
+      assert.deepEqual(
+        parseCodes(
+          euro,
+          shareList(euro, { "002": 3 }, lang, undefined, mode, ["003"]),
+        ).invalid.filter((word) => !/^(NONE|ΚΑΝΈΝΑ)$/.test(word)),
+        [],
+        `${lang} ${mode}`,
+      );
 });
 
 test("search: token-AND, Greek names and ranking", () => {
@@ -1230,11 +1245,14 @@ test("simple modes never invent owned, missing or duplicate state", async () => 
   // Share lists carry no completion % and no false sections.
   const dupShare = shareList(euro, dupStock, "el", undefined, "duplicates");
   assert.match(dupShare, /Μόνο διπλά/);
-  assert.match(dupShare, /S250 ×2/);
-  assert.match(dupShare, /SR250 ×1/);
+  assert.match(dupShare, /\(0 κωδικοί, 0 διπλά αντίτυπα\): κανένα/);
+  assert.doesNotMatch(dupShare, /\bSR?\d/);
   assert.doesNotMatch(dupShare, /%|Μου λείπουν/);
   const missShare = shareList(euro, {}, "en", undefined, "missing", missing);
-  assert.match(missShare, /Only these are missing \(3\): 250, S250, SR250/);
+  assert.match(
+    missShare,
+    /^Help me find .*[^]*Only these are missing \(1\): 250$/,
+  );
   assert.doesNotMatch(missShare, /%|Duplicates/);
   // Search counts respect the mode.
   const { findStickers } = await import("../src/stickerSearch");
