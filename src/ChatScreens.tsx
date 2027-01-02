@@ -7,6 +7,7 @@ import {
   ScrollView,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from "react-native";
 import {
@@ -265,6 +266,8 @@ export function FollowButton({
   const t = chatCopy[lang];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // The label keeps its words whole beside the message and block buttons.
+  const narrow = useWindowDimensions().width < 360;
   const following = state === "friends" || state === "outgoing";
   const label = following
     ? t.following
@@ -284,9 +287,10 @@ export function FollowButton({
     }
   }
   return (
-    <>
+    <View style={{ flexShrink: 1, alignItems: "flex-start", gap: 4 }}>
       <Button
-        icon={following ? "check" : "friend"}
+        pill
+        icon={narrow ? undefined : following ? "check" : "friend"}
         label={label}
         hint={following ? t.unfollowHint(alias) : `${label} · ${alias}`}
         disabled={busy}
@@ -297,7 +301,7 @@ export function FollowButton({
           {error}
         </Text>
       )}
-    </>
+    </View>
   );
 }
 

@@ -289,6 +289,7 @@ export function Button({
   wide = false,
   trailing,
   cta: ctaProp = false,
+  pill = false,
 }: {
   label: string;
   action: () => void;
@@ -305,6 +306,8 @@ export function Button({
   trailing?: Glyph;
   /** Orange gradient primary action, even when not full width. */
   cta?: boolean;
+  /** Rounded secondary action, beside others in one row. */
+  pill?: boolean;
 }) {
   const cta = Boolean((ctaProp || (active && wide)) && !colors);
   const fg = disabled
@@ -336,6 +339,7 @@ export function Button({
           borderColor: colors.border ?? colors.bg,
         },
         wide && { alignSelf: "stretch", minHeight: 52, borderRadius: 14 },
+        pill && { borderRadius: 22, paddingHorizontal: 12 },
         state.pressed && !disabled && { opacity: 0.55 },
         disabled && {
           backgroundColor: theme.disabledBg,
@@ -359,6 +363,34 @@ export function Button({
     </Pressable>
   );
 }
+/** A round action without text. The label is its accessible name. */
+export function IconButton({
+  icon,
+  label,
+  action,
+  color = ink,
+}: {
+  icon: Glyph;
+  label: string;
+  action: () => void;
+  color?: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={action}
+      style={({ pressed }) => [
+        s.button,
+        { width: 44, height: 44, borderRadius: 22, paddingHorizontal: 0 },
+        pressed && { opacity: 0.55 },
+      ]}
+    >
+      <Icon name={icon} color={color} size={20} />
+    </Pressable>
+  );
+}
+
 export function Badge({
   name,
   color = blue,
