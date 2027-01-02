@@ -812,3 +812,34 @@ for (const width of [320, 390, 1280]) {
     },
   );
 }
+
+test("a duplicate looks collected, with only its spares in red", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/#albums");
+  const tile = (code: string) =>
+    page.getByRole("button", { name: new RegExp(`^${code},`) });
+  const card = (code: string) => tile(code).locator("> div");
+  await tile("00").click();
+  await page.getByRole("button", { name: /^Ναι, / }).click();
+  await expect(tile("00")).toContainText("✓ 1 αντίτυπο");
+  const look = (code: string) =>
+    card(code).evaluate((node) => {
+      const s = getComputedStyle(node);
+      return [s.backgroundColor, s.borderTopColor, s.borderTopStyle];
+    });
+  const collected = await look("00");
+  expect(collected[0]).toBe("rgb(221, 239, 229)");
+  await tile("00").click();
+  await expect(tile("00")).toHaveAccessibleName(/2 αντίτυπα \(1\sδιπλό\)/);
+  expect(await look("00")).toEqual(collected);
+  const spare = tile("00").getByText(/^\(1\sδιπλό\)$/);
+  await expect(spare).toHaveCSS("color", "rgb(179, 22, 27)");
+  await expect(tile("00").getByText(/^✓ 2 αντίτυπα/)).not.toHaveCSS(
+    "color",
+    "rgb(179, 22, 27)",
+  );
+  await page.getByRole("tab", { name: /^Τα διπλά μου / }).click();
+  expect(await look("00")).toEqual(collected);
+});

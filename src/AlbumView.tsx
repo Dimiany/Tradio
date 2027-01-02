@@ -98,14 +98,42 @@ export function AlbumView({
   const needed = new Set(missingCodes);
   // "3 copies (2 spares)": the total first, then how many of them are spares.
   const partial = mode !== "full";
-  const stateLabel = (code: string) => {
+  const spareLabel = (code: string) => {
     const n = stock[code] ?? 0;
-    const spares =
-      n > 1 ? ` (${albumCopy[lang].spare(n - 1).replace(" ", "\u00a0")})` : "";
+    return n > 1
+      ? `(${albumCopy[lang].spare(n - 1).replace(" ", "\u00a0")})`
+      : "";
+  };
+  const copiesLabel = (code: string) => {
+    const n = stock[code] ?? 0;
     if (partial && n < 2 && needed.has(code)) return c.needed;
     if (partial && !n) return c.unknown;
-    return n ? albumCopy[lang].copies(n) + spares : albumCopy[lang].missing;
+    return n ? albumCopy[lang].copies(n) : albumCopy[lang].missing;
   };
+  const stateLabel = (code: string) =>
+    [copiesLabel(code), spareLabel(code)].filter(Boolean).join(" ");
+  // The spares stand out in red. Dark Extra slots need a light patch for it.
+  const stateText = (code: string, dark = false) => (
+    <>
+      {stock[code] ? "✓ " : ""}
+      {copiesLabel(code)}
+      {!!spareLabel(code) && (
+        <>
+          {" "}
+          <Text
+            style={{
+              color: paper.spareInk,
+              ...(dark
+                ? { backgroundColor: paper.bright, borderRadius: 3 }
+                : null),
+            }}
+          >
+            {spareLabel(code)}
+          </Text>
+        </>
+      )}
+    </>
+  );
   const a = albumCopy[lang];
   const [filter, setFilter] = useState<Filter>(initial);
   const [query, setQuery] = useState("");
@@ -287,11 +315,9 @@ export function AlbumView({
             state={
               partial && n < 2 && needed.has(code)
                 ? "missing"
-                : n > 1
-                  ? "spare"
-                  : n
-                    ? "have"
-                    : "missing"
+                : n
+                  ? "have"
+                  : "missing"
             }
             style={{
               flexGrow: 1,
@@ -363,8 +389,7 @@ export function AlbumView({
                 color: n ? paper.mintInk : paper.faint,
               }}
             >
-              {n ? "✓ " : ""}
-              {state}
+              {stateText(code, variant?.rarity === "superRare")}
             </Text>
           </StickerSlot>
         </Pressable>
@@ -482,8 +507,7 @@ export function AlbumView({
                 color: colours.bodyInk,
               }}
             >
-              {n ? "✓ " : ""}
-              {state}
+              {stateText(variant.code, true)}
             </Text>
           </View>
         </Pressable>
