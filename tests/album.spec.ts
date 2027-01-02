@@ -123,6 +123,34 @@ test("Euroleague 2025-2026 shows team sections, names and zero-padded numbers", 
   });
 });
 
+test("the bottom arrows and menu lead to the start of the section", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en/#albums");
+  const first = (code: string) =>
+    page.getByRole("button", { name: new RegExp(`^${code},`) });
+  const menus = page.getByLabel("Sections", { exact: true });
+  await menus.first().selectOption({ label: "4 · Mexico" });
+  const next = page.getByRole("button", { name: "Next section" }).last();
+  await next.scrollIntoViewIfNeeded();
+  await expect(first("MEX 1")).not.toBeInViewport();
+  await next.click();
+  await expect(menus.first()).toHaveValue("4");
+  await expect(menus.first()).toBeInViewport({ ratio: 1 });
+  await expect(
+    page.getByRole("button", { name: /\. Add one$/ }).first(),
+  ).toBeInViewport({ ratio: 1 });
+  await menus.last().scrollIntoViewIfNeeded();
+  await menus.last().selectOption({ label: "4 · Mexico" });
+  await expect(first("MEX 1")).toBeInViewport({ ratio: 1 });
+  // The top row keeps the page where it is.
+  const before = (await menus.first().boundingBox())!.y;
+  await page.getByRole("button", { name: "Next section" }).first().click();
+  await expect(menus.first()).toHaveValue("4");
+  expect((await menus.first().boundingBox())!.y).toBe(before);
+});
+
 test("a horizontal swipe turns the section without adding a sticker", async ({
   browser,
 }) => {
