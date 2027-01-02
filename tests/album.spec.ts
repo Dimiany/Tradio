@@ -413,6 +413,37 @@ test("tile changes offer undo and the missing list copies to the clipboard", asy
   expect(copied).toContain("https://tradio.gr/en/albums/fifa-world-cup-2026/");
 });
 
+test("a regular Toon Star is added and removed in its own section", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const id = "euroleague-2026-27";
+    if (localStorage.getItem("preferences-v1")) return;
+    localStorage.setItem(
+      "preferences-v1",
+      JSON.stringify({ album: id, followed: [id], pages: {} }),
+    );
+    localStorage.setItem(
+      "inventory-v1",
+      JSON.stringify({ [id]: { "233": 1 } }),
+    );
+  });
+  await page.goto("/en/#albums");
+  const picker = page.getByLabel("Sections", { exact: true }).first();
+  await picker.selectOption({ label: "17 · Toon Stars" });
+  const tile = page.getByRole("button", { name: /^233,/ });
+  const minus = page.getByRole("button", { name: "Remove one 233" });
+  await expect(tile).toHaveAccessibleName(/1 copy/);
+  await minus.click();
+  await expect(minus).toHaveCount(0);
+  await expect(tile).toHaveAccessibleName(/Missing/);
+  // Search shows the same tile, with the same minus.
+  await page.getByLabel("Find or add").fill("233");
+  await tile.click();
+  await expect(minus).toBeVisible();
+});
+
 test("Euroleague Extra rows show S/SR codes, odds and search by printed code", async ({
   page,
 }) => {
@@ -431,9 +462,8 @@ test("Euroleague Extra rows show S/SR codes, odds and search by printed code", a
   await expect(
     page.getByText(/1 in 50 packets, Super-Rare 1 in 150/),
   ).toBeVisible();
-  await expect(
-    button(/^250, T\.J\. Shorts, Valencia Basket, Regular Toon Star/),
-  ).toBeVisible();
+  // The regular sticker is not repeated here; it has its own section.
+  await expect(button(/^250,/)).toHaveCount(0);
   await expect(
     button(/^S250, T\.J\. Shorts, Rare, 1 in 50 packets/),
   ).toBeVisible();
@@ -456,9 +486,7 @@ test("Euroleague Extra rows show S/SR codes, odds and search by printed code", a
     button(/^SR250, T\.J\. Shorts, Super-Rare, 1 in 150 packets/),
   ).toBeVisible();
   await page.getByLabel("Find or add").fill("Shorts");
-  await expect(
-    button(/^250, T\.J\. Shorts, Valencia Basket, Regular Toon Star/),
-  ).toBeVisible();
+  await expect(button(/^250, T\.J\. Shorts, Valencia Basket/)).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
