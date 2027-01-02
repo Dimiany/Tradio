@@ -77,6 +77,7 @@ export function AlbumView({
   mode = "full",
   missingCodes = [],
   openSimple,
+  countRest,
 }: {
   album: Album;
   stock: Stock;
@@ -90,18 +91,19 @@ export function AlbumView({
   mode?: CollectionMode;
   missingCodes?: readonly string[];
   openSimple?: () => void;
+  /** Starts counting everything not recorded as missing. */
+  countRest?: () => void;
 }) {
   const c = simpleCopy[lang];
   const needed = new Set(missingCodes);
   // "3 copies (2 spares)": the total first, then how many of them are spares.
+  const partial = mode !== "full";
   const stateLabel = (code: string) => {
     const n = stock[code] ?? 0;
     const spares =
       n > 1 ? ` (${albumCopy[lang].spare(n - 1).replace(" ", "\u00a0")})` : "";
-    if (mode === "duplicates")
-      return n > 1 ? albumCopy[lang].spare(n - 1) : c.unknown;
-    if (mode === "missing")
-      return (needed.has(code) ? c.needed : c.unknown) + spares;
+    if (partial && n < 2 && needed.has(code)) return c.needed;
+    if (partial && !n) return c.unknown;
     return n ? albumCopy[lang].copies(n) + spares : albumCopy[lang].missing;
   };
   const a = albumCopy[lang];
@@ -182,10 +184,7 @@ export function AlbumView({
   };
   const passes = (code: string) => {
     const n = stock[code] ?? 0;
-    if (mode === "duplicates")
-      return filter === "duplicates" ? n > 1 : filter === "all";
-    if (mode === "missing")
-      return filter === "missing" ? needed.has(code) : filter === "all";
+    if (partial && filter === "missing") return n < 2 && needed.has(code);
     return filter === "all" ? true : filter === "missing" ? !n : n > 1;
   };
 
@@ -270,13 +269,11 @@ export function AlbumView({
         >
           <StickerSlot
             state={
-              mode === "missing"
-                ? needed.has(code)
-                  ? "missing"
-                  : "have"
+              partial && n < 2 && needed.has(code)
+                ? "missing"
                 : n > 1
                   ? "spare"
-                  : n && mode === "full"
+                  : n
                     ? "have"
                     : "missing"
             }
@@ -355,9 +352,9 @@ export function AlbumView({
             </Text>
           </StickerSlot>
         </Pressable>
-        {(mode === "missing"
-          ? needed.has(code)
-          : n > (mode === "duplicates" ? 1 : 0)) && removeButton(code, shown)}
+        {n > 0 &&
+          !(partial && n < 2 && needed.has(code)) &&
+          removeButton(code, shown)}
       </View>
     );
   };
@@ -474,9 +471,8 @@ export function AlbumView({
             </Text>
           </View>
         </Pressable>
-        {(mode === "missing"
-          ? needed.has(variant.code)
-          : n > (mode === "duplicates" ? 1 : 0)) &&
+        {n > 0 &&
+          !(partial && n < 2 && needed.has(variant.code)) &&
           removeButton(variant.code, variant.displayCode)}
       </View>
     );
@@ -533,9 +529,9 @@ export function AlbumView({
               color: n ? paper.mintInk : paper.faint,
             }}
           >
-            {mode === "full" && n === 1
+            {n === 1 && !needed.has(group.baseCode)
               ? `✓ ${a.have}`
-              : `${mode === "full" && n ? "✓ " : ""}${stateLabel(group.baseCode)}`}
+              : `${n ? "✓ " : ""}${stateLabel(group.baseCode)}`}
           </Text>
         </Pressable>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -620,26 +616,33 @@ export function AlbumView({
   // Missing shows base and Extra separately so it agrees with the home stats.
   const countLabel = (base: number, extra: number) =>
     summary.extra.total ? `${base} + ${extra} ${t.extraTag}` : `${base}`;
-  const filters: [Filter, string, string][] =
-    mode === "duplicates"
-      ? [
-          ["all", t.all, countLabel(summary.base.total, summary.extra.total)],
-          ["duplicates", t.myDuplicates, `${totals.spares}`],
-        ]
-      : mode === "missing"
-        ? [
-            ["all", t.all, countLabel(summary.base.total, summary.extra.total)],
-            ["missing", t.missing, `${missingCodes.length}`],
-          ]
-        : [
-            ["all", t.all, countLabel(summary.base.total, summary.extra.total)],
-            [
-              "missing",
-              t.missing,
-              countLabel(summary.base.missing, summary.extra.missing),
-            ],
-            ["duplicates", t.myDuplicates, `${totals.spares}`],
-          ];
+  const filters: [Filter, string, string][] = partial
+    ? [
+        ["all", t.all, countLabel(summary.base.total, summary.extra.total)],
+        ...(mode === "missing" || missingCodes.length
+          ? ([["missing", t.missing, `${missingCodes.length}`]] as [
+              Filter,
+              string,
+              string,
+            ][])
+          : []),
+        ...(mode === "duplicates" || totals.spares
+          ? ([["duplicates", t.myDuplicates, `${totals.spares}`]] as [
+              Filter,
+              string,
+              string,
+            ][])
+          : []),
+      ]
+    : [
+        ["all", t.all, countLabel(summary.base.total, summary.extra.total)],
+        [
+          "missing",
+          t.missing,
+          countLabel(summary.base.missing, summary.extra.missing),
+        ],
+        ["duplicates", t.myDuplicates, `${totals.spares}`],
+      ];
 
   const sheet = {
     backgroundColor: paper.sheet,
@@ -697,6 +700,12 @@ export function AlbumView({
       {openSimple && (
         <View style={{ alignSelf: "flex-start" }}>
           <Button icon="entry" label={c.entry} action={openSimple} />
+        </View>
+      )}
+      {partial && countRest && (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Text style={[s.muted, { flex: 1 }]}>{c.partial}</Text>
+          <Button label={c.countRest} disabled={busy} action={countRest} />
         </View>
       )}
       {/* Index tabs on the album sheet: the open tab is paper, the rest navy. */}
@@ -804,7 +813,7 @@ export function AlbumView({
       {!browsing ? (
         <View style={sheet}>
           <Perforation count={compact ? 18 : 34} />
-          {mode === "full" && filter === "missing" && found.length > 0 && (
+          {filter === "missing" && found.length > 0 && (
             <Text style={{ color: paper.muted, fontSize: 14, lineHeight: 21 }}>
               {a.found}
             </Text>

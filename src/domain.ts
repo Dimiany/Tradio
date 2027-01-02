@@ -1,4 +1,4 @@
-import { albums, findAlbum, type Album } from "./catalogue";
+import { albums, extraVariant, findAlbum, type Album } from "./catalogue";
 
 export {
   albums,
@@ -199,72 +199,90 @@ export type Collection = {
 };
 
 /**
- * One tap on a tile, +1 or minus, applied to a given collection. A full album
- * changes copies; a missing list adds or removes the code. In a duplicates list
- * a listed code gains or loses spares, while adding an unlisted code means the
- * collector is filling the album: it becomes a full album and the code gets
- * one copy, never a spare. Applied to the latest state, so
- * taps queued during a save add up instead of repeating one result.
+ * The collector has every sticker except the listed ones, so the album becomes
+ * full. S and SR Extra are not needed for a full album: they stay as recorded.
+ */
+export function haveTheRest(
+  album: Album,
+  stock: Stock,
+  missing: readonly string[],
+): Stock {
+  const needed = new Set(missing);
+  const next: Record<string, number> = {};
+  for (const code of album.codes) {
+    const n = stock[code] ?? 0;
+    const quantity = needed.has(code)
+      ? n > 1
+        ? n
+        : 0
+      : extraVariant(album, code)
+        ? n
+        : Math.max(1, n);
+    if (quantity) next[code] = quantity;
+  }
+  return next;
+}
+
+/** The first entry in an album: nothing recorded and no list declared yet. */
+export function isFirstEntry(album: Album, collection: Collection) {
+  return (
+    collectionMode(collection.modes, album.id) === "full" &&
+    !Object.keys(collection.library[album.id] ?? {}).length &&
+    !collection.missing[album.id]?.length
+  );
+}
+
+/**
+ * Whether everything the collector has not recorded counts as missing. "rest"
+ * keeps a full album; "only" keeps just what is recorded and leaves the rest
+ * unknown. Asked once, at the first entry.
+ */
+export type FirstAnswer = "rest" | "only";
+
+/**
+ * One tap on a tile, +1 or minus, applied to a given collection. Plus always
+ * means "I have one more": the first copy goes in the album, the next are
+ * spares, and a code on the missing list leaves it. In a missing list, taking
+ * the only copy back lists the code again. The first entry needs an answer
+ * (see FirstAnswer). How the rest is tracked never changes from a tap. Applied
+ * to the latest state, so taps queued during a save add up.
  */
 export function adjustCollection(
   album: Album,
   collection: Collection,
   items: readonly string[],
   delta: 1 | -1,
+  answer?: FirstAnswer,
 ): Collection {
-  const mode = collectionMode(collection.modes, album.id);
-  const stock = collection.library[album.id] ?? {};
-  if (mode === "missing") {
-    const needed = new Set(collection.missing[album.id] ?? []);
-    for (const code of items) {
-      if (delta > 0) needed.add(code);
-      else needed.delete(code);
-    }
-    return {
-      ...collection,
-      missing: {
-        ...collection.missing,
-        [album.id]: album.codes.filter((code) => needed.has(code)),
-      },
-    };
+  const first = delta > 0 && isFirstEntry(album, collection);
+  if (first && !answer) throw Error("Needs an answer");
+  const modes: CollectionModes =
+    first && answer === "only"
+      ? { ...collection.modes, [album.id]: "duplicates" }
+      : collection.modes;
+  const mode = collectionMode(modes, album.id);
+  const declared = collection.missing[album.id] ?? [];
+  const needed = new Set(declared);
+  let stock = collection.library[album.id] ?? {};
+  for (const code of items) {
+    const only = delta < 0 && stock[code] === 1;
+    // A list may still hold one copy of a code declared missing later: the tap
+    // confirms that copy.
+    const confirms = delta > 0 && mode !== "full" && needed.has(code);
+    if (!confirms || !stock[code]) stock = change(album, stock, [code], delta);
+    if (delta > 0) needed.delete(code);
+    else if (only && mode === "missing") needed.add(code);
   }
-  let next: Stock;
-  const unlisted = items.filter((code) => (stock[code] ?? 0) < 2);
-  if (mode === "duplicates" && delta > 0 && unlisted.length) {
-    // A single copy kept from an earlier full album shows as "Not listed", so
-    // this tap confirms that copy instead of adding a second one.
-    const shown = { ...stock };
-    for (const code of unlisted) delete shown[code];
-    const modes = { ...collection.modes };
-    delete modes[album.id];
-    const missing = collection.missing[album.id];
-    return {
-      library: {
-        ...collection.library,
-        [album.id]: change(album, shown, [...items], delta),
-      },
-      modes,
-      missing: missing
-        ? {
-            ...collection.missing,
-            [album.id]: missing.filter((code) => !items.includes(code)),
-          }
-        : collection.missing,
-    };
-  }
-  if (mode === "duplicates") {
-    const listed: Record<string, number> = { ...stock };
-    for (const code of items) {
-      const updated = Math.max(1, (listed[code] ?? 1) + delta);
-      if (updated > 1) listed[code] = updated;
-      else if (stock[code] === 1) listed[code] = 1;
-      else delete listed[code];
-    }
-    next = listed;
-  } else next = change(album, stock, [...items], delta);
   return {
-    ...collection,
-    library: { ...collection.library, [album.id]: next },
+    library: { ...collection.library, [album.id]: stock },
+    modes,
+    missing:
+      needed.size === declared.length && declared.every((x) => needed.has(x))
+        ? collection.missing
+        : {
+            ...collection.missing,
+            [album.id]: album.codes.filter((code) => needed.has(code)),
+          },
   };
 }
 

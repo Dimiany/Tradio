@@ -11,11 +11,12 @@ const tile = (page: Page, code: string) =>
 async function start(
   page: Page,
   stock: Record<string, number> = {},
-  mode?: "duplicates",
+  mode?: "duplicates" | "missing",
+  missing: string[] = [],
 ) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(
-    ([id, stock, mode]) => {
+    ([id, stock, mode, missing]) => {
       if (localStorage.getItem("preferences-v1")) return;
       localStorage.setItem(
         "preferences-v1",
@@ -35,15 +36,21 @@ async function start(
           "collection-modes-v1",
           JSON.stringify({ [id as string]: mode }),
         );
+      if (missing.length)
+        localStorage.setItem(
+          "missing-only-v1",
+          JSON.stringify({ [id as string]: missing }),
+        );
     },
-    [id, stock, mode] as const,
+    [id, stock, mode, missing] as const,
   );
   await page.goto("/en/#albums");
 }
-async function list(page: Page, codes: string) {
+async function list(page: Page, codes: string, first?: typeof rest) {
   await button(page, "Enter duplicates or missing stickers").click();
   await page.getByLabel("Duplicate codes", { exact: true }).fill(codes);
   await button(page, "Add").click();
+  if (first) await first(page);
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await button(page, "Back").click();
 }
@@ -58,18 +65,70 @@ async function expectStock(page: Page, stock: Record<string, number>) {
   await expect(button(page, "Next section")).toBeVisible();
   expect(await saved(page)).toEqual(stock);
 }
+const rest = (page: Page) => button(page, "Yes, I am missing the rest").click();
+const only = (page: Page) => button(page, "No, only what I enter").click();
 const full = (page: Page) => page.getByRole("tab", { name: /^Missing/ });
+
+test("first tap in the album, and the rest is missing", async ({ page }) => {
+  await start(page);
+  await tile(page, "MEX 2").click();
+  await expect(
+    page.getByText("Are you missing every sticker you do not enter?"),
+  ).toBeVisible();
+  // Nothing is recorded before the answer, and cancelling records nothing.
+  expect(await saved(page)).toEqual({});
+  await button(page, "Cancel").click();
+  await expect(tile(page, "MEX 2")).toHaveAccessibleName(/Missing/);
+  await tile(page, "MEX 2").click();
+  await rest(page);
+  await expect(tile(page, "MEX 2")).toHaveAccessibleName(/1 copy/);
+  await expect(page.getByRole("tab", { name: "Missing 979" })).toBeVisible();
+  // Asked once.
+  await tile(page, "MEX 4").click();
+  await tile(page, "MEX 2").click();
+  await expectStock(page, { "MEX 2": 2, "MEX 4": 1 });
+});
+
+test("first tap in the album, and only what I enter counts", async ({
+  page,
+}) => {
+  await start(page);
+  await tile(page, "MEX 2").click();
+  await only(page);
+  await expect(tile(page, "MEX 2")).toHaveAccessibleName(/1 copy/);
+  await expect(tile(page, "MEX 3")).toHaveAccessibleName(/Not listed/);
+  await expect(full(page)).toHaveCount(0);
+  await tile(page, "MEX 3").click();
+  await expectStock(page, { "MEX 2": 1, "MEX 3": 1 });
+  // The choice can change later, without losing anything; undo works.
+  await button(page, "Count them").click();
+  await expect(page.getByRole("tab", { name: "Missing 978" })).toBeVisible();
+  await expect(page.getByText("do not count as missing")).toHaveCount(0);
+  await expectStock(page, { "MEX 2": 1, "MEX 3": 1 });
+});
+
+test("list a duplicate first, rest missing, then fill the album", async ({
+  page,
+}) => {
+  await start(page);
+  await list(page, "MEX 1", rest);
+  await expect(page.getByRole("tab", { name: "Missing 979" })).toBeVisible();
+  await tile(page, "MEX 2").click();
+  await expect(tile(page, "MEX 2")).toHaveAccessibleName(/1 copy/);
+  await expectStock(page, { "MEX 1": 2, "MEX 2": 1 });
+});
 
 test("list a duplicate, then tap an unlisted sticker", async ({ page }) => {
   await start(page);
-  await list(page, "MEX 1");
+  await list(page, "MEX 1", only);
   await expect(full(page)).toHaveCount(0);
   await tile(page, "MEX 2").click();
   await expect(tile(page, "MEX 2")).toHaveAccessibleName(/1 copy/);
+  // Reported on 2 January 2027: one tap made the rest of the album missing.
+  await expect(full(page)).toHaveCount(0);
   await expect(
     page.getByRole("tab", { name: "My duplicates 1" }),
   ).toBeVisible();
-  await expect(full(page)).toBeVisible();
   await tile(page, "MEX 2").click();
   await expect(
     page.getByRole("tab", { name: "My duplicates 2" }),
@@ -82,6 +141,7 @@ test("fill the album, then list duplicates, then keep filling", async ({
 }) => {
   await start(page);
   await tile(page, "MEX 2").click();
+  await rest(page);
   await expect(tile(page, "MEX 2")).toHaveAccessibleName(/1 copy/);
   await list(page, "MEX 1, MEX 2, MEX 3 x2");
   await expect(full(page)).toBeVisible();
@@ -99,14 +159,84 @@ test("taking a duplicate off the list keeps the album copy", async ({
   await expect.poll(() => saved(page)).toEqual({ "MEX 1": 1, "MEX 2": 1 });
 });
 
-test("a copy hidden behind an older duplicates list is not doubled", async ({
+test("one copy in an older duplicates list shows as one copy", async ({
   page,
 }) => {
   await start(page, { "MEX 1": 2, "MEX 2": 1 }, "duplicates");
-  await expect(tile(page, "MEX 2")).toHaveAccessibleName(/Not listed/);
-  await tile(page, "MEX 2").click();
   await expect(tile(page, "MEX 2")).toHaveAccessibleName(/1 copy/);
-  await expectStock(page, { "MEX 1": 2, "MEX 2": 1 });
+  await expect(
+    page.getByRole("tab", { name: "My duplicates 1" }),
+  ).toBeVisible();
+});
+
+test("a missing list: found, a spare, and back", async ({ page }) => {
+  await start(page, {}, "missing", ["MEX 1", "MEX 2"]);
+  await page.getByRole("tab", { name: "Missing 2" }).click();
+  await expect(page.getByText("Tap the ones you found")).toBeVisible();
+  await tile(page, "MEX 1").click();
+  await expect(page.getByRole("tab", { name: "Missing 1" })).toBeVisible();
+  await page.getByRole("tab", { name: /^All/ }).click();
+  await expect(tile(page, "MEX 1")).toHaveAccessibleName(/1 copy/);
+  await expect(tile(page, "MEX 2")).toHaveAccessibleName(/Needed/);
+  await tile(page, "MEX 1").click();
+  await expect(
+    page.getByRole("tab", { name: "My duplicates 1" }),
+  ).toBeVisible();
+  await button(page, "Remove one MEX 1").click();
+  await button(page, "Remove one MEX 1").click();
+  await expect(page.getByRole("tab", { name: "Missing 2" })).toBeVisible();
+  await expect.poll(() => saved(page)).toEqual({});
+});
+
+test("list what is missing first, then have all the rest", async ({ page }) => {
+  await start(page);
+  await button(page, "Enter duplicates or missing stickers").click();
+  await page.getByRole("tab", { name: "Missing" }).click();
+  await page.getByLabel("Needed codes").fill("MEX 1, MEX 2");
+  await button(page, "Add").click();
+  const card = page.getByTestId("only-missing");
+  await expect(card).toContainText(
+    "Are these 2 all the stickers you are missing?",
+  );
+  await expect(card).toContainText("the other 978 stickers");
+  await card
+    .getByRole("button", { name: "Yes, I have all the others" })
+    .click();
+  await expect(card).toHaveCount(0);
+  await expect(page.getByTestId("saved-code")).toHaveCount(2);
+  await button(page, "Back").click();
+  await expect(page.getByRole("tab", { name: "Missing 2" })).toBeVisible();
+  await expect(tile(page, "MEX 3")).toHaveAccessibleName(/1 copy/);
+});
+
+// Reported on 2 January 2027: an album with gaps showed an empty missing list.
+test("the missing list of an album shows what the album is missing", async ({
+  page,
+}) => {
+  await start(page, { "MEX 1": 2, "MEX 2": 1 });
+  await button(page, "Enter duplicates or missing stickers").click();
+  await page.getByRole("tab", { name: "Missing" }).click();
+  await expect(page.getByText("978 needed codes")).toBeVisible();
+  await button(page, "Found 00").click();
+  await expect(page.getByText("977 needed codes")).toBeVisible();
+  const field = page.getByLabel("Needed codes");
+  // Not the whole list yet: nothing else changes, except MEX 2 is missing.
+  await field.fill("MEX 2, MEX 3");
+  await button(page, "Add").click();
+  await button(page, "No, I am missing more").click();
+  await expect.poll(() => saved(page)).toEqual({ "00": 1, "MEX 1": 2 });
+  // The rest of the list joins what was typed before.
+  await field.fill("MEX 4");
+  await button(page, "Add").click();
+  const card = page.getByTestId("only-missing");
+  await expect(card).toContainText("Are these 3 all");
+  await button(page, "Yes, I have all the others").click();
+  await expect(page.getByText("3 needed codes")).toBeVisible();
+  const stock = await saved(page);
+  expect(Object.keys(stock)).toHaveLength(977);
+  expect(stock["MEX 1"]).toBe(2);
+  await button(page, "Undo").click();
+  await expect.poll(() => saved(page)).toEqual({ "00": 1, "MEX 1": 2 });
 });
 
 test("plus and minus on a listed duplicate change spares only", async ({
@@ -118,10 +248,16 @@ test("plus and minus on a listed duplicate change spares only", async ({
   await expect(full(page)).toHaveCount(0);
   await button(page, /^Remove one.*MEX 1$|^Remove.*MEX 1\b/).click();
   await expectStock(page, { "MEX 1": 2 });
+  await button(page, "Remove one MEX 1").click();
+  await expectStock(page, { "MEX 1": 1 });
 });
 
 test("rapid taps on an unlisted sticker count once each", async ({ page }) => {
   await start(page, { "MEX 1": 2 }, "duplicates");
+  // Away from the bottom edge, where the "Change saved" message appears.
+  await tile(page, "MEX 2").evaluate((x) =>
+    x.scrollIntoView({ block: "center" }),
+  );
   await tile(page, "MEX 2").click({ clickCount: 3 });
   await expectStock(page, { "MEX 1": 2, "MEX 2": 3 });
 });

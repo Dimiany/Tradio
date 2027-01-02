@@ -120,6 +120,9 @@ test("old #scan links open Search and a pack is added in one tap", async ({
   await expect(addAll).toBeDisabled();
   await field.fill("MEX 1, mex1, MEX 2");
   await addAll.click();
+  await page
+    .getByRole("button", { name: "Yes, I am missing the rest" })
+    .click();
   await expect(page.getByText("3 stickers added")).toBeVisible();
   await expect(field).toHaveValue("");
   await page.getByRole("button", { name: "Home", exact: true }).click();
@@ -141,6 +144,9 @@ test("search finds a sticker by a Greek name and adjusts it", async ({
   await expect(page.getByText("Lionel Messi")).toBeVisible();
   const add = page.getByRole("button", { name: "Πρόσθεσε ένα ARG 17" });
   await add.click();
+  await page
+    .getByRole("button", { name: "Ναι, τα υπόλοιπα μου λείπουν" })
+    .click();
   await expect(page.getByLabel("ARG 17: 1 αντίτυπο")).toBeVisible();
   await add.click();
   await expect(page.getByText("1 διπλό", { exact: true })).toBeVisible();

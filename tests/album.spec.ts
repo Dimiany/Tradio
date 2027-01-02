@@ -23,6 +23,7 @@ for (const width of [375, 1280]) {
     await expect(page.getByText(/^Section 4 of .* · 0\/20$/)).toBeVisible();
     await expect(button(/^00, /)).toHaveCount(0);
     await button(/^MEX 2, Luis Malagón/).click();
+    await button("Yes, I am missing the rest").click();
     await expect(page.getByText("1 / 980")).toBeVisible();
     await button("Add stickers").click();
     await expect(page).toHaveURL(/#albums\/add$/);
@@ -70,6 +71,7 @@ for (const width of [375, 1280]) {
     await expect(button("Next section")).toBeDisabled();
     await picker.selectOption("0");
     await button(/^001\. /).click();
+    await button("Yes, I am missing the rest").click();
     await button("Ελληνικά").click();
     await expect(
       page.getByRole("heading", { name: "Τα άλμπουμ μου" }),
@@ -96,6 +98,7 @@ test("Euroleague 2025-2026 shows team sections, names and zero-padded numbers", 
   await expect(page).toHaveURL(/#albums\/add$/);
   await page.getByLabel("Sticker codes").fill("46-48");
   await button("Add 3 stickers to the collection").click();
+  await button("Yes, I am missing the rest").click();
   await button("My Albums").click();
   await expect(page.getByText("3 / 448")).toBeVisible();
   const picker = page.getByLabel("Sections", { exact: true });
@@ -159,6 +162,7 @@ test("follow, confirm removal and recover stock at 320px", async ({ page }) => {
   await button("Follow " + title).press("Enter");
   await button(title).click();
   await page.getByRole("button", { name: /^001\. / }).click();
+  await button("Yes, I am missing the rest").click();
   await button("Change album").click();
   await button("Manage albums").click();
   await button("Unfollow " + title).click();
@@ -284,6 +288,10 @@ for (const [width, height] of [
       await expect(field).toHaveCSS("outline-style", "solid");
       await page.keyboard.type("mex-02");
       await page.keyboard.press("Enter");
+      // The first entry asks; focus then returns to the field.
+      await button(
+        el ? "Ναι, τα υπόλοιπα μου λείπουν" : "Yes, I am missing the rest",
+      ).click();
       await expect(field).toHaveValue("");
       await expect(field).toBeFocused();
       await expect(field).toHaveCSS("outline-style", "solid");
@@ -356,6 +364,7 @@ test("tile changes offer undo and the missing list copies to the clipboard", asy
   const button = (name: string | RegExp) =>
     page.getByRole("button", { name, exact: typeof name === "string" }).first();
   await button(/^00,/).click();
+  await button("Yes, I am missing the rest").click();
   await expect(page.getByText("1 / 980")).toBeVisible();
   await expect(page.getByText("Change saved")).toBeVisible();
   await button("Undo").click();
@@ -401,6 +410,7 @@ test("Euroleague Extra rows show S/SR codes, odds and search by printed code", a
   expect(rareBox?.height).toBe(superBox?.height);
   // Adding the Rare Extra keeps completion at 0/468, Extra moves to 1/40.
   await button(/^S250, T\.J\. Shorts, Rare/).click();
+  await button("Yes, I am missing the rest").click();
   await expect(page.getByText(/0 \/ 468 \+ 1\/40 Extra/).first()).toBeVisible();
   // Search by printed code and by name lands on the same collector row.
   await page.getByLabel("Find or add").fill("SR250");
@@ -468,6 +478,7 @@ test("simple duplicates-only and missing-only lists", async ({ page }) => {
   await page.getByLabel("Κωδικοί διπλών").fill("MEX 2 x2, MEX 3");
   await expect(page.getByTestId("saved-code")).toHaveCount(0);
   await page.getByRole("button", { name: "Προσθήκη" }).click();
+  await page.getByRole("button", { name: "Όχι, μόνο όσα γράφω" }).click();
   await expect(page.getByText("Αποθηκεύτηκε")).toBeVisible();
   await page.getByRole("button", { name: "Πίσω" }).click();
   await expect(
@@ -479,7 +490,11 @@ test("simple duplicates-only and missing-only lists", async ({ page }) => {
     .first()
     .click();
   await page.getByRole("tab", { name: "Ελλείψεις" }).click();
-  await page.getByLabel("Κωδικοί που λείπουν").fill("MEX 2, MEX 3");
+  // A sticker with spares cannot be missing.
+  await page.getByLabel("Κωδικοί που λείπουν").fill("MEX 2, MEX 4");
+  await expect(page.getByRole("alert")).toHaveText(/Έχεις διπλά από: MEX 2\./);
+  await expect(page.getByRole("button", { name: "Προσθήκη" })).toBeDisabled();
+  await page.getByLabel("Κωδικοί που λείπουν").fill("MEX 4, MEX 5");
   await page.getByRole("button", { name: "Προσθήκη" }).click();
   await expect(page.getByText("Αποθηκεύτηκε")).toBeVisible();
   await page.reload();

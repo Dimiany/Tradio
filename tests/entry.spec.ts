@@ -29,6 +29,12 @@ test("clearing entry never edits saved codes, quantities or the other list", asy
   await expect(input).not.toHaveAttribute("placeholder", /[0-9]/);
   await input.fill("6,9,54");
   await add.click();
+  // Cancelling the question saves nothing and keeps the text.
+  await button("Cancel").click();
+  await expect(rows).toHaveCount(0);
+  await expect(input).toHaveValue("6,9,54");
+  await add.click();
+  await button("No, only what I enter").click();
   await expect(input).toHaveValue("");
   await button("Back").click();
   await expect(page).toHaveURL(/#albums$/);
@@ -71,6 +77,7 @@ test("200 saved codes have a compact searchable menu and return to Search", asyn
   const input = page.getByLabel("Duplicate codes", { exact: true });
   await input.fill("1-200");
   await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "No, only what I enter" }).click();
   const rows = page.getByTestId("saved-code");
   await expect(rows).toHaveCount(10);
   const summary = page.getByRole("button", { name: /200 duplicate codes/ });
@@ -106,6 +113,7 @@ test("Add stickers opens code entry directly from home and returns there", async
   await expect(page.getByLabel("Search stickers")).toHaveCount(0);
   await page.getByLabel("Sticker codes").fill("6");
   await button("Add 1 sticker to the collection").click();
+  await button("Yes, I am missing the rest").click();
   await expect(page.getByText("1 sticker added")).toBeVisible();
   await button("Back").click();
   await expect(page.getByTestId("current-album")).toBeVisible();
@@ -125,6 +133,7 @@ for (const lang of ["el", "en"] as const) {
     const input = page.getByLabel(t.pasteDuplicates, { exact: true });
     await input.fill("245");
     await add.click();
+    await page.getByRole("button", { name: t.askOnly }).click();
     await expect(
       summary(
         "1 κωδικός διπλών · 1 διπλό αντίτυπο",

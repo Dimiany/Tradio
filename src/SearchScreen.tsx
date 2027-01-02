@@ -73,11 +73,9 @@ export function SearchScreen({
   const c = simpleCopy[lang];
   const needed = new Set(missingCodes);
   const filters: SearchFilter[] =
-    mode === "duplicates"
+    mode === "duplicates" && !missingCodes.length
       ? ["all", "duplicates"]
-      : mode === "missing"
-        ? ["all", "missing"]
-        : ["all", "missing", "duplicates"];
+      : ["all", "missing", "duplicates"];
   const a = albumCopy[lang];
   const [filter, setFilter] = useState<SearchFilter>("all");
   const [limit, setLimit] = useState(page);
@@ -222,13 +220,7 @@ export function SearchScreen({
   );
 
   if (pack) {
-    // Single copies hidden behind a duplicates list count as new: adding one
-    // turns the list into a full album (see adjustCollection).
-    const shown =
-      mode === "duplicates"
-        ? Object.fromEntries(Object.entries(stock).filter(([, n]) => n > 1))
-        : stock;
-    const preview = packPreview(album, shown, query);
+    const preview = packPreview(album, stock, query);
     return (
       <View style={{ gap: 14 }}>
         {header}
@@ -237,9 +229,7 @@ export function SearchScreen({
             {t.packHeading}
           </Text>
           <Text style={s.strong}>
-            {mode === "missing"
-              ? c.currentMissing(preview.entries.length)
-              : `${t.stickers(preview.input.length)} · ${t.fresh(preview.fresh)} · ${t.extra(preview.duplicates)}`}
+            {`${t.stickers(preview.input.length)} · ${t.fresh(preview.fresh)} · ${t.extra(preview.duplicates)}`}
           </Text>
           {preview.invalid.length > 0 && (
             <Text accessibilityRole="alert" style={s.error}>
@@ -262,11 +252,7 @@ export function SearchScreen({
                 {entry.name ? ` · ${entry.name}` : ""}
                 {entry.count > 1 ? ` ×${entry.count}` : ""}
                 {" · "}
-                {mode === "missing"
-                  ? c.needed
-                  : entry.fresh
-                    ? t.newTag
-                    : t.dupTag}
+                {entry.fresh ? t.newTag : t.dupTag}
               </Text>
             ))}
           </View>
@@ -332,21 +318,15 @@ export function SearchScreen({
             {found.rows.map((st) => {
               const quantity = stock[st.code] ?? 0;
               const state =
-                mode === "missing"
-                  ? needed.has(st.code)
-                    ? "missing"
-                    : "owned"
-                  : mode === "duplicates" && quantity < 2
-                    ? "missing"
-                    : stickerState(quantity);
+                mode !== "full" && quantity < 2 && needed.has(st.code)
+                  ? "missing"
+                  : stickerState(quantity);
               const stateLabel =
-                mode === "duplicates" && quantity < 2
+                mode !== "full" && !quantity && !needed.has(st.code)
                   ? c.unknown
-                  : mode === "missing" && !needed.has(st.code)
-                    ? c.unknown
-                    : state === "duplicate"
-                      ? a.spare(quantity - 1)
-                      : t.state[state];
+                  : state === "duplicate"
+                    ? a.spare(quantity - 1)
+                    : t.state[state];
               return (
                 <Row
                   key={st.code}
@@ -361,9 +341,8 @@ export function SearchScreen({
                   t={t}
                   adjust={(delta) => void adjust([st.code], delta)}
                   offer={
-                    (mode === "missing"
-                      ? needed.has(st.code)
-                      : mode === "full" && state === "missing") &&
+                    state === "missing" &&
+                    (mode === "full" || needed.has(st.code)) &&
                     offered?.has(st.code)
                       ? findTrade
                       : undefined
