@@ -504,6 +504,7 @@ for (const [lang, width] of [
       newCollector: true,
       verified: true,
     };
+    const followers: unknown[] = [];
     const shot = async (name: string) => {
       if (process.env.FOLLOW_SCREENSHOTS)
         await page.screenshot({
@@ -519,7 +520,7 @@ for (const [lang, width] of [
           revision: 1,
           ids: ["fifa-world-cup-2026"],
         }),
-        my_friends: () => ({ friends: [], incoming: [], outgoing: [] }),
+        my_friends: () => ({ friends: [], incoming: followers, outgoing: [] }),
         my_trades: () => [],
         chat_conversations: () => ({ unread: 0, conversations: [] }),
         trade_suggestions: ({ p_match }) => ({
@@ -581,10 +582,12 @@ for (const [lang, width] of [
       const boxes = await buttons.evaluateAll((all) =>
         all.map((b) => {
           const r = b.getBoundingClientRect();
-          return [r.top, r.width, r.height, r.right];
+          return [r.top + r.height / 2, r.width, r.height, r.right];
         }),
       );
-      expect(new Set(boxes.map(([top]) => Math.round(top!))).size).toBe(1);
+      expect(new Set(boxes.map(([middle]) => Math.round(middle!))).size).toBe(
+        1,
+      );
       for (const [, w, h, right] of boxes) {
         expect(Math.min(w!, h!)).toBeGreaterThanOrEqual(44);
         expect(right).toBeLessThanOrEqual(width);
@@ -593,6 +596,13 @@ for (const [lang, width] of [
     };
     expect(await oneLine()).toBe(3);
     await shot("match");
+    // Fonts differ between devices: wider letters must not break the line.
+    const wider = await page.addStyleTag({
+      content:
+        '[data-testid="collector-actions"] * { letter-spacing: 1px !important }',
+    });
+    expect(await oneLine()).toBe(3);
+    await wider.evaluate((e) => (e as Element).remove());
     // Blocking asks first.
     await match.getByRole("button", { name: `${m.block} · Titan` }).click();
     await expect(match).toContainText(m.blockPrompt);
@@ -610,6 +620,22 @@ for (const [lang, width] of [
     await expect(page.getByTestId("collector-actions")).toBeVisible();
     expect(await oneLine()).toBeGreaterThanOrEqual(2);
     await shot("collector");
+    // "Follow back" is the longest label.
+    followers.push({
+      id: row.id,
+      alias: row.alias,
+      avatar: null,
+      verified: true,
+      since: "2026-12-25T10:00:00Z",
+    });
+    await page.reload();
+    await expect(
+      page.getByRole("button", {
+        name: `${chatCopy[lang].followBack} · Titan`,
+      }),
+    ).toBeVisible();
+    expect(await oneLine()).toBeGreaterThanOrEqual(2);
+    await shot("follow-back");
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);

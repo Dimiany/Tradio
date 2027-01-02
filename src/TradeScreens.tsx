@@ -1052,7 +1052,10 @@ function CollectorPanel({
         <Button active wide icon="trades" label={t.propose} action={propose} />
       )}
       {propose && (
-        <View testID="collector-actions" style={[s.row, { gap: 8 }]}>
+        <View
+          testID="collector-actions"
+          style={[s.row, { gap: 8, flexWrap: "nowrap" }]}
+        >
           {!phone && (
             <Button
               active

@@ -331,7 +331,7 @@ export function CollectorMatches({
                           ) : (
                             <View
                               testID="collector-actions"
-                              style={[s.row, { gap: 8 }]}
+                              style={[s.row, { gap: 8, flexWrap: "nowrap" }]}
                             >
                               {follow?.(current.id, current.alias)}
                               {message && (
