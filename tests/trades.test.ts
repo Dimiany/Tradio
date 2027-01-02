@@ -986,7 +986,28 @@ test("suggestions include every collector; distance only filters", async (t) => 
     ["Dan", 2, 1],
   ]);
   assert.deepEqual(names(await find(ana, 0)), [["Bea", 0, 2]]);
-  await assert.rejects(find(ana, 4), { code: "22023" });
+  await assert.rejects(find(ana, 5), { code: "22023" });
+
+  // The same country includes its cities and a country-only choice.
+  const country = async (area: string | null) => {
+    await as(dan);
+    await profile("Dan", area);
+    return names(await find(ana, 4)).map(([alias]) => alias);
+  };
+  for (const area of ["piraeus", "thessaloniki", "rhodes", "gr"])
+    assert.deepEqual(await country(area), ["Bea", "Dan"], String(area));
+  for (const area of ["nicosia", "cy", "rs_belgrade", "other", null])
+    assert.deepEqual(await country(area), ["Bea"], String(area));
+  // The stored band is unchanged, so installed clients can read every answer.
+  await as(dan);
+  await profile("Dan", "patras");
+  assert.deepEqual(names(await find(ana, 4)), [
+    ["Bea", 0, 2],
+    ["Dan", null, 1],
+  ]);
+  await as(dan);
+  await profile("Dan", "piraeus");
+  assert.deepEqual((await find(cal, 4)).matches, []);
 
   // Nobody opted in, and a collector without an area takes part as well.
   const fromCal = await find(cal);

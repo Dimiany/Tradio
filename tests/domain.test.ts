@@ -15,6 +15,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   adjustCollection,
+  haveTheRest,
+  isFirstEntry,
+  saveDuplicates,
   change,
   findAlbum,
   summarize,
@@ -33,7 +36,11 @@ import {
   type Album,
 } from "../src/domain";
 import { inventoryPatch } from "../src/inventoryPatch";
-import { stripOAuthError } from "../src/oauthReturn";
+import {
+  googleAddress,
+  readGoogleReturn,
+  stripOAuthError,
+} from "../src/oauthReturn";
 import { searchAlbum } from "../src/publicStatsParse";
 test("sync preserves edition codes and sends only absolute changes", () => {
   const before = {
@@ -431,6 +438,37 @@ test("a failed Google return loses its error parameters and keeps the rest", () 
   );
   // App routes that merely contain the word are not errors.
   assert.equal(stripOAuthError("/", "", "#chat/errors").failed, false);
+});
+
+test("Google's page names this site and its answer works once, for this browser", () => {
+  const address = new URL(
+    googleAddress(
+      "1-a.apps.googleusercontent.com",
+      "https://tradio.gr/",
+      "s",
+      "h",
+    ),
+  );
+  assert.equal(address.origin, "https://accounts.google.com");
+  assert.equal(address.searchParams.get("redirect_uri"), "https://tradio.gr/");
+  assert.equal(address.searchParams.get("response_type"), "id_token");
+  assert.equal(address.searchParams.get("nonce"), "h");
+
+  const saved = JSON.stringify({ state: "s", nonce: "raw", started: 1000 });
+  const back = "#state=s&id_token=a.b.c&authuser=0";
+  assert.deepEqual(readGoogleReturn(back, saved, 2000), {
+    token: "a.b.c",
+    nonce: "raw",
+  });
+  // App routes are not returns.
+  assert.equal(readGoogleReturn("#albums", saved, 2000), undefined);
+  assert.equal(readGoogleReturn("", null, 2000), undefined);
+  // Forged, repeated, stale and damaged requests are refused.
+  assert.equal(readGoogleReturn("#state=x&id_token=a", saved, 2000), null);
+  assert.equal(readGoogleReturn("#id_token=a", saved, 2000), null);
+  assert.equal(readGoogleReturn(back, null, 2000), null);
+  assert.equal(readGoogleReturn(back, saved, 1000 + 600_001), null);
+  assert.equal(readGoogleReturn(back, "{", 2000), null);
 });
 
 import { loadCatalogue, parseCsv, renderTs } from "../scripts/catalogue";
@@ -1433,7 +1471,7 @@ test("tile taps queued during a save add up on the latest collection", () => {
   const tap =
     (code: string, delta: 1 | -1) =>
     (c: Parameters<typeof adjustCollection>[1]) =>
-      adjustCollection(album, c, [code], delta);
+      adjustCollection(album, c, [code], delta, "rest");
   const empty = { library: {}, modes: {}, missing: {} };
   // Full album: three quick +1 taps are three copies, not one.
   const full = [tap("FWC 5", 1), tap("FWC 5", 1), tap("FWC 5", 1)].reduce(
@@ -1444,29 +1482,152 @@ test("tile taps queued during a save add up on the latest collection", () => {
   assert.equal(tap("FWC 5", -1)(full).library[album.id]?.["FWC 5"], 2);
   // A minus past zero is refused; the queue skips that edit.
   assert.throws(() => tap("FWC 6", -1)(full));
-  // Duplicates list: taps add spares; removing the last spare unlists the code
-  // (unchanged from the single-tap behaviour).
+  // Duplicates list: taps add spares; the album copy stays after the last one.
   const dupes = {
-    library: { [album.id]: { "FWC 3": 1 } },
+    library: { [album.id]: { "FWC 3": 2 } },
     modes: { [album.id]: "duplicates" as const },
     missing: {},
   };
-  const twice = tap("FWC 3", 1)(tap("FWC 3", 1)(dupes));
+  const twice = tap("FWC 3", 1)(dupes);
+  assert.equal(twice.modes[album.id], "duplicates");
   assert.equal(twice.library[album.id]?.["FWC 3"], 3);
   assert.equal(tap("FWC 3", -1)(twice).library[album.id]?.["FWC 3"], 2);
   assert.equal(
     tap("FWC 3", -1)(tap("FWC 3", -1)(twice)).library[album.id]?.["FWC 3"],
-    undefined,
+    1,
   );
-  // Missing list: adding twice lists the code once, in album order.
+  // Missing list: plus means found. The code leaves the list with one copy, a
+  // second plus is a spare, and taking the only copy back lists it again.
   const missing = {
     library: {},
     modes: { [album.id]: "missing" as const },
-    missing: {},
+    missing: { [album.id]: ["FWC 3", "FWC 4"] },
   };
-  const listed = tap("FWC 4", 1)(tap("FWC 3", 1)(tap("FWC 4", 1)(missing)));
-  assert.deepEqual(listed.missing[album.id], ["FWC 3", "FWC 4"]);
-  assert.deepEqual(tap("FWC 3", -1)(listed).missing[album.id], ["FWC 4"]);
+  const found = tap("FWC 3", 1)(missing);
+  assert.deepEqual(found.missing[album.id], ["FWC 4"]);
+  assert.deepEqual(found.library[album.id], { "FWC 3": 1 });
+  assert.equal(found.modes[album.id], "missing");
+  const spare = tap("FWC 3", 1)(found);
+  assert.deepEqual(spare.library[album.id], { "FWC 3": 2 });
+  const back = tap("FWC 3", -1)(tap("FWC 3", -1)(spare));
+  assert.deepEqual(back.library[album.id], {});
+  assert.deepEqual(back.missing[album.id], ["FWC 3", "FWC 4"]);
+  assert.throws(() => tap("FWC 3", -1)(back));
+  // An unlisted code was never said to be missing: it is simply recorded.
+  assert.deepEqual(tap("FWC 9", 1)(missing).library[album.id], { "FWC 9": 1 });
+  assert.deepEqual(tap("FWC 9", 1)(missing).missing[album.id], [
+    "FWC 3",
+    "FWC 4",
+  ]);
+  // Filling the album takes a declared code off an older missing list.
+  const declared = { ...full, missing: { [album.id]: ["FWC 3", "FWC 4"] } };
+  assert.deepEqual(tap("FWC 3", 1)(declared).missing[album.id], ["FWC 4"]);
+});
+
+test("the first entry asks whether the rest is missing, and only then", () => {
+  const album = findAlbum("fifa-world-cup-2026")!;
+  const id = album.id;
+  const empty = { library: {}, modes: {}, missing: {} };
+  assert.equal(isFirstEntry(album, empty), true);
+  assert.throws(() => adjustCollection(album, empty, ["MEX 1"], 1));
+  const rest = adjustCollection(album, empty, ["MEX 1"], 1, "rest");
+  assert.deepEqual(rest.library[id], { "MEX 1": 1 });
+  assert.deepEqual(rest.modes, {});
+  const only = adjustCollection(album, empty, ["MEX 1"], 1, "only");
+  assert.deepEqual(only.library[id], { "MEX 1": 1 });
+  assert.deepEqual(only.modes, { [id]: "duplicates" });
+  // No second question, and the first copy is never a spare.
+  const next = adjustCollection(album, only, ["MEX 2", "MEX 1"], 1);
+  assert.deepEqual(next.library[id], { "MEX 1": 2, "MEX 2": 1 });
+  assert.deepEqual(next.modes, only.modes);
+  for (const begun of [
+    rest,
+    only,
+    { ...empty, missing: { [id]: ["MEX 1"] } },
+    { ...empty, modes: { [id]: "missing" as const } },
+  ])
+    assert.equal(isFirstEntry(album, begun), false);
+});
+
+test("having the rest fills the base album and leaves Extra as recorded", () => {
+  const euro = findAlbum("euroleague-2026-27")!;
+  const next = haveTheRest(euro, { "001": 1, "005": 3, "469": 1 }, [
+    "001",
+    "233",
+  ]);
+  assert.equal(next["001"], undefined);
+  assert.equal(next["233"], undefined);
+  assert.equal(next["002"], 1);
+  assert.equal(next["005"], 3);
+  const summary = summarizeAlbum(euro, next);
+  assert.equal(summary.base.missing, 2);
+  assert.equal(summary.extra.owned, 1);
+});
+
+test("one added sticker is never a spare, whatever was recorded before", () => {
+  const album = findAlbum("fifa-world-cup-2026")!;
+  const id = album.id;
+  type State = Parameters<typeof adjustCollection>[1];
+  const add = (state: State, ...codes: string[]) =>
+    adjustCollection(album, state, codes, 1, "rest");
+  const list = (state: State, spares: Record<string, number>): State => {
+    const saved = saveDuplicates(
+      album,
+      state.library[id] ?? {},
+      state.modes[id] ?? "full",
+      spares,
+    );
+    return {
+      ...state,
+      library: { ...state.library, [id]: saved.stock },
+      modes: saved.mode === "full" ? {} : { [id]: saved.mode },
+    };
+  };
+  const empty: State = { library: {}, modes: {}, missing: {} };
+  const stock = (state: State) => state.library[id];
+
+  // List first, album second: the reported case.
+  const listed = list(empty, { "MEX 1": 1 });
+  assert.equal(listed.modes[id], "duplicates");
+  const filled = add(listed, "MEX 2");
+  assert.deepEqual(stock(filled), { "MEX 1": 2, "MEX 2": 1 });
+  // The rest still does not count as missing.
+  assert.deepEqual(filled.modes, { [id]: "duplicates" });
+  assert.deepEqual(stock(add(filled, "MEX 2")), { "MEX 1": 2, "MEX 2": 2 });
+  assert.deepEqual(stock(add(listed, "MEX 2", "MEX 2", "MEX 1")), {
+    "MEX 1": 3,
+    "MEX 2": 2,
+  });
+
+  // Album first, list second: the album stays full.
+  const album1 = add(empty, "MEX 2");
+  const both = list(album1, { "MEX 1": 2 });
+  assert.deepEqual(both.modes, {});
+  assert.deepEqual(stock(both), { "MEX 2": 1, "MEX 1": 3 });
+  // A duplicate of an owned sticker is one spare; unlisting keeps the copy.
+  const spare = list(both, { "MEX 1": 2, "MEX 2": 1 });
+  assert.deepEqual(stock(spare), { "MEX 2": 2, "MEX 1": 3 });
+  assert.deepEqual(stock(list(spare, {})), { "MEX 2": 1, "MEX 1": 1 });
+
+  // Saved before this rule: a single copy hidden behind a duplicates list.
+  const hidden: State = {
+    library: { [id]: { "MEX 1": 2, "MEX 2": 1, "MEX 3": 1 } },
+    modes: { [id]: "duplicates" },
+    missing: { [id]: ["MEX 2", "MEX 4"] },
+  };
+  const shown = add(hidden, "MEX 2");
+  assert.deepEqual(stock(shown), { "MEX 1": 2, "MEX 2": 1, "MEX 3": 1 });
+  assert.deepEqual(shown.modes, hidden.modes);
+  assert.deepEqual(shown.missing[id], ["MEX 4"]);
+  // Other albums keep their mode.
+  const other: State = {
+    ...listed,
+    modes: { ...listed.modes, "euroleague-2026-27": "missing" },
+  };
+  assert.deepEqual(add(other, "MEX 2").modes, {
+    [id]: "duplicates",
+    "euroleague-2026-27": "missing",
+  });
 });
 
 test("reset links carry a plausible token and map Auth refusals", () => {

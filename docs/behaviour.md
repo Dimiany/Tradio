@@ -13,28 +13,31 @@ What the server enforces today. Reasons are in [decisions/](decisions/); the SQL
 
 ## Collection
 
-- Full albums infer gaps from ownership. With simple lists, both saved spares and declared gaps count regardless of the last list edited. Unlisted codes remain unknown. A code with spare copies cannot also match as a gap.
+- The first entry in an album, from the album or the duplicates list, [asks whether everything not entered is missing](decisions/2027-01-02-first-entry-question.md). Yes keeps a full album; no counts only what is entered. The album offers the switch to full at any time; a tap never makes it.
+- Plus always records one more copy: the first is for the album, the next are spares. It also takes the code off the missing list.
+- The missing list of a full album is what the album lacks. After typing codes, the collector can say they are all that is missing: every other base sticker is then recorded once. Extra (S, SR) stay as recorded.
+- Full albums infer gaps from ownership. With simple lists, both saved spares and declared gaps count regardless of the last list edited. Unlisted codes remain unknown. A code with spare copies cannot be listed as missing.
 - One revision covers all albums of an account. `commit_inventory` writes absolute counts, `commit_collection` changes mode or lists. A stale write returns `PT409`: refetch and review before editing again. There is no offline queue.
 - A new account follows no album until the collector picks one.
 - Guest and signed-in collections never merge automatically.
 
 ## Matching and search
 
-- Every collector with a username, the current terms and stickers in an album takes part, with or without an area. Nobody opts in and nothing lapses. Distance is a filter of the viewer: all, within 15 km or the same area ([decision](decisions/2026-12-26-open-suggestions.md)).
+- Every collector with a username, the current terms and stickers in an album takes part, with or without an area. Nobody opts in and nothing lapses. Area is a filter of the viewer: all, the same country or the same city ([decision](decisions/2026-12-26-open-suggestions.md)).
 - Spares = max(0, quantity − 1 − reserved). Each direction is computed on its own.
 - Ranking: mutual first, then gaps filled for the viewer, rating, distance band. One-sided candidates follow.
 - Collectors are identified by an opaque discovery id, never a user id. Results never cross a block. Search and cards share 30 requests a minute.
 
 ## Trades
 
-| Step | Rule |
-| --- | --- |
-| Propose | 1–30 lines each way, 1–99 copies a line, unequal totals allowed. Reserves nothing, expires after 24 hours. At most 3 proposals a day and 10 pending trades |
-| Accept | Rechecks blocks, limits and spares under ordered locks, reserves every line, opens a ten-day window |
-| Cancel | Before acceptance one side is enough. After it, both must ask. A block cancels open proposals only |
-| Complete | The second confirmation moves the copies. After ten days it completes by itself with automatic five-star ratings, unless a report is open |
-| Report | Either party, any time; pauses automatic completion. The owner closes it in the admin site without action or, while the trade is accepted, by completing or cancelling it |
-| Rate | 1–5 stars and up to four tags within 30 days. Hidden until both rate or seven days pass. One rating per rater per 30 days counts |
+| Step     | Rule                                                                                                                                                                      |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Propose  | 1–30 lines each way, 1–99 copies a line, unequal totals allowed. Reserves nothing, expires after 24 hours. At most 3 proposals a day and 10 pending trades                |
+| Accept   | Rechecks blocks, limits and spares under ordered locks, reserves every line, opens a ten-day window                                                                       |
+| Cancel   | Before acceptance one side is enough. After it, both must ask. A block cancels open proposals only                                                                        |
+| Complete | The second confirmation moves the copies. After ten days it completes by itself with automatic five-star ratings, unless a report is open                                 |
+| Report   | Either party, any time; pauses automatic completion. The owner closes it in the admin site without action or, while the trade is accepted, by completing or cancelling it |
+| Rate     | 1–5 stars and up to four tags within 30 days. Hidden until both rate or seven days pass. One rating per rater per 30 days counts                                          |
 
 ## Chat, follows and notices
 

@@ -16,9 +16,8 @@ const inFilter = (
   code: string,
 ) => {
   if (filter === "all") return true;
-  if (mode === "duplicates") return filter === "duplicates" && quantity >= 2;
-  if (mode === "missing") return filter === "missing" && needed.has(code);
-  return filter === "missing" ? quantity <= 0 : quantity >= 2;
+  if (filter === "duplicates") return quantity >= 2;
+  return mode === "full" ? quantity <= 0 : quantity < 2 && needed.has(code);
 };
 
 /**
@@ -67,13 +66,8 @@ export function findStickers(
   for (const { st } of matched) {
     const quantity = stock[st.code] ?? 0;
     counts.all++;
-    if (
-      mode === "missing"
-        ? needed.has(st.code)
-        : mode === "full" && quantity <= 0
-    )
-      counts.missing++;
-    if (mode !== "missing" && quantity >= 2) counts.duplicates += quantity - 1;
+    if (inFilter("missing", quantity, mode, needed, st.code)) counts.missing++;
+    if (quantity >= 2) counts.duplicates += quantity - 1;
     if (inFilter(filter, quantity, mode, needed, st.code)) rows.push(st);
   }
   return {

@@ -51,7 +51,8 @@ with migrations(version,description) as (values
   ('20261225120000','follow'),
   ('20261226100000','trade_suggestions'),
   ('20261226110000','fast_search'),
-  ('20261228001500','combined_lists')
+  ('20261228001500','combined_lists'),
+  ('20270102100000','same_country')
 ), expected_roles(role_name) as (values
   ('activity_recorder'),
   ('album_follower'),
@@ -126,6 +127,10 @@ select 'suggestion grants', exists (
     and has_function_privilege('authenticated',p.oid,'execute')
     and not has_schema_privilege('sticker_trader','public','create')
 )
+union all
+select 'same country filter', has_column_privilege('sticker_trader','private.areas','country','select')
+  and not has_column_privilege('anon','private.areas','country','select')
+  and not exists(select from private.areas where country is null)
 union all
 select 'follow grants', count(*)=4 and bool_and(p.proowner='sticker_messenger'::regrole and p.prosecdef)
     and has_column_privilege('sticker_messenger','private.friendships','requested_by','update')

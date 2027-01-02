@@ -43,7 +43,7 @@ import {
 import { Perforation, SlotStrip, StickerSlot } from "./paper";
 import { Button, Icon } from "./ui";
 
-export type Filter = "all" | "owned" | "duplicates" | "missing";
+export type Filter = "all" | "missing" | "duplicates";
 type Copy = (typeof albumCopy)[Language];
 
 const tone = { focus: paper.orange };
@@ -79,6 +79,7 @@ export function AlbumView({
   mode = "full",
   missingCodes = [],
   openSimple,
+  countRest,
 }: {
   album: Album;
   stock: Stock;
@@ -92,17 +93,20 @@ export function AlbumView({
   mode?: CollectionMode;
   missingCodes?: readonly string[];
   openSimple?: () => void;
+  /** Starts counting everything not recorded as missing. */
+  countRest?: () => void;
 }) {
   const c = simpleCopy[lang];
   const needed = new Set(missingCodes);
+  // "3 copies (2 spares)": the total first, then how many of them are spares.
+  const partial = mode !== "full";
   const stateLabel = (code: string) => {
     const n = stock[code] ?? 0;
-    if (mode === "duplicates")
-      return n > 1
-        ? `${c.duplicates} · ${albumCopy[lang].spare(n - 1)}`
-        : c.unknown;
-    if (mode === "missing") return needed.has(code) ? c.needed : c.unknown;
-    return n ? albumCopy[lang].copies(n) : albumCopy[lang].missing;
+    const spares =
+      n > 1 ? ` (${albumCopy[lang].spare(n - 1).replace(" ", "\u00a0")})` : "";
+    if (partial && n < 2 && needed.has(code)) return c.needed;
+    if (partial && !n) return c.unknown;
+    return n ? albumCopy[lang].copies(n) + spares : albumCopy[lang].missing;
   };
   const a = albumCopy[lang];
   const [filter, setFilter] = useState<Filter>(initial);
@@ -138,11 +142,27 @@ export function AlbumView({
   const browsing = !q && filter === "all";
   const sections = album.sections;
   const current = sections[page];
+  const sectionSize = current?.codes.length ?? 0;
   const owned = current?.codes.filter((c) => stock[c]).length ?? 0;
   function jump(index: number) {
     const next = pageIndex(index, sections.length);
     if (next !== page) setPage(next);
   }
+  // The bottom row leads to the start of the section, not to its last sticker.
+  const top = useRef<React.ComponentRef<typeof View>>(null);
+  const fromBottom = useRef(false);
+  function jumpFromBottom(index: number) {
+    fromBottom.current = pageIndex(index, sections.length) !== page;
+    jump(index);
+  }
+  useLayoutEffect(() => {
+    if (!fromBottom.current) return;
+    fromBottom.current = false;
+    if (Platform.OS === "web")
+      (top.current as unknown as HTMLElement | null)?.scrollIntoView({
+        block: "start",
+      });
+  }, [page]);
 
   useEffect(() => {
     if (!browsing || typeof document === "undefined") return;
@@ -182,25 +202,17 @@ export function AlbumView({
   };
   const passes = (code: string) => {
     const n = stock[code] ?? 0;
-    if (mode === "duplicates")
-      return filter === "duplicates" ? n > 1 : filter === "all";
-    if (mode === "missing")
-      return filter === "missing" ? needed.has(code) : filter === "all";
-    return filter === "all"
-      ? true
-      : filter === "owned"
-        ? n > 0
-        : filter === "missing"
-          ? !n
-          : n > 1;
+    if (partial && filter === "missing") return n < 2 && needed.has(code);
+    return filter === "all" ? true : filter === "missing" ? !n : n > 1;
   };
 
   const columns = Math.max(width < 340 ? 2 : 3, Math.floor((width + 8) / 124));
   const tileWidth = width ? Math.floor((width + 8) / columns - 8) : 100;
 
-  // A touch can be followed by a second click without another pointer down.
-  // A fresh tap resets immediately, even for rapid additions of the same code.
-  const touch = useRef<"pending" | "handled" | null>(null);
+  // Some touches send a second click without another pointer down. Only that
+  // echo is dropped: a fresh tap resets at once, and a later click counts, so
+  // assistive tools that send clicks alone keep working.
+  const touch = useRef<"pending" | number | null>(null);
   function stockPress(code: string, delta: 1 | -1) {
     return {
       onPointerDown: (event: PointerEvent) => {
@@ -211,9 +223,14 @@ export function AlbumView({
       },
       onPress: ({ nativeEvent }: GestureResponderEvent) => {
         // Keyboard and assistive clicks have zero detail.
-        if (touch.current && "detail" in nativeEvent && nativeEvent.detail) {
-          if (touch.current === "handled") return;
-          touch.current = "handled";
+        if (
+          touch.current !== null &&
+          "detail" in nativeEvent &&
+          nativeEvent.detail
+        ) {
+          const now = Date.now();
+          if (touch.current !== "pending" && now - touch.current < 700) return;
+          touch.current = now;
         }
         if (!busy) void adjust([code], delta);
       },
@@ -294,17 +311,14 @@ export function AlbumView({
         >
           <StickerSlot
             state={
-              mode === "missing"
-                ? needed.has(code)
-                  ? "missing"
-                  : "have"
+              partial && n < 2 && needed.has(code)
+                ? "missing"
                 : n > 1
                   ? "spare"
-                  : n && mode === "full"
+                  : n
                     ? "have"
                     : "missing"
             }
-            spare={n > 1 ? n - 1 : 0}
             style={{
               flexGrow: 1,
               minHeight: 104,
@@ -378,23 +392,11 @@ export function AlbumView({
               {n ? "✓ " : ""}
               {state}
             </Text>
-            {n > 1 && (
-              <Text
-                style={{
-                  fontSize: 12,
-                  lineHeight: 15,
-                  fontWeight: "700",
-                  color: paper.coralInk,
-                }}
-              >
-                {a.spare(n - 1)}
-              </Text>
-            )}
           </StickerSlot>
         </Pressable>
-        {(mode === "missing"
-          ? needed.has(code)
-          : n > (mode === "duplicates" ? 1 : 0)) && removeButton(code, shown)}
+        {n > 0 &&
+          !(partial && n < 2 && needed.has(code)) &&
+          removeButton(code, shown)}
       </View>
     );
   };
@@ -506,20 +508,18 @@ export function AlbumView({
             >
               {n ? "✓ " : ""}
               {state}
-              {n > 1 ? ` · ${a.spare(n - 1)}` : ""}
             </Text>
           </View>
         </Pressable>
-        {(mode === "missing"
-          ? needed.has(variant.code)
-          : n > (mode === "duplicates" ? 1 : 0)) &&
+        {n > 0 &&
+          !(partial && n < 2 && needed.has(variant.code)) &&
           removeButton(variant.code, variant.displayCode)}
       </View>
     );
   };
 
+  // Only S and SR: the regular Toon Star has its own place in the album.
   const extraRow = (group: ToonStarGroup) => {
-    const n = stock[group.baseCode] ?? 0;
     return (
       <View
         key={group.baseCode}
@@ -532,25 +532,14 @@ export function AlbumView({
           gap: 8,
         }}
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${group.baseCode}, ${group.name}${group.team ? ", " + group.team : ""}, ${a.baseSticker}. ${stateLabel(group.baseCode)}. ${a.addOne}`}
-          {...stockPress(group.baseCode, 1)}
-          style={(press) => [
-            {
-              flexDirection: "row",
-              alignItems: "baseline",
-              gap: 8,
-              flexWrap: "wrap",
-              minHeight: 44,
-            },
-            press.pressed && { opacity: 0.7 },
-            focusRing(press) as object,
-          ]}
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "baseline",
+            gap: 8,
+            flexWrap: "wrap",
+          }}
         >
-          <Text style={{ fontSize: 18, fontWeight: "800", color: paper.ink }}>
-            {group.baseCode}
-          </Text>
           <Text style={{ fontSize: 15, fontWeight: "700", color: paper.ink }}>
             {group.name}
           </Text>
@@ -559,18 +548,7 @@ export function AlbumView({
               {group.team}
             </Text>
           )}
-          <Text
-            style={{
-              marginLeft: "auto",
-              fontSize: 12,
-              fontWeight: "700",
-              color: n ? paper.mintInk : paper.faint,
-            }}
-          >
-            {mode === "full" && n ? `✓ ${a.have}` : stateLabel(group.baseCode)}
-            {n > 1 ? ` · ${a.spare(n - 1)}` : ""}
-          </Text>
-        </Pressable>
+        </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {variantChip(group, group.rare)}
           {variantChip(group, group.superRare)}
@@ -601,7 +579,7 @@ export function AlbumView({
     </View>
   );
 
-  function arrow(step: -1 | 1) {
+  function arrow(step: -1 | 1, go = jump) {
     const disabled = step < 0 ? page === 0 : page === sections.length - 1;
     return (
       <Pressable
@@ -610,7 +588,7 @@ export function AlbumView({
         accessibilityLabel={step < 0 ? a.previous : a.next}
         accessibilityState={{ disabled }}
         disabled={disabled}
-        onPress={() => jump(page + step)}
+        onPress={() => go(page + step)}
         style={(state) => [
           s.button,
           {
@@ -653,31 +631,68 @@ export function AlbumView({
   // Missing shows base and Extra separately so it agrees with the home stats.
   const countLabel = (base: number, extra: number) =>
     summary.extra.total ? `${base} + ${extra} ${t.extraTag}` : `${base}`;
-  const filters: [Filter, string, string][] =
-    mode === "duplicates"
-      ? [
-          ["all", t.all, countLabel(summary.base.total, summary.extra.total)],
-          ["duplicates", t.duplicates, `${totals.spares}`],
-        ]
-      : mode === "missing"
-        ? [
-            ["all", t.all, countLabel(summary.base.total, summary.extra.total)],
-            ["missing", t.missing, `${missingCodes.length}`],
-          ]
-        : [
-            ["all", t.all, countLabel(summary.base.total, summary.extra.total)],
-            [
-              "owned",
-              t.owned,
-              countLabel(summary.base.owned, summary.extra.owned),
-            ],
-            [
-              "missing",
-              t.missing,
-              countLabel(summary.base.missing, summary.extra.missing),
-            ],
-            ["duplicates", t.duplicates, `${totals.spares}`],
-          ];
+  const filters: [Filter, string, string][] = partial
+    ? [
+        ["all", t.all, countLabel(summary.base.total, summary.extra.total)],
+        ...(mode === "missing" || missingCodes.length
+          ? ([["missing", t.missing, `${missingCodes.length}`]] as [
+              Filter,
+              string,
+              string,
+            ][])
+          : []),
+        ...(mode === "duplicates" || totals.spares
+          ? ([["duplicates", t.myDuplicates, `${totals.spares}`]] as [
+              Filter,
+              string,
+              string,
+            ][])
+          : []),
+      ]
+    : [
+        ["all", t.all, countLabel(summary.base.total, summary.extra.total)],
+        [
+          "missing",
+          t.missing,
+          countLabel(summary.base.missing, summary.extra.missing),
+        ],
+        ["duplicates", t.myDuplicates, `${totals.spares}`],
+      ];
+
+  const sectionPicker = (go = jump) => (
+    <Select
+      label={a.sections}
+      tone="paper"
+      value={String(page)}
+      onChange={(value) => go(Number(value))}
+      options={sections.map((section, i) => ({
+        label: `${i + 1} · ${section[lang]}`,
+        value: String(i),
+      }))}
+    />
+  );
+  const sectionNavigation = (bottom = false) => (
+    <View style={[s.row, { flexWrap: "nowrap" }]}>
+      {arrow(-1, bottom ? jumpFromBottom : jump)}
+      <View style={{ flex: 1, gap: 8 }}>
+        <Text
+          accessibilityLiveRegion={bottom ? "none" : "polite"}
+          style={{
+            textAlign: "center",
+            color: paper.ink,
+            fontSize: 15,
+            fontWeight: "700",
+          }}
+        >
+          {a.position(page + 1, sections.length)} · {owned}/{sectionSize}
+        </Text>
+        <View style={{ flexDirection: "row" }}>
+          {progress(owned, sectionSize)}
+        </View>
+      </View>
+      {arrow(1, bottom ? jumpFromBottom : jump)}
+    </View>
+  );
 
   const sheet = {
     backgroundColor: paper.sheet,
@@ -735,6 +750,12 @@ export function AlbumView({
       {openSimple && (
         <View style={{ alignSelf: "flex-start" }}>
           <Button icon="entry" label={c.entry} action={openSimple} />
+        </View>
+      )}
+      {partial && countRest && (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Text style={[s.muted, { flex: 1 }]}>{c.partial}</Text>
+          <Button label={c.countRest} disabled={busy} action={countRest} />
         </View>
       )}
       {/* Index tabs on the album sheet: the open tab is paper, the rest navy. */}
@@ -842,6 +863,11 @@ export function AlbumView({
       {!browsing ? (
         <View style={sheet}>
           <Perforation count={compact ? 18 : 34} />
+          {filter === "missing" && found.length > 0 && (
+            <Text style={{ color: paper.muted, fontSize: 14, lineHeight: 21 }}>
+              {a.found}
+            </Text>
+          )}
           <Text
             accessibilityLiveRegion="polite"
             style={{ color: paper.muted, fontSize: 14, lineHeight: 21 }}
@@ -853,25 +879,24 @@ export function AlbumView({
           {(() => {
             const groups = toonStarGroups(album);
             const byBase = new Map(groups.map((g) => [g.baseCode, g]));
-            const seen = new Set<string>();
             const tiles: string[] = [];
-            const rows: ToonStarGroup[] = [];
+            const extras: string[] = [];
+            const rows = new Set<ToonStarGroup>();
+            // A regular Toon Star is stuck in like any other sticker, so it
+            // keeps its place. Only S and SR are Extra.
             for (const st of found) {
-              const base =
-                extraVariant(album, st.code)?.baseCode ??
-                (byBase.has(st.code) ? st.code : null);
-              if (base && byBase.has(base)) {
-                if (!seen.has(base)) {
-                  seen.add(base);
-                  rows.push(byBase.get(base) as ToonStarGroup);
-                }
-              } else tiles.push(st.code);
+              const variant = extraVariant(album, st.code);
+              const group = variant && byBase.get(variant.baseCode);
+              if (!variant) tiles.push(st.code);
+              else if (group && filter === "all") rows.add(group);
+              else extras.push(st.code);
             }
             return (
               <View style={{ gap: 8 }}>
                 {tiles.length ? grid(tiles) : null}
-                {rows.length ? extraInfo : null}
-                {rows.map(extraRow)}
+                {rows.size || extras.length ? extraInfo : null}
+                {extras.length ? grid(extras) : null}
+                {[...rows].map(extraRow)}
               </View>
             );
           })()}
@@ -889,38 +914,9 @@ export function AlbumView({
                   {a.tip}
                 </Text>
               )}
-              <Select
-                label={a.sections}
-                tone="paper"
-                value={String(page)}
-                onChange={(value) => jump(Number(value))}
-                options={sections.map((section, i) => ({
-                  label: `${i + 1} · ${section[lang]}`,
-                  value: String(i),
-                }))}
-              />
+              <View ref={top}>{sectionPicker()}</View>
               <View style={{ gap: 12 }} {...swipe}>
-                <View style={[s.row, { flexWrap: "nowrap" }]}>
-                  {arrow(-1)}
-                  <View style={{ flex: 1, gap: 8 }}>
-                    <Text
-                      accessibilityLiveRegion="polite"
-                      style={{
-                        textAlign: "center",
-                        color: paper.ink,
-                        fontSize: 15,
-                        fontWeight: "700",
-                      }}
-                    >
-                      {a.position(page + 1, sections.length)} · {owned}/
-                      {current.codes.length}
-                    </Text>
-                    <View style={{ flexDirection: "row" }}>
-                      {progress(owned, current.codes.length)}
-                    </View>
-                  </View>
-                  {arrow(1)}
-                </View>
+                {sectionNavigation()}
                 {current.key === "extra" && toonStarGroups(album).length ? (
                   <View style={{ gap: 8 }}>
                     {extraInfo}
@@ -930,6 +926,8 @@ export function AlbumView({
                   grid(current.codes)
                 )}
               </View>
+              {sectionPicker(jumpFromBottom)}
+              {sectionNavigation(true)}
             </View>
           )}
         </View>

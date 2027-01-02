@@ -8,6 +8,7 @@ import { styles as s, theme, motion } from "./styles";
 import { type Language, copy } from "./copy";
 import { accountCopy } from "./accountCopy";
 import {
+  googleReturn,
   oauthFailed,
   hasAccounts,
   misconfigured,
@@ -120,13 +121,24 @@ export function Access({
   const [repeat, setRepeat] = useState("");
   const [terms, acceptTermsBox] = useState(false);
   const [reading, read] = useState<LegalDoc | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(googleReturn !== null);
   const [errorKey, setErrorKey] = useState<ReturnType<
     typeof parseAuthError
   > | null>(null);
   const [reveal, setReveal] = useState(false);
   const [googleFailed, setGoogleFailed] = useState(oauthFailed);
   const embeddedGoogle = useEmbeddedGoogle();
+  useEffect(() => {
+    let live = true;
+    void googleReturn?.then((failed) => {
+      if (!live) return;
+      setBusy(false);
+      if (failed) setGoogleFailed(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   if (!hasAccounts)
     return <Text style={s.muted}>{misconfigured ? t.invalid : t.offline}</Text>;

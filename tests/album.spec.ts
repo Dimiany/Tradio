@@ -9,7 +9,18 @@ for (const width of [375, 1280]) {
         .getByRole("button", { name, exact: typeof name === "string" })
         .first();
     await button("Open album").click();
-    const picker = page.getByLabel("Sections", { exact: true });
+    const pickers = page.getByLabel("Sections", { exact: true });
+    const picker = pickers.first();
+    const previous = page.getByRole("button", { name: "Previous section" });
+    const next = page.getByRole("button", { name: "Next section" });
+    await expect(pickers).toHaveCount(2);
+    await expect(previous).toHaveCount(2);
+    await expect(next).toHaveCount(2);
+    await expect(previous.last()).toBeDisabled();
+    await next.last().click();
+    await expect(picker).toHaveValue("1");
+    await previous.last().click();
+    await expect(picker).toHaveValue("0");
     await expect(button("Previous section")).toBeDisabled();
     await button("Next section").click();
     await expect(picker).toHaveValue("1");
@@ -19,10 +30,12 @@ for (const width of [375, 1280]) {
     await expect(picker).toHaveValue("1");
     await page.getByLabel("Find or add").press("ArrowRight");
     await expect(picker).toHaveValue("1");
-    await picker.selectOption({ label: "4 · Mexico" });
-    await expect(page.getByText(/^Section 4 of .* · 0\/20$/)).toBeVisible();
+    await pickers.last().selectOption({ label: "4 · Mexico" });
+    await expect(picker).toHaveValue("3");
+    await expect(page.getByText(/^Section 4 of .* · 0\/20$/)).toHaveCount(2);
     await expect(button(/^00, /)).toHaveCount(0);
     await button(/^MEX 2, Luis Malagón/).click();
+    await button("Yes, I am missing the rest").click();
     await expect(page.getByText("1 / 980")).toBeVisible();
     await button("Add stickers").click();
     await expect(page).toHaveURL(/#albums\/add$/);
@@ -35,16 +48,16 @@ for (const width of [375, 1280]) {
     await page.reload();
     await expect(picker).toHaveValue("3");
     await button("Previous section").click();
-    await page.getByRole("tab", { name: "Duplicates 1" }).click();
-    await expect(picker).toHaveCount(0);
-    await expect(page.getByText("+1 spare")).toHaveCount(1);
+    await page.getByRole("tab", { name: "My duplicates 1" }).click();
+    await expect(pickers).toHaveCount(0);
+    await expect(page.getByText("2 copies (1 spare)")).toHaveCount(1);
     await button("Remove one MEX 2").click();
-    await expect(page.getByText("+1 spare")).toHaveCount(0);
+    await expect(page.getByText("2 copies (1 spare)")).toHaveCount(0);
     // Search finds players by name across the album, accents ignored.
     await page.getByRole("tab", { name: /^All / }).click();
     await page.getByLabel("Find or add").fill("gimenez");
     await expect(button(/^MEX 16, Santiago Giménez/)).toBeVisible();
-    await expect(picker).toHaveCount(0);
+    await expect(pickers).toHaveCount(0);
     await page.getByLabel("Find or add").fill("");
     await expect(picker).toHaveValue("2");
     // Bulk input belongs to the pack screen only.
@@ -68,8 +81,10 @@ for (const width of [375, 1280]) {
     await expect(picker).toHaveValue("0");
     await picker.selectOption("3");
     await expect(button("Next section")).toBeDisabled();
+    await expect(next.last()).toBeDisabled();
     await picker.selectOption("0");
     await button(/^001\. /).click();
+    await button("Yes, I am missing the rest").click();
     await button("Ελληνικά").click();
     await expect(
       page.getByRole("heading", { name: "Τα άλμπουμ μου" }),
@@ -96,37 +111,79 @@ test("Euroleague 2025-2026 shows team sections, names and zero-padded numbers", 
   await expect(page).toHaveURL(/#albums\/add$/);
   await page.getByLabel("Sticker codes").fill("46-48");
   await button("Add 3 stickers to the collection").click();
+  await button("Yes, I am missing the rest").click();
   await button("My Albums").click();
   await expect(page.getByText("3 / 448")).toBeVisible();
-  const picker = page.getByLabel("Sections", { exact: true });
+  const picker = page.getByLabel("Sections", { exact: true }).first();
   const option = picker
     .locator("option")
     .filter({ hasText: "Anadolu Efes Istanbul" });
   await picker.selectOption((await option.getAttribute("value")) ?? "");
-  await expect(page.getByText(/ · 3\/17$/)).toBeVisible();
+  await expect(page.getByText(/ · 3\/17$/)).toHaveCount(2);
   await expect(button(/^046, Shane Larkin/)).toBeVisible();
   await expect(page.getByText("Panini Euroleague 2026-2027")).toBeVisible({
     visible: false,
   });
 });
 
-test("one touch adds one copy even if a second click follows", async ({
+test("one touch counts once even if a second click follows", async ({
   browser,
 }) => {
   const page = await browser.newPage({ hasTouch: true });
+  const start = new Date("2027-01-02T10:00:00Z");
+  await page.clock.setFixedTime(start);
   await page.goto("/en/#albums");
   const tile = page.getByRole("button", { name: /^00,/ });
+  // Replays a click without a second pointer down.
+  const echo = (target = tile) => target.dispatchEvent("click", { detail: 1 });
   await tile.tap();
-  // Replay a compatibility click without a second pointer down.
-  await tile.dispatchEvent("click", { detail: 1 });
+  await page.getByRole("button", { name: "Yes, I am missing the rest" }).tap();
   await expect(tile).toHaveAccessibleName(/1 copy/);
-  await expect(page.getByRole("tab", { name: "Duplicates 0" })).toBeVisible();
   await tile.tap();
+  await echo();
   await expect(tile).toHaveAccessibleName(/2 copies/);
-  await expect(tile).toContainText("+1 spare");
-  await tile.press("Enter");
+  await tile.tap();
+  await tile.tap();
+  await expect(tile).toHaveAccessibleName(/4 copies/);
+  const remove = page.getByRole("button", { name: "Remove one 00" });
+  await remove.tap();
+  await echo(remove);
   await expect(tile).toHaveAccessibleName(/3 copies/);
+  await tile.press("Enter");
+  await expect(tile).toHaveAccessibleName(/4 copies/);
+  // A click alone, later, is a real activation.
+  await page.clock.setFixedTime(start.getTime() + 1000);
+  await echo();
+  await expect(tile).toHaveAccessibleName(/5 copies/);
   await page.close();
+});
+
+test("the bottom arrows and menu lead to the start of the section", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en/#albums");
+  const first = (code: string) =>
+    page.getByRole("button", { name: new RegExp(`^${code},`) });
+  const menus = page.getByLabel("Sections", { exact: true });
+  await menus.first().selectOption({ label: "4 · Mexico" });
+  const next = page.getByRole("button", { name: "Next section" }).last();
+  await next.scrollIntoViewIfNeeded();
+  await expect(first("MEX 1")).not.toBeInViewport();
+  await next.click();
+  await expect(menus.first()).toHaveValue("4");
+  await expect(menus.first()).toBeInViewport({ ratio: 1 });
+  await expect(
+    page.getByRole("button", { name: /\. Add one$/ }).first(),
+  ).toBeInViewport({ ratio: 1 });
+  await menus.last().scrollIntoViewIfNeeded();
+  await menus.last().selectOption({ label: "4 · Mexico" });
+  await expect(first("MEX 1")).toBeInViewport({ ratio: 1 });
+  // The top row keeps the page where it is.
+  const before = (await menus.first().boundingBox())!.y;
+  await page.getByRole("button", { name: "Next section" }).first().click();
+  await expect(menus.first()).toHaveValue("4");
+  expect((await menus.first().boundingBox())!.y).toBe(before);
 });
 
 test("a horizontal swipe turns the section without adding a sticker", async ({
@@ -137,7 +194,7 @@ test("a horizontal swipe turns the section without adding a sticker", async ({
     viewport: { width: 375, height: 812 },
   });
   await page.goto("/en/#albums");
-  await page.getByRole("button", { name: "Next section" }).click();
+  await page.getByRole("button", { name: "Next section" }).first().click();
   const tile = page.getByRole("button", { name: /^FWC 2,/ });
   await tile.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const box = await tile.boundingBox();
@@ -158,7 +215,9 @@ test("a horizontal swipe turns the section without adding a sticker", async ({
     type: "touchEnd",
     touchPoints: [],
   });
-  await expect(page.getByLabel("Sections", { exact: true })).toHaveValue("2");
+  await expect(
+    page.getByLabel("Sections", { exact: true }).first(),
+  ).toHaveValue("2");
   await expect(page.getByText("0 / 980")).toBeVisible();
   await page.close();
 });
@@ -178,6 +237,7 @@ test("follow, confirm removal and recover stock at 320px", async ({ page }) => {
   await button("Follow " + title).press("Enter");
   await button(title).click();
   await page.getByRole("button", { name: /^001\. / }).click();
+  await button("Yes, I am missing the rest").click();
   await button("Change album").click();
   await button("Manage albums").click();
   await button("Unfollow " + title).click();
@@ -269,7 +329,7 @@ for (const [width, height] of [
         name: el ? "Βρες ή πρόσθεσε" : "Find or add",
       });
       const duplicates = page.getByRole("tab", {
-        name: el ? /^Διπλά / : /^Duplicates /,
+        name: el ? /^Τα διπλά μου / : /^My duplicates /,
       });
       const all = page.getByRole("tab", { name: el ? /^Όλα / : /^All / });
       await page.goto(path + "#albums");
@@ -290,8 +350,10 @@ for (const [width, height] of [
       expect((await all.boundingBox())!.y).toBe(
         (await duplicates.boundingBox())!.y,
       );
-      expect(await bottom(page.getByRole("combobox"))).toBeLessThanOrEqual(
-        await barTop(),
+      const menus = page.getByRole("combobox");
+      expect(await bottom(menus.first())).toBeLessThanOrEqual(await barTop());
+      expect((await menus.last().boundingBox())!.y).toBeGreaterThan(
+        await bottom(first),
       );
       for (
         let n = 0;
@@ -303,6 +365,10 @@ for (const [width, height] of [
       await expect(field).toHaveCSS("outline-style", "solid");
       await page.keyboard.type("mex-02");
       await page.keyboard.press("Enter");
+      // The first entry asks; focus then returns to the field.
+      await button(
+        el ? "Ναι, τα υπόλοιπα μου λείπουν" : "Yes, I am missing the rest",
+      ).click();
       await expect(field).toHaveValue("");
       await expect(field).toBeFocused();
       await expect(field).toHaveCSS("outline-style", "solid");
@@ -375,6 +441,7 @@ test("tile changes offer undo and the missing list copies to the clipboard", asy
   const button = (name: string | RegExp) =>
     page.getByRole("button", { name, exact: typeof name === "string" }).first();
   await button(/^00,/).click();
+  await button("Yes, I am missing the rest").click();
   await expect(page.getByText("1 / 980")).toBeVisible();
   await expect(page.getByText("Change saved")).toBeVisible();
   await button("Undo").click();
@@ -385,6 +452,37 @@ test("tile changes offer undo and the missing list copies to the clipboard", asy
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toContain("Missing (980): 00");
   expect(copied).toContain("https://tradio.gr/en/albums/fifa-world-cup-2026/");
+});
+
+test("a regular Toon Star is added and removed in its own section", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const id = "euroleague-2026-27";
+    if (localStorage.getItem("preferences-v1")) return;
+    localStorage.setItem(
+      "preferences-v1",
+      JSON.stringify({ album: id, followed: [id], pages: {} }),
+    );
+    localStorage.setItem(
+      "inventory-v1",
+      JSON.stringify({ [id]: { "001": 1, "233": 1 } }),
+    );
+  });
+  await page.goto("/en/#albums");
+  const picker = page.getByLabel("Sections", { exact: true }).first();
+  await picker.selectOption({ label: "17 · Toon Stars" });
+  const tile = page.getByRole("button", { name: /^233,/ });
+  const minus = page.getByRole("button", { name: "Remove one 233" });
+  await expect(tile).toHaveAccessibleName(/1 copy/);
+  await minus.click();
+  await expect(minus).toHaveCount(0);
+  await expect(tile).toHaveAccessibleName(/Missing/);
+  // Search shows the same tile, with the same minus.
+  await page.getByLabel("Find or add").fill("233");
+  await tile.click();
+  await expect(minus).toBeVisible();
 });
 
 test("Euroleague Extra rows show S/SR codes, odds and search by printed code", async ({
@@ -398,16 +496,15 @@ test("Euroleague Extra rows show S/SR codes, odds and search by printed code", a
   await button("Follow Panini Euroleague 2026-2027").click();
   await button("Panini Euroleague 2026-2027").click();
   await expect(page.getByText(/0 \/ 468 \+ 0\/40 Extra/).first()).toBeVisible();
-  const picker = page.getByLabel("Sections", { exact: true });
+  const picker = page.getByLabel("Sections", { exact: true }).first();
   await picker.selectOption({ label: "31 · Extra Stickers" });
   await expect(page.getByText("Extra Stickers · 40 variants")).toBeVisible();
   await expect(page.getByText(/not needed to complete the 468/)).toBeVisible();
   await expect(
     page.getByText(/1 in 50 packets, Super-Rare 1 in 150/),
   ).toBeVisible();
-  await expect(
-    button(/^250, T\.J\. Shorts, Valencia Basket, Regular Toon Star/),
-  ).toBeVisible();
+  // The regular sticker is not repeated here; it has its own section.
+  await expect(button(/^250,/)).toHaveCount(0);
   await expect(
     button(/^S250, T\.J\. Shorts, Rare, 1 in 50 packets/),
   ).toBeVisible();
@@ -420,6 +517,7 @@ test("Euroleague Extra rows show S/SR codes, odds and search by printed code", a
   expect(rareBox?.height).toBe(superBox?.height);
   // Adding the Rare Extra keeps completion at 0/468, Extra moves to 1/40.
   await button(/^S250, T\.J\. Shorts, Rare/).click();
+  await button("Yes, I am missing the rest").click();
   await expect(page.getByText(/0 \/ 468 \+ 1\/40 Extra/).first()).toBeVisible();
   // Search by printed code and by name lands on the same collector row.
   await page.getByLabel("Find or add").fill("SR250");
@@ -430,12 +528,48 @@ test("Euroleague Extra rows show S/SR codes, odds and search by printed code", a
     button(/^SR250, T\.J\. Shorts, Super-Rare, 1 in 150 packets/),
   ).toBeVisible();
   await page.getByLabel("Find or add").fill("Shorts");
-  await expect(
-    button(/^250, T\.J\. Shorts, Valencia Basket, Regular Toon Star/),
-  ).toBeVisible();
+  await expect(button(/^250, T\.J\. Shorts, Valencia Basket/)).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
+});
+
+// Reported on 2 January 2027: 233-252 were listed under "Extra, not needed".
+test("Missing lists regular Toon Stars in order and only S/SR under Extra", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const id = "euroleague-2026-27";
+    if (localStorage.getItem("preferences-v1")) return;
+    localStorage.setItem(
+      "preferences-v1",
+      JSON.stringify({ album: id, followed: [id], pages: {} }),
+    );
+    localStorage.setItem(
+      "inventory-v1",
+      JSON.stringify({ [id]: { "234": 1 } }),
+    );
+  });
+  await page.goto("/en/#albums");
+  await page.getByRole("tab", { name: "Missing 467 + 40 Extra" }).click();
+  const names = await page
+    .getByRole("button", { name: /Add one$/ })
+    .evaluateAll((all) =>
+      all.map((x) => x.getAttribute("aria-label")!.split(",")[0]!),
+    );
+  expect(names).toHaveLength(507);
+  // In place between the clubs, without the one already stuck in.
+  expect(names.slice(231, 235)).toEqual(["232", "233", "235", "236"]);
+  expect(names[466]).toBe("468");
+  expect(names.slice(467).every((name) => /^SR?2/.test(name))).toBe(true);
+  // A tap sticks it in and takes it off the list.
+  await page.getByRole("button", { name: /^233,/ }).click();
+  await expect(page.getByRole("button", { name: /^233,/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^S233,/ })).toBeVisible();
+  await expect(
+    page.getByRole("tab", { name: "Missing 466 + 40 Extra" }),
+  ).toBeVisible();
 });
 
 test("simple duplicates-only and missing-only lists", async ({ page }) => {
@@ -449,6 +583,7 @@ test("simple duplicates-only and missing-only lists", async ({ page }) => {
   await page.getByLabel("Κωδικοί διπλών").fill("MEX 2 x2, MEX 3");
   await expect(page.getByTestId("saved-code")).toHaveCount(0);
   await page.getByRole("button", { name: "Προσθήκη" }).click();
+  await page.getByRole("button", { name: "Όχι, μόνο όσα γράφω" }).click();
   await expect(page.getByText("Αποθηκεύτηκε")).toBeVisible();
   await page.getByRole("button", { name: "Πίσω" }).click();
   await expect(
@@ -460,7 +595,11 @@ test("simple duplicates-only and missing-only lists", async ({ page }) => {
     .first()
     .click();
   await page.getByRole("tab", { name: "Ελλείψεις" }).click();
-  await page.getByLabel("Κωδικοί που λείπουν").fill("MEX 2, MEX 3");
+  // A sticker with spares cannot be missing.
+  await page.getByLabel("Κωδικοί που λείπουν").fill("MEX 2, MEX 4");
+  await expect(page.getByRole("alert")).toHaveText(/Έχεις διπλά από: MEX 2\./);
+  await expect(page.getByRole("button", { name: "Προσθήκη" })).toBeDisabled();
+  await page.getByLabel("Κωδικοί που λείπουν").fill("MEX 4, MEX 5");
   await page.getByRole("button", { name: "Προσθήκη" }).click();
   await expect(page.getByText("Αποθηκεύτηκε")).toBeVisible();
   await page.reload();
@@ -610,7 +749,7 @@ test("an older tab changing FIFA pages cannot erase a new EuroLeague follow", as
   const title = "Panini Euroleague 2026-2027";
   const remove = page.getByRole("button", { name: "Unfollow " + title });
   await old.goto("/en/#albums");
-  await old.getByRole("button", { name: "Next section" }).waitFor();
+  await old.getByRole("button", { name: "Next section" }).first().waitFor();
   // Keep this tab stale as with a suspended app missing storage events.
   await old.evaluate(() =>
     window.addEventListener(
@@ -625,7 +764,7 @@ test("an older tab changing FIFA pages cannot erase a new EuroLeague follow", as
     .getByRole("button", { name: "Follow " + title, exact: true })
     .click();
   await expect(remove).toBeVisible();
-  await old.getByRole("button", { name: "Next section" }).click();
+  await old.getByRole("button", { name: "Next section" }).first().click();
   await expect
     .poll(() =>
       old.evaluate(

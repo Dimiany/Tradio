@@ -97,8 +97,15 @@ async function signUp(browser: Browser, name: string): Promise<Collector> {
   await expect(page.getByText("Profile saved")).toBeVisible();
   await btn(page, "Trades").click();
   // Suggestions need no opt-in; distance is only a filter.
-  await expect(btn(page, "Same area")).toBeVisible();
+  await expect(btn(page, "Same city")).toBeVisible();
   return { page, alias: name };
+}
+
+/** Answers the question of the first entry in an album, when it appears. */
+async function firstEntry(page: Page, answer: string) {
+  await btn(page, answer)
+    .click({ timeout: 1500 })
+    .catch(() => {});
 }
 
 async function quickAdd(page: Page, code: string, times: number) {
@@ -109,6 +116,7 @@ async function quickAdd(page: Page, code: string, times: number) {
     // for each commit before the next tap (and before any reload).
     const saved = page.waitForResponse("**/rpc/commit_inventory*");
     await btn(page, "+1").click();
+    if (!i) await firstEntry(page, "Yes, I am missing the rest");
     expect((await saved).ok()).toBeTruthy();
     await expect(field(page, "Find or add")).toHaveValue("");
   }
@@ -130,6 +138,7 @@ async function simpleEntry(
     tab === "Duplicates" ? "Duplicate codes" : "Needed codes",
   ).fill(codes);
   await btn(page, "Add").click();
+  if (tab === "Duplicates") await firstEntry(page, "No, only what I enter");
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await btn(page, "Back").click();
 }
@@ -600,9 +609,9 @@ test("four collectors: match, reserve, trade to completion, rate, chat and block
   await field(alpha.page, "Find or add").fill("FWC 7");
   const tile = alpha.page.getByRole("button", { name: /^FWC 7,/ });
   for (let i = 0; i < 3; i++) await tile.click();
-  await expectCopies(alpha.page, "FWC 7", "3 copies");
+  await expectCopies(alpha.page, "FWC 7", "3 copies \\(2\\sspares\\)");
   await alpha.page.reload();
-  await expectCopies(alpha.page, "FWC 7", "3 copies");
+  await expectCopies(alpha.page, "FWC 7", "3 copies \\(2\\sspares\\)");
 
   // Signed-in screens fit a phone and a desktop width without sideways
   // scrolling, and the primary navigation stays reachable.
