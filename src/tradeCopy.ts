@@ -94,7 +94,8 @@ const en = {
   proposeHint:
     "Choose at least one sticker from each side. They are reserved only when the proposal is accepted.",
   nothingToGive: "You have no spares this collector needs.",
-  nothingToReceive: "This collector has no spares you need.",
+  nothingToReceive:
+    "This collector has no spares you need, or has not entered their spares yet.",
   add: (code: string) => `Add a copy of #${code}`,
   remove: (code: string) => `Remove a copy of #${code}`,
   total: (give: number, receive: number) =>
@@ -219,7 +220,8 @@ const el: TradeStrings = {
   proposeHint:
     "Διάλεξε τουλάχιστον ένα αυτοκόλλητο από κάθε πλευρά. Δεσμεύονται μόνο όταν γίνει δεκτή η πρόταση.",
   nothingToGive: "Δεν έχεις διπλά που χρειάζεται αυτός ο συλλέκτης.",
-  nothingToReceive: "Αυτός ο συλλέκτης δεν έχει διπλά που σου λείπουν.",
+  nothingToReceive:
+    "Αυτός ο συλλέκτης δεν έχει διπλά που σου λείπουν ή δεν έχει συμπληρώσει ακόμα τα διπλά του.",
   add: (code) => `Πρόσθεσε ένα #${code}`,
   remove: (code) => `Αφαίρεσε ένα #${code}`,
   total: (give, receive) => `Δίνεις ${give} · παίρνεις ${receive}`,

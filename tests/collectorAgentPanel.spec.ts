@@ -139,6 +139,8 @@ async function open(
           area: "athens",
           band: 1,
           pairs: 2,
+          giveTotal: 2,
+          receiveTotal: 2,
           give: ["045", "046"],
           receive: ["012", "013"],
         },

@@ -948,6 +948,8 @@ test("suggestions include every collector; distance only filters", async (t) => 
     area: string | null;
     band: number | null;
     pairs: number;
+    giveTotal: number;
+    receiveTotal: number;
     give: string[];
     receive: string[];
   };
@@ -1024,10 +1026,26 @@ test("suggestions include every collector; distance only filters", async (t) => 
       area: "athens",
       band: 0,
       pairs: 2,
+      giveTotal: 2,
+      receiveTotal: 2,
       give: ["001", "A1"],
       receive: ["1", "B2"],
     },
   ]);
+
+  // The list previews three codes, but its totals match the opened row.
+  await as(ana);
+  await stock(ana, 1, { "001": 2, A1: 2, B1: 2, C1: 2 });
+  const rows = (await find(ana)).matches;
+  assert.ok(rows.some((m) => m.giveTotal > 3 && m.receiveTotal < 3));
+  for (const row of rows) {
+    const opened = (await find(ana, null, row.id)).matches[0]!;
+    assert.deepEqual(
+      [row.giveTotal, row.receiveTotal],
+      [opened.give.length, opened.receive.length],
+      row.alias,
+    );
+  }
 
   await assert.rejects(find(ana, null, null, bea), { code: "42501" });
   await admin();

@@ -399,13 +399,15 @@ for (const lang of ["el", "en"] as const)
       area: band === null ? null : "athens",
       band,
       pairs: 1,
+      giveTotal: 1,
+      receiveTotal: 1,
       give: ["00"],
       receive: ["FWC 1"],
     });
     const people = [
       person(2, "Near", 0),
-      { ...person(3, "Anywhere", null), give: [] },
-      { ...person(4, "Needs", null), receive: [] },
+      { ...person(3, "Anywhere", null), give: [], giveTotal: 0 },
+      { ...person(4, "Needs", null), receive: [], receiveTotal: 0 },
     ];
     await mockAuth(page, { verify: [200], update: [] });
     await mockMember(

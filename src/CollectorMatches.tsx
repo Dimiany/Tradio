@@ -241,8 +241,8 @@ export function CollectorMatches({
                       </View>
                       {quick && !expanded ? (
                         <Text style={s.text}>
-                          {t.receive} {current.pairs} · {t.give}{" "}
-                          {current.give.length ? current.pairs : 0}
+                          {t.receive} {current.receiveTotal} · {t.give}{" "}
+                          {current.giveTotal}
                         </Text>
                       ) : (
                         (["give", "receive"] as const).map((side) => {
@@ -278,7 +278,10 @@ export function CollectorMatches({
                                   </Text>
                                 );
                               })}
-                              {!expanded && current.pairs > shown.length
+                              {!expanded &&
+                              current[
+                                side === "give" ? "giveTotal" : "receiveTotal"
+                              ] > shown.length
                                 ? " …"
                                 : ""}
                             </Text>
