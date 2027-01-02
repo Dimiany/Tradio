@@ -286,6 +286,7 @@ export function FollowButton({
   return (
     <>
       <Button
+        pill
         icon={following ? "check" : "friend"}
         label={label}
         hint={following ? t.unfollowHint(alias) : `${label} · ${alias}`}

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { accountCopy } from "../src/accountCopy";
 import { chatCopy } from "../src/chatCopy";
+import { findAlbum } from "../src/catalogue";
 import { labels } from "../src/matchingCopy";
 import { copy } from "../src/copy";
 
@@ -470,6 +471,148 @@ for (const lang of ["el", "en"] as const)
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(320);
   });
+
+// Reported on 2 January 2027: "get 16, give 16" became 56 to give once opened,
+// the chat was closed, and the actions filled the screen.
+for (const [lang, width] of [
+  ["el", 320],
+  ["el", 390],
+  ["en", 1280],
+] as const) {
+  test(`a suggestion shows real totals and compact actions ${lang} ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const m = labels[lang];
+    const codes = findAlbum("fifa-world-cup-2026")!.codes;
+    const row = {
+      id: "00000000-0000-4000-8000-000000000016",
+      alias: "Titan",
+      area: null,
+      band: null,
+      pairs: 16,
+      giveTotal: 56,
+      receiveTotal: 16,
+      give: codes.slice(0, 56),
+      receive: codes.slice(60, 76),
+    };
+    const reputation = {
+      rating: null,
+      ratings: 0,
+      completed: 0,
+      cancelled: 0,
+      newCollector: true,
+      verified: true,
+    };
+    const shot = async (name: string) => {
+      if (process.env.FOLLOW_SCREENSHOTS)
+        await page.screenshot({
+          path: `${process.env.FOLLOW_SCREENSHOTS}/${name}-${lang}-${width}.png`,
+        });
+    };
+    await mockAuth(page, { verify: [200], update: [] });
+    await mockMember(
+      page,
+      {
+        album_follows: () => ({
+          owner: user.id,
+          revision: 1,
+          ids: ["fifa-world-cup-2026"],
+        }),
+        my_friends: () => ({ friends: [], incoming: [], outgoing: [] }),
+        my_trades: () => [],
+        chat_conversations: () => ({ unread: 0, conversations: [] }),
+        trade_suggestions: ({ p_match }) => ({
+          hasArea: false,
+          matches: [
+            p_match
+              ? row
+              : {
+                  ...row,
+                  give: row.give.slice(0, 3),
+                  receive: row.receive.slice(0, 3),
+                },
+          ],
+        }),
+        collector_card: () => ({
+          id: row.id,
+          alias: row.alias,
+          avatar: null,
+          area: null,
+          band: null,
+          mode: "full",
+          duplicates: [],
+          missing: [],
+          reputation,
+        }),
+        chat_messages: () => ({
+          partner: {
+            id: row.id,
+            alias: row.alias,
+            avatar: null,
+            verified: true,
+          },
+          friend: "none",
+          canSend: true,
+          messages: [],
+          hasMore: false,
+        }),
+      },
+      lang,
+    );
+    await storeSession(page);
+    const home = lang === "el" ? "/" : "/en/";
+    await page.goto(home + "#search");
+    const match = page.getByTestId("trade-match");
+    const totals =
+      lang === "el" ? "Παίρνεις 16 · Δίνεις 56" : "You get 16 · You give 56";
+    await expect(match).toContainText(totals);
+    const view = lang === "el" ? "Προβολή" : "View";
+    await match.getByRole("button", { name: `${view} · Titan` }).click();
+    await expect(match).toContainText("(56)");
+    await expect(match).toContainText("(16)");
+
+    // Follow, message and block share one line, each at least 44 px.
+    const oneLine = async () => {
+      const buttons = page.getByTestId("collector-actions").getByRole("button");
+      await buttons.first().scrollIntoViewIfNeeded();
+      const boxes = await buttons.evaluateAll((all) =>
+        all.map((b) => {
+          const r = b.getBoundingClientRect();
+          return [r.top, r.width, r.height, r.right];
+        }),
+      );
+      expect(new Set(boxes.map(([top]) => Math.round(top!))).size).toBe(1);
+      for (const [, w, h, right] of boxes) {
+        expect(Math.min(w!, h!)).toBeGreaterThanOrEqual(44);
+        expect(right).toBeLessThanOrEqual(width);
+      }
+      return boxes.length;
+    };
+    expect(await oneLine()).toBe(3);
+    await shot("match");
+    // Blocking asks first.
+    await match.getByRole("button", { name: `${m.block} · Titan` }).click();
+    await expect(match).toContainText(m.blockPrompt);
+    await shot("block");
+    await match.getByRole("button", { name: m.cancel }).click();
+
+    // No trade and no follow, and the chat is open.
+    await match.getByRole("button", { name: `${m.message} · Titan` }).click();
+    await expect(
+      page.getByLabel(chatCopy[lang].placeholder, { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText(chatCopy[lang].closed)).toHaveCount(0);
+
+    await page.goto(`${home}#trades/collector:${row.id}`);
+    await expect(page.getByTestId("collector-actions")).toBeVisible();
+    expect(await oneLine()).toBeGreaterThanOrEqual(2);
+    await shot("collector");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  });
+}
 
 test("deleting the account confirms it on the welcome page", async ({
   page,

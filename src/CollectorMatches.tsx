@@ -14,7 +14,7 @@ import {
 import { displayCode, extraVariant, type Album } from "./domain";
 import { copy, type Language } from "./copy";
 import { extraRarity, styles as s, theme } from "./styles";
-import { Button } from "./ui";
+import { Button, IconButton } from "./ui";
 
 import { labels } from "./matchingCopy";
 
@@ -290,40 +290,58 @@ export function CollectorMatches({
                       )}
                       {expanded && (
                         <>
-                          {blocking && (
-                            <Text style={s.text}>{m.blockPrompt}</Text>
-                          )}
-                          <View style={[s.row, { flexWrap: "wrap" }]}>
-                            {propose && (
-                              <Button
-                                active
-                                label={m.propose}
-                                hint={`${m.propose} · ${current.alias}`}
-                                action={() => propose(current.id)}
-                              />
-                            )}
-                            {follow?.(current.id, current.alias)}
-                            {message && (
-                              <Button
-                                icon="chat"
-                                label={m.message}
-                                hint={`${m.message} · ${current.alias}`}
-                                action={() => message(current.id)}
-                              />
-                            )}
+                          {propose && (
                             <Button
-                              label={m.block}
-                              action={() =>
-                                blocking ? block(current) : setBlocking(true)
-                              }
+                              active
+                              wide
+                              icon="trades"
+                              label={m.propose}
+                              hint={`${m.propose} · ${current.alias}`}
+                              action={() => propose(current.id)}
                             />
-                            {blocking && (
-                              <Button
-                                label={m.cancel}
-                                action={() => setBlocking(false)}
+                          )}
+                          {blocking ? (
+                            <>
+                              <Text style={s.text}>{m.blockPrompt}</Text>
+                              <View style={[s.row, { gap: 8 }]}>
+                                <Button
+                                  pill
+                                  icon="block"
+                                  label={m.block}
+                                  colors={{
+                                    bg: theme.dangerStrong,
+                                    fg: "#ffffff",
+                                  }}
+                                  action={() => block(current)}
+                                />
+                                <Button
+                                  pill
+                                  label={m.cancel}
+                                  action={() => setBlocking(false)}
+                                />
+                              </View>
+                            </>
+                          ) : (
+                            <View
+                              testID="collector-actions"
+                              style={[s.row, { gap: 8 }]}
+                            >
+                              {follow?.(current.id, current.alias)}
+                              {message && (
+                                <IconButton
+                                  icon="chat"
+                                  label={`${m.message} · ${current.alias}`}
+                                  action={() => message(current.id)}
+                                />
+                              )}
+                              <IconButton
+                                icon="block"
+                                label={`${m.block} · ${current.alias}`}
+                                color={theme.danger}
+                                action={() => setBlocking(true)}
                               />
-                            )}
-                          </View>
+                            </View>
+                          )}
                         </>
                       )}
                     </View>

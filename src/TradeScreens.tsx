@@ -40,7 +40,7 @@ import {
 } from "./trades";
 import { tradeCopy, type TradeStrings } from "./tradeCopy";
 import { Avatar } from "./Avatar";
-import { Button, Icon } from "./ui";
+import { Button, IconButton, Icon } from "./ui";
 import { extraRarity, paper, radius, styles as s, theme } from "./styles";
 import type { Language } from "./copy";
 
@@ -993,8 +993,15 @@ function CollectorPanel({
       <Notice text={notice} />
     </View>
   );
-  const messageButton = (
+  const messageButton = phone ? (
+    <IconButton
+      icon="chat"
+      label={`${t.message} · ${card.alias}`}
+      action={() => message(card.id)}
+    />
+  ) : (
     <Button
+      pill
       icon="chat"
       label={t.message}
       hint={`${t.message} · ${card.alias}`}
@@ -1038,19 +1045,28 @@ function CollectorPanel({
                 </Text>
               )}
           </View>
-          {!phone && messageButton}
+          {!phone && !propose && messageButton}
         </View>
       )}
       {phone && propose && (
-        <Button active wide label={t.propose} action={propose} />
+        <Button active wide icon="trades" label={t.propose} action={propose} />
       )}
-      {phone && propose && messageButton}
-      {propose && follow && (
-        <View style={s.row}>{follow(card.id, card.alias)}</View>
+      {propose && (
+        <View testID="collector-actions" style={[s.row, { gap: 8 }]}>
+          {!phone && (
+            <Button
+              active
+              pill
+              icon="trades"
+              label={t.propose}
+              action={propose}
+            />
+          )}
+          {follow?.(card.id, card.alias)}
+          {messageButton}
+        </View>
       )}
-      {propose ? (
-        !phone && <Button active label={t.propose} action={propose} />
-      ) : (
+      {!propose && (
         <>
           <Text style={s.section}>{t.propose}</Text>
           {phone && summary}
