@@ -142,6 +142,8 @@ const abs = (lang, path) => home.slice(0, -1) + root(lang) + path;
 const styles = `<style>
 body{background:#17102b;color:#fff;font:1.15rem/1.5 system-ui;margin:0;overflow-wrap:anywhere}
 header{border-bottom:1px solid rgba(255,255,255,.12);padding:1rem 5%;font-size:1.6rem;font-weight:bold;display:flex;gap:1.5rem;flex-wrap:wrap;align-items:baseline}
+.back{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;padding:0 .9rem 0 .7rem;border:1px solid rgba(255,255,255,.28);border-radius:22px;font-size:1rem;color:#fff;text-decoration:none}
+.back:hover{background:rgba(255,255,255,.08)}
 header nav{font-size:1rem;display:flex;gap:1rem;flex-wrap:wrap}
 main{margin:2rem auto;padding:0 1rem;max-width:42rem}
 footer{border-top:1px solid rgba(255,255,255,.12);padding:1rem 5% 2rem;font-size:.95rem}
@@ -803,7 +805,7 @@ for (const [lang, [title, description]] of Object.entries(pages)) {
 ${metadata(lang, path, (seoTitle ?? title) + " | Tradio", description, image)}
 ${ld ? `<script type="application/ld+json">${json(ld)}</script>` : ""}
 ${styles}</head>
-<body><header><a class="back cta" href="${prefix}">${content[lang].back}</a><a href="${prefix}">Tradio</a><nav><a href="${prefix}albums/">${l.albums}</a><a href="${prefix}guides/">${l.guides}</a><a href="${root(other)}${path}" hreflang="${other}">${other === "en" ? "English" : "Ελληνικά"}</a></nav></header>
+<body><header><a class="back" href="${prefix}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${content[lang].back}</a><a href="${prefix}">Tradio</a><nav><a href="${prefix}albums/">${l.albums}</a><a href="${prefix}guides/">${l.guides}</a><a href="${root(other)}${path}" hreflang="${other}">${other === "en" ? "English" : "Ελληνικά"}</a></nav></header>
 <script defer src="/public-back.js"></script>
 <main><h1>${escape(title)}</h1>${body}</main>
 <footer><p>${l.disclaimer}</p><p><a href="${prefix}albums/">${l.albums}</a> · <a href="${prefix}guides/">${l.guides}</a> · <a href="${prefix}about/">${publicLinksCopy[lang].about}</a> · <a href="${prefix}terms/">${escape(legalCopy[lang].terms.title)}</a> · <a href="${prefix}privacy/">${escape(legalCopy[lang].privacy.title)}</a></p></footer>
