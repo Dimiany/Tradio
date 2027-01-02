@@ -23,7 +23,7 @@ import {
   type Library,
   type MissingLibrary,
 } from "./domain";
-import { simpleCopy } from "./simpleCopy";
+import { listLabel, simpleCopy } from "./simpleCopy";
 import { CoverThumb, SlotStrip, Stamp } from "./paper";
 import { paper, radius, styles as s, theme } from "./styles";
 import type { Strings, Language } from "./copy";
@@ -441,15 +441,7 @@ function OverviewCard({
               </View>
             </>
           ) : (
-            stat(
-              mode,
-              mode === "duplicates"
-                ? c.currentDuplicates(
-                    summary.duplicateCodes,
-                    summary.spareCopies,
-                  )
-                : c.currentMissing(missingCodes.length),
-            )
+            stat(mode, listLabel(mode, summary, missingCodes.length, lang))
           )}
         </View>
         <View

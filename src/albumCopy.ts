@@ -13,7 +13,6 @@ const en = {
   },
   noMatch: (category: string, query: string) =>
     query ? `${category} match "${query}"` : category,
-  have: "Stuck in the album!",
   missing: "Missing",
   spare: (n: number) => (n === 1 ? "1 spare" : `${n} spares`),
   copies: (n: number) => (n === 1 ? "1 copy" : `${n} copies`),
@@ -51,7 +50,6 @@ const el: AlbumStrings = {
   },
   noMatch: (category, query) =>
     query ? `${category} για "${query}"` : category,
-  have: "Κολλημένο στο άλμπουμ!",
   missing: "Λείπει",
   spare: (n) => (n === 1 ? "1 διπλό" : `${n} διπλά`),
   copies: (n) => (n === 1 ? "1 αντίτυπο" : `${n} αντίτυπα`),

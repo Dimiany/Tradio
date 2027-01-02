@@ -18,6 +18,8 @@ import "./viewportReset";
 import {
   albumTitle,
   adjustCollection,
+  type FirstAnswer,
+  isFirstEntry,
   collectionMode,
   defaultAlbum,
   shelf,
@@ -33,8 +35,9 @@ import { Navigation, useNavigation, type Tab } from "./Navigation";
 import { AlbumView, type Filter } from "./AlbumView";
 import { searchCopy } from "./searchCopy";
 import { SearchScreen } from "./SearchScreen";
+import { FillQuestion } from "./FillQuestion";
 import { SimpleListScreen } from "./SimpleListScreen";
-import { simpleCopy } from "./simpleCopy";
+import { listLabel, simpleCopy } from "./simpleCopy";
 import { CollectorMatches } from "./CollectorMatches";
 import { CollectorAgent } from "./CollectorAgentPanel";
 import { TradesScreen } from "./TradeScreens";
@@ -156,6 +159,12 @@ function Dashboard({
     forget,
   } = useInventory(owner);
   const [undone, setUndone] = useState(false);
+  // The first entry in an album waits for an answer (see FirstAnswer).
+  const [question, setQuestion] = useState<{
+    album: Album["id"];
+    items: string[];
+    done: (ok: boolean) => void;
+  }>();
   // The "Change saved" toast lives three seconds after a tile or pack change
   // (owner, 23 Dec 2026), then the snapshot is dropped so a stale undo can
   // never fire later.
@@ -538,11 +547,29 @@ function Dashboard({
   const summary = summarizeAlbum(album, stock);
   // Applied to the latest collection when it is written, so quick repeated
   // taps queue and add up rather than being lost during a save.
-  function adjust(items: string[], delta: 1 | -1) {
+  async function adjust(
+    items: string[],
+    delta: 1 | -1,
+    answer?: FirstAnswer,
+  ): Promise<boolean> {
     const target = album;
-    return commitState((collection) =>
-      adjustCollection(target, collection, items, delta),
-    );
+    let ask = false;
+    const ok = await commitState((collection) => {
+      ask = !answer && delta > 0 && isFirstEntry(target, collection);
+      return adjustCollection(target, collection, items, delta, answer);
+    });
+    if (!ask) return ok;
+    return new Promise((resolve) => {
+      question?.done(false);
+      setQuestion({ album: target.id, items, done: resolve });
+    });
+  }
+  function answerQuestion(answer?: FirstAnswer) {
+    const asked = question;
+    setQuestion(undefined);
+    if (!asked) return;
+    if (!answer || asked.album !== album.id) asked.done(false);
+    else void adjust(asked.items, 1, answer).then(asked.done);
   }
   async function saveSimple(
     nextMode: typeof mode,
@@ -807,14 +834,9 @@ function Dashboard({
                 </Text>
                 <View style={[s.row, phoneAlbum && { gap: 4 }]}>
                   <Text style={s.strong}>
-                    {mode === "duplicates"
-                      ? simpleCopy[lang].currentDuplicates(
-                          summary.duplicateCodes,
-                          summary.spareCopies,
-                        )
-                      : mode === "missing"
-                        ? simpleCopy[lang].currentMissing(missingCodes.length)
-                        : completionLabel(album, stock, t.extraTag)}
+                    {mode === "full"
+                      ? completionLabel(album, stock, t.extraTag)
+                      : listLabel(mode, summary, missingCodes.length, lang)}
                   </Text>
                   {mode === "full" && (
                     <Text style={s.muted}>
@@ -888,6 +910,7 @@ function Dashboard({
               mode={mode}
               missingCodes={missingCodes}
               openSimple={props.openSimple}
+              countRest={() => void saveSimple("full", stock, missingCodes)}
             />
           </>
         )}
@@ -1129,6 +1152,12 @@ function Dashboard({
     <>
       {thread || screen}
       {assistant}
+      <FillQuestion
+        lang={lang}
+        visible={question?.album === album.id}
+        answer={answerQuestion}
+        cancel={() => answerQuestion()}
+      />
     </>
   );
 }

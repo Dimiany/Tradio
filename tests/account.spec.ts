@@ -270,6 +270,11 @@ test("welcome gate, verified account, profile, withdrawal and sign-out isolation
   const quick = async (target: Page, code: string) => {
     await target.getByLabel("Find or add").fill(code);
     await target.getByRole("button", { name: "+1", exact: true }).click();
+    // Asked only at the first entry in an album.
+    await target
+      .getByRole("button", { name: "Yes, I am missing the rest" })
+      .click({ timeout: 1500 })
+      .catch(() => {});
   };
   await quick(page, "00");
   await expect(page.getByText("1 / 980")).toBeVisible();

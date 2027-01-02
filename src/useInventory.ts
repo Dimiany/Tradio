@@ -141,6 +141,8 @@ export function useInventory(owner: string | undefined) {
         return collection;
       }
     }, previous);
+    // Every edit was skipped: nothing to save, and nothing to undo.
+    if (next === previous) return true;
     if (!owner) {
       accept({ ...next, revision: 0 });
       setUndo(remember ? previous : undefined);
