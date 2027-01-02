@@ -565,7 +565,9 @@ for (const [lang, width] of [
     await page.goto(home + "#search");
     const match = page.getByTestId("trade-match");
     const totals =
-      lang === "el" ? "Παίρνεις 16 · Δίνεις 56" : "You get 16 · You give 56";
+      lang === "el"
+        ? "Παίρνεις 16 · Δίνεις έως 56"
+        : "You get 16 · You give up to 56";
     await expect(match).toContainText(totals);
     const view = lang === "el" ? "Προβολή" : "View";
     await match.getByRole("button", { name: `${view} · Titan` }).click();
