@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { accountCopy } from "../src/accountCopy";
 import { chatCopy } from "../src/chatCopy";
-import { findAlbum } from "../src/catalogue";
+import { displayCode, extraVariant, findAlbum } from "../src/catalogue";
 import { labels } from "../src/matchingCopy";
 import { copy } from "../src/copy";
 
@@ -338,6 +338,25 @@ for (const lang of ["el", "en"] as const)
     await mockMember(
       page,
       {
+        my_trades: () => [],
+        trade_suggestions: () => ({ hasArea: false, matches: [] }),
+        collector_card: ({ p_id }) => ({
+          ...person(5, "Followed"),
+          id: p_id,
+          area: null,
+          band: null,
+          mode: "full",
+          duplicates: [],
+          missing: [],
+          reputation: {
+            rating: null,
+            ratings: 0,
+            completed: 0,
+            cancelled: 0,
+            newCollector: true,
+            verified: true,
+          },
+        }),
         my_friends: () => lists,
         chat_conversations: () => ({ unread: 0, conversations: [] }),
         request_friend: ({ p_partner }) => {
@@ -366,6 +385,38 @@ for (const lang of ["el", "en"] as const)
         path: `${process.env.FOLLOW_SCREENSHOTS}/follow-${lang}.png`,
         fullPage: true,
       });
+    // No button reaches past the card.
+    const edges = await page
+      .getByRole("region")
+      .getByRole("button")
+      .evaluateAll((all) => all.map((b) => b.getBoundingClientRect().right));
+    expect(Math.max(...edges)).toBeLessThanOrEqual(300);
+    // Everyone can be written to. Once followed, an icon replaces the word.
+    for (const [section, name] of [
+      [c.followers, "Newcomer"],
+      [c.following, "Followed"],
+      [c.following, "Mutual"],
+    ] as const)
+      await expect(
+        row(section, name).getByRole("button", { name: `Chat · ${name}` }),
+      ).toHaveText("Chat");
+    await expect(row(c.following, "Followed")).not.toContainText(c.following);
+    // The name opens the collector's page, and Back returns to the list.
+    await row(c.following, "Followed")
+      .getByRole("button", { name: c.profile("Followed"), exact: true })
+      .click();
+    await expect(page).toHaveURL(/#trades\/collector(:|%3A)/);
+    await expect(
+      page
+        .getByTestId("collector-actions")
+        .getByRole("button", { name: "Chat · Followed" }),
+    ).toBeVisible();
+    if (process.env.FOLLOW_SCREENSHOTS)
+      await page.screenshot({
+        path: `${process.env.FOLLOW_SCREENSHOTS}/profile-${lang}.png`,
+      });
+    await page.goBack();
+    await expect(list(c.following)).toBeVisible();
     await row(c.followers, "Newcomer")
       .getByRole("button", { name: c.followBack })
       .click();
@@ -435,6 +486,9 @@ for (const lang of ["el", "en"] as const)
     await expect(row("Near")).toBeVisible();
     await expect(row("Anywhere")).toBeVisible();
     await expect(row("Near")).toContainText(m.swap(1));
+    await expect(row("Near")).toContainText(
+      lang === "el" ? "Δίνεις έως 1 · #" : "You give up to 1 · #",
+    );
     await expect(row("Anywhere")).toContainText(m.receive(1));
     await expect(row("Needs")).toContainText(m.give(1));
     await expect(page.getByText(/·\s*…$/)).toHaveCount(0);
@@ -471,6 +525,55 @@ for (const lang of ["el", "en"] as const)
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(320);
   });
+
+test("only a Rare code is coloured, not the comma before it", async ({
+  page,
+}) => {
+  const album = findAlbum("euroleague-2026-27")!;
+  const rare = album.codes.find(
+    (c) => extraVariant(album, c)?.rarity === "rare",
+  );
+  const give = [album.codes[0]!, rare!];
+  await mockAuth(page, { verify: [200], update: [] });
+  await mockMember(page, {
+    album_follows: () => ({ owner: user.id, revision: 1, ids: [album.id] }),
+    my_friends: () => ({ friends: [], incoming: [], outgoing: [] }),
+    my_trades: () => [],
+    trade_suggestions: () => ({
+      hasArea: false,
+      matches: [
+        {
+          id: "00000000-0000-4000-8000-000000000016",
+          alias: "Titan",
+          area: null,
+          band: null,
+          pairs: 1,
+          giveTotal: 2,
+          receiveTotal: 1,
+          give,
+          receive: [album.codes[1]!],
+        },
+      ],
+    }),
+  });
+  await storeSession(page);
+  await page.goto("/en/#trades");
+  const code = page
+    .getByTestId("trade-match")
+    .getByText("#" + displayCode(album, rare!), { exact: true });
+  await expect(code).toHaveText("#" + displayCode(album, rare!));
+  const colours = await code.evaluate((e) => [
+    getComputedStyle(e).color,
+    getComputedStyle(e.parentElement!).color,
+    e.previousSibling?.textContent,
+  ]);
+  expect(colours[0]).not.toBe(colours[1]);
+  expect(colours[2]).toBe(", ");
+  if (process.env.FOLLOW_SCREENSHOTS)
+    await page.screenshot({
+      path: `${process.env.FOLLOW_SCREENSHOTS}/rare-comma.png`,
+    });
+});
 
 // Reported on 2 January 2027: "get 16, give 16" became 56 to give once opened,
 // the chat was closed, and the actions filled the screen.
@@ -572,8 +675,13 @@ for (const [lang, width] of [
     await expect(match).toContainText(totals);
     const view = lang === "el" ? "Προβολή" : "View";
     await match.getByRole("button", { name: `${view} · Titan` }).click();
-    await expect(match).toContainText("(56)");
-    await expect(match).toContainText("(16)");
+    // Opening keeps the same words and numbers.
+    await expect(match).toContainText(
+      lang === "el" ? "Δίνεις έως 56 · #" : "You give up to 56 · #",
+    );
+    await expect(match).toContainText(
+      lang === "el" ? "Παίρνεις 16 · #" : "You get 16 · #",
+    );
 
     // Follow, message and block share one line, each at least 44 px.
     const oneLine = async () => {
