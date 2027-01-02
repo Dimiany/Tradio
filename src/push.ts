@@ -18,6 +18,8 @@ const publicKey =
     process.env.EXPO_PUBLIC_SUPABASE_URL?.includes(project),
   )?.[1];
 const cacheName = "tradio-push";
+// The account that had notifications on when it signed out of this device.
+const resumeKey = "tradio-push-resume";
 const enabled = () =>
   typeof window !== "undefined" &&
   "serviceWorker" in navigator &&
@@ -96,8 +98,30 @@ export async function disablePush(owner: string, timeout = 8000) {
   ]);
   if (outcomes.some((result) => result.status === "rejected")) throw Error();
 }
+/** Turns notifications back on for the account that left with them on. */
+export async function resumePush(owner: string, lang: Language) {
+  if (
+    pushSupport() !== "available" ||
+    Notification.permission !== "granted" ||
+    localStorage.getItem(resumeKey) !== owner
+  )
+    return false;
+  // A failure keeps the choice, so the next visit tries again.
+  await enablePush(owner, lang);
+  localStorage.removeItem(resumeKey);
+  return true;
+}
 // A network failure must never trap someone in a shared device session.
 export async function leaveAccount(owner: string, erase = false) {
+  try {
+    if (erase) {
+      if (localStorage.getItem(resumeKey) === owner)
+        localStorage.removeItem(resumeKey);
+    } else if (enabled() && (await subscribed(owner)))
+      localStorage.setItem(resumeKey, owner);
+  } catch {
+    // Storage is blocked or absent; signing out matters more.
+  }
   // Bounded: offline, the provider retires the endpoint once the browser unsubscribed.
   await disablePush(owner, 3000).catch(() => undefined);
   if (erase) return deleteAccount(owner);

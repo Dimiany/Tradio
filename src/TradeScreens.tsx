@@ -1,5 +1,5 @@
 import { parseTrust } from "./trustParse";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import { clientId } from "./chat";
 import { errorCode } from "./accounts";
@@ -40,7 +40,8 @@ import {
 } from "./trades";
 import { tradeCopy, type TradeStrings } from "./tradeCopy";
 import { Avatar } from "./Avatar";
-import { Button, IconButton, Icon } from "./ui";
+import { ChatButton } from "./ChatScreens";
+import { Button, Icon } from "./ui";
 import { extraRarity, paper, radius, styles as s, theme } from "./styles";
 import type { Language } from "./copy";
 
@@ -67,25 +68,26 @@ function CodeList({
       {list.map((line, index) => {
         const variant = extraVariant(album, line.code);
         return (
-          <Text
-            key={line.code}
-            style={
-              variant
-                ? {
-                    color:
-                      variant.rarity === "superRare"
-                        ? extraRarity.superRare.body
-                        : extraRarity.rare.ink,
-                    fontWeight: "800",
-                  }
-                : undefined
-            }
-          >
+          <Fragment key={line.code}>
             {index ? ", " : ""}
-            {"#" +
-              displayCode(album, line.code) +
-              (line.units > 1 ? " ×" + line.units : "")}
-          </Text>
+            <Text
+              style={
+                variant
+                  ? {
+                      color:
+                        variant.rarity === "superRare"
+                          ? extraRarity.superRare.body
+                          : extraRarity.rare.ink,
+                      fontWeight: "800",
+                    }
+                  : undefined
+              }
+            >
+              {"#" +
+                displayCode(album, line.code) +
+                (line.units > 1 ? " ×" + line.units : "")}
+            </Text>
+          </Fragment>
         );
       })}
       {` (${t.copies(units(list))})`}
@@ -993,18 +995,10 @@ function CollectorPanel({
       <Notice text={notice} />
     </View>
   );
-  const messageButton = phone ? (
-    <IconButton
-      icon="chat"
-      label={`${t.message} · ${card.alias}`}
-      action={() => message(card.id)}
-    />
-  ) : (
-    <Button
-      pill
-      icon="chat"
+  const messageButton = (
+    <ChatButton
       label={t.message}
-      hint={`${t.message} · ${card.alias}`}
+      alias={card.alias}
       action={() => message(card.id)}
     />
   );

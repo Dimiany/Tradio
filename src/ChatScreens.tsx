@@ -33,7 +33,7 @@ import {
 import { chatCopy } from "./chatCopy";
 import { errorCode } from "./accounts";
 import { Avatar } from "./Avatar";
-import { BackButton, Button, Icon, Notice } from "./ui";
+import { BackButton, Button, Icon, IconButton, Notice } from "./ui";
 import { paper, styles as s, theme } from "./styles";
 import type { Language } from "./copy";
 
@@ -131,12 +131,15 @@ export function ChatInbox({
   lang,
   chat,
   open,
+  profile,
 }: {
   owner: string;
   lang: Language;
   chat: ReturnType<typeof useChat>;
   requests: boolean;
   open: (partner: string) => void;
+  /** Opens the page of a collector. */
+  profile: (partner: string) => void;
 }) {
   const t = chatCopy[lang];
   const { inbox, friends, failed, refresh } = chat;
@@ -153,7 +156,7 @@ export function ChatInbox({
         owner={owner}
         lang={lang}
         lists={friends}
-        {...{ open, refresh }}
+        {...{ open, profile, refresh }}
       />
     ) : null;
   return (
@@ -247,7 +250,29 @@ export function ChatInbox({
   );
 }
 
-/** Follows or unfollows. The label is the current state, as on other networks. */
+/** Opens the conversation with a collector, beside the follow button. */
+export function ChatButton({
+  label,
+  alias,
+  action,
+}: {
+  label: string;
+  alias: string;
+  action: () => void;
+}) {
+  const narrow = useWindowDimensions().width < 380;
+  return (
+    <Button
+      pill
+      icon={narrow ? undefined : "chat"}
+      label={label}
+      hint={`${label} · ${alias}`}
+      action={action}
+    />
+  );
+}
+
+/** Follows with a labelled button; once following, an icon unfollows. */
 export function FollowButton({
   owner,
   lang,
@@ -267,13 +292,9 @@ export function FollowButton({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // The label keeps its words whole beside the message and block buttons.
-  const narrow = useWindowDimensions().width < 360;
+  const narrow = useWindowDimensions().width < 380;
   const following = state === "friends" || state === "outgoing";
-  const label = following
-    ? t.following
-    : state === "incoming"
-      ? t.followBack
-      : t.follow;
+  const label = state === "incoming" ? t.followBack : t.follow;
   async function toggle() {
     setBusy(true);
     setError("");
@@ -288,14 +309,23 @@ export function FollowButton({
   }
   return (
     <View style={{ flexShrink: 1, alignItems: "flex-start", gap: 4 }}>
-      <Button
-        pill
-        icon={narrow ? undefined : following ? "check" : "friend"}
-        label={label}
-        hint={following ? t.unfollowHint(alias) : `${label} · ${alias}`}
-        disabled={busy}
-        action={() => void toggle()}
-      />
+      {following ? (
+        <IconButton
+          icon="unfriend"
+          label={t.unfollowHint(alias)}
+          disabled={busy}
+          action={() => void toggle()}
+        />
+      ) : (
+        <Button
+          pill
+          icon={narrow ? undefined : "friend"}
+          label={label}
+          hint={`${label} · ${alias}`}
+          disabled={busy}
+          action={() => void toggle()}
+        />
+      )}
       {!!error && (
         <Text accessibilityRole="alert" style={s.error}>
           {error}
@@ -310,12 +340,14 @@ function Follows({
   lang,
   lists,
   open,
+  profile,
   refresh,
 }: {
   owner: string;
   lang: Language;
   lists: Friends;
   open: (partner: string) => void;
+  profile: (partner: string) => void;
   refresh: () => void;
 }) {
   const t = chatCopy[lang];
@@ -358,38 +390,51 @@ function Follows({
             const state = followState(lists, f.id);
             return (
               <View key={f.id} role="group" aria-label={f.alias} style={s.row}>
-                <Avatar id={f.avatar} name={f.alias} size={40} />
-                <Text
-                  style={[s.strong, { flex: 1, minWidth: "60%" }]}
-                  numberOfLines={1}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t.profile(f.alias)}
+                  onPress={() => profile(f.id)}
+                  style={({ pressed }) => [
+                    {
+                      flex: 1,
+                      minWidth: "60%",
+                      minHeight: 44,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 10,
+                    },
+                    pressed && { opacity: 0.55 },
+                  ]}
                 >
-                  {f.alias}
-                </Text>
-                <FollowButton
-                  owner={owner}
-                  lang={lang}
-                  partner={f.id}
-                  alias={f.alias}
-                  state={state}
-                  changed={refresh}
-                />
-                {state === "friends" && (
-                  <Button
-                    icon="chat"
+                  <Avatar id={f.avatar} name={f.alias} size={40} />
+                  <Text style={[s.strong, { flexShrink: 1 }]} numberOfLines={1}>
+                    {f.alias}
+                  </Text>
+                </Pressable>
+                <View style={[s.row, { gap: 8, maxWidth: "100%" }]}>
+                  <FollowButton
+                    owner={owner}
+                    lang={lang}
+                    partner={f.id}
+                    alias={f.alias}
+                    state={state}
+                    changed={refresh}
+                  />
+                  <ChatButton
                     label={t.message}
-                    hint={`${t.message} · ${f.alias}`}
+                    alias={f.alias}
                     action={() => open(f.id)}
                   />
-                )}
-                {state === "incoming" && (
-                  <Button
-                    link
-                    label={t.removeFollower}
-                    hint={`${t.removeFollower} · ${f.alias}`}
-                    disabled={busy === f.id}
-                    action={() => void remove(f.id)}
-                  />
-                )}
+                  {state === "incoming" && (
+                    <Button
+                      link
+                      label={t.removeFollower}
+                      hint={`${t.removeFollower} · ${f.alias}`}
+                      disabled={busy === f.id}
+                      action={() => void remove(f.id)}
+                    />
+                  )}
+                </View>
               </View>
             );
           })}
