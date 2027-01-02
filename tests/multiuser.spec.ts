@@ -342,7 +342,10 @@ async function findCollectors(page: Page): Promise<string[]> {
 }
 
 const viewButton = (page: Page, name: string) =>
-  page.getByRole("button", { name: "View · " + name, exact: true });
+  page
+    .getByRole("button", { name: "View · " + name, exact: true })
+    // Trade suggestions have a button with the same name.
+    .and(page.locator(':not([data-testid="trade-match"] *)'));
 
 // A sticker tile reads "<code>, <name>, <team>. <n copies|Missing>. Add one".
 async function expectCopies(page: Page, code: string, state: string) {

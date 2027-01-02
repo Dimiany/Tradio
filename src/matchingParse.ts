@@ -7,7 +7,11 @@ export type CollectorMatch = {
   area: string | null;
   /** Null when either side has no area, or they are more than 30 km apart. */
   band: Band | null;
+  /** What can be swapped one for one, or the only side that has something. */
   pairs: number;
+  /** Everything each side can give. Lists carry only the first codes. */
+  giveTotal: number;
+  receiveTotal: number;
   give: string[];
   receive: string[];
 };
@@ -49,7 +53,17 @@ export function parseMatches(data: unknown, album: Album, match?: string) {
   const result: MatchList = {
     hasArea,
     matches: matches.map((entry) => {
-      const { id, alias, area, band, pairs, give, receive } = object(entry);
+      const {
+        id,
+        alias,
+        area,
+        band,
+        pairs,
+        giveTotal,
+        receiveTotal,
+        give,
+        receive,
+      } = object(entry);
       if (
         typeof id !== "string" ||
         !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id) ||
@@ -65,6 +79,17 @@ export function parseMatches(data: unknown, album: Album, match?: string) {
         throw Error("Invalid match");
       const outgoing = codes(give);
       const incoming = codes(receive);
+      const total = (value: unknown, listed: number) => {
+        if (
+          typeof value !== "number" ||
+          !Number.isSafeInteger(value) ||
+          value > known.size ||
+          (match ? value !== listed : value < listed) ||
+          value > 0 !== listed > 0
+        )
+          throw Error("Invalid match totals");
+        return value;
+      };
       // Simple modes can match one-way: pairs counts useful stickers in
       // whichever direction exists; preview lists are capped at three.
       const useful = outgoing.length + incoming.length;
@@ -85,6 +110,8 @@ export function parseMatches(data: unknown, album: Album, match?: string) {
         area,
         band,
         pairs,
+        giveTotal: total(giveTotal, outgoing.length),
+        receiveTotal: total(receiveTotal, incoming.length),
         give: outgoing,
         receive: incoming,
       };

@@ -1386,6 +1386,8 @@ test("quick search preserves server order and excludes outgoing-only offers", ()
     id: "a",
     alias: "Atlas",
     pairs: 8,
+    giveTotal: 9,
+    receiveTotal: 8,
     area: null,
     band: 0 as const,
     give: ["A", "B", "C"],
@@ -1452,6 +1454,32 @@ test("RPC parsers reject malformed results and crossed owners", () => {
   const edition = album("hoops-demo");
   assert.deepEqual(parseMatches(list, edition), list);
   assert.throws(() => parseMatches({ ...list, matches: [{}] }, edition));
+  // A list previews three codes a side; the totals say how many there are.
+  const id = "20000000-0000-4000-8000-000000000002";
+  const [a1, a2, a3, a4, a5] = edition.codes;
+  const row = {
+    id,
+    alias: "Titan",
+    area: null,
+    band: null,
+    pairs: 4,
+    giveTotal: 5,
+    receiveTotal: 4,
+    give: [a1, a2, a3],
+    receive: [a1, a2, a3],
+  };
+  const read = (match: object, one?: string) =>
+    parseMatches({ hasArea: true, matches: [match] }, edition, one);
+  assert.deepEqual(read(row).matches, [row]);
+  const opened = {
+    ...row,
+    give: [a1, a2, a3, a4, a5],
+    receive: [a1, a2, a3, a4],
+  };
+  assert.deepEqual(read(opened, id).matches, [opened]);
+  for (const bad of [undefined, 2, 0, -1, 1.5, "5", 10000])
+    assert.throws(() => read({ ...row, giveTotal: bad }), String(bad));
+  assert.throws(() => read({ ...opened, giveTotal: 4 }, id));
 });
 
 test("auth errors expose only recognized messages", () => {
