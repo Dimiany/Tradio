@@ -13,7 +13,6 @@ const en = {
   },
   noMatch: (category: string, query: string) =>
     query ? `${category} match "${query}"` : category,
-  have: "Stuck in the album!",
   missing: "Missing",
   spare: (n: number) => (n === 1 ? "1 spare" : `${n} spares`),
   copies: (n: number) => (n === 1 ? "1 copy" : `${n} copies`),
@@ -36,7 +35,6 @@ const en = {
   rare: "Rare",
   superRare: "Super-Rare",
   odds: (n: number) => `1 in ${n} packets`,
-  baseSticker: "Regular Toon Star",
 };
 type AlbumStrings = typeof en;
 const el: AlbumStrings = {
@@ -52,7 +50,6 @@ const el: AlbumStrings = {
   },
   noMatch: (category, query) =>
     query ? `${category} για "${query}"` : category,
-  have: "Κολλημένο στο άλμπουμ!",
   missing: "Λείπει",
   spare: (n) => (n === 1 ? "1 διπλό" : `${n} διπλά`),
   copies: (n) => (n === 1 ? "1 αντίτυπο" : `${n} αντίτυπα`),
@@ -76,6 +73,5 @@ const el: AlbumStrings = {
   rare: "Rare",
   superRare: "Super-Rare",
   odds: (n) => `1 στα ${n} πακετάκια`,
-  baseSticker: "Κανονικό Toon Star",
 };
 export const albumCopy: Record<Language, AlbumStrings> = { en, el };

@@ -494,8 +494,8 @@ export function AlbumView({
     );
   };
 
+  // Only S and SR: the regular Toon Star has its own place in the album.
   const extraRow = (group: ToonStarGroup) => {
-    const n = stock[group.baseCode] ?? 0;
     return (
       <View
         key={group.baseCode}
@@ -508,27 +508,14 @@ export function AlbumView({
           gap: 8,
         }}
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${group.baseCode}, ${group.name}${group.team ? ", " + group.team : ""}, ${a.baseSticker}. ${stateLabel(group.baseCode)}. ${a.addOne}`}
-          onPress={() => {
-            if (!busy) void adjust([group.baseCode], 1);
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "baseline",
+            gap: 8,
+            flexWrap: "wrap",
           }}
-          style={(press) => [
-            {
-              flexDirection: "row",
-              alignItems: "baseline",
-              gap: 8,
-              flexWrap: "wrap",
-              minHeight: 44,
-            },
-            press.pressed && { opacity: 0.7 },
-            focusRing(press) as object,
-          ]}
         >
-          <Text style={{ fontSize: 18, fontWeight: "800", color: paper.ink }}>
-            {group.baseCode}
-          </Text>
           <Text style={{ fontSize: 15, fontWeight: "700", color: paper.ink }}>
             {group.name}
           </Text>
@@ -537,19 +524,7 @@ export function AlbumView({
               {group.team}
             </Text>
           )}
-          <Text
-            style={{
-              marginLeft: "auto",
-              fontSize: 12,
-              fontWeight: "700",
-              color: n ? paper.mintInk : paper.faint,
-            }}
-          >
-            {n === 1 && !needed.has(group.baseCode)
-              ? `✓ ${a.have}`
-              : `${n ? "✓ " : ""}${stateLabel(group.baseCode)}`}
-          </Text>
-        </Pressable>
+        </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {variantChip(group, group.rare)}
           {variantChip(group, group.superRare)}
@@ -880,33 +855,24 @@ export function AlbumView({
           {(() => {
             const groups = toonStarGroups(album);
             const byBase = new Map(groups.map((g) => [g.baseCode, g]));
-            const seen = new Set<string>();
             const tiles: string[] = [];
-            const rows: ToonStarGroup[] = [];
             const extras: string[] = [];
+            const rows = new Set<ToonStarGroup>();
+            // A regular Toon Star is stuck in like any other sticker, so it
+            // keeps its place. Only S and SR are Extra.
             for (const st of found) {
-              // Missing and duplicates: a regular Toon Star is stuck in like any
-              // other sticker, so it keeps its place. Only S and SR are Extra.
-              if (filter !== "all") {
-                (extraVariant(album, st.code) ? extras : tiles).push(st.code);
-                continue;
-              }
-              const base =
-                extraVariant(album, st.code)?.baseCode ??
-                (byBase.has(st.code) ? st.code : null);
-              if (base && byBase.has(base)) {
-                if (!seen.has(base)) {
-                  seen.add(base);
-                  rows.push(byBase.get(base) as ToonStarGroup);
-                }
-              } else tiles.push(st.code);
+              const variant = extraVariant(album, st.code);
+              const group = variant && byBase.get(variant.baseCode);
+              if (!variant) tiles.push(st.code);
+              else if (group && filter === "all") rows.add(group);
+              else extras.push(st.code);
             }
             return (
               <View style={{ gap: 8 }}>
                 {tiles.length ? grid(tiles) : null}
-                {rows.length || extras.length ? extraInfo : null}
+                {rows.size || extras.length ? extraInfo : null}
                 {extras.length ? grid(extras) : null}
-                {rows.map(extraRow)}
+                {[...rows].map(extraRow)}
               </View>
             );
           })()}

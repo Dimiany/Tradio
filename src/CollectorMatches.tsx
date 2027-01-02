@@ -4,10 +4,10 @@ import { blockCollector } from "./chat";
 import { tradeCopy } from "./tradeCopy";
 import { quickMatches } from "./quickMatches";
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import {
   fetchMatches,
-  type Band,
+  type Reach,
   type CollectorMatch,
   type MatchList,
 } from "./matching";
@@ -44,14 +44,14 @@ export function CollectorMatches({
   const m = labels[lang];
   const [list, setList] = useState<MatchList>();
   // Only what this collector sees. Everyone takes part in suggestions.
-  const [band, setBand] = useState<Band>();
+  const [band, setBand] = useState<Reach>();
   const [details, setDetails] = useState<CollectorMatch>();
   const [blocking, setBlocking] = useState(false);
   const [busy, setBusy] = useState(true);
   const [notice, setNotice] = useState<"unavailable" | "blocked">();
   const [error, setError] = useState<"failed" | "limited">();
 
-  async function load(within: Band | undefined) {
+  async function load(within: Reach | undefined) {
     setDetails(undefined);
     setBlocking(false);
     setList(await fetchMatches(owner, album, undefined, within));
@@ -77,7 +77,7 @@ export function CollectorMatches({
     void run(() => load(band));
   }, [owner, album]);
 
-  function filterBy(next?: Band) {
+  function filterBy(next?: Reach) {
     setBand(next);
     void run(() => load(next));
   }
@@ -142,23 +142,50 @@ export function CollectorMatches({
                   <View
                     role="group"
                     aria-label={m.filter}
-                    style={[s.row, { flexWrap: "wrap" }]}
+                    style={[
+                      s.row,
+                      { flexWrap: "nowrap", alignItems: "stretch", gap: 6 },
+                    ]}
                   >
                     {(
                       [
                         [undefined, m.all],
-                        [2, m.within],
+                        [4, m.country],
                         [0, m.near],
                       ] as const
                     ).map(([value, label]) => (
-                      <Button
+                      <Pressable
                         key={label}
-                        label={label}
-                        active={band === value}
-                        icon={band === value ? "check" : undefined}
+                        accessibilityRole="button"
+                        accessibilityState={{
+                          disabled: busy,
+                          selected: band === value,
+                        }}
+                        aria-pressed={band === value}
                         disabled={busy}
-                        action={() => filterBy(value)}
-                      />
+                        onPress={() => filterBy(value)}
+                        style={({ pressed }) => [
+                          s.button,
+                          { flexGrow: 1, flexShrink: 1, paddingHorizontal: 8 },
+                          band === value && s.primary,
+                          pressed && { opacity: 0.55 },
+                        ]}
+                      >
+                        {/* Underlined as well as filled, and no icon: the
+                            three filters stay on one line at 320 px. */}
+                        <Text
+                          style={[
+                            s.strong,
+                            { textAlign: "center" },
+                            band === value && {
+                              color: theme.onBrand,
+                              textDecorationLine: "underline",
+                            },
+                          ]}
+                        >
+                          {label}
+                        </Text>
+                      </Pressable>
                     ))}
                   </View>
                 ) : (
@@ -176,23 +203,36 @@ export function CollectorMatches({
                 results?.map((match) => {
                   const current = details?.id === match.id ? details : match;
                   const expanded = current === details;
-                  const direction = !current.give.length
-                    ? t.receive
+                  const summary = !current.give.length
+                    ? m.receive
                     : !current.receive.length
-                      ? t.give
-                      : t.pairs;
+                      ? m.give
+                      : m.swap;
                   return (
-                    <View key={match.id} style={{ gap: 6 }}>
-                      <View style={[s.between, { flexWrap: "wrap" }]}>
-                        <Text style={s.strong}>
-                          {[
-                            current.alias,
-                            !quick && `${direction} ${current.pairs}`,
-                            ...where(current),
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </Text>
+                    <View
+                      key={match.id}
+                      testID="trade-match"
+                      style={{ gap: 6 }}
+                    >
+                      {/* The button keeps its place beside any name length. */}
+                      <View
+                        style={{
+                          flexDirection: "row",
+                          alignItems: "flex-start",
+                          gap: 10,
+                        }}
+                      >
+                        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                          <Text style={s.strong}>{current.alias}</Text>
+                          {!quick && (
+                            <Text style={s.text}>{summary(current.pairs)}</Text>
+                          )}
+                          {where(current).length > 0 && (
+                            <Text style={s.muted}>
+                              {where(current).join(" · ")}
+                            </Text>
+                          )}
+                        </View>
                         <Button
                           label={expanded ? t.hide : t.details}
                           hint={`${expanded ? t.hide : t.details} · ${current.alias}`}
