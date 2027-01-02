@@ -89,6 +89,8 @@ export const paper = {
   orange: "#b34d0c",
   orangeBright: "#c2560f",
   mintBg: "#ddefe5",
+  /** Spare count on a collected sticker. */
+  spareInk: "#b3161b",
   mintInk: "#1b6a43",
   coralBg: "#fbe4d8",
   coralInk: "#9a3a10",
