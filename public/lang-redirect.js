@@ -22,6 +22,8 @@ try {
       );
     if (
       location.pathname === "/" &&
+      // Keep the language of the public page when its Back link opens home.
+      !document.referrer.startsWith(location.origin + "/") &&
       languages.length &&
       !greek &&
       !bot

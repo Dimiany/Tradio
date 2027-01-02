@@ -193,12 +193,18 @@ test("the sitemap claims no modification dates", () => {
 });
 
 test("the first visit opens English only when the browser lists no Greek", () => {
-  const visit = (languages: string[], userAgent = "Mozilla/5.0 Chrome/130") => {
+  const visit = (
+    languages: string[],
+    userAgent = "Mozilla/5.0 Chrome/130",
+    referrer = "",
+  ) => {
     let target = "";
     runInNewContext(readFileSync("public/lang-redirect.js", "utf8"), {
       localStorage: { getItem: () => null, setItem: () => {} },
+      document: { referrer },
       navigator: { languages, language: languages[0], userAgent },
       location: {
+        origin: "https://tradio.gr",
         pathname: "/",
         search: "?from=x",
         hash: "",
@@ -210,6 +216,7 @@ test("the first visit opens English only when the browser lists no Greek", () =>
   expect(visit(["en-US", "en"])).toBe("/en/?from=x");
   expect(visit(["el-GR", "en"])).toBe("");
   expect(visit(["en-US", "en", "el"])).toBe("");
+  expect(visit(["en-US"], undefined, home + "about/")).toBe("");
   expect(visit([])).toBe("");
   expect(visit(["en-US"], "Mozilla/5.0 (compatible; Googlebot/2.1)")).toBe("");
 });

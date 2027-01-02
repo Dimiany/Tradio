@@ -29,7 +29,9 @@ independence disclaimer in the footer of every static page.
   `assets.not_found_handling: "404-page"` in `wrangler.jsonc`.
 
 First visit to `/`: `public/lang-redirect.js` opens `/en/` once when the
-browser lists no Greek. Bots are excluded, so both versions stay indexable.
+browser lists no Greek. Bots and internal links are excluded. Static pages
+use browser history for Back after same-site navigation and link to the
+home page in the current language on direct visits or in a new tab.
 
 Favicon: every generated page links the purple pack with a version query
 (`/favicon.ico?v=3`, 48×48, plus the 192×192 PNG as `rel="icon"` and

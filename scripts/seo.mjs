@@ -34,6 +34,10 @@ const { guideLinks, publicLinksCopy } = load(
   "../src/publicLinks.ts",
   import.meta.url,
 );
+const { publicPagesCopy: content } = load(
+  "../src/publicPagesCopy.ts",
+  import.meta.url,
+);
 const { copy: appCopy } = load("../src/copy.ts", import.meta.url);
 const { legalCopy } = load("../src/legalCopy.ts", import.meta.url);
 const { loadCatalogue } = load("./catalogue.ts", import.meta.url);
@@ -799,7 +803,8 @@ for (const [lang, [title, description]] of Object.entries(pages)) {
 ${metadata(lang, path, (seoTitle ?? title) + " | Tradio", description, image)}
 ${ld ? `<script type="application/ld+json">${json(ld)}</script>` : ""}
 ${styles}</head>
-<body><header><a href="${prefix}">Tradio</a><nav><a href="${prefix}albums/">${l.albums}</a><a href="${prefix}guides/">${l.guides}</a><a href="${root(other)}${path}" hreflang="${other}">${other === "en" ? "English" : "Ελληνικά"}</a></nav></header>
+<body><header><a class="back cta" href="${prefix}">${content[lang].back}</a><a href="${prefix}">Tradio</a><nav><a href="${prefix}albums/">${l.albums}</a><a href="${prefix}guides/">${l.guides}</a><a href="${root(other)}${path}" hreflang="${other}">${other === "en" ? "English" : "Ελληνικά"}</a></nav></header>
+<script defer src="/public-back.js"></script>
 <main><h1>${escape(title)}</h1>${body}</main>
 <footer><p>${l.disclaimer}</p><p><a href="${prefix}albums/">${l.albums}</a> · <a href="${prefix}guides/">${l.guides}</a> · <a href="${prefix}about/">${publicLinksCopy[lang].about}</a> · <a href="${prefix}terms/">${escape(legalCopy[lang].terms.title)}</a> · <a href="${prefix}privacy/">${escape(legalCopy[lang].privacy.title)}</a></p></footer>
 </body></html>`,
