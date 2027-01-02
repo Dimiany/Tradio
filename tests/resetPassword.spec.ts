@@ -642,6 +642,74 @@ for (const [lang, width] of [
   });
 }
 
+// Reported on 2 January 2027: notifications stayed off after signing back in.
+for (const [name, same] of [
+  ["come back for the same account", true],
+  ["stay off for another account", false],
+] as const)
+  test(`notifications left on ${name}`, async ({ page }) => {
+    const device = "Notifications on this device";
+    const calls: string[] = [];
+    await mockAuth(page, { verify: [200], update: [] });
+    await mockMember(page, {
+      save_push_subscription: () => void calls.push("save"),
+      delete_push_subscription: () => void calls.push("delete"),
+    });
+    await page.addInitScript(() => {
+      let subscription: object | null = null;
+      const pushManager = {
+        getSubscription: async () => subscription,
+        subscribe: async () =>
+          (subscription = {
+            endpoint: "https://fcm.googleapis.com/send/mock",
+            toJSON: () => ({
+              keys: { p256dh: "B" + "A".repeat(86), auth: "A".repeat(22) },
+            }),
+            unsubscribe: async () => {
+              subscription = null;
+              return true;
+            },
+          }),
+      };
+      Object.defineProperty(Notification, "permission", {
+        get: () => "granted",
+      });
+      Object.defineProperty(Notification, "requestPermission", {
+        value: async () => "granted",
+      });
+      Object.defineProperty(navigator.serviceWorker, "getRegistration", {
+        value: async () => ({ active: {}, pushManager }),
+      });
+    });
+    await storeSession(page);
+    await page.goto("/en/#settings");
+    const push = page.getByRole("switch", { name: device });
+    await expect(push).toBeEnabled();
+    await expect(push).not.toBeChecked();
+    await push.click();
+    await expect(push).toBeChecked();
+    await page.getByRole("button", { name: "Account menu" }).click();
+    await page.getByRole("menuitem", { name: t.signOut }).click();
+    await expect(push).toHaveCount(0);
+    // Signed out, this device receives nothing.
+    await expect.poll(() => calls).toEqual(["save", "delete"]);
+    if (!same)
+      await page.evaluate(() =>
+        localStorage.setItem("tradio-push-resume", "someone-else"),
+      );
+    // The stored session signs back in on the next load.
+    await page.goto("/en/?again#settings");
+    await expect(push).toBeEnabled();
+    if (same) {
+      await expect(push).toBeChecked();
+      expect(calls).toEqual(["save", "delete", "save"]);
+    } else {
+      await page.waitForTimeout(500);
+      await expect(push).not.toBeChecked();
+      expect(calls).toEqual(["save", "delete"]);
+    }
+  });
+
 test("deleting the account confirms it on the welcome page", async ({
   page,
 }) => {
