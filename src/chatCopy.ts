@@ -51,6 +51,8 @@ export const chatCopy = {
       "Meet in public places. Never share your home address or payment details. Messages are deleted after 90 days.",
     closed: "You cannot send messages to this collector.",
     limit: "You are sending messages too fast. Wait a moment and try again.",
+    newLimit:
+      "You have written to 10 new collectors today. Wait for an answer or try again tomorrow.",
     failed: "Message not sent. Tap send to try again.",
     loadFailed: "Could not load messages. Check your connection.",
     retry: "Try again",
@@ -101,6 +103,8 @@ export const chatCopy = {
       "Να συναντιέστε σε δημόσιους χώρους. Μη δίνεις τη διεύθυνσή σου ή στοιχεία πληρωμής. Τα μηνύματα σβήνονται μετά από 90 ημέρες.",
     closed: "Δεν μπορείς να στείλεις μήνυμα σε αυτόν τον συλλέκτη.",
     limit: "Στέλνεις μηνύματα πολύ γρήγορα. Περίμενε λίγο και δοκίμασε ξανά.",
+    newLimit:
+      "Έγραψες σε 10 νέους συλλέκτες σήμερα. Περίμενε μια απάντηση ή δοκίμασε ξανά αύριο.",
     failed: "Το μήνυμα δεν στάλθηκε. Πάτα αποστολή για νέα προσπάθεια.",
     loadFailed: "Δεν φορτώθηκαν τα μηνύματα. Έλεγξε τη σύνδεσή σου.",
     retry: "Δοκίμασε ξανά",

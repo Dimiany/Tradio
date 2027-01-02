@@ -43,7 +43,7 @@ What the server enforces today. Reasons are in [decisions/](decisions/); the SQL
 
 - A collector follows another without approval. Unfollowing ends only your side, and you can remove a follower. At most 50 new follows a day. The database keeps the older name `friendships`.
 - [Any two collectors can chat](decisions/2027-01-02-open-chat.md), without a trade or a follow. A block in either direction closes it. The blocker can lift it in Settings; ended follows and cancelled proposals stay ended.
-- Messages: 1–1,000 characters, 20 a minute, 300 a day. A retry with the same `client_id` returns the stored message.
+- Messages: 1–1,000 characters, 20 a minute, 300 a day, and at most 10 people a day who have not answered (trade partners and mutual follows do not count). A retry with the same `client_id` returns the stored message.
 - Messages are deleted after 90 days unless the pair has an open trade or report. The owner closes message reports in the admin site, without action or by hiding the message from both.
 - [Sticker watch](decisions/2026-12-22-notification-email-and-sticker-watch.md) alerts when a collector in the same country gets a free spare. [Web Push](decisions/2026-12-20-web-push.md) is opt-in per device, up to five.
 - The [collector assistant](decisions/2026-12-23-collector-agent-chat.md) is visible to the owner's account only and saves nothing without confirmation.
